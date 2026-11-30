@@ -491,7 +491,7 @@ try {
    their orders and stops as the store's exposures do, patient by patient; (2) constructed cases of the ordering (the C026
    case: an approximate stop beginning the day before the order). */
 {
-  const d47 = require('./d47_page.cjs');
+  const d47 = require('./d47_page.cjs'), d60 = require('./d60_stop_grouping.cjs');
   const page = d47.pageContext(cohortText, 'this');
   const pageGroups = d47.inContext(page, `(() => { const out = {};
     for (const pid of state.patients.keys()) out[pid] = evidenceFor(pid).items.filter(i => i.kind === 'medication').map(i => {
@@ -499,14 +499,14 @@ try {
       return o.filter(r => r.status === 'active').map(id).sort().join(',') + '|' + o.filter(r => r.status !== 'active').map(id).sort().join(',');
     }).filter(g => g !== '|').sort();
     return out; })()`);
-  const storeGroups = JSON.parse(execFileSync(python, ['-c', `
+  const storeGroups = JSON.parse(d60.runPython(['-c', `
 import json, sys
 from patterns import synthetic_ingest as si
 cohort = json.load(sys.stdin); codes = si._codes(cohort); out = {}
 for p in cohort['patients']:
     rec, _ = si.convert_patient(p, codes)
     out[p['patient_id']] = sorted(e['event_id'] + '|' + ((e['evidence'].get('stop') or {}).get('source', '') + '/' + (e['evidence'].get('stop') or {}).get('record_id', '') if e['evidence'].get('stop') else '') for e in rec['events'] if e['kind'] == 'medication_exposure')
-print(json.dumps(out))`], {cwd: root, input: cohortText, encoding: 'utf8', maxBuffer: 1 << 28}));
+print(json.dumps(out))`], cohortText));
   let pairs = 0, withStop = 0;
   for (const [pid, groups] of Object.entries(storeGroups)) {
     // The page's items that hold an order, as the store's exposures; a stop the store skips (no order) is a page item with no order.
@@ -518,14 +518,14 @@ print(json.dumps(out))`], {cwd: root, input: cohortText, encoding: 'utf8', maxBu
   // The end is clamped as the store's exposure end is: C026's item ends no earlier than it starts, and its end equals the store's.
   const c026End = d47.inContext(page, `(() => { const i = evidenceFor('C026').items.find(i => i.concept === 'prednisolone');
     return {start: i.med.start.e, end: [i.med.end.e, i.med.end.l]}; })()`);
-  const storeEnd = JSON.parse(execFileSync(python, ['-c', `
+  const storeEnd = JSON.parse(d60.runPython(['-c', `
 import json, sys
 from patterns import synthetic_ingest as si
 cohort = json.load(sys.stdin); codes = si._codes(cohort)
 p = next(x for x in cohort['patients'] if x['patient_id'] == 'C026')
 rec, _ = si.convert_patient(p, codes)
 e = next(e for e in rec['events'] if e['kind'] == 'medication_exposure' and e['concepts'] == ['prednisolone'])
-print(json.dumps({'start': e['start'], 'end': e['end']}))`], {cwd: root, input: cohortText, encoding: 'utf8'}));
+print(json.dumps({'start': e['start'], 'end': e['end']}))`], cohortText));
   assert.ok(c026End.end[0] >= c026End.start, 'the item ends before it starts');
   // store times are microseconds; compare the clamp through the order of the bounds: the store's end starts at the order's start
   assert.equal(storeEnd.end[0], storeEnd.start[0], 'the store clamps its end to the order\'s start');
@@ -602,15 +602,19 @@ print(json.dumps({'start': e['start'], 'end': e['end']}))`], {cwd: root, input: 
   assert.deepEqual([classes.split, classes.other, classes.DO, classes.DS, classes.mentions_moved_other], [0, 0, 0, 0, 0], `an unclassified change on the constructed patients: ${JSON.stringify(classes)}`);
   // The seeded fuzz (the review's, 200 patients): pairing and ends equal the store's, every change of an item is classified, and
   // main differs from the store (the check is not vacuous).
-  const fuzz = JSON.stringify(d60.FUZZ(JSON.parse(cohortText), 1, 200));
-  const fuzzFacts = d60.storeFacts(fuzz), fuzzStore = d60.storePairs(fuzzFacts);
-  const fuzzHere = d60.pagePairs(d60.pageContext(fuzz, 'this')), fuzzMain = d60.pagePairs(d60.pageContext(fuzz, 'main'));
-  assert.equal(d60.pairingDiffers(fuzzHere, fuzzStore).differ.length, 0, 'the fuzz: the page\'s pairing differs from the store\'s');
-  assert.equal(d60.endsAgainstStore(fuzzHere, fuzzFacts).mismatches.length, 0, 'the fuzz: an end differs from the store\'s');
-  const fuzzMainDiffers = d60.pairingDiffers(fuzzMain, fuzzStore).differ.length;
-  assert.ok(fuzzMainDiffers > 0, 'the fuzz: main agrees with the store, so the check would be vacuous');
-  const fuzzClasses = d60.classify(fuzzMain.items, fuzzHere.items, fuzzStore);
-  assert.deepEqual([fuzzClasses.split, fuzzClasses.other, fuzzClasses.mentions_moved_other], [0, 0, 0], `the fuzz: an unclassified change: ${JSON.stringify(fuzzClasses)}`);
+  const fuzzRuns = [];
+  for (const [seed, n] of [[1, 200], [7, 400], [11, 400]]) {
+    const fuzz = JSON.stringify(d60.FUZZ(JSON.parse(cohortText), seed, n));
+    const fuzzFacts = d60.storeFacts(fuzz), fuzzStore = d60.storePairs(fuzzFacts);
+    const fuzzHere = d60.pagePairs(d60.pageContext(fuzz, 'this')), fuzzMain = d60.pagePairs(d60.pageContext(fuzz, 'main'));
+    assert.equal(d60.pairingDiffers(fuzzHere, fuzzStore).differ.length, 0, `the fuzz ${seed}: the page's pairing differs from the store's`);
+    assert.equal(d60.endsAgainstStore(fuzzHere, fuzzFacts).mismatches.length, 0, `the fuzz ${seed}: an end differs from the store's`);
+    const mainDiffers = d60.pairingDiffers(fuzzMain, fuzzStore).differ.length;
+    assert.ok(mainDiffers > 0, `the fuzz ${seed}: main agrees with the store, so the check would be vacuous`);
+    const k = d60.classify(fuzzMain.items, fuzzHere.items, fuzzStore);
+    assert.deepEqual([k.split, k.other, k.DO, k.DS, k.mentions_moved_other], [0, 0, 0, 0, 0], `the fuzz ${seed}: an unclassified change: ${JSON.stringify({...k, changed_sigs: undefined})}`);
+    fuzzRuns.push(`seed ${seed} x ${n}: main differs on ${mainDiffers}, this tree 0 (${k.OS} absorbed, ${k.moved} moved, ${k.left_alone} left alone)`);
+  }
   // Out of scope, documented: a status the page reads as a stop and the store as an order (X7) is paired differently.
   const x7 = JSON.stringify(d60.CASES(JSON.parse(cohortText), {outOfScope: true}));
   const x7pairs = d60.pairingDiffers(d60.pagePairs(d60.pageContext(x7, 'this')), d60.storePairs(d60.storeFacts(x7)));
@@ -624,5 +628,5 @@ print(json.dumps({'start': e['start'], 'end': e['end']}))`], {cwd: root, input: 
   fs.rmSync(dev, {force: true});
   for (const [name, m] of Object.entries(caught)) assert.ok(m.caught, `mutant ${name} is not caught`);
   assert.equal(Object.keys(caught).length, Object.keys(d60.MUTANTS).length + 1);
-  console.log(`D60: pairing and ends equal the store's (with classes moved ${classes.moved}, left alone ${classes.left_alone}, absorbed ${classes.OS} on the constructed patients; the fuzz of 200 patients: main differs from the store on ${fuzzMainDiffers}, this tree on 0, with ${fuzzClasses.OS} absorbed, ${fuzzClasses.moved} moved and ${fuzzClasses.left_alone} left alone and 0 unclassified) for ${checks['page cohort']} stops on the page's cohort and ${checks['constructed patients']} on constructed patients; ${Object.keys(caught).length} mutants caught.`);
+  console.log(`D60: pairing and ends equal the store's (with classes moved ${classes.moved}, left alone ${classes.left_alone}, absorbed ${classes.OS} on the constructed patients; fuzz: ${fuzzRuns.join('; ')}; 0 unclassified) for ${checks['page cohort']} stops on the page's cohort and ${checks['constructed patients']} on constructed patients; ${Object.keys(caught).length} mutants caught.`);
 }

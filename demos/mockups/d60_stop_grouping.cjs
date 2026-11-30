@@ -72,6 +72,8 @@ const mutate = (text, [from, to], what) => {
 /* Constructed cohorts: the page cohort's concepts, one patient per case (C026 cloned, its prednisolone replaced). X1 to X5 are
    the review's counterexamples to a post-pass; Y1 to Y4 more edges of the store's algorithm. */
 function CASES(cohort, {outOfScope = false} = {}) {
+  // Z1: the review's F182 (fuzz seed 7), a lone-stop item that gains mentions from a touched course, its time from its first mention.
+  const z1 = FUZZ(cohort, 7, 400).patients.find(p => p.patient_id === 'F182');
   const base = cohort.patients.find(p => p.patient_id === 'C026');
   const tmpl = {};
   for (const r of base.records) if (r.coding?.code === 'H02AB06') tmpl[r.kind === 'dispensing' ? 'disp' : r.status] = r;
@@ -116,13 +118,13 @@ function CASES(cohort, {outOfScope = false} = {}) {
   // and a stop to the page. Not in the default cases; the test asserts that it differs.
   if (outOfScope) for (const k of Object.keys(cases)) delete cases[k];
   if (outOfScope) cases.X7 = [Object.assign(O('X7-1', '2021-01-01'), {status: null}), S('X7-2', '2021-02-01', '2021-02-01')];
-  const patients = Object.entries(cases).map(([pid, recs]) => {
+  const patients = [...Object.entries(cases).map(([pid, recs]) => {
     const p = structuredClone(base);
     p.patient_id = pid;
     p.records = [...p.records.filter(r => r.coding?.code !== 'H02AB06'), ...recs];
     p.quality = (p.quality || []).filter(q => !['R0056', 'R0057', 'R0058'].some(x => J(q).includes(x)));
     return p;
-  });
+  }), ...(outOfScope ? [] : [Object.assign(z1, {patient_id: 'Z1'})])];
   return {...cohort, patients};
 }
 
@@ -331,12 +333,17 @@ function classify(mainItems, hereItems, pairsStore) {
     for (const h of B) {
       if (A.some(a => key(a) === key(h) && same(a.end, h.end) && same(a.start, h.start))) continue;
       if (explained.has(key(h)) || leftKeys.has(key(h))) continue;
-      // An item whose records and times are main's, changed only by mentions that came from a touched item (a lone stop absorbed
-      // elsewhere, a course a stop left or joined): explained by that move.
-      const same_a = A.find(a => J(a.recs) === J(h.recs) && same(a.start, h.start) && same(a.end, h.end));
-      if (same_a) {
+      // An item whose records are main's, changed only through mentions that came from, or went to, a touched course (a lone stop
+      // absorbed elsewhere, a course a stop left or joined), and whose time changed only through its mentions (no order or
+      // dispensing in it: its start is its first mention's): explained by that move.
+      const sameRecs = A.find(a => J(a.recs) === J(h.recs));
+      if (sameRecs) {
         const fromTouched = new Set(A.filter(a => touchedMain.has(key(a))).flatMap(a => a.mentions));
-        if (h.mentions.filter(m => !same_a.mentions.includes(m)).every(m => fromTouched.has(m))) continue;
+        const toTouched = new Set(B.filter(b => explained.has(key(b)) || leftKeys.has(key(b))).flatMap(b => b.mentions));
+        const gained = h.mentions.filter(m => !sameRecs.mentions.includes(m)), lost = sameRecs.mentions.filter(m => !h.mentions.includes(m));
+        const mentionTimed = !sameRecs.recs.some(r => /:dispensing:|:medication_order:active$/.test(r));
+        const timeSame = same(sameRecs.start, h.start) && same(sameRecs.end, h.end);
+        if (gained.every(m => fromTouched.has(m)) && lost.every(m => toTouched.has(m)) && (timeSame || mentionTimed)) continue;
       }
       const mains = A.filter(a => a.recs.length && a.recs.every(r => h.recs.includes(r)) && a.mentions.every(m => h.mentions.includes(m)));
       if (mains.length >= 2) {
@@ -588,7 +595,7 @@ function census(output) {
   } finally { fs.rmSync(work, {recursive: true, force: true}); }
 }
 
-module.exports = {MUTANTS, REFERENCE_MUTANT, CASES, FUZZ, pageContext, pagePairs, storeFacts, storePairs, pairingDiffers, endsAgainstStore, mutants, mutate, classify};
+module.exports = {runPython, MUTANTS, REFERENCE_MUTANT, CASES, FUZZ, pageContext, pagePairs, storeFacts, storePairs, pairingDiffers, endsAgainstStore, mutants, mutate, classify};
 
 if (require.main === module) {
   const what = process.argv[2];
