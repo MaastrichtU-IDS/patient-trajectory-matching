@@ -9,14 +9,14 @@
 - The layer is read (negative controls): empty mentions give no mention events, rotated concepts change every mention
   event, and the output is unchanged when the cohort's own mentions, truth links, truth and data-quality cases are
   deleted.
-- Each named refusal, planted once per cohort, is refused by its own code; the unperturbed layer is accepted. Every
-  planted shape failure also fails the JSON schema.
-- Truth-free: the wrapper names no truth, data-quality or time-expression field, and reads no record's `mentions`
-  (on the AST); `note_projection` returns exactly the fields an extractor may see.
+- Each named refusal, planted once per cohort, is refused by its own code; the unperturbed layer is accepted. The
+  planted shape failures the schema can express also fail the JSON schema; the module-only ones are pinned as such.
+- Truth-free: an AST tripwire (the wrapper and the tool name no truth, data-quality or time-expression field, read no
+  record's `mentions`, use no dynamic access), and the behavioural tests, which are the guarantee (the output is
+  unchanged when the truth is deleted); `note_projection` returns exactly the fields an extractor may see.
 - Provenance: two builds from the same layer are identical; the input digest (and the snapshot, with DuckDB) moves if
   and only if the layer's digest does.
-Cohorts: the page's, and seeds 6401 and 6402 (E1a's seeds are 6401 to 6430; the probe `tools/e1_gold_layer.py identity`
-runs them all).
+Cohorts: the page's, and seeds 6401 and 6402 (development data; the ruled run is `tools/e1_gold_layer.py ruled`).
 """
 import ast
 from contextlib import redirect_stdout
@@ -43,6 +43,7 @@ for _p in (str(ROOT), str(ROOT / 'tools')):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 import e1_gold_layer as gold  # noqa: E402
+import e1_truth_strip as strip  # noqa: E402
 
 SEEDS = (None, 6401, 6402)  # None: the page's cohort, the generator's default seed
 BANNED = ('truth', 'truth_event_id', 'quality', 'time_expression')
@@ -67,52 +68,14 @@ def first_note_with_mentions(layer):
     return next(e for e in layer['notes'] if e['annotations'])
 
 
+EXTRACTOR = {'name': 'x', 'version': '1', 'code_sha256': 'c' * 64, 'lexicon_sha256': 'e' * 64}
+
+
 def reseal(layer):
     return ml.seal(layer)
 
 
-def refused(cohort, layer):
-    try:
-        ml.check_layer(cohort, layer)
-    except ml.LayerRefused as err:
-        return err.code
-    return None
-
-
-def planted(cohort, layer, other, code):
-    """(cohort, layer) with `code`'s defect planted once; `other` is another cohort's (cohort, layer)."""
-    cohort, layer = copy(cohort), copy(layer)
-    entry = first_note_with_mentions(layer)
-    if code == 'MENTION_LAYER_TEXT_MISMATCH':
-        patient = next(p for p in cohort['patients'] if p['patient_id'] == entry['patient_id'])
-        note = next(r for r in patient['records'] if r['record_id'] == entry['record_id'] and r['source'] == entry['source'])
-        note['text'] = note['text'][:-1] + ('!' if note['text'][-1] != '!' else '?')
-    elif code == 'MENTION_LAYER_INCOMPLETE':
-        layer['notes'].remove(entry)
-        layer['header']['note_count'] -= 1
-        layer['header']['mention_count'] -= len(entry['annotations'])
-        layer = reseal(layer)
-    elif code == 'MENTION_LAYER_EXTRA_NOTE':
-        layer['notes'].append({**entry, 'record_id': 'NOT-A-NOTE', 'annotations': []})
-        layer['header']['note_count'] += 1
-        layer = reseal(layer)
-    elif code == 'MENTION_LAYER_COHORT_MISMATCH':
-        return other[0], layer
-    elif code == 'MENTION_LAYER_DIGEST':
-        entry['annotations'][0]['assertion'] = 'absent' if entry['annotations'][0]['assertion'] != 'absent' else 'present'
-    elif code == 'MENTION_LAYER_SPAN_MISMATCH':
-        lo, hi = entry['annotations'][0]['span']
-        entry['annotations'][0]['span'] = [lo + 1, hi + 1]
-        layer = reseal(layer)
-    elif code == 'MENTION_LAYER_UNKNOWN_CONCEPT':
-        entry['annotations'][0]['concept'] = 'no_such_concept'
-        layer = reseal(layer)
-    elif code == 'MENTION_LAYER_BAD_FIELD':
-        entry['annotations'][0]['assertion'] = 'maybe'
-        layer = reseal(layer)
-    else:
-        raise AssertionError(code)
-    return cohort, layer
+refused, planted = gold.refusal_of, gold.plant
 
 
 class DefaultTests(unittest.TestCase):
@@ -292,18 +255,81 @@ class NegativeControlTests(unittest.TestCase):
                                  canon(ml.synthetic_ingest(cohort, timing, True, gc, layer=layer)), (seed, timing))
 
     def test_normalised_v1_recomputes_the_timing_from_the_text_and_span(self):
-        """The layer's own time wording is not read: changing it moves the layer's digest and nothing else."""
+        """The layer's evaluation-only fields are not read: rewriting `time_expression` and flipping `historical` moves
+        the layer's digest and nothing else."""
+        for seed, cohort, layer in cohorts():
+            changed = copy(layer)
+            flipped = 0
+            for e in changed['notes']:
+                for m in e['annotations']:
+                    if 'time_expression' in m:
+                        m['time_expression'] = 'on 01-01-1990'
+                    if 'historical' in m:
+                        m['historical'] = not m['historical']
+                        flipped += 1
+            self.assertGreater(flipped, 0, seed)
+            changed = reseal(changed)
+            for timing in (D30, NORMALISED):
+                a = ml.synthetic_ingest(cohort, timing, True, gc, layer=layer)
+                b = ml.synthetic_ingest(cohort, timing, True, gc, layer=changed)
+                self.assertEqual(canon(a['patients']), canon(b['patients']), (seed, timing))
+            self.assertNotEqual(layer['layer_sha256'], changed['layer_sha256'])
+
+    def test_notes_are_matched_by_patient_not_by_source_and_record_id_alone(self):
+        """Two patients' notes with the same (source, record_id) must not swap mentions."""
+        cohort = copy(_STATE['cohort'][None])
+        a = next(p for p in cohort['patients'] if any(r['kind'] == 'note' and r['mentions'] and r['source'] == 'letters' for r in p['records']))
+        note_a = next(r for r in a['records'] if r['kind'] == 'note' and r['mentions'] and r['source'] == 'letters')
+        for b in cohort['patients']:
+            note_b = next((r for r in b['records'] if r['kind'] == 'note' and r['mentions'] and r['source'] == note_a['source']
+                           and r['text'] != note_a['text']), None)
+            if b is not a and note_b is not None:
+                break
+        note_b['record_id'] = note_a['record_id']
+        self.assertEqual((note_a['source'], note_a['record_id']), (note_b['source'], note_b['record_id']))
+        layer = gold.gold_layer(cohort)
+        self.assertIsNone(refused(cohort, layer))
+        for timing in (D30, NORMALISED):
+            through = ml.synthetic_ingest(cohort, timing, True, gc, layer=layer)
+            self.assertEqual(canon(through['patients']), canon(sm.synthetic_ingest(cohort, timing, True, gc)['patients']))
+        found = ml.layer_mentions(cohort, layer)
+        self.assertNotEqual(found[(a['patient_id'], note_a['source'], note_a['record_id'])],
+                            found[(b['patient_id'], note_b['source'], note_b['record_id'])])
+        # A layer that gives patient B's note patient A's mentions is refused (span text), never silently swapped in.
+        swapped = copy(layer)
+        entries = {(e['patient_id'], e['source'], e['record_id']): e for e in swapped['notes']}
+        entries[(b['patient_id'], note_b['source'], note_b['record_id'])]['annotations'] = copy(
+            entries[(a['patient_id'], note_a['source'], note_a['record_id'])]['annotations'])
+        swapped['header']['mention_count'] = sum(len(e['annotations']) for e in swapped['notes'])
+        swapped['header']['duplicate_mentions'] = sum(ml.duplicates(e['annotations']) for e in swapped['notes'])
+        self.assertEqual(refused(cohort, reseal(swapped)), 'MENTION_LAYER_SPAN_MISMATCH')
+
+    def test_lower_bounds(self):
+        """The identity is not vacuous: G has mention events, and the gold layer holds every mention the cohort does."""
+        for seed, cohort, layer in cohorts():
+            g = sm.synthetic_ingest(cohort, D30, True, gc)
+            self.assertGreater(sum(1 for p in g['patients'] for e in p['events'] if e['kind'] == 'mention'), 1000, seed)
+            self.assertEqual(layer['header']['mention_count'], gold.own_mention_count(cohort))
+            self.assertEqual(layer['header']['duplicate_mentions'], 0)
+
+    @unittest.skipUnless(duckdb, 'needs DuckDB (patterns/requirements-store.lock.txt)')
+    def test_store_level_identity_on_the_pages_cohort(self):
+        """Arm G and the gold layer built as stores: every table's content digest equal; the input digest and the
+        snapshot id differ (the provenance names the layer)."""
         cohort, layer = _STATE['cohort'][None], _STATE['layer'][None]
-        changed = copy(layer)
-        for e in changed['notes']:
-            for m in e['annotations']:
-                if 'time_expression' in m:
-                    m['time_expression'] = 'on 01-01-1990'
-        changed = reseal(changed)
-        a = ml.synthetic_ingest(cohort, NORMALISED, True, gc, layer=layer)
-        b = ml.synthetic_ingest(cohort, NORMALISED, True, gc, layer=changed)
-        self.assertEqual(canon(a['patients']), canon(b['patients']))
-        self.assertNotEqual(a['provenance']['mention_source']['layer_sha256'], b['provenance']['mention_source']['layer_sha256'])
+        for timing in (D30, NORMALISED):
+            plain = sm.synthetic_ingest(cohort, timing, True, gc)
+            through = ml.synthetic_ingest(cohort, timing, True, gc, layer=layer)
+            with tempfile.TemporaryDirectory(prefix='e1a-store-') as tmp:
+                got = gold.store_identity(plain, through, tmp)
+            self.assertTrue(got['content_digests_equal'], timing)
+            self.assertTrue(got['input_digest_differs'] and got['snapshot_id_differs'], timing)
+            self.assertGreater(got['tables'], 3)
+
+    def test_a_ruled_measurement_of_one_cohort_meets_every_rule(self):
+        entry = gold.measure(6402, 6401, store=False)
+        self.assertEqual(entry['met'], {'rule1': True, 'rule2': True, 'rule3': True, 'rule4': True})
+        self.assertEqual(entry['rule4']['refused_by'], {c: c for c in ml.CODES})
 
 
 class RefusalTests(unittest.TestCase):
@@ -345,8 +371,11 @@ class RefusalTests(unittest.TestCase):
             'unknown note field': lambda l: entry(l).update(extra=1),
             'wrong schema id': lambda l: l.update(schema='mention-layer-2.0'),
             'unknown kind': lambda l: l['header'].update(kind='silver'),
-            'gold with an extractor': lambda l: l['header'].update(extractor={'name': 'x', 'version': '1', 'code_sha256': 'a', 'lexicon_sha256': 'b'}),
+            'gold with an extractor': lambda l: l['header'].update(extractor=EXTRACTOR),
             'extracted without one': lambda l: l['header'].update(kind='extracted'),
+            'extractor code digest not hex': lambda l: l['header'].update(kind='extracted', extractor={**EXTRACTOR, 'code_sha256': 'c'}),
+            'extractor lexicon digest too short': lambda l: l['header'].update(kind='extracted', extractor={**EXTRACTOR, 'lexicon_sha256': 'ab' * 16}),
+            'duplicate_mentions not an integer': lambda l: l['header'].update(duplicate_mentions='0'),
             'text hash not hex': lambda l: entry(l).update(text_sha256='xyz'),
             'historical not a boolean': lambda l: entry(l)['annotations'][0].update(historical='yes'),
         }
@@ -357,20 +386,69 @@ class RefusalTests(unittest.TestCase):
             self.assertEqual(refused(cohort, bad), 'MENTION_LAYER_BAD_FIELD', name)
             self.assertTrue(list(validator.iter_errors(bad)), name)
 
-    def test_further_shape_failures(self):
+    def test_module_only_shape_failures_pass_the_schema(self):
+        """What only the module checks (the schema's description says so): span order, repeated notes, counts equal to
+        the notes', integer-valued floats."""
+        from jsonschema import Draft202012Validator
         cohort, layer = _STATE['cohort'][6401], _STATE['layer'][6401]
+        validator = Draft202012Validator(json.loads((ROOT / ml.SCHEMA_FILE).read_text(encoding='utf-8')))
         for name, edit in {
             'span reversed': lambda l: first_note_with_mentions(l)['annotations'][0].update(span=[9, 4]),
-            'span with a boolean': lambda l: first_note_with_mentions(l)['annotations'][0].update(span=[True, 4]),
             'a repeated note': lambda l: l['notes'].append(copy(l['notes'][0])),
-            'a count that is not the notes': lambda l: l['header'].update(note_count=1),
+            'note_count not the notes': lambda l: l['header'].update(note_count=1),
+            'mention_count not the notes': lambda l: l['header'].update(mention_count=l['header']['mention_count'] + 1),
+            'duplicate_mentions not the notes': lambda l: l['header'].update(duplicate_mentions=3),
+            'mention_count as a float': lambda l: l['header'].update(mention_count=float(l['header']['mention_count'])),
+            'note_count as a float': lambda l: l['header'].update(note_count=float(l['header']['note_count'])),
         }.items():
             bad = copy(layer)
             edit(bad)
             self.assertEqual(refused(cohort, reseal(bad)), 'MENTION_LAYER_BAD_FIELD', name)
-        for junk in (None, [], {'layer_sha256': 3}, {'layer_sha256': 'a' * 64}):
-            self.assertIn(refused(cohort, junk), ('MENTION_LAYER_BAD_FIELD', 'MENTION_LAYER_DIGEST'))
-        self.assertEqual(refused(cohort, {**layer, 'extra': 1}), 'MENTION_LAYER_DIGEST')
+            self.assertEqual(list(validator.iter_errors(reseal(bad))), [], name)
+
+    def test_further_shape_failures(self):
+        cohort, layer = _STATE['cohort'][6401], _STATE['layer'][6401]
+        bad = copy(layer)
+        first_note_with_mentions(bad)['annotations'][0].update(span=[True, 4])
+        self.assertEqual(refused(cohort, reseal(bad)), 'MENTION_LAYER_BAD_FIELD')
+
+    def test_the_order_of_refusals_for_junk_layers(self):
+        """Not an object, or a non-string layer_sha256: BAD_FIELD; a string that is not the body's digest: DIGEST, before
+        any shape check (so a layer that is both is DIGEST); a sealed layer that is the wrong shape: BAD_FIELD."""
+        cohort, layer = _STATE['cohort'][6401], _STATE['layer'][6401]
+        for junk in (None, [], 'layer', {}, {'layer_sha256': 3}, {'layer_sha256': None}, {'layer_sha256': ['a']}):
+            self.assertEqual(refused(cohort, junk), 'MENTION_LAYER_BAD_FIELD', repr(junk))
+        for junk in ({'layer_sha256': 'a' * 64}, {'layer_sha256': ''}, {**layer, 'extra': 1}, {**layer, 'notes': []},
+                     {**layer, 'layer_sha256': 'A' * 64}):
+            self.assertEqual(refused(cohort, junk), 'MENTION_LAYER_DIGEST', repr(junk)[:60])
+        self.assertEqual(refused(cohort, reseal({'x': 1})), 'MENTION_LAYER_BAD_FIELD')
+        nan = copy(layer)
+        first_note_with_mentions(nan)['annotations'][0]['time_expression'] = float('nan')
+        self.assertEqual(refused(cohort, {**nan, 'layer_sha256': 'a' * 64}), 'MENTION_LAYER_BAD_FIELD')
+
+    def test_a_layer_file_with_nan_is_refused(self):
+        with tempfile.TemporaryDirectory(prefix='e1a-nan-') as tmp:
+            Path(f'{tmp}/l.json').write_text('{"layer_sha256": NaN}', encoding='utf-8')
+            with self.assertRaises(ml.LayerRefused) as ctx:
+                ml.load_layer(f'{tmp}/l.json')
+            self.assertEqual(ctx.exception.code, 'MENTION_LAYER_BAD_FIELD')
+        with self.assertRaises(ValueError):
+            ml.canonical({'x': float('inf')})
+
+    def test_duplicates_are_counted_in_the_header_not_refused(self):
+        cohort, layer = _STATE['cohort'][6401], _STATE['layer'][6401]
+        dup = copy(layer)
+        entry = first_note_with_mentions(dup)
+        entry['annotations'].append(copy(entry['annotations'][0]))
+        dup['header']['mention_count'] += 1
+        self.assertEqual(refused(cohort, reseal(dup)), 'MENTION_LAYER_BAD_FIELD')  # the count is wrong
+        dup['header']['duplicate_mentions'] = 1
+        dup = reseal(dup)
+        self.assertIsNone(refused(cohort, dup))
+        self.assertEqual(ml.duplicates(entry['annotations']), 1)
+        # A mention differing in any converter field is not a duplicate.
+        other = {**entry['annotations'][0], 'assertion': 'absent' if entry['annotations'][0]['assertion'] != 'absent' else 'present'}
+        self.assertEqual(ml.duplicates([entry['annotations'][0], other]), 0)
 
     def test_more_than_one_differing_note_is_another_cohort(self):
         cohort, layer = _STATE['cohort'][6401], _STATE['layer'][6401]
@@ -433,6 +511,53 @@ class TruthFreeTests(unittest.TestCase):
         loose = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)} | {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)}
         self.assertNotIn('mentions', loose)
 
+    # Functions where a subscript or `.get` key is a variable, by module, and why that is not a way round the check above.
+    # A tripwire, not a proof: the behavioural tests (the output is unchanged when the truth is deleted) are the guarantee.
+    DYNAMIC_KEYS = {
+        'patterns/mention_layer.py': {
+            'pick',  # the one place named fields are copied out of a record or mention: keys come from constant tuples
+            'cohort_notes', 'with_layer', 'build_layer', 'check_layer',  # lookups keyed by (patient_id, source, record_id)
+            'layer_digest',  # iterates the layer's own keys
+            '_check_mention', 'check_structure',  # iterate the schema's constant field tuples over layer objects
+        },
+        'tools/e1_gold_layer.py': {
+            # Measurement bookkeeping over the tool's own result dicts, layers and ingests; none indexes a cohort's record.
+            'rule1', 'rule2', 'rule3', 'met', 'ruled', 'main',
+        },
+    }
+    DYNAMIC_NAMES = {'getattr', 'setattr', 'eval', 'exec', '__import__', 'importlib', 'globals', 'locals', 'vars', 'compile'}
+
+    def test_no_dynamic_access_in_the_stage_modules(self):
+        for rel, allowed in self.DYNAMIC_KEYS.items():
+            tree = ast.parse((ROOT / rel).read_text(encoding='utf-8'))
+            names = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)} | {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)}
+            names |= {a.name.split('.')[0] for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
+            self.assertEqual(names & self.DYNAMIC_NAMES, set(), rel)
+            used = set()
+
+            def visit(node, fn):
+                for child in ast.iter_child_nodes(node):
+                    f = child.name if isinstance(child, ast.FunctionDef) else fn
+                    dynamic = False
+                    if isinstance(child, ast.Subscript):
+                        sl = child.slice
+                        dynamic = not (isinstance(sl, (ast.Constant, ast.Slice))
+                                       or (isinstance(sl, ast.UnaryOp) and isinstance(sl.operand, ast.Constant)))
+                    if isinstance(child, ast.Call) and isinstance(child.func, ast.Attribute) and child.func.attr == 'get':
+                        dynamic = not isinstance(child.args[0], ast.Constant)
+                    if dynamic:
+                        used.add(f)
+                    visit(child, f)
+            visit(tree, '<module>')
+            self.assertEqual(used, allowed, rel)
+
+    def test_the_stripping_helper_only_deletes(self):
+        tree = ast.parse((ROOT / 'tools/e1_truth_strip.py').read_text(encoding='utf-8'))
+        calls = [n.func.attr for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)]
+        self.assertNotIn('get', calls)
+        self.assertFalse([n for n in ast.walk(tree) if isinstance(n, ast.Subscript) and isinstance(n.ctx, ast.Load)
+                          and not isinstance(n.slice, ast.Constant)])
+
     def test_the_projection_is_exactly_what_an_extractor_may_see(self):
         for seed, cohort, _ in cohorts():
             projection = ml.note_projection(cohort)
@@ -444,13 +569,9 @@ class TruthFreeTests(unittest.TestCase):
                     count += 1
                     self.assertEqual(set(note), set(ml.PROJECTED_NOTE_FIELDS), seed)
             self.assertEqual(count, len(ml.cohort_notes(cohort)))
-            stripped = copy(cohort)
+            stripped = strip.strip(cohort)
             for p in stripped['patients']:
-                p.pop('truth')
-                p['quality'] = []
                 for r in p['records']:
-                    r.pop('truth_event_id', None)
-                    r.pop('mentions', None)
                     r.pop('label_as_recorded', None)
                     r.pop('available_at', None)
             self.assertEqual(canon(ml.note_projection(stripped)), canon(projection))
@@ -464,12 +585,20 @@ class TruthFreeTests(unittest.TestCase):
                 r.pop('truth_event_id', None)
         self.assertEqual(canon(gold.gold_layer(cohort)), canon(_STATE['layer'][6401]))
 
+    def test_the_output_is_the_same_without_the_cohorts_own_annotations_or_truth_by_the_tool(self):
+        cohort, layer = _STATE['cohort'][6402], _STATE['layer'][6402]
+        for timing in (D30, NORMALISED):
+            self.assertEqual(canon(ml.synthetic_ingest(strip.strip(cohort), timing, True, gc, layer=layer)),
+                             canon(ml.synthetic_ingest(cohort, timing, True, gc, layer=layer)))
+
 
 class ProvenanceTests(unittest.TestCase):
     def one_more_mention_layer(self, cohort, layer):
         other = copy(layer)
         entry = next(e for e in other['notes'] if e['annotations'])
-        entry['annotations'].append(copy(entry['annotations'][0]))
+        ids = sorted(cohort['concepts'])
+        first = entry['annotations'][0]
+        entry['annotations'].append({**first, 'concept': ids[(ids.index(first['concept']) + 1) % len(ids)]})
         other['header']['mention_count'] += 1
         return reseal(other)
 
@@ -489,7 +618,7 @@ class ProvenanceTests(unittest.TestCase):
                                       'notes_sha256': layer['header']['notes_sha256'], 'extractor': None,
                                       'module': {'patterns/mention_layer.py': ml.module_sha256()}})
         extracted = copy(_STATE['layer'][6401])
-        extracted['header'].update(kind='extracted', extractor={'name': 'x', 'version': '1', 'code_sha256': 'c', 'lexicon_sha256': 'l'})
+        extracted['header'].update(kind='extracted', extractor=EXTRACTOR)
         source = ml.synthetic_ingest(_STATE['cohort'][6401], layer=reseal(extracted))['provenance']['mention_source']
         self.assertEqual(source['extractor'], extracted['header']['extractor'])
         self.assertEqual(source['kind'], 'extracted')

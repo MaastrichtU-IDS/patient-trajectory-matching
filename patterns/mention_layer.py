@@ -8,7 +8,7 @@ note's text (by an extractor, or, for the identity test, the cohort's own annota
 1. checks the layer against the cohort and refuses by name (`LayerRefused`, codes below) before anything is converted;
 2. puts the layer's mentions in place of each note's own, keeping only the five fields the converter reads (`span`,
    `text`, `concept`, `assertion`, `experiencer`), in the layer's order (the converter names events `#m<i>` by list
-   index);
+   index); notes are matched by (patient_id, source, record_id), never by (source, record_id) alone;
 3. calls `synthetic_mentions` (D30 timing, or `normalised_v1`, which recomputes the day range from the note's text and
    the mention's span: the layer carries no range the store trusts);
 4. adds `mention_source` to the provenance, so the snapshot's input digest and identity move if and only if the layer
@@ -17,26 +17,42 @@ note's text (by an extractor, or, for the identity test, the cohort's own annota
 With no layer every function is `synthetic_mentions`' own, byte for byte.
 
 The layer, `schemas/mention-layer-1.0.schema.json`: `schema`, `header` (`kind` gold or extracted, `extractor` (name,
-version, code and lexicon digests; null for gold), `notes_sha256` (the digest of the cohort's notes it was made for),
-`note_count`, `mention_count`), `notes` (one per note of the cohort: `patient_id`, `source`, `record_id`, `text_sha256`,
-`annotations`) and `layer_sha256` (the digest of everything else). A mention may also carry fields the schema lists as
-optional (for evaluation); the converter never sees them.
+version, code and lexicon sha256; null for gold), `notes_sha256` (the digest of the cohort's notes it was made for),
+`note_count`, `mention_count`, `duplicate_mentions`), `notes` (one per note of the cohort: `patient_id`, `source`,
+`record_id`, `text_sha256`, `annotations`) and `layer_sha256` (the digest of everything else). Offsets are Unicode code
+points (Python `str` indices). A mention may also carry fields the schema lists as optional (for evaluation, today
+`time_expression` and `historical`); they are type-checked and carried in the layer and its digest, and never reach the
+converter. `duplicate_mentions` counts a mention that repeats an earlier one of the same note in all five converter
+fields (reported, not refused: E1b decides).
 
-Refusals (`LayerRefused.code`, in the order checked):
-  MENTION_LAYER_BAD_FIELD         a schema failure, or an assertion or experiencer outside the enums
-  MENTION_LAYER_DIGEST            the body does not hash to `layer_sha256`
-  MENTION_LAYER_TEXT_MISMATCH     one note's text is not the text the layer was made from
-  MENTION_LAYER_INCOMPLETE        one note of the cohort has no entry
-  MENTION_LAYER_EXTRA_NOTE        one entry names a note the cohort does not have
-  MENTION_LAYER_COHORT_MISMATCH   the notes differ from the layer's by more than one note, or the digest differs
-  MENTION_LAYER_SPAN_MISMATCH     a mention's `text` is not `note_text[span]`
-  MENTION_LAYER_UNKNOWN_CONCEPT   a mention's concept is not in the cohort's catalogue
-(One differing note is named; more than one means another cohort, so the counts are in the detail.)
+Canonical JSON, for every digest here: `json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=False,
+allow_nan=False)` encoded as UTF-8. That is Python's own form, not RFC 8785 (JCS): integers and strings only appear in a
+layer, so the two differ in no layer this module accepts, but a producer in another language has to match this form.
+`layer_sha256` is the sha256 of the canonical JSON of the document without that field. NaN and infinities are refused.
 
-Nothing here reads the generator's truth, its data-quality cases, a record's or mention's truth link, the time
-expression of an annotation or a record's own mentions: the notes' text, source, record id, language, dates and the
-patient's birth date are all it takes from a cohort, and `note_projection` is exactly what an extractor may see. A
-test checks the source and the behaviour. No build, benchmark or page module imports this module.
+Refusals (`LayerRefused.code`), in the order checked; the first to fail names the refusal:
+  MENTION_LAYER_BAD_FIELD         1. the layer is not an object, or its `layer_sha256` is not a string, or it is not JSON
+                                  (NaN); then, after the digest, 3. a shape failure: a schema failure, a field outside
+                                  its enum, a span that is not [start, end) with start < end, a repeated note, counts
+                                  (`note_count`, `mention_count`, `duplicate_mentions`) that are not integers equal to
+                                  the notes', a non-hex digest
+  MENTION_LAYER_DIGEST            2. the body does not hash to `layer_sha256`
+  MENTION_LAYER_TEXT_MISMATCH     4. exactly one note differs, and it is one whose text is not the text the layer was
+                                  made from
+  MENTION_LAYER_INCOMPLETE        4. exactly one note differs, and it is a note of the cohort with no entry
+  MENTION_LAYER_EXTRA_NOTE        4. exactly one note differs, and it is an entry that is not a note of the cohort
+  MENTION_LAYER_COHORT_MISMATCH   4. more than one note differs, or the notes digest does (counts are in the detail)
+  MENTION_LAYER_SPAN_MISMATCH     5. a mention's `text` is not `note_text[span]`
+  MENTION_LAYER_UNKNOWN_CONCEPT   5. a mention's concept is not in the cohort's catalogue
+Which of these a JSON-schema validator can also express is listed in the schema's description (span order, repeated
+notes and the counts are module-only).
+
+What a cohort gives this module: the notes' patient id, source, record id, text, language, dates, and the concept
+catalogue's ids (to refuse an unknown concept), and the patient's birth date. `note_projection` is exactly what an
+extractor may see (the catalogue is not in it; an extractor takes the concept catalogue as a separate input). It does
+not read the generator's truth, its data-quality cases, a record's or mention's truth link, or a record's own mentions.
+The source test (an AST tripwire) and the behavioural tests (the output is unchanged when those are deleted) check this;
+the behavioural ones are the guarantee. No build, benchmark or page module imports this module.
 """
 from __future__ import annotations
 
@@ -55,7 +71,8 @@ ASSERTIONS = ('present', 'absent', 'hypothetical', 'possible')
 EXPERIENCERS = ('patient', 'family')
 CONVERTER_FIELDS = ('span', 'text', 'concept', 'assertion', 'experiencer')
 EXTRACTOR_FIELDS = ('name', 'version', 'code_sha256', 'lexicon_sha256')
-HEADER_FIELDS = ('kind', 'extractor', 'notes_sha256', 'note_count', 'mention_count')
+EXTRACTOR_DIGESTS = ('code_sha256', 'lexicon_sha256')
+HEADER_FIELDS = ('kind', 'extractor', 'notes_sha256', 'note_count', 'mention_count', 'duplicate_mentions')
 NOTE_FIELDS = ('patient_id', 'source', 'record_id', 'text_sha256', 'annotations')
 TOP_FIELDS = ('schema', 'header', 'notes', 'layer_sha256')
 PROJECTED_NOTE_FIELDS = ('record_id', 'source', 'language', 'text', 'occurred', 'recorded_at')
@@ -64,7 +81,7 @@ CODES = ('MENTION_LAYER_BAD_FIELD', 'MENTION_LAYER_DIGEST', 'MENTION_LAYER_TEXT_
          'MENTION_LAYER_EXTRA_NOTE', 'MENTION_LAYER_COHORT_MISMATCH', 'MENTION_LAYER_SPAN_MISMATCH',
          'MENTION_LAYER_UNKNOWN_CONCEPT')
 _HERE = Path(__file__).resolve().parent
-_JSON_TYPES = {'string': str, 'boolean': bool, 'integer': int}
+_JSON_TYPES = {'string': str, 'boolean': bool}
 
 
 class LayerRefused(ValueError):
@@ -80,8 +97,8 @@ def _bad(detail):
 
 
 def canonical(value):
-    """Canonical JSON bytes: sorted keys, no spaces, non-ASCII kept (UTF-8)."""
-    return json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode('utf-8')
+    """Canonical JSON bytes (see the module docstring): sorted keys, no spaces, non-ASCII kept, NaN refused."""
+    return json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=False, allow_nan=False).encode('utf-8')
 
 
 def sha256(data):
@@ -90,6 +107,12 @@ def sha256(data):
 
 def module_sha256():
     return sha256((_HERE / Path(MODULE).name).read_bytes())
+
+
+def pick(obj, fields, strict=True):
+    """{field: obj[field]} for each field, in order; with `strict` a missing one is a `KeyError`, else it is left out.
+    The one place the module copies named fields out of a record or a mention."""
+    return {k: obj[k] for k in fields if strict or k in obj}
 
 
 # The cohort's notes, as far as the layer may know them.
@@ -121,11 +144,21 @@ def note_projection(cohort):
         notes = sorted((r for r in patient['records'] if r['kind'] in si.MENTION_KINDS),
                        key=lambda r: (r['source'], r['record_id']))
         patients.append({'patient_id': patient['patient_id'], 'birth_date': patient['birth_date'],
-                         'notes': [{k: r[k] for k in PROJECTED_NOTE_FIELDS} for r in notes]})
+                         'notes': [pick(r, PROJECTED_NOTE_FIELDS) for r in notes]})
     return {'notes_sha256': cohort_notes_sha256(cohort), 'patients': patients}
 
 
 # Building and sealing a layer.
+
+def duplicates(annotations):
+    """How many mentions of one note repeat an earlier one in all five converter fields."""
+    seen, count = set(), 0
+    for m in annotations:
+        row = canonical(pick(m, CONVERTER_FIELDS, strict=False))
+        count += row in seen
+        seen.add(row)
+    return count
+
 
 def layer_digest(layer):
     return sha256(canonical({k: layer[k] for k in layer if k != 'layer_sha256'}))
@@ -140,14 +173,15 @@ def seal(layer):
 def build_layer(cohort, annotations, kind, extractor=None):
     """A sealed layer for `cohort`: `annotations` is {(patient_id, source, record_id): [mention, ...]} for every note.
     A note missing from it is a `KeyError`; the layer is not checked here (`check_layer` does that)."""
-    notes, total = [], 0
+    notes, total, repeated = [], 0, 0
     for key, record in sorted(cohort_notes(cohort).items()):
         found = annotations[key]
         total += len(found)
+        repeated += duplicates(found)
         notes.append({'patient_id': key[0], 'source': key[1], 'record_id': key[2],
                       'text_sha256': sha256(record['text'].encode('utf-8')), 'annotations': found})
     header = {'kind': kind, 'extractor': extractor, 'notes_sha256': cohort_notes_sha256(cohort),
-              'note_count': len(notes), 'mention_count': total}
+              'note_count': len(notes), 'mention_count': total, 'duplicate_mentions': repeated}
     return seal({'schema': SCHEMA_ID, 'header': header, 'notes': notes})
 
 
@@ -195,9 +229,9 @@ def _check_mention(m, where, optional):
         raise _bad(f"{where} assertion {m['assertion']!r} not in {list(ASSERTIONS)}")
     if m['experiencer'] not in EXPERIENCERS:
         raise _bad(f"{where} experiencer {m['experiencer']!r} not in {list(EXPERIENCERS)}")
-    for key, kind in optional.items():
-        if key in m and (not isinstance(m[key], _JSON_TYPES[kind]) or (kind != 'boolean' and isinstance(m[key], bool))):
-            raise _bad(f'{where} {key} is not a {kind}')
+    for key, value in pick(m, optional, strict=False).items():
+        if not isinstance(value, _JSON_TYPES[optional[key]]):
+            raise _bad(f'{where} {key} is not a {optional[key]}')
 
 
 def check_structure(layer):
@@ -214,9 +248,12 @@ def check_structure(layer):
         raise _bad('header extractor must be null for a gold layer and an object otherwise')
     if extractor is not None:
         _exact(extractor, EXTRACTOR_FIELDS, 'extractor')
-        for k in EXTRACTOR_FIELDS:
+        for k in ('name', 'version'):
             if not isinstance(extractor[k], str) or not extractor[k]:
                 raise _bad(f'extractor {k} is not a non-empty string')
+        for k, text in pick(extractor, EXTRACTOR_DIGESTS).items():
+            if not _is_sha256(text):
+                raise _bad(f'extractor {k} is not a lowercase hex sha256')
     for k, text in (('notes_sha256', header['notes_sha256']), ('layer_sha256', layer['layer_sha256'])):
         if not _is_sha256(text):
             raise _bad(f'{k} is not a lowercase hex sha256')
@@ -224,7 +261,7 @@ def check_structure(layer):
     if not isinstance(notes, list):
         raise _bad('notes is not a list')
     optional = optional_mention_fields()
-    seen, total = set(), 0
+    seen, total, repeated = set(), 0, 0
     for i, entry in enumerate(notes):
         where = f'notes[{i}]'
         _exact(entry, NOTE_FIELDS, where)
@@ -242,20 +279,23 @@ def check_structure(layer):
         for j, m in enumerate(entry['annotations']):
             _check_mention(m, f'{where}.annotations[{j}]', optional)
         total += len(entry['annotations'])
-    if header['note_count'] != len(notes) or header['mention_count'] != total or not _is_int(header['note_count']):
-        raise _bad('header counts do not match the notes')
+        repeated += duplicates(entry['annotations'])
+    for name, value in (('note_count', len(notes)), ('mention_count', total), ('duplicate_mentions', repeated)):
+        if not _is_int(header[name]) or header[name] != value:
+            raise _bad(f'header {name} {header[name]!r} is not the integer {value}')
     return layer
 
 
 def check_layer(cohort, layer):
     """Refuse a layer that is not valid for `cohort`, by name; return it unchanged otherwise. The order is the module
-    docstring's: shape, digest, the notes (one differing note is named), the cohort binding, then each mention."""
+    docstring's: object and digest string, digest, shape, the notes (one differing note is named), the cohort binding,
+    then each mention."""
     if not isinstance(layer, dict) or not isinstance(layer.get('layer_sha256'), str):
-        raise _bad('layer is not an object with a layer_sha256')
+        raise _bad('layer is not an object with a layer_sha256 string')
     try:
         digest = layer_digest(layer)
     except (TypeError, ValueError) as err:
-        raise _bad(f'layer is not JSON: {err}')
+        raise _bad(f'layer is not canonical JSON: {err}')
     if digest != layer['layer_sha256']:
         raise LayerRefused('MENTION_LAYER_DIGEST', f"body hashes to {digest}, layer_sha256 is {layer['layer_sha256']}")
     check_structure(layer)
@@ -289,47 +329,42 @@ def check_layer(cohort, layer):
     return layer
 
 
+def _no_constant(name):
+    raise ValueError(f'{name} is not allowed in a layer')
+
+
 def load_layer(path):
-    """The layer file as a dict (`MENTION_LAYER_BAD_FIELD` if it is not JSON); not yet checked against a cohort."""
+    """The layer file as a dict (`MENTION_LAYER_BAD_FIELD` if it is not JSON, or holds NaN or an infinity); not yet
+    checked against a cohort."""
     try:
-        return json.loads(Path(path).read_text(encoding='utf-8'))
+        return json.loads(Path(path).read_text(encoding='utf-8'), parse_constant=_no_constant)
     except (OSError, ValueError) as err:
         raise _bad(f'{path} is not a readable JSON file: {err}')
 
 
 def layer_mentions(cohort, layer):
-    """{(source, record_id): the converter's five fields for each mention}, after `check_layer`."""
+    """{(patient_id, source, record_id): the converter's five fields for each mention}, after `check_layer`."""
     check_layer(cohort, layer)
-    return {(e['source'], e['record_id']): [{k: m[k] for k in CONVERTER_FIELDS} for m in e['annotations']]
+    return {(e['patient_id'], e['source'], e['record_id']): [pick(m, CONVERTER_FIELDS) for m in e['annotations']]
             for e in layer['notes']}
-
-
-def _source_key(patient, record):
-    return (patient['patient_id'], record['source'], record['record_id'])
 
 
 def with_layer(cohort, layer):
     """A copy of the cohort's patients (the cohort itself is not changed) whose notes hold the layer's mentions."""
-    check_layer(cohort, layer)
-    found = {(e['patient_id'], e['source'], e['record_id']): [{k: m[k] for k in CONVERTER_FIELDS} for m in e['annotations']]
-             for e in layer['notes']}
+    found = layer_mentions(cohort, layer)
     patients = []
     for patient in cohort['patients']:
-        records = [{**r, 'mentions': found[_source_key(patient, r)]} if r['kind'] in si.MENTION_KINDS else r
-                   for r in patient['records']]
+        records = [{**r, 'mentions': found[(patient['patient_id'], r['source'], r['record_id'])]}
+                   if r['kind'] in si.MENTION_KINDS else r for r in patient['records']]
         patients.append({**patient, 'records': records})
     return {**cohort, 'patients': patients}
 
 
 # The converter's functions, with an optional layer.
 
-def convert_patient(patient, codes, mention_time='at_or_before_letter', series=False, base=si, counts=None, found=None):
-    """`synthetic_mentions.convert_patient`; `found` is {(source, record_id): mentions} (`layer_mentions`) that replaces
-    each note's own. With `found=None` it is the wrapper's own, unchanged."""
-    if found is not None:
-        patient = {**patient, 'records': [
-            {**r, 'mentions': found[(r['source'], r['record_id'])]} if r['kind'] in si.MENTION_KINDS else r
-            for r in patient['records']]}
+def convert_patient(patient, codes, mention_time='at_or_before_letter', series=False, base=si, counts=None):
+    """`synthetic_mentions.convert_patient`, unchanged. A layer applies to a whole cohort (`with_layer`), so a single
+    patient is converted from the cohort it was substituted into."""
     return sm.convert_patient(patient, codes, mention_time, series, base, counts)
 
 
