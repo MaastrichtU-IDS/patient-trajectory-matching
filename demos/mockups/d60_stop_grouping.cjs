@@ -55,6 +55,7 @@ const MUTANTS = {
                                          'const orders = recs.filter(r => r.kind === \'medication_order\' && r.status === \'active\').sort((a, b) => day(a.occurred.earliest) - day(b.occurred.earliest) || byRecord(a, b));'],
   first_eligible_order: ['const order = open[open.length - 1];', 'const order = open[0];'],
   no_unclosed_check: ['orders.filter(o => !closing.has(o) && day(o.occurred.earliest)', 'orders.filter(o => day(o.occurred.earliest)'],
+  skipped_stop_stays_in_order_course: ['for (const stop of k.recs.filter(r => r.kind === \'medication_order\' && r.status !== \'active\' && r !== pairedWith.get(order))) {', 'for (const stop of []) {'],
   no_repairing: ['if (!order) continue;  // the store skips this stop; it stays where v1 put it', 'continue;  // mutant: no stop is re-paired'],
   no_end_clamp: ['if (active) { end.e = Math.max(end.e, start.e); end.l = Math.max(end.l, end.e); }', ''],
   range_start_pulled_back: ['Math.min(...(starts.length ? starts : spans.map(s => s.e)))', 'Math.min(...spans.map(s => s.e))'],
@@ -70,7 +71,7 @@ const mutate = (text, [from, to], what) => {
 
 /* Constructed cohorts: the page cohort's concepts, one patient per case (C026 cloned, its prednisolone replaced). X1 to X5 are
    the review's counterexamples to a post-pass; Y1 to Y4 more edges of the store's algorithm. */
-function CASES(cohort) {
+function CASES(cohort, {outOfScope = false} = {}) {
   const base = cohort.patients.find(p => p.patient_id === 'C026');
   const tmpl = {};
   for (const r of base.records) if (r.coding?.code === 'H02AB06') tmpl[r.kind === 'dispensing' ? 'disp' : r.status] = r;
@@ -97,6 +98,8 @@ function CASES(cohort) {
          S('X4-1', '2021-01-30', '2021-04-10')],
     // a course holds an order and dispensings; a later dispensing opens a course of its own; the stop is the first order's
     X5: [O('X5-1', '2021-01-01'), P('X5-2', '2021-01-02'), P('X5-3', '2021-06-01'), S('X5-4', '2021-06-20', '2021-08-20')],
+    // v1 puts S2 in O's course, the store pairs O with S1 (earliest bound first) and skips S2: S2 must leave the course
+    X6: [S('X6-1', '2021-01-01', '2021-03-01'), O('X6-2', '2021-02-01'), rec('X6-3', 'medication_order', D('2021-02-10'), L('2021-02-10'), 'day', 'stopped')],
     // two orders eligible for one stop: the latest wins
     Y1: [O('Y1-1', '2021-01-01'), O('Y1-2', '2021-02-01'), S('Y1-3', '2021-01-15', '2021-03-15')],
     // the latest eligible order is already stopped: the next stop falls back to the earlier order
@@ -106,6 +109,11 @@ function CASES(cohort) {
     // a stop with no order beside a dispensing-only course: skipped by the store, v1's grouping
     Y4: [P('Y4-1', '2021-02-01'), S('Y4-2', '2021-01-01', '2021-02-28')],
   };
+  // Out of scope, documented (D60 follow-up): the page's stop test is any status other than active, the store's is 'stopped'
+  // only (and it drops superseded and non-performed records), so an order with status null or final is an order to the store
+  // and a stop to the page. Not in the default cases; the test asserts that it differs.
+  if (outOfScope) for (const k of Object.keys(cases)) delete cases[k];
+  if (outOfScope) cases.X7 = [Object.assign(O('X7-1', '2021-01-01'), {status: null}), S('X7-2', '2021-02-01', '2021-02-01')];
   const patients = Object.entries(cases).map(([pid, recs]) => {
     const p = structuredClone(base);
     p.patient_id = pid;
@@ -230,44 +238,75 @@ function endsAgainstStore(page, facts) {
   return {paired, mismatches};
 }
 
-// Classify the changes main -> this tree of the medicine items (rule 3).
+// Classify the changes main -> this tree of the medicine items (rule 3). Every changed item is explained by a stop that changed
+// course or by v1's grouping changing: a lone stop absorbed by the order the store pairs it with (OS); a stop leaving a
+// non-lone course for the course of the order the store pairs it with (moved); a stop leaving an order's course to stand
+// alone because the store skips it (left_alone); a dispensing-only course merged into a closed course (DO); a lone stop
+// merged into a dispensing-only course (DS); anything else is `other` (or `split`).
 function classify(mainItems, hereItems, pairsStore) {
-  const out = {OS: 0, DO: 0, DS: 0, split: 0, other: 0, merged_stops_checked: 0, merged_stops_not_store_paired: 0,
-               mentions_moved_with_merge: 0, mentions_moved_other: 0, changed_patients: [], changed_sigs: {}};
+  const out = {OS: 0, moved: 0, left_alone: 0, DO: 0, DS: 0, split: 0, other: 0, merged_stops_checked: 0, merged_stops_not_store_paired: 0,
+               moved_not_store_paired: 0, left_alone_not_store_skipped: 0, left_items_changed: 0,
+               mentions_moved_with_merge: 0, mentions_moved_with_move: 0, mentions_moved_other: 0, changed_patients: [], changed_sigs: {}};
   const key = i => J([i.recs, i.mentions]);
-  const type = i => !i.recs.length ? 'M' : i.orders.length ? 'O' : i.stops.length ? 'S' : 'D';
+  const rkey = i => J(i.recs);
   for (const pid of Object.keys(hereItems)) {
     const A = mainItems[pid] || [], B = hereItems[pid];
-    const ak = new Set(A.map(key)), bk = new Set(B.map(key));
-    if (A.length === B.length && [...ak].every(k => bk.has(k)) && A.every(a => B.some(b => key(b) === key(a) && same(b.end, a.end) && same(b.start, a.start)))) continue;
+    if (A.length === B.length && A.every(a => B.some(b => key(b) === key(a) && same(b.end, a.end) && same(b.start, a.start)))) continue;
     out.changed_patients.push(pid);
-    const sigs = [...A, ...B].filter(i => !(ak.has(key(i)) && bk.has(key(i)))).map(i => i.sig);
-    out.changed_sigs[pid] = sigs;
-    for (const h of B) {
-      if (A.some(a => key(a) === key(h))) {
-        // unmerged: its end is main's byte for byte (the clamp acts only on a stop paired with an order that starts inside its window)
-        const a = A.find(a => key(a) === key(h));
-        if (!same(a.end, h.end) || !same(a.start, h.start)) out.other += 1;
-        continue;
-      }
-      const mains = A.filter(a => a.recs.every(r => h.recs.includes(r)) && a.mentions.every(m => h.mentions.includes(m)) && (a.recs.length || a.mentions.length));
-      if (mains.length >= 2) {
-        const sig = mains.map(type).filter(t => t !== 'M').sort().join('');
-        if (sig === 'OS') {
-          out.OS += 1;
-          out.merged_stops_checked += 1;
-          if (!(pairsStore[pid] || []).includes(`${h.orders.join(',')}|${h.stops.join(',')}`)) out.merged_stops_not_store_paired += 1;
-        } else if (sig === 'DO') out.DO += 1;
-        else if (sig === 'DS') out.DS += 1;
-        else out.other += 1;
+    const akeys = new Set(A.map(key));
+    out.changed_sigs[pid] = [...A.filter(i => !B.some(b => key(b) === key(i) && same(b.end, i.end))), ...B.filter(i => !A.some(a => key(a) === key(i) && same(a.end, i.end)))].map(i => i.sig);
+    const store = pairsStore[pid] || [], storeStops = new Set(store.map(x => x.split('|')[1]).filter(Boolean));
+    const explained = new Set();  // here items explained by a stop's move (by key), main items too (prefixed)
+    const departed = new Map();   // main item key -> stops that left it
+    const holder = (items, stop) => items.find(i => i.stops.includes(stop));
+    const stopIds = [...new Set([...A, ...B].flatMap(i => i.stops))];
+    let osAbsorbed = new Set();
+    for (const st of stopIds) {
+      const mi = holder(A, st), hi = holder(B, st);
+      if (!mi || !hi) { out.other += 1; continue; }
+      if (J(mi.stops) === J(hi.stops) && J(mi.orders) === J(hi.orders)) continue;  // the stop did not change course (the item may change otherwise: below)
+      const mLone = mi.recs.length === 1, hLone = hi.recs.length === 1;
+      if (mLone && hi.orders.length) {
+        out.OS += 1; out.merged_stops_checked += 1;
+        if (!store.includes(`${hi.orders.join(',')}|${hi.stops.join(',')}`)) out.merged_stops_not_store_paired += 1;
+        explained.add(key(hi)); osAbsorbed.add(key(mi));
+      } else if (mLone && !hi.orders.length) { out.DS += 1; }
+      else if (!mLone && hLone && mi.orders.length) {
+        out.left_alone += 1;
+        if (storeStops.has(st)) out.left_alone_not_store_skipped += 1;
+        explained.add(key(hi)); (departed.get(key(mi)) || departed.set(key(mi), []).get(key(mi))).push(st);
+      } else if (!mLone && hi.orders.length && !hLone) {
+        out.moved += 1;
+        if (!store.includes(`${hi.orders.join(',')}|${hi.stops.join(',')}`)) out.moved_not_store_paired += 1;
+        explained.add(key(hi)); (departed.get(key(mi)) || departed.set(key(mi), []).get(key(mi))).push(st);
       } else out.other += 1;
     }
-    for (const a of A) if (B.filter(h => a.recs.length && a.recs.every(r => h.recs.includes(r))).length === 0 && a.recs.length) out.split += 1;
-    // mentions: held by an item whose records contain the main item's, or moved otherwise
+    // The items a stop left: main's item minus the departed stops equals a here item (changed only by the move).
+    const leftKeys = new Set();
+    for (const [k, sts] of departed) {
+      const mi = A.find(a => key(a) === k);
+      const want = mi.recs.filter(r => !sts.some(st => r.startsWith(st.split('/')[1] + ':')));
+      const hi = B.find(b => J(b.recs) === J(want));
+      if (hi) { leftKeys.add(key(hi)); out.left_items_changed += 1; } else out.split += 1;
+    }
+    // Remaining changed here items: DO / other (a dispensing-only course merged into a closed course, or anything else).
+    for (const h of B) {
+      if (A.some(a => key(a) === key(h) && same(a.end, h.end) && same(a.start, h.start))) continue;
+      if (explained.has(key(h)) || leftKeys.has(key(h))) continue;
+      const mains = A.filter(a => a.recs.length && a.recs.every(r => h.recs.includes(r)) && a.mentions.every(m => h.mentions.includes(m)));
+      if (mains.length >= 2) {
+        const t = i => i.orders.length ? 'O' : i.stops.length ? 'S' : 'D';
+        const sig = mains.map(t).sort().join('');
+        if (sig === 'DO') out.DO += 1; else if (sig !== 'DS') out.other += 1;
+      } else out.other += 1;
+    }
+    // mentions: absorbed with a lone stop into the order's item (merge), moved with a stop's move, or moved otherwise
     for (const a of A) for (const m of a.mentions) {
       const h = B.find(b => b.mentions.includes(m));
-      if (h && same(h.recs, a.recs)) continue;
-      if (h && a.recs.every(r => h.recs.includes(r))) out.mentions_moved_with_merge += 1; else out.mentions_moved_other += 1;
+      if (h && key(h) === key(a)) continue;
+      if (h && a.recs.length && !a.orders.length && a.stops.length && h.orders.length && a.recs.every(r => h.recs.includes(r))) out.mentions_moved_with_merge += 1;
+      else if (h && (explained.has(key(h)) || leftKeys.has(key(h))) ) out.mentions_moved_with_move += 1;
+      else out.mentions_moved_other += 1;
     }
   }
   return out;
@@ -369,13 +408,14 @@ function measure(label, text, {full}) {
     }
   }
   return {label, cohort_sha256: shaText(text), patients: pids.length, defs: defs.length,
-          pairs: {differ: pairsHere.differ, differ_count: pairsHere.differ.length, alone_but_store_paired: pairsHere.aloneButPaired,
+          pairs: {differ: pairsHere.differ.length, differ_patients: pairsHere.differ, alone_but_store_paired: pairsHere.aloneButPaired,
                   control_main_differ: pairsMain.differ.length, control_main_alone_but_store_paired: pairsMain.aloneButPaired},
           paired_stops,
-          merges: {OS: merges.OS, DO: merges.DO, DS: merges.DS, split: merges.split, other: merges.other,
+          merges: {OS: merges.OS, moved: merges.moved, left_alone: merges.left_alone, DO: merges.DO, DS: merges.DS, split: merges.split, other: merges.other,
                    merged_stops_checked: merges.merged_stops_checked, merged_stops_not_store_paired: merges.merged_stops_not_store_paired,
-                   changed_patients: merges.changed_patients.length},
-          mentions_moved: {with_merge: merges.mentions_moved_with_merge, other: merges.mentions_moved_other},
+                   moved_not_store_paired: merges.moved_not_store_paired, left_alone_not_store_skipped: merges.left_alone_not_store_skipped,
+                   left_items_changed: merges.left_items_changed, changed_patients: merges.changed_patients.length},
+          mentions_moved: {with_merge: merges.mentions_moved_with_merge, with_move: merges.mentions_moved_with_move, other: merges.mentions_moved_other},
           clamp: {acted: clampActed, exceptions: clampExceptions},
           end_vs_store: {paired: ends.paired, mismatches: ends.mismatches.length, first: ends.mismatches.slice(0, 5)},
           items_end_before_start: {main: endBefore(mainPage.items), here: endBefore(herePage.items)},
@@ -384,7 +424,7 @@ function measure(label, text, {full}) {
 
 // The mutants on the constructed cohort and the page's cohort: caught when the pairing differs from the store, an end differs
 // from the store's, or an item ends before it starts. The reference mutant runs d47's compare-view against a mutated index_reference.py.
-function mutants(cohortText) {
+function mutants(cohortText, devText) {
   const cx = J(CASES(JSON.parse(cohortText)));
   const core = treeText(FILES.core), out = {};
   for (const text of [cohortText, cx]) { /* the unmutated tree is checked first */
@@ -395,6 +435,10 @@ function mutants(cohortText) {
   }
   const probe = (name, core2) => {
     let caught = [];
+    if (name === 'first_draft_sort' && devText) {  // the first draft's sort moves dispensings: merges.DO > 0 on a development seed
+      const m = classify(pagePairs(pageContext(devText, 'main')).items, pagePairs(pageContext(devText, 'this', {core: core2})).items, storePairs(storeFacts(devText)));
+      if (m.DO > 0) caught.push(`development seed: merges.DO ${m.DO}`);
+    }
     for (const [what, text] of [['page cohort', cohortText], ['constructed', cx]]) {
       const ctx = pageContext(text, 'this', {core: core2}), page = pagePairs(ctx), facts = storeFacts(text);
       if (pairingDiffers(page, storePairs(facts)).differ.length) caught.push(`${what}: pairing`);
@@ -433,8 +477,8 @@ function census(output) {
       cohorts.push([`seed ${seed}`, fs.readFileSync(f, 'utf8'), false]);
     }
     const per = {};
-    const total = {pairs: {differ: 0, alone_but_store_paired: 0, control_main_differ: 0}, paired_stops: 0, merges: {OS: 0, DO: 0, DS: 0, split: 0, other: 0, merged_stops_not_store_paired: 0, changed_patients: 0},
-                   mentions_moved: {with_merge: 0, other: 0}, clamp: {acted: 0, exceptions: 0}, end_vs_store: {paired: 0, mismatches: 0},
+    const total = {pairs: {differ: 0, alone_but_store_paired: 0, control_main_differ: 0}, paired_stops: 0, merges: {OS: 0, moved: 0, left_alone: 0, DO: 0, DS: 0, split: 0, other: 0, merged_stops_checked: 0, merged_stops_not_store_paired: 0, moved_not_store_paired: 0, left_alone_not_store_skipped: 0, left_items_changed: 0, changed_patients: 0},
+                   mentions_moved: {with_merge: 0, with_move: 0, other: 0}, clamp: {acted: 0, exceptions: 0}, end_vs_store: {paired: 0, mismatches: 0},
                    items_end_before_start: {main: 0, here: 0}, own: {compared: 0, changed: 0, untraced: 0}, windows: {compared: 0, changed: 0, untraced: 0},
                    requests: {compared: 0, changed: 0, calls_differ: 0, windows_untraced: 0}, patient_first: {compared: 0, changed: 0, untraced: 0},
                    coded_only: {unlike_removal: 0, noted: 0}};
@@ -442,44 +486,55 @@ function census(output) {
     for (const [label, text, full] of cohorts) {
       const r = measure(label, text, {full});
       per[label] = r;
-      add(total, {pairs: {differ: r.pairs.differ_count, alone_but_store_paired: r.pairs.alone_but_store_paired, control_main_differ: r.pairs.control_main_differ},
+      add(total, {pairs: {differ: r.pairs.differ, alone_but_store_paired: r.pairs.alone_but_store_paired, control_main_differ: r.pairs.control_main_differ},
                   paired_stops: r.paired_stops, merges: r.merges, mentions_moved: r.mentions_moved, clamp: r.clamp, end_vs_store: r.end_vs_store,
                   items_end_before_start: r.items_end_before_start, own: r.own, windows: r.windows, requests: r.requests, patient_first: r.patient_first, coded_only: r.coded_only});
-      console.error(`${label}: pairing differs ${r.pairs.differ_count} (main ${r.pairs.control_main_differ}), merges OS ${r.merges.OS} DO ${r.merges.DO} DS ${r.merges.DS}, own changed ${r.own.changed}`);
+      console.error(`${label}: pairing differs ${r.pairs.differ} (main ${r.pairs.control_main_differ}), merges OS ${r.merges.OS} moved ${r.merges.moved} left_alone ${r.merges.left_alone} DO ${r.merges.DO} DS ${r.merges.DS} split ${r.merges.split} other ${r.merges.other}, own changed ${r.own.changed}`);
     }
-    // The three groups of cohorts, apart: the page's, the development seeds (probed before the rules were written) and the
-    // fresh seeds (the genuine prediction).
+    // The groups of cohorts, apart: the page's, the development seeds (probed before the rules were written) and the fresh seeds
+    // (the genuine prediction); seeds 6301 and 6302 (a smoke of this tool) belong to no group, only to the total.
     const groups = {};
-    const groupOf = label => label === 'page cohort' ? 'page cohort' : (+label.split(' ')[1] >= 6301 ? 'fresh seeds 6303-6330' : 'development seeds 5201-5230');
+    const groupOf = label => {
+      if (label === 'page cohort') return 'page cohort';
+      const n = +label.split(' ')[1];
+      return n >= 5201 && n <= 5230 ? 'development seeds 5201-5230' : n >= 6303 && n <= 6330 ? 'fresh seeds 6303-6330' : null;
+    };
     const zero = () => JSON.parse(JSON.stringify(total, (k, v) => typeof v === 'number' ? 0 : v));
     for (const [label] of cohorts) {
-      const r = per[label], g = groups[groupOf(label)] = groups[groupOf(label)] || zero();
-      add(g, {pairs: {differ: r.pairs.differ_count, alone_but_store_paired: r.pairs.alone_but_store_paired, control_main_differ: r.pairs.control_main_differ},
+      const name = groupOf(label);
+      if (!name) continue;
+      const r = per[label], g = groups[name] = groups[name] || zero();
+      add(g, {pairs: {differ: r.pairs.differ, alone_but_store_paired: r.pairs.alone_but_store_paired, control_main_differ: r.pairs.control_main_differ},
               paired_stops: r.paired_stops, merges: r.merges, mentions_moved: r.mentions_moved, clamp: r.clamp, end_vs_store: r.end_vs_store,
               items_end_before_start: r.items_end_before_start, own: r.own, windows: r.windows, requests: r.requests, patient_first: r.patient_first, coded_only: r.coded_only});
     }
-    const mut = mutants(cohorts[0][1]);
-    const page = per['page cohort'];
-    const met = {
-      pairs_equal_store: total.pairs.differ === 0 && total.pairs.alone_but_store_paired === 0,
-      control_not_vacuous: page.pairs.control_main_differ >= 1 && total.pairs.control_main_differ > page.pairs.control_main_differ,
-      stops_paired_not_vacuous: total.paired_stops > 0,
-      only_attachments: total.merges.DO === 0 && total.merges.DS === 0 && total.merges.split === 0 && total.merges.other === 0 && total.mentions_moved.other === 0,
-      merged_stops_are_stores: total.merges.merged_stops_not_store_paired === 0,
-      clamp_no_exceptions: total.clamp.exceptions === 0 && total.items_end_before_start.here === 0,
-      ends_equal_store: total.end_vs_store.mismatches === 0 && total.end_vs_store.paired > 0,
-      mutants_caught: Object.values(mut).every(m => m.caught),
-      traced: total.own.untraced === 0 && total.windows.untraced === 0 && total.requests.windows_untraced === 0 && total.requests.calls_differ === 0 && total.patient_first.untraced === 0,
-      coded_only: total.coded_only.unlike_removal === 0 && total.coded_only.noted === 0,
-    };
+    let devText = (cohorts.find(([l]) => l === 'seed 5201') || [])[1];
+    if (!devText) { const f = path.join(work, 'cohort-5201.json'); execFileSync(python, ['demos/mockups/synthetic/generate.py', '--seed', '5201', '--output', f], {cwd: root}); devText = fs.readFileSync(f, 'utf8'); }
+    const mut = mutants(cohorts[0][1], devText);
+    // The verdict of one group (or the total): every lower bound and zero bar of rules 2 to 7, read from that group's own totals.
+    const verdict = g => ({
+      pairs_equal_store: g.pairs.differ === 0 && g.pairs.alone_but_store_paired === 0,
+      control_not_vacuous: g.pairs.control_main_differ >= 1,
+      stops_paired_not_vacuous: g.paired_stops >= 1 && g.end_vs_store.paired >= 1,
+      only_classified_changes: g.merges.DO === 0 && g.merges.DS === 0 && g.merges.split === 0 && g.merges.other === 0 && g.mentions_moved.other === 0,
+      stops_go_to_the_stores_order: g.merges.merged_stops_not_store_paired === 0 && g.merges.moved_not_store_paired === 0 && g.merges.left_alone_not_store_skipped === 0,
+      clamp_no_exceptions: g.clamp.exceptions === 0 && g.items_end_before_start.here === 0,
+      ends_equal_store: g.end_vs_store.mismatches === 0,
+      traced: g.own.untraced === 0 && g.windows.untraced === 0 && g.requests.windows_untraced === 0 && g.requests.calls_differ === 0 && g.patient_first.untraced === 0,
+      coded_only: g.coded_only.unlike_removal === 0 && g.coded_only.noted === 0,
+    });
+    const met = {total: verdict(total), mutants_caught: Object.values(mut).every(m => m.caught)};
+    for (const [name, g] of Object.entries(groups)) met[name] = verdict(g);
+    const allMet = Object.entries(met).every(([k, v]) => typeof v === 'boolean' ? v : Object.values(v).every(Boolean));
     const report = {profile: 'd60-stop-grouping-census-1.0',
       rule: 'D60 rules 2, 3 and 6: the page (reconcile_v2) against the store\'s pairing of stops with orders, the merge classes against main, the ends against the store\'s exposure ends, the mutants, and the movement of the page\'s own search, index periods, store requests and patient-first comparison',
       base: BASE, cohorts: Object.fromEntries(cohorts.map(([l, text]) => [l, shaText(text)])), seeds_declared: seeds,
-      totals: total, groups, per_cohort: per, mutants: mut, met, all_met: Object.values(met).every(Boolean),
+      totals: total, groups, per_cohort: per, mutants: mut, met, all_met: allMet,
       artifacts: Object.fromEntries(['demos/mockups/d60_stop_grouping.cjs', 'demos/mockups/shared/core.js', 'demos/mockups/index_reference.py', 'demos/mockups/d53_coded_start.cjs', 'demos/mockups/d47_page.cjs'].map(f => [f, sha(f)])),
       contains_patient_level_data: false};
     if (output) fs.writeFileSync(path.resolve(root, output), J(report, null, 1) + '\n');
-    console.error(`census: ${Object.entries(met).map(([k, v]) => `${k} ${v ? 'met' : 'MISSED'}`).join(', ')}`);
+    for (const [k, v] of Object.entries(met)) console.error(`census ${k}: ${typeof v === 'boolean' ? (v ? 'met' : 'MISSED') : Object.entries(v).map(([c, ok]) => `${c} ${ok ? 'met' : 'MISSED'}`).join(', ')}`);
+    console.error(`census: all_met ${allMet}`);
     if (!output) console.log(J({totals: total, mutants: mut, met}, null, 1));
   } finally { fs.rmSync(work, {recursive: true, force: true}); }
 }

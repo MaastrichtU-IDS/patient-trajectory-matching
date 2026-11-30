@@ -591,8 +591,24 @@ print(json.dumps({'start': e['start'], 'end': e['end']}))`], {cwd: root, input: 
     assert.ok(ends.paired > 0, `${what}: no paired stop: the comparison would be vacuous`);
     checks[what] = ends.paired;
   }
-  const caught = d60.mutants(cohortText);
+  // The constructed patients exercise every named class of change against main: a stop moved to the order the store pairs it
+  // with (X2, X5), a stop left alone because the store skips it (X6), a lone stop absorbed (X1 and others).
+  const cx = JSON.stringify(d60.CASES(JSON.parse(cohortText)));
+  const store = d60.storePairs(d60.storeFacts(cx));
+  const classes = d60.classify(d60.pagePairs(d60.pageContext(cx, 'main')).items, d60.pagePairs(d60.pageContext(cx, 'this')).items, store);
+  assert.ok(classes.moved >= 1 && classes.left_alone >= 1 && classes.OS >= 1, `the constructed patients show no moved, left-alone and absorbed stop: ${JSON.stringify(classes)}`);
+  assert.equal(classes.moved_not_store_paired + classes.left_alone_not_store_skipped + classes.merged_stops_not_store_paired, 0);
+  // Out of scope, documented: a status the page reads as a stop and the store as an order (X7) is paired differently.
+  const x7 = JSON.stringify(d60.CASES(JSON.parse(cohortText), {outOfScope: true}));
+  const x7pairs = d60.pairingDiffers(d60.pagePairs(d60.pageContext(x7, 'this')), d60.storePairs(d60.storeFacts(x7)));
+  assert.deepEqual(x7pairs.differ.map(x => x.patient_id), ['X7'], 'X7 documents a known difference (the stop test of real data); it must differ');
+  // The first draft's sort is caught through the dispensing class on a development seed (seed 5201).
+  const dev = path.join(os.tmpdir(), 'd60-test-5201.json');
+  execFileSync(python, ['demos/mockups/synthetic/generate.py', '--seed', '5201', '--output', dev], {cwd: root});
+  const caught = d60.mutants(cohortText, fs.readFileSync(dev, 'utf8'));
+  assert.ok(caught.first_draft_sort.by.some(x => x.startsWith('development seed: merges.DO')), 'the first draft\'s sort is not caught by merges.DO on seed 5201');
+  fs.rmSync(dev, {force: true});
   for (const [name, m] of Object.entries(caught)) assert.ok(m.caught, `mutant ${name} is not caught`);
   assert.equal(Object.keys(caught).length, Object.keys(d60.MUTANTS).length + 1);
-  console.log(`D60: pairing and ends equal the store's for ${checks['page cohort']} stops on the page's cohort and ${checks['constructed patients']} on constructed patients; ${Object.keys(caught).length} mutants caught.`);
+  console.log(`D60: pairing and ends equal the store's (with classes moved ${classes.moved}, left alone ${classes.left_alone}, absorbed ${classes.OS} on the constructed patients) for ${checks['page cohort']} stops on the page's cohort and ${checks['constructed patients']} on constructed patients; ${Object.keys(caught).length} mutants caught.`);
 }

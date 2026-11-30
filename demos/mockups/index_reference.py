@@ -252,13 +252,14 @@ class Patient:
                 return (day(r['occurred']['earliest']), day(r['occurred']['latest']), r['record_id'])
             orders = sorted((r for r in recs if r['kind'] == 'medication_order' and r.get('status') == 'active'), key=bounds_key)
             stops = sorted((r for r in recs if r['kind'] == 'medication_order' and r.get('status') != 'active'), key=bounds_key)
-            closing = set()
+            closing, paired_with = set(), {}
             for stop in stops:
                 open_orders = [o for o in orders if id(o) not in closing and day(o['occurred']['earliest']) <= day(stop['occurred']['latest'])]
                 if not open_orders:
                     continue  # the store skips this stop; it stays where v1 put it
                 order = open_orders[-1]
                 closing.add(id(order))
+                paired_with[id(order)] = stop
                 to, frm = where[id(order)], where[id(stop)]
                 if to is frm:
                     continue
@@ -267,6 +268,15 @@ class Patient:
                 where[id(stop)] = to
                 if not frm['recs']:
                     courses[:] = [k for k in courses if k is not frm]
+            # a course with an active order holds exactly the stop the store pairs with that order, or none: any other stop v1
+            # put there leaves it and stands alone (a stop in a dispensing-only course stays)
+            for k in [k for k in courses if k['concept'] == cid]:
+                order = next((r for r in k['recs'] if r['kind'] == 'medication_order' and r.get('status') == 'active'), None)
+                if order is None:
+                    continue
+                for stop in [r for r in k['recs'] if r['kind'] == 'medication_order' and r.get('status') != 'active' and r is not paired_with.get(id(order))]:
+                    k['recs'] = [r for r in k['recs'] if r is not stop]
+                    courses.append({'recs': [stop], 'ms': [], 'concept': cid, 'ordered': False, 'last': None})
         for k in courses:
             disp = [r for r in k['recs'] if r['kind'] == 'dispensing']
             stopped = any(r['kind'] == 'medication_order' and r.get('status') != 'active' for r in k['recs'])
