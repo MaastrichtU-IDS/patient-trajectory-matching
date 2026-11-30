@@ -1,0 +1,2850 @@
+{
+ "rule": "E1a rules 1 to 4 (decision log, E1a): the mention layer through patterns/mention_layer.py: the default unchanged, the gold layer identical to arms G and GT (and, with DuckDB, equal table content digests), the layer read, and each named refusal planted once per cohort",
+ "base": "0b47eed2e095bb33514d5eae5d42e8f633e50b24",
+ "cohorts_ruled": [
+  "page",
+  "6405",
+  "6406",
+  "6407",
+  "6408",
+  "6409",
+  "6410",
+  "6411",
+  "6412",
+  "6413",
+  "6414",
+  "6415",
+  "6416",
+  "6417",
+  "6418",
+  "6419",
+  "6420",
+  "6421",
+  "6422",
+  "6423",
+  "6424",
+  "6425",
+  "6426",
+  "6427",
+  "6428",
+  "6429",
+  "6430"
+ ],
+ "page_used_in_development": true,
+ "store_level_identity": true,
+ "store_checked": true,
+ "rules_met": {
+  "rule1": true,
+  "rule2": true,
+  "rule3": true,
+  "rule4": true
+ },
+ "met": true,
+ "cohorts": {
+  "page": {
+   "cohort_sha256": "e49da508a67091801de4f6f9eb39f89b5e4a01ac1d49432b01c4488e6cb3e8d5",
+   "layer_sha256": "2353e70bcb78fdec27a700cfb6c325563db761e292c8272e38d806e3d420b886",
+   "notes": 1017,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2444,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2444,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2444,
+    "gold_mention_count": 3048,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2444,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2444,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 434,
+    "rewritten_time_expression": 732,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  },
+  "6405": {
+   "cohort_sha256": "d20d6e31c2dddfa71fe8e88ebe7d4e717a9b2a301a32efda3beda99eae919173",
+   "layer_sha256": "abec011089f89fea2d4e1e0e09d2155dbb4937001d96172b5b255936616c0683",
+   "notes": 990,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2440,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2440,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2440,
+    "gold_mention_count": 3025,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2440,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2440,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 419,
+    "rewritten_time_expression": 705,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  },
+  "6406": {
+   "cohort_sha256": "0d88b1b5fd319372cd80ecebd313c6220000d7aae30742a0de834a76b406242f",
+   "layer_sha256": "8f53d31f2c4021b16f15d1c4798616462762adcc294e8d0516753674b312bf0a",
+   "notes": 1012,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2381,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2381,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2381,
+    "gold_mention_count": 2979,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2381,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2381,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 432,
+    "rewritten_time_expression": 729,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  },
+  "6407": {
+   "cohort_sha256": "e0ee1a70c06102e663432198a81880a053afba165dfbaf7496e8afef3b32e995",
+   "layer_sha256": "9e686d683bf53d09aa3553987bf34d672c1c0dc3afeced8e093456dc5b68c585",
+   "notes": 1030,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2545,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2545,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2545,
+    "gold_mention_count": 3181,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2545,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2545,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 438,
+    "rewritten_time_expression": 738,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  },
+  "6408": {
+   "cohort_sha256": "6a1d33837cb08c03d7335024b38d39005838114bea3cd48e1878168fffd796a6",
+   "layer_sha256": "49f51ccebe503d4370b65d4b311b3ff355425e735263728dd3cb1ec6faeff7ec",
+   "notes": 1012,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2408,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2408,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2408,
+    "gold_mention_count": 3010,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2408,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2408,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 429,
+    "rewritten_time_expression": 721,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  },
+  "6409": {
+   "cohort_sha256": "fbec66872463e448c88ca604eb0b17cc2b459168e2b21a4cb513138fe0c85115",
+   "layer_sha256": "a91441801460852f217e9f5e5bffaf67eaffec3615c5f6dc200086dae696b1eb",
+   "notes": 973,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2328,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2328,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2328,
+    "gold_mention_count": 2911,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2328,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2328,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 414,
+    "rewritten_time_expression": 705,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  },
+  "6410": {
+   "cohort_sha256": "000f2930a55ea2159e79ead30ca622662aa50612ed4fa5cd7bd95ef8df731493",
+   "layer_sha256": "24d234454355077857d0bd4e71bd935428c0939d2f91b22415a0b9a7c16cd0c4",
+   "notes": 1020,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2443,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2443,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2443,
+    "gold_mention_count": 3024,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2443,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2443,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 437,
+    "rewritten_time_expression": 731,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  },
+  "6411": {
+   "cohort_sha256": "4abe6ddcc58833f69face5d29e09de2791c1892e9ae38f6a2d61c96b9195fae9",
+   "layer_sha256": "2da193e5a1a7581b811213f64dd5a7c68bd6ec90bc9fb3091458afb8b52fdffb",
+   "notes": 1015,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2458,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2458,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2458,
+    "gold_mention_count": 3030,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2458,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2458,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 443,
+    "rewritten_time_expression": 738,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  },
+  "6412": {
+   "cohort_sha256": "265334774639dc187217e6d794b0271e2c8f386d204c68ca5f01cda5c21fd619",
+   "layer_sha256": "3d0dfcb949248811b77f763e7b06cc3120e140a020c77e63f5d394b1b5d0db30",
+   "notes": 1025,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2511,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2511,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2511,
+    "gold_mention_count": 3097,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2511,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2511,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 443,
+    "rewritten_time_expression": 743,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  },
+  "6413": {
+   "cohort_sha256": "61648c3cf94ef5b47969c5009f0ae31c1c6a1bde251867714f50b3445057652e",
+   "layer_sha256": "5a23e71e5ab16f506be3a2e99ebdfc543c981ce04bb0532e4cb91969538a03f4",
+   "notes": 1007,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2410,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2410,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2410,
+    "gold_mention_count": 3024,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2410,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2410,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 422,
+    "rewritten_time_expression": 716,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  },
+  "6414": {
+   "cohort_sha256": "87122fc66c1a5f61ed8a75aee02a7c31ac6633f800eed488a66bd0c35381e21d",
+   "layer_sha256": "0010da573899b07db9039fe8267e4476268d83f5fb9ce33156d5cd78bdb22171",
+   "notes": 983,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2426,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2426,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2426,
+    "gold_mention_count": 2976,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2426,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2426,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 417,
+    "rewritten_time_expression": 711,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  },
+  "6415": {
+   "cohort_sha256": "0146cc569fb30fd65a1a4fff7bb06e75fb639cc0d3f06d32cf1869d7cba31f84",
+   "layer_sha256": "cc2d5a8da8dd9a4d5ece8adb709218888be3adeb4f36a628769970908ca74d11",
+   "notes": 1037,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2450,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2450,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2450,
+    "gold_mention_count": 3069,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2450,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2450,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 440,
+    "rewritten_time_expression": 742,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  },
+  "6416": {
+   "cohort_sha256": "04d7e808196f279fc0a4bf0c961fd5900d2bcc3a7bf208c37a691ceafcba8c36",
+   "layer_sha256": "34596eeff2cce8600d2156d28f9d107dd397284c142f197aee15aa60e8771fc8",
+   "notes": 1008,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2416,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2416,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2416,
+    "gold_mention_count": 3010,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2416,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2416,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 431,
+    "rewritten_time_expression": 725,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  },
+  "6417": {
+   "cohort_sha256": "5c4506887cafcf4a205b7b39bb322aa0efcd25694cc5fb3fce69957a6e084d62",
+   "layer_sha256": "cc778d51e18ddc7282e070e7543a7a79c4e2982b9594c3d7fd671893be5c49f5",
+   "notes": 1016,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2440,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2440,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2440,
+    "gold_mention_count": 3034,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2440,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2440,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 432,
+    "rewritten_time_expression": 724,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  },
+  "6418": {
+   "cohort_sha256": "2f7b70bfebe49b2aefe91e591677cf7b25227177d716f7e9250fd7b9522f250e",
+   "layer_sha256": "089a6ccf687b598c653f4b4074e278e80cfa1391c3944cb30254328ee012b569",
+   "notes": 1003,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2403,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2403,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2403,
+    "gold_mention_count": 2999,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2403,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2403,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 426,
+    "rewritten_time_expression": 708,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  },
+  "6419": {
+   "cohort_sha256": "133053b2fbd2e3860de922d090de660baca6360dc671b7fc63465f4a584aeb26",
+   "layer_sha256": "01770d99f34cdb9e2fb2392ae9da0e9a3f8b4430419af841ab5156f3cb0888b8",
+   "notes": 1012,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2350,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2350,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2350,
+    "gold_mention_count": 2953,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2350,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2350,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 423,
+    "rewritten_time_expression": 703,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  },
+  "6420": {
+   "cohort_sha256": "b6e78f3aa5150e12ce001f3d01c0552148cd39f3bf07c4c60baa80b9beb76acc",
+   "layer_sha256": "0fc6fbe6659aea59c2771f21b5dddc09186718eecb309eb94d840fc933207b22",
+   "notes": 1019,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2478,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2478,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2478,
+    "gold_mention_count": 3094,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2478,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2478,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 432,
+    "rewritten_time_expression": 720,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  },
+  "6421": {
+   "cohort_sha256": "7717fdb829eed280b5538522a08091cd396229c8a9ea3088236cf26ea03b85fb",
+   "layer_sha256": "af0617c8d9e65edcaf9731b30c1487e91c513f2dc5953717e3d0d13985403787",
+   "notes": 1011,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2473,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2473,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2473,
+    "gold_mention_count": 3068,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2473,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2473,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 422,
+    "rewritten_time_expression": 711,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  },
+  "6422": {
+   "cohort_sha256": "4e8b95a28f5f4d8fcfa63fb0ba358950b4167925ecf687246841357712fb5d5f",
+   "layer_sha256": "feaee62374545b7acc182b90f6a92f79ca30e1581b74a7b4991b916b02c8af57",
+   "notes": 1028,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2444,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2444,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2444,
+    "gold_mention_count": 3064,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2444,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2444,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 442,
+    "rewritten_time_expression": 743,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  },
+  "6423": {
+   "cohort_sha256": "d8dc643d8a267384d200d6c684b827e063de1c9b9425d25ee2d71d1f1a15b607",
+   "layer_sha256": "72235c5aec65d05effcc7a128417c011ea821d7dfd057adffabd575448ea7bc6",
+   "notes": 1007,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2457,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2457,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2457,
+    "gold_mention_count": 3050,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2457,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2457,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 433,
+    "rewritten_time_expression": 710,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  },
+  "6424": {
+   "cohort_sha256": "24ea3ff33b5584a7bf3c5736875b51856b7de000185de334ba1101097b0cc8de",
+   "layer_sha256": "1434c112700c713cd1f56b0e96756771be067943f93af36c01653fc908a26616",
+   "notes": 1016,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2462,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2462,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2462,
+    "gold_mention_count": 3068,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2462,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2462,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 434,
+    "rewritten_time_expression": 729,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  },
+  "6425": {
+   "cohort_sha256": "da58fba404f336fd334b0bf23ad723b8ec6c5a9f6b552099cbfcf21213a3fecc",
+   "layer_sha256": "0c2ea5eced7d54f572255df10dc58e230b70a527513164a19efb2f7395904513",
+   "notes": 1028,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2553,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2553,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2553,
+    "gold_mention_count": 3169,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2553,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2553,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 444,
+    "rewritten_time_expression": 739,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  },
+  "6426": {
+   "cohort_sha256": "81eab3572d12c0902168e11a917559501e7cb75606624622e8bde6dcc8add4c3",
+   "layer_sha256": "ad4b2ec9a06e434eea9e913aeda4a99496c5d27595f3ca00297e8af813f64752",
+   "notes": 1027,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2459,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2459,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2459,
+    "gold_mention_count": 3057,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2459,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2459,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 446,
+    "rewritten_time_expression": 738,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  },
+  "6427": {
+   "cohort_sha256": "8d54dec33549ddd3bde8698a19a9bf830e73785208a06b2624671943b46f55e6",
+   "layer_sha256": "7e5aa8fe7bda6dffa92e19cf1b2b62e2e98526b199f020f59e53b0b4629e6676",
+   "notes": 998,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2373,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2373,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2373,
+    "gold_mention_count": 3004,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2373,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2373,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 424,
+    "rewritten_time_expression": 709,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  },
+  "6428": {
+   "cohort_sha256": "bfb31bba9496617adef8907c16ac9ceec7d99e71195d5f54e3ca0425e773c47b",
+   "layer_sha256": "6f1e9f06ca745c0d1f08bd63f14e95a2b9c6e7b487031ba780f39f4f19bb5c38",
+   "notes": 1023,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2430,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2430,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2430,
+    "gold_mention_count": 3045,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2430,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2430,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 432,
+    "rewritten_time_expression": 736,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  },
+  "6429": {
+   "cohort_sha256": "0a1d57e08e210b2025f6cbc6a539aeb3cae373b645cec0056161778e9ba78095",
+   "layer_sha256": "224605de4f3e403282f498dcd23634786bf532bb57107501f30d0bd984e5e583",
+   "notes": 1000,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2363,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2363,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2363,
+    "gold_mention_count": 2946,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2363,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2363,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 420,
+    "rewritten_time_expression": 706,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  },
+  "6430": {
+   "cohort_sha256": "5ab617ec39d18309d7f917b8a1fbf012866b800eb78a02fea730db8e7ed8285e",
+   "layer_sha256": "9eec38964afe72c35485e72f8e16c3996549c2e08b95a62a1bb27bd2062cdf24",
+   "notes": 992,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2331,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2331,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2331,
+    "gold_mention_count": 2938,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2331,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2331,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 420,
+    "rewritten_time_expression": 705,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  }
+ },
+ "development_cohorts_reported_apart": {
+  "6401": {
+   "cohort_sha256": "5a5105d1caf93c790d2ea656470d1e37964c443434cf43ca22d494b72e1e82a7",
+   "layer_sha256": "64963a177f6ae3d24567ecdeb940a4369fe5694deac3ca048ccdb2ec2fed15ed",
+   "notes": 1029,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2346,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2346,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2346,
+    "gold_mention_count": 2978,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2346,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2346,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 439,
+    "rewritten_time_expression": 730,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  },
+  "6402": {
+   "cohort_sha256": "323d8b99553956d364a1040c098b3658fea07ef22782919182b32611be1659ea",
+   "layer_sha256": "5256bb3c9d0b7fe44c712e2adba8a94e81bb52535d90b20069315785dcd29d21",
+   "notes": 1017,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2424,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2424,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2424,
+    "gold_mention_count": 3025,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2424,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2424,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 435,
+    "rewritten_time_expression": 729,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  },
+  "6403": {
+   "cohort_sha256": "19bc02043c22c269d7357179572e3ee812f753d510a358de2c1d882fcad63594",
+   "layer_sha256": "915d7cc0ac295f6897335de441b826637349a3b2651f78b72dfe10d8dc538129",
+   "notes": 1015,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2419,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2419,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2419,
+    "gold_mention_count": 3017,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2419,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2419,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 430,
+    "rewritten_time_expression": 731,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  },
+  "6404": {
+   "cohort_sha256": "98027aa74242b01bf5b9cb96ea87ae533fcd9f08ca2aa64dde54693b8e2ee7df",
+   "layer_sha256": "c95acffd11172056e9339d64b631a729a9eb7745117245f83cb148085ab0cd39",
+   "notes": 1015,
+   "rule1": {
+    "equal": {
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=False": true,
+     "synthetic_ingest/synthetic_ingest/at_or_before_letter/series=True": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=False": true,
+     "synthetic_ingest/synthetic_ingest/normalised_v1/series=True": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=False": true,
+     "synthetic_ingest/store_conditions_gene/at_or_before_letter/series=True": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=False": true,
+     "synthetic_ingest/store_conditions_gene/normalised_v1/series=True": true,
+     "iter_patients/at_or_before_letter": true,
+     "synthetic_provenance/at_or_before_letter": true,
+     "convert_patient/at_or_before_letter": true,
+     "iter_patients/normalised_v1": true,
+     "synthetic_provenance/normalised_v1": true,
+     "convert_patient/normalised_v1": true,
+     "default_equals_converters_own": true
+    },
+    "all_equal": true
+   },
+   "rule2": {
+    "G": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2295,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "GT": {
+     "patients": 48,
+     "differing_patients": 0,
+     "header_equal": true,
+     "provenance_differs_only_by_mention_source": true,
+     "mention_events": 2295,
+     "store": {
+      "tables": 10,
+      "content_digests_equal": true,
+      "input_digest_differs": true,
+      "snapshot_id_differs": true
+     }
+    },
+    "g_is_converters_own": true,
+    "g_mention_events": 2295,
+    "gold_mention_count": 2899,
+    "gold_mention_count_equals_cohort": true,
+    "gold_duplicate_mentions": 0
+   },
+   "rule3": {
+    "empty_layer_mention_events": 0,
+    "empty_layer_other_events_equal_g": true,
+    "mention_events": 2295,
+    "rotated_same_events": true,
+    "rotated_changed_concepts": 2295,
+    "output_unchanged_without_own_annotations_or_truth": true,
+    "flipped_historical": 426,
+    "rewritten_time_expression": 723,
+    "evaluation_fields_leave_patients_unchanged": true,
+    "evaluation_fields_move_layer_digest": true
+   },
+   "rule4": {
+    "unperturbed_accepted": true,
+    "refused_by": {
+     "MENTION_LAYER_BAD_FIELD": "MENTION_LAYER_BAD_FIELD",
+     "MENTION_LAYER_DIGEST": "MENTION_LAYER_DIGEST",
+     "MENTION_LAYER_TEXT_MISMATCH": "MENTION_LAYER_TEXT_MISMATCH",
+     "MENTION_LAYER_INCOMPLETE": "MENTION_LAYER_INCOMPLETE",
+     "MENTION_LAYER_EXTRA_NOTE": "MENTION_LAYER_EXTRA_NOTE",
+     "MENTION_LAYER_COHORT_MISMATCH": "MENTION_LAYER_COHORT_MISMATCH",
+     "MENTION_LAYER_SPAN_MISMATCH": "MENTION_LAYER_SPAN_MISMATCH",
+     "MENTION_LAYER_UNKNOWN_CONCEPT": "MENTION_LAYER_UNKNOWN_CONCEPT"
+    },
+    "each_by_its_own_code": true
+   },
+   "met": {
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule4": true
+   }
+  }
+ },
+ "artifacts": {
+  "tools/e1_gold_layer.py": "c11082ffbf2737241e1c6f4ce28cb1bdc831b149474177c988a92394eb9850b3",
+  "patterns/mention_layer.py": "34c1b463e1145db107533fa7bcfe9d3ef19597e12cf25b38c3349408d3f7fdb2",
+  "schemas/mention-layer-1.0.schema.json": "44880f3105c38cf6149255b2aaf3aaac87ed67aae77832a0d4fdbafa189648e5",
+  "patterns/synthetic_mentions.py": "6231d82f9992367b1846b0a17ce81330cc6b3f2a7272fbeb78319a8b9c4f844e",
+  "patterns/mention_time.py": "bb779fdf0559560fed0fd33113fada4bdb52d495520c011986b2c3932cc9c982",
+  "patterns/synthetic_ingest.py": "d378756c60efcac713b3ad7283511f7f7bdb63c797e225aa1b364279dc015108",
+  "patterns/store_conditions_gene.py": "35da9259b7d2a0f93dcd1ffd255e3fe6eb8d6a9ac7ed4e753434f1caedb689c6",
+  "patterns/execution_store.py": "f0d4f571a84c813f2bcbec93252c2120d791bcf8da5fecae1f076a078cb1abff",
+  "demos/mockups/store_parity.py": "45c8de14a85b6fad4b42ef0fbce067f051a402338eb613c3200c2b49dc904bed",
+  "demos/mockups/synthetic/generate.py": "4a26cfa1f3f7fc17a1c58f8d1ea527a3e306ef11d26b4f1239da4cb11b8d3804"
+ },
+ "contains_patient_level_data": false
+}
