@@ -516,6 +516,21 @@ print(json.dumps(out))`], {cwd: root, input: cohortText, encoding: 'utf8', maxBu
     pairs += groups.length; withStop += groups.filter(g => !g.endsWith('|')).length;
   }
   assert.ok(withStop > 0, 'no exposure with a stop: the comparison would be vacuous');
+  // The end is clamped as the store's exposure end is: C026's item ends no earlier than it starts, and its end equals the store's.
+  const c026End = d47.inContext(page, `(() => { const i = evidenceFor('C026').items.find(i => i.concept === 'prednisolone');
+    return {start: i.med.start.e, end: [i.med.end.e, i.med.end.l]}; })()`);
+  const storeEnd = JSON.parse(execFileSync(python, ['-c', `
+import json, sys
+from patterns import synthetic_ingest as si
+cohort = json.load(sys.stdin); codes = si._codes(cohort)
+p = next(x for x in cohort['patients'] if x['patient_id'] == 'C026')
+rec, _ = si.convert_patient(p, codes)
+e = next(e for e in rec['events'] if e['kind'] == 'medication_exposure' and e['concepts'] == ['prednisolone'])
+print(json.dumps({'start': e['start'], 'end': e['end']}))`], {cwd: root, input: cohortText, encoding: 'utf8'}));
+  assert.ok(c026End.end[0] >= c026End.start, 'the item ends before it starts');
+  // store times are microseconds; compare the clamp through the order of the bounds: the store's end starts at the order's start
+  assert.equal(storeEnd.end[0], storeEnd.start[0], 'the store clamps its end to the order\'s start');
+  assert.equal(c026End.end[0], c026End.start, 'the page\'s end starts where the order starts, as the store\'s does');
   // C026's course: one item, order, dispensing and stop (before v2 the stop stood alone).
   const c026 = d47.inContext(page, `evidenceFor('C026').items.filter(i => i.concept === 'prednisolone').map(i => i.recs.map(r => r.record_id).sort())`);
   assert.deepEqual(c026, [['C026-R0056', 'C026-R0057', 'C026-R0058']]);

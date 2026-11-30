@@ -244,7 +244,12 @@ function buildItem(p, id, recs, ms, cases, day, lastContact) {
     const start = active ? span(active, day) : disp.length ? {...span(disp[0], day), fromDispensing: true}
       : ms.length ? textSpan(ms[0], day) : null;
     let end = null, ongoing = false;
-    if (stop) end = span(stop, day);
+    if (stop) {
+      // As the store ends an exposure, [max(stop earliest, order start), max(stop latest, that)] (D60): a stop attached to an
+      // order whose day falls inside the stop's window does not end before the order starts.
+      end = span(stop, day);
+      if (active) { end.e = Math.max(end.e, start.e); end.l = Math.max(end.l, end.e); }
+    }
     else if (disp.length) {
       const last = disp[disp.length - 1], runOut = day(last.occurred.earliest) + (last.attributes?.supply_days || 30);
       if (runOut + 45 < lastContact) end = {e: runOut, l: runOut + 45, precision: 'approximate', as: 'supply ran out', source: 'pharmacy'};
