@@ -100,6 +100,8 @@ function CASES(cohort, {outOfScope = false} = {}) {
     X5: [O('X5-1', '2021-01-01'), P('X5-2', '2021-01-02'), P('X5-3', '2021-06-01'), S('X5-4', '2021-06-20', '2021-08-20')],
     // v1 puts S2 in O's course, the store pairs O with S1 (earliest bound first) and skips S2: S2 must leave the course
     X6: [S('X6-1', '2021-01-01', '2021-03-01'), O('X6-2', '2021-02-01'), rec('X6-3', 'medication_order', D('2021-02-10'), L('2021-02-10'), 'day', 'stopped')],
+    // three stops, two skipped: S1 pairs with O (earliest bound first); the store skips S2 and S3
+    X8: [S('X8-1', '2021-01-01', '2021-03-01'), O('X8-2', '2021-02-01'), rec('X8-3', 'medication_order', D('2021-02-10'), L('2021-02-10'), 'day', 'stopped'), rec('X8-4', 'medication_order', D('2021-02-20'), L('2021-02-20'), 'day', 'stopped')],
     // two orders eligible for one stop: the latest wins
     Y1: [O('Y1-1', '2021-01-01'), O('Y1-2', '2021-02-01'), S('Y1-3', '2021-01-15', '2021-03-15')],
     // the latest eligible order is already stopped: the next stop falls back to the earlier order
@@ -121,6 +123,37 @@ function CASES(cohort, {outOfScope = false} = {}) {
     p.quality = (p.quality || []).filter(q => !['R0056', 'R0057', 'R0058'].some(x => J(q).includes(x)));
     return p;
   });
+  return {...cohort, patients};
+}
+
+// A small seeded fuzz: random patients (1 to 3 orders, 0 to 3 stops some approximate, 0 to 3 dispensings of one medicine), as
+// the review's fuzz.cjs built them.
+function FUZZ(cohort, seed, n) {
+  const base = cohort.patients.find(p => p.patient_id === 'C026');
+  const tmpl = {};
+  for (const r of base.records) if (r.coding?.code === 'H02AB06') tmpl[r.kind === 'dispensing' ? 'disp' : r.status] = r;
+  let x = seed; const rnd = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const iso = d => new Date(Date.UTC(2021, 0, 1) + d * 864e5).toISOString().slice(0, 10);
+  const rec = (id, kind, e, l, status) => {
+    const t = structuredClone(tmpl[kind === 'dispensing' ? 'disp' : status]);
+    t.record_id = id; t.occurred = {earliest: iso(e) + 'T00:00', latest: iso(l) + 'T23:59', precision: e === l ? 'day' : 'approximate', as_written: 'x'};
+    delete t.truth_event_id;
+    return t;
+  };
+  const patients = [];
+  for (let i = 0; i < n; i++) {
+    const pid = 'F' + i, recs = [];
+    const no = 1 + Math.floor(rnd() * 3), ns = Math.floor(rnd() * 4), nd = Math.floor(rnd() * 4);
+    let k = 0;
+    for (let j = 0; j < no; j++) { const e = Math.floor(rnd() * 200); recs.push(rec(`${pid}-${k++}`, 'medication_order', e, e, 'active')); }
+    for (let j = 0; j < ns; j++) { const e = Math.floor(rnd() * 220), w = rnd() < 0.5 ? 0 : Math.floor(rnd() * 80); recs.push(rec(`${pid}-${k++}`, 'medication_order', e, e + w, 'stopped')); }
+    for (let j = 0; j < nd; j++) { const e = Math.floor(rnd() * 250); recs.push(rec(`${pid}-${k++}`, 'dispensing', e, e, undefined)); }
+    const p = structuredClone(base);
+    p.patient_id = pid;
+    p.records = [...p.records.filter(r => r.coding?.code !== 'H02AB06'), ...recs];
+    p.quality = (p.quality || []).filter(q => !['R0056', 'R0057', 'R0058'].some(y => J(q).includes(y)));
+    patients.push(p);
+  }
   return {...cohort, patients};
 }
 
@@ -258,6 +291,10 @@ function classify(mainItems, hereItems, pairsStore) {
     const store = pairsStore[pid] || [], storeStops = new Set(store.map(x => x.split('|')[1]).filter(Boolean));
     const explained = new Set();  // here items explained by a stop's move (by key), main items too (prefixed)
     const departed = new Map();   // main item key -> stops that left it
+    const arrivals = new Map();   // J(orders) of a here item -> the rec entries of stops that arrived in it
+    const touchedMain = new Set(); // main items a stop left or joined, or a lone stop absorbed
+    const recOf = (item, st) => item.recs.find(r => r.startsWith(st.split('/')[1] + ':'));
+    const arrive = (hi, st) => { const k = J(hi.orders); (arrivals.get(k) || arrivals.set(k, []).get(k)).push(recOf(hi, st)); const t = A.find(a => J(a.orders) === k); if (t) touchedMain.add(key(t)); };
     const holder = (items, stop) => items.find(i => i.stops.includes(stop));
     const stopIds = [...new Set([...A, ...B].flatMap(i => i.stops))];
     let osAbsorbed = new Set();
@@ -269,30 +306,38 @@ function classify(mainItems, hereItems, pairsStore) {
       if (mLone && hi.orders.length) {
         out.OS += 1; out.merged_stops_checked += 1;
         if (!store.includes(`${hi.orders.join(',')}|${hi.stops.join(',')}`)) out.merged_stops_not_store_paired += 1;
-        explained.add(key(hi)); osAbsorbed.add(key(mi));
+        explained.add(key(hi)); osAbsorbed.add(key(mi)); touchedMain.add(key(mi)); arrive(hi, st);
       } else if (mLone && !hi.orders.length) { out.DS += 1; }
       else if (!mLone && hLone && mi.orders.length) {
         out.left_alone += 1;
         if (storeStops.has(st)) out.left_alone_not_store_skipped += 1;
-        explained.add(key(hi)); (departed.get(key(mi)) || departed.set(key(mi), []).get(key(mi))).push(st);
+        explained.add(key(hi)); touchedMain.add(key(mi)); (departed.get(key(mi)) || departed.set(key(mi), []).get(key(mi))).push(st);
       } else if (!mLone && hi.orders.length && !hLone) {
         out.moved += 1;
         if (!store.includes(`${hi.orders.join(',')}|${hi.stops.join(',')}`)) out.moved_not_store_paired += 1;
-        explained.add(key(hi)); (departed.get(key(mi)) || departed.set(key(mi), []).get(key(mi))).push(st);
+        explained.add(key(hi)); touchedMain.add(key(mi)); arrive(hi, st); (departed.get(key(mi)) || departed.set(key(mi), []).get(key(mi))).push(st);
       } else out.other += 1;
     }
-    // The items a stop left: main's item minus the departed stops equals a here item (changed only by the move).
+    // The items a stop left: the here item holding the same order has main's records, minus the departed stops, plus the stops
+    // that arrived there (absorbed or moved), and nothing else.
     const leftKeys = new Set();
     for (const [k, sts] of departed) {
       const mi = A.find(a => key(a) === k);
-      const want = mi.recs.filter(r => !sts.some(st => r.startsWith(st.split('/')[1] + ':')));
-      const hi = B.find(b => J(b.recs) === J(want));
+      const want = [...mi.recs.filter(r => !sts.some(st => r.startsWith(st.split('/')[1] + ':'))), ...(arrivals.get(J(mi.orders)) || [])].sort();
+      const hi = B.find(b => J([...b.recs].sort()) === J(want) && (mi.orders.length ? J(b.orders) === J(mi.orders) : !b.orders.length));
       if (hi) { leftKeys.add(key(hi)); out.left_items_changed += 1; } else out.split += 1;
     }
     // Remaining changed here items: DO / other (a dispensing-only course merged into a closed course, or anything else).
     for (const h of B) {
       if (A.some(a => key(a) === key(h) && same(a.end, h.end) && same(a.start, h.start))) continue;
       if (explained.has(key(h)) || leftKeys.has(key(h))) continue;
+      // An item whose records and times are main's, changed only by mentions that came from a touched item (a lone stop absorbed
+      // elsewhere, a course a stop left or joined): explained by that move.
+      const same_a = A.find(a => J(a.recs) === J(h.recs) && same(a.start, h.start) && same(a.end, h.end));
+      if (same_a) {
+        const fromTouched = new Set(A.filter(a => touchedMain.has(key(a))).flatMap(a => a.mentions));
+        if (h.mentions.filter(m => !same_a.mentions.includes(m)).every(m => fromTouched.has(m))) continue;
+      }
       const mains = A.filter(a => a.recs.length && a.recs.every(r => h.recs.includes(r)) && a.mentions.every(m => h.mentions.includes(m)));
       if (mains.length >= 2) {
         const t = i => i.orders.length ? 'O' : i.stops.length ? 'S' : 'D';
@@ -300,12 +345,13 @@ function classify(mainItems, hereItems, pairsStore) {
         if (sig === 'DO') out.DO += 1; else if (sig !== 'DS') out.other += 1;
       } else out.other += 1;
     }
-    // mentions: absorbed with a lone stop into the order's item (merge), moved with a stop's move, or moved otherwise
+    // mentions: a mention of a lone stop's item absorbed into the order's item (merge); a mention of a course a stop left or joined
+    // may re-attach to another item (with_move, traced to that stop's move); any other movement is `other`
     for (const a of A) for (const m of a.mentions) {
       const h = B.find(b => b.mentions.includes(m));
       if (h && key(h) === key(a)) continue;
-      if (h && a.recs.length && !a.orders.length && a.stops.length && h.orders.length && a.recs.every(r => h.recs.includes(r))) out.mentions_moved_with_merge += 1;
-      else if (h && (explained.has(key(h)) || leftKeys.has(key(h))) ) out.mentions_moved_with_move += 1;
+      if (a.recs.length && !a.orders.length && a.stops.length && osAbsorbed.has(key(a))) out.mentions_moved_with_merge += 1;
+      else if (touchedMain.has(key(a)) || (h && (explained.has(key(h)) || leftKeys.has(key(h))))) out.mentions_moved_with_move += 1;  // its item, or the course it re-attaches to, is one a stop joined or left (its range changed)
       else out.mentions_moved_other += 1;
     }
   }
@@ -525,6 +571,9 @@ function census(output) {
     });
     const met = {total: verdict(total), mutants_caught: Object.values(mut).every(m => m.caught)};
     for (const [name, g] of Object.entries(groups)) met[name] = verdict(g);
+    // All three groups must be present: a missing group is not met.
+    const REQUIRED = ['page cohort', 'development seeds 5201-5230', 'fresh seeds 6303-6330'];
+    met.groups_present = REQUIRED.every(n => groups[n]);
     const allMet = Object.entries(met).every(([k, v]) => typeof v === 'boolean' ? v : Object.values(v).every(Boolean));
     const report = {profile: 'd60-stop-grouping-census-1.0',
       rule: 'D60 rules 2, 3 and 6: the page (reconcile_v2) against the store\'s pairing of stops with orders, the merge classes against main, the ends against the store\'s exposure ends, the mutants, and the movement of the page\'s own search, index periods, store requests and patient-first comparison',
@@ -539,7 +588,7 @@ function census(output) {
   } finally { fs.rmSync(work, {recursive: true, force: true}); }
 }
 
-module.exports = {MUTANTS, REFERENCE_MUTANT, CASES, pageContext, pagePairs, storeFacts, storePairs, pairingDiffers, endsAgainstStore, mutants, mutate, classify};
+module.exports = {MUTANTS, REFERENCE_MUTANT, CASES, FUZZ, pageContext, pagePairs, storeFacts, storePairs, pairingDiffers, endsAgainstStore, mutants, mutate, classify};
 
 if (require.main === module) {
   const what = process.argv[2];
