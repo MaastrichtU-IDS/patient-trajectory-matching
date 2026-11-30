@@ -157,7 +157,20 @@ HISTORICAL = {'verification/v24-release-manifest.json', 'verification/v25-releas
               # historical measurement of its own increment, as committed on main at 8ecbbcd: tool changed by the subset
               # fix; the verdict stands as measured (coordinator's sign-off as delegate, D55's brief). No benchmark re-run.
               'verification/d44b-count-latency-verdict.json', 'verification/d51-count-investigation.json',
-              'verification/d52d-anchor-latency-verdict.json'}
+              'verification/d52d-anchor-latency-verdict.json',
+              # D60 changes `shared/core.js` (rule reconcile_v2: every stop is paired with an order by the store's own
+              # algorithm, and an item's end is clamped as the store's exposure end). D53's three reports compare the page
+              # with main at 34af272 and rule that every result under stated and hedged findings is byte-identical to that
+              # base's, and that at least one item reads a note under "Coded records only" (rule 3.4: C026's prednisolone
+              # course); on v2 C026's course gains its active order, so a regenerated D53 census would fail D53's own rule
+              # 3.4. Each is a claim fixed against base 34af272: D53's verdict stands as measured (coordinator's sign-off as
+              # delegate, D60, following D48b and D55). D53's removal check lives on in `test_engine_parity.cjs`.
+              'verification/d53-coded-start-census-report.json', 'verification/d53-coded-start-trace-report.json',
+              'verification/d53-coded-start-usefulness-report.json',
+              # D54's figure-equality report pins, in its artifacts map, the digests of the 16 reports that bind
+              # `shared/core.js`; D60's regeneration of 13 of them makes it stale. It records D54's verdict as measured
+              # (coordinator's sign-off as delegate, D60, review B3).
+              'verification/d54-figure-equality-report.json'}
 
 
 def digests(path):
