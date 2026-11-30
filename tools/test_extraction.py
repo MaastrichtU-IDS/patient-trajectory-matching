@@ -142,7 +142,10 @@ class ContextTests(unittest.TestCase):
         self.assertEqual(one('Pas de syndrome de Dravet connu.', 'fr')['assertion'], 'absent')
         text = 'Diagnostic retenu : syndrome de Dravet (diagnostic clinique, analyse SCN1A négative).'
         self.assertEqual({x['concept']: x['assertion'] for x in note(text, 'fr')},
-                         {'dravet': 'present', 'gene:SCN1A': 'absent'})   # the negation stops at the bracket
+                         {'dravet': 'present', 'gene:SCN1A': 'present'})   # the French negative forms are informed only
+        self.assertEqual({x['concept']: x['assertion'] for x in
+                          engine.Extractor(informed=True).extract_note({'text': text, 'language': 'fr'})},
+                         {'dravet': 'present', 'gene:SCN1A': 'absent'})
         self.assertEqual(one('Syndroom van Dravet.', 'nl')['concept'], 'dravet')
 
     def test_pseudo_triggers_cancel_a_trigger(self):
@@ -270,6 +273,43 @@ class TruthFreeTests(unittest.TestCase):
 
 
 class LeakageTests(unittest.TestCase):
+    def test_no_operational_literal_or_pattern_occurs_in_the_generators_text(self):
+        """A test may read the generator; the stage may not. An earlier gold-form check could not see leakage from the
+        generator's templates (an audit found nine entries in them). Whole-word, case-insensitive; a constant that is
+        exactly the phrase is a bare code label (an assertion value), not template text, and is not counted."""
+        import itertools
+        import re
+        tree = ast.parse((ROOT / 'demos/mockups/synthetic/generate.py').read_text(encoding='utf-8'))
+        texts = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str)]
+        texts += [''.join(v.value if isinstance(v, ast.Constant) else ' ' for v in n.values)
+                  for n in ast.walk(tree) if isinstance(n, ast.JoinedStr)]
+        operational = engine._load('data/operational_additions.json')
+        found = []
+        for kind in ('triggers', 'sections'):
+            for entry in operational[kind]:
+                if 'pattern' in entry:
+                    phrases = [' '.join(c) for c in itertools.product(*[p['LOWER']['IN'] for p in entry['pattern']])]
+                else:
+                    phrases = [entry['literal']]
+                for phrase in phrases:
+                    rx = re.compile(r'(?<!\w)' + re.escape(phrase) + r'(?!\w)', re.IGNORECASE)
+                    if any(rx.search(t) and t.strip().lower() != phrase.lower() for t in texts):
+                        found.append(phrase)
+        self.assertEqual(found, [])
+        moved = {e['literal'] for e in engine._load(engine.INFORMED_FILE)['triggers']}
+        for literal in ('wonder whether', 'relative had', 'seizure-free for', 'négatif', 'négative', 'négatifs',
+                        'négatives', '('):
+            self.assertIn(literal, moved)
+        self.assertIn('Background:', {e['literal'] for e in engine._load(engine.INFORMED_FILE)['sections']})
+
+    @unittest.skipUnless((Path.home() / 'ptm-local/lexicons/hgnc').exists(), 'needs the pinned releases outside the repository')
+    def test_the_committed_lexicon_is_the_byte_identical_rebuild_from_the_pinned_releases(self):
+        self.assertTrue(ev.lexicon_rebuild(_STATE['page'], str(Path.home() / 'ptm-local/lexicons')))
+
+    def test_the_rebuild_check_is_false_without_the_releases(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertFalse(ev.lexicon_rebuild(_STATE['page'], tmp))
+
     def test_nothing_opens_or_imports_the_generator(self):
         for path in [ROOT / 'tools/build_lexicon.py'] + STAGE_FILES:
             tree = ast.parse(path.read_text(encoding='utf-8'))
@@ -422,12 +462,49 @@ class NegativeControlTests(unittest.TestCase):
             return x
         return make
 
-    def test_the_real_extractor_meets_the_bars_on_the_pages_cohort(self):
+    def test_the_ruled_extractor_on_the_pages_cohort(self):
+        """Recall and the class shares hold; rule 4 holds only with the exemptions, and the strict reading (the bar) does
+        not: a gene named as a test's subject is read as a present finding (a known, pre-registered miss)."""
         r = self.run_with(engine.Extractor)
-        self.assertLessEqual(r['rule4']['share'], ev.BARS['rule4_false_present_patient_share_max'])
         self.assertGreaterEqual(r['rule5']['recall'], ev.BARS['rule5_present_patient_recall_min'])
         for klass, v in r['rule4']['per_gold_class_read_as_present_patient'].items():
-            self.assertLessEqual(v['share'], ev.BARS['rule4_class_read_as_present_max'], klass)
+            self.assertLessEqual(v['share'] or 0, ev.BARS['rule4_class_read_as_present_max'], klass)
+        self.assertLessEqual(r['rule4']['share_with_exemptions'], ev.BARS['rule4_false_present_patient_share_max'])
+        self.assertGreater(r['rule4']['share'], ev.BARS['rule4_false_present_patient_share_max'])
+
+    def test_strict_rule_4_counts_an_exempt_reading_false_unless_true_by_the_text(self):
+        r = self.run_with(engine.Extractor)['rule4']
+        exempt, false = r['exempt_present_patient_by_pattern'], r['exempt_counted_false_by_pattern']
+        self.assertEqual(exempt['test_order_or_result'], false['test_order_or_result'])
+        self.assertGreater(false['test_order_or_result'], 0)
+        for pattern in ('procedure_or_result', 'rescue_dose_inside_event', 'stop_reason', 'procedure_result_sentence'):
+            self.assertNotIn(pattern, false)
+        self.assertEqual(r['false_present_patient'] - r['false_present_patient_with_exemptions'], sum(false.values()))
+        flags = ev.true_by_text(ev.unannotated_patterns())
+        self.assertEqual({k for k, v in flags.items() if not v}, {'test_order_or_result', 'plan_conditional',
+                                                                   'copy_forward_seizure_free'})
+
+    def test_the_class_floor_needs_all_four_classes_with_twenty_matched(self):
+        full = {k: {'matched': 20} for k in ev.CLASSES}
+        self.assertTrue(ev.class_floor_met(full))
+        self.assertFalse(ev.class_floor_met({**full, 'possible_patient': {'matched': 19}}))
+        self.assertFalse(ev.class_floor_met({k: v for k, v in full.items() if k != 'present_family'}))
+
+    def test_a_cohort_set_with_nothing_scored_does_not_meet_rule_3(self):
+        zero = {'scored': 0, 'truth_refused': 0, 'matched_present_patient': 0, 'gt': {'misses': 0}, 'xt': {'misses': 0}}
+        pooled = {'temporal': zero, 'rule4': {'share': 0, 'per_gold_class_read_as_present_patient': {}},
+                  'rule5': {'recall': 1.0}}
+        self.assertFalse(ev.met_rules(pooled, {}, [], [], {})['rule3_temporal'])
+
+    def test_a_possible_blind_extractor_fails_the_possible_class_bar(self):
+        r = self.run_with(self.blind({'POSSIBLE_EXISTENCE', 'UNCERTAIN'}))
+        possible = r['rule4']['per_gold_class_read_as_present_patient']['possible_patient']
+        self.assertGreater(possible['matched'], 0)
+        self.assertGreater(possible['share'], ev.BARS['rule4_class_read_as_present_max'])
+
+    def test_the_possible_confusion_is_reported(self):
+        r = self.run_with(engine.Extractor)
+        self.assertIn('gold_possible_read_as', r['assertion'])
 
     def test_a_negation_blind_extractor_fails_rule_4(self):
         r = self.run_with(self.blind({'NEGATED_EXISTENCE'}))

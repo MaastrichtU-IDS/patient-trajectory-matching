@@ -23,3 +23,32 @@ FastConText (Abdaoui et al. 2017) through a repository that declares no licence;
 reason; the ruled extractor reads it. `informed_additions.json` holds the lexical terms (and two triggers), written after
 the author saw the probe cohorts' gold surface forms; only the reported arm `extractor_plus_informed` reads it. Both are
 disclosed in every report with their overlap with the gold surface forms.
+
+## MIT notice for the Dutch ConText rules (Erasmus MC)
+
+The Dutch rules in `medspacy/nl_context_rules.json` come from https://github.com/mi-erasmusmc/medspacy_dutch:
+
+    MIT License
+
+    Copyright (c) 2024 Department of Medical Informatics, Erasmus MC
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+
+(The standard MIT text; the repository's own file is not reproduced here and its copyright line is as recorded on its
+licence page when this notice was written.)

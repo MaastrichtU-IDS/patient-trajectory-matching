@@ -134,10 +134,18 @@ class RuledToolTests(unittest.TestCase):
     def test_the_report_has_the_named_fields_the_no_additions_arm_and_the_controls(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / 'ruled.json'
-            code = ev.ruled(ev.argparse.Namespace(page=True, seeds='', output=str(out)))
+            code = ev.ruled(ev.argparse.Namespace(page=True, seeds='', output=str(out),
+                                                  releases=str(Path.home() / 'ptm-local/lexicons')))
             report = json.loads(out.read_text(encoding='utf-8'))
-        self.assertEqual(code, 0)
-        self.assertTrue(report['met'])
+        # one development cohort cannot meet rule 4 (strict, with a class floor of 20 matched mentions): the flags are
+        # checked one by one
+        self.assertEqual(code, 1)
+        self.assertFalse(report['met'])
+        flags = report['rules_met']
+        for rule in ('rule1_no_truth', 'rule3_temporal', 'rule7_provenance_rerun', 'negative_controls_work'):
+            self.assertTrue(flags[rule], rule)
+        self.assertFalse(flags['rule4_no_invented_findings'])
+        self.assertIn('lexicon_rebuilt_byte_identical_from_pinned_releases', report)
         self.assertEqual(set(report['rules_met']), {'rule1_no_truth', 'rule2_provenance_and_leakage', 'rule3_temporal',
                                                    'rule4_no_invented_findings', 'rule5_recall', 'negative_controls_work',
                                                    'rule7_provenance_rerun'})
@@ -153,8 +161,8 @@ class RuledToolTests(unittest.TestCase):
         for key in ('cohort_sha256', 'layer_sha256', 'checks', 'extractor', 'extractor_plus_informed'):
             self.assertIn(key, page)
         self.assertEqual(set(report['negative_controls']['page']),
-                         {'negation_blind', 'hypothetical_blind', 'experiencer_blind', 'pinned_releases_only', 'empty',
-                          'naive_years'})
+                         {'negation_blind', 'hypothetical_blind', 'possible_blind', 'experiencer_blind',
+                          'pinned_releases_only', 'empty', 'naive_years'})
         self.assertTrue(all(v['works'] for v in report['negative_controls']['page'].values()))
         pooled = report['pooled']
         self.assertEqual(set(pooled), {'extractor', 'extractor_plus_informed'})

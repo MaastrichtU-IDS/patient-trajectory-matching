@@ -79,6 +79,13 @@ def unannotated_patterns():
             for p in doc['patterns']]
 
 
+def true_by_text(patterns):
+    """{pattern id: whether an emitted present-about-the-patient reading is true by the text} (rule 4, strict): a
+    procedure performed, a rescue medicine given inside the event, a stop reason are; a gene or disorder named as a test's
+    subject, a plan's conditioned event and a copied-forward 'seizure-free' statement are not."""
+    return {p['id']: bool(p['true_by_text']) for p in patterns}
+
+
 def sentence_of(text, span):
     """The text of the sentence holding `span` (same sentence rule as the extractor)."""
     toks = tokens(text)
@@ -163,6 +170,7 @@ def evaluate(cohort, layer):
     concepts = cohort['concepts']
     ancestors = si.ancestor_closure(concepts)
     patterns = unannotated_patterns()
+    exempt_true = true_by_text(patterns)
     extracted = {(n['patient_id'], n['source'], n['record_id']): n['annotations'] for n in layer['notes']}
     c = Counter()
     types = {t: Counter() for t in CASE_TYPES}
@@ -260,6 +268,10 @@ def evaluate(cohort, layer):
                     emitted_types[k]['emitted'] += 1
                 if is_pp(e):
                     c['emitted_pp'] += 1
+                    if status == 'unannotated':
+                        c[f'exempt_pp_{rule}'] += 1
+                        if not exempt_true[rule]:
+                            c[f'false_pp_exempt_{rule}'] += 1
                     if status == 'tp':
                         g = gold[[gi for gi, v in pairs.items() if v == ei][0]]
                         if not is_pp(g):
@@ -274,6 +286,7 @@ def evaluate(cohort, layer):
                         c[f'false_pp_{status}'] += 1
     false_pp = sum(v for k, v in c.items() if k.startswith('false_pp_'))
     c['false_pp'] = false_pp
+    c['fp_with_exemptions'] = false_pp - sum(v for k, v in c.items() if k.startswith('false_pp_exempt_'))
     out = summarise(c, types, emitted_types, confusion, widths, misses)
     out['_widths'] = widths
     return out
@@ -301,9 +314,19 @@ def summarise(c, types, emitted_types, confusion, widths, misses):
                                                ((tp / (emitted - unann)) + (tp / gold)), 4)
                                          if tp and emitted - unann and gold else None)},
         'assertion': {'matched': tp, 'exact_assertion_and_experiencer': ratio(c['matched_assertion_exact'], tp),
+                      'gold_possible_read_as': {k.split(' -> ')[1]: v for k, v in sorted(confusion.items())
+                                                if k.startswith('possible/patient -> ')},
                       'confusion_gold_to_extracted': dict(sorted(confusion.items()))},
         'rule4': {'emitted_present_patient': c['emitted_pp'], 'false_present_patient': c['false_pp'],
                   'share': ratio(c['false_pp'], c['emitted_pp']),
+                  'strict': 'the bar: an exempt reading counts false unless true by the text',
+                  'false_present_patient_with_exemptions': c['fp_with_exemptions'],
+                  'share_with_exemptions': ratio(c['fp_with_exemptions'], c['emitted_pp']),
+                  'exempt_present_patient': sum(v for k, v in c.items() if k.startswith('exempt_pp_')),
+                  'exempt_present_patient_by_pattern': {k[len('exempt_pp_'):]: v for k, v in sorted(c.items())
+                                                        if k.startswith('exempt_pp_')},
+                  'exempt_counted_false_by_pattern': {k[len('false_pp_exempt_'):]: v for k, v in sorted(c.items())
+                                                      if k.startswith('false_pp_exempt_')},
                   'by_kind': {k: v for k, v in sorted(c.items()) if k.startswith('false_pp_')},
                   'ancestor_only_supported_not_counted': c['pp_ancestor_only_supported'],
                   'per_gold_class_read_as_present_patient': {
@@ -508,6 +531,7 @@ def planted_extractors():
     return {
         'negation_blind': blind({'NEGATED_EXISTENCE'}),
         'hypothetical_blind': blind({'HYPOTHETICAL', 'CONDITIONAL'}),
+        'possible_blind': blind({'POSSIBLE_EXISTENCE', 'UNCERTAIN'}),
         'experiencer_blind': blind({'FAMILY'}),
         'pinned_releases_only': lambda: engine.Extractor(lexicon_without({'catalogue'}), EMPTY_ADDITIONS),
         'empty': lambda: engine.Extractor({'terms': []}, EMPTY_ADDITIONS)}
@@ -619,6 +643,7 @@ def control_results(cohort, layer):
         works = {'negation_blind': (r['rule4']['share'] or 0) > BARS['rule4_false_present_patient_share_max']
                  and (share('absent_patient') or 0) > 0.5,
                  'hypothetical_blind': (share('hypothetical_patient') or 0) > bar,
+                 'possible_blind': (share('possible_patient') or 0) > bar,
                  'experiencer_blind': (share('present_family') or 0) > bar,
                  'pinned_releases_only': (r['rule5']['recall'] or 0) < BARS['rule5_present_patient_recall_min'],
                  'empty': r['rule5']['recalled'] == 0}[name]
@@ -631,6 +656,15 @@ def control_results(cohort, layer):
     return out
 
 
+CLASS_FLOOR = 20
+CLASSES = ('absent_patient', 'hypothetical_patient', 'possible_patient', 'present_family')
+
+
+def class_floor_met(classes):
+    """All four classes present, each with at least CLASS_FLOOR matched mentions pooled (rule 4's per-class bar)."""
+    return all((classes.get(k) or {}).get('matched', 0) >= CLASS_FLOOR for k in CLASSES)
+
+
 def met_rules(pooled, per_cohort, lexicon_problems, pin_problems, controls):
     t, r4, r5 = pooled['temporal'], pooled['rule4'], pooled['rule5']
     classes = r4['per_gold_class_read_as_present_patient']
@@ -640,9 +674,10 @@ def met_rules(pooled, per_cohort, lexicon_problems, pin_problems, controls):
     return {
         'rule1_no_truth': c1,
         'rule2_provenance_and_leakage': not lexicon_problems and not pin_problems,
-        'rule3_temporal': (t['gt']['misses'] == 0 and t['xt']['misses'] == 0 and
+        'rule3_temporal': (t['scored'] > 0 and t['gt']['misses'] == 0 and t['xt']['misses'] == 0 and
                            t['truth_refused'] <= MAX_REFUSED_SHARE * max(1, t['matched_present_patient'])),
-        'rule4_no_invented_findings': ((r4['share'] or 0) <= BARS['rule4_false_present_patient_share_max'] and
+        'rule4_no_invented_findings': (class_floor_met(classes) and
+                                       (r4['share'] or 0) <= BARS['rule4_false_present_patient_share_max'] and
                                        all((v['share'] or 0) <= BARS['rule4_class_read_as_present_max']
                                            for v in classes.values())),
         'rule5_recall': (r5['recall'] or 0) >= BARS['rule5_present_patient_recall_min'],
@@ -676,6 +711,9 @@ def ruled(args):
         listing = additions_vs_gold(cohorts)
         operational_listing = additions_vs_gold(cohorts, 'operational')
     lexicon_problems = bl_verify_with(cohorts[0])
+    rebuilt = lexicon_rebuild(cohorts[0], args.releases)
+    if not rebuilt:
+        lexicon_problems.append('LEXICON_NOT_REBUILT_BYTE_IDENTICAL')
     pin_problems = pins_complete()
     rules = met_rules(pooled, per, lexicon_problems + [f'OPERATIONAL_IN_GOLD_FORM:{x["surface"]}' for x in operational_listing],
                       pin_problems, controls)
@@ -693,12 +731,28 @@ def ruled(args):
                                                                            (pooled['rule4']['share'] or 0), 4)}},
         'overlap': overlap, 'informed_additions_equal_or_inside_a_gold_form': listing,
         'operational_additions_equal_or_inside_a_gold_form': operational_listing,
-        'lexicon_problems': lexicon_problems, 'pin_problems': pin_problems, 'negative_controls': controls,
+        'lexicon_rebuilt_byte_identical_from_pinned_releases': rebuilt, 'lexicon_problems': lexicon_problems,
+        'pin_problems': pin_problems, 'negative_controls': controls,
         'rules_met': rules, 'met': all(rules.values()) and bool(names), 'artifacts': artifacts(),
         'contains_patient_level_data': False}
     Path(args.output).write_text(json.dumps(report, indent=1, sort_keys=True, ensure_ascii=False) + '\n', encoding='utf-8')
     print(json.dumps({'rules_met': rules, 'met': report['met']}))
     return 0 if report['met'] else 1
+
+
+def lexicon_rebuild(cohort, releases):
+    """Whether the committed lexicon is byte-identical to one rebuilt from the pinned releases under `releases` and the
+    cohort's catalogue (rule 2); False when a release is absent or its digest differs from its pin."""
+    import build_lexicon as bl
+    try:
+        with tempfile.TemporaryDirectory(prefix='e1b-rebuild-') as tmp:
+            path = Path(tmp) / 'cohort.json'
+            path.write_text(json.dumps({'concepts': cohort['concepts']}), encoding='utf-8')
+            built = bl.build(releases, path)
+    except (bl.PinMismatch, OSError):
+        return False
+    text = json.dumps(built, indent=1, sort_keys=True, ensure_ascii=False) + '\n'
+    return text == bl.LEXICON.read_text(encoding='utf-8')
 
 
 def bl_verify_with(cohort):
@@ -721,6 +775,7 @@ def main(argv=None):
     r.add_argument('--page', action='store_true')
     r.add_argument('--seeds', default=RULED_SEEDS)
     r.add_argument('--output', default=REPORT)
+    r.add_argument('--releases', default=str(Path.home() / 'ptm-local/lexicons'))
     q = sub.add_parser('layer')
     q.add_argument('--cohort', required=True)
     q.add_argument('--layer', required=True)

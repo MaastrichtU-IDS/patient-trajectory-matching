@@ -1,7 +1,14 @@
 {
- "about": "WRITTEN AFTER SEEING THE PROBE COHORTS' GOLD SURFACE FORMS; NEVER USED BY THE RULED EXTRACTOR. Lexical terms (synonyms, translations of the catalogue's concepts) and the triggers and headers that equal or sit inside a gold surface form. Used only by the arm `extractor_plus_informed`, reported as an informed upper bound with no bars. Not generated from generate.py (never read), but not blind either.",
+ "about": "WRITTEN AFTER SEEING THE PROBE COHORTS' GOLD SURFACE FORMS; NEVER USED BY THE RULED EXTRACTOR. Lexical terms (synonyms, translations of the catalogue's concepts) and the triggers and headers that equal or sit inside a gold surface form. Used only by the arm `extractor_plus_informed`, reported as an informed upper bound with no bars. Not generated from generate.py (never read), but not blind either. Also here: nine entries moved from the operational file after an independent audit of generate.py found them in its templates.",
  "schema": "e1b-informed-additions-1",
- "sections": [],
+ "sections": [
+  {
+   "category": "past_medical_history",
+   "lang": "en",
+   "literal": "Background:",
+   "reason": "section header of a letter in this language; the pinned medspaCy section rules are English only and lack it"
+  }
+ ],
  "terms": [
   {
    "concept": "seizure",
@@ -740,6 +747,121 @@
    "lang": "fr",
    "literal": "possible",
    "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "FAMILY",
+   "direction": "FORWARD",
+   "lang": "en",
+   "literal": "relative had",
+   "pattern": [
+    {
+     "LOWER": {
+      "IN": [
+       "mother",
+       "father",
+       "sibling",
+       "brother",
+       "sister",
+       "cousin",
+       "uncle",
+       "aunt",
+       "grandmother",
+       "grandfather",
+       "parent",
+       "parents"
+      ]
+     }
+    },
+    {
+     "LOWER": {
+      "IN": [
+       "had",
+       "has",
+       "with",
+       "suffered",
+       "developed",
+       "also"
+      ]
+     }
+    }
+   ],
+   "reason": "a named relative as the subject of a finding is family history (medspaCy has only the word \"family\")"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "lang": "en",
+   "literal": "wonder whether",
+   "pattern": [
+    {
+     "LOWER": {
+      "IN": [
+       "wonder",
+       "wonders",
+       "wondered",
+       "wondering"
+      ]
+     }
+    },
+    {
+     "LOWER": {
+      "IN": [
+       "whether",
+       "if"
+      ]
+     }
+    }
+   ],
+   "reason": "a worry whether a finding occurred is an unconfirmed, non-asserted finding"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "FORWARD",
+   "lang": "en",
+   "literal": "seizure-free for",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "BACKWARD",
+   "lang": "fr",
+   "literal": "négatif",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "BACKWARD",
+   "lang": "fr",
+   "literal": "négative",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "BACKWARD",
+   "lang": "fr",
+   "literal": "négatifs",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "BACKWARD",
+   "lang": "fr",
+   "literal": "négatives",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "TERMINATE",
+   "lang": "fr",
+   "literal": "(",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "BACKWARD",
+   "lang": "fr",
+   "literal": "absent",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue; moved to informed: the word occurs in a string constant of generate.py (the generator test)"
   }
  ]
 }
