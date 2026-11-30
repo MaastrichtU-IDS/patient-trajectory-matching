@@ -599,11 +599,12 @@ print(json.dumps({'start': e['start'], 'end': e['end']}))`], cohortText));
   assert.ok(classes.moved >= 1 && classes.left_alone >= 1 && classes.OS >= 1, `the constructed patients show no moved, left-alone and absorbed stop: ${JSON.stringify(classes)}`);
   assert.equal(classes.moved_not_store_paired + classes.left_alone_not_store_skipped + classes.merged_stops_not_store_paired, 0);
   // Every change on the constructed patients is a named move: nothing is a split or an unclassified change (X6 and X8 swaps included).
+  assert.ok(classes.mention_only_from_touched >= 1, 'Z2 (F87) shows no mention-only item from a touched course');
   assert.deepEqual([classes.split, classes.other, classes.DO, classes.DS, classes.mentions_moved_other], [0, 0, 0, 0, 0], `an unclassified change on the constructed patients: ${JSON.stringify(classes)}`);
   // The seeded fuzz (the review's, 200 patients): pairing and ends equal the store's, every change of an item is classified, and
   // main differs from the store (the check is not vacuous).
   const fuzzRuns = [];
-  for (const [seed, n] of [[1, 200], [7, 400], [11, 400]]) {
+  for (const [seed, n] of [[1, 200], [7, 400], [11, 400], [13, 400]]) {
     const fuzz = JSON.stringify(d60.FUZZ(JSON.parse(cohortText), seed, n));
     const fuzzFacts = d60.storeFacts(fuzz), fuzzStore = d60.storePairs(fuzzFacts);
     const fuzzHere = d60.pagePairs(d60.pageContext(fuzz, 'this')), fuzzMain = d60.pagePairs(d60.pageContext(fuzz, 'main'));

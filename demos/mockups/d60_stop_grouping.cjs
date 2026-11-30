@@ -74,6 +74,8 @@ const mutate = (text, [from, to], what) => {
 function CASES(cohort, {outOfScope = false} = {}) {
   // Z1: the review's F182 (fuzz seed 7), a lone-stop item that gains mentions from a touched course, its time from its first mention.
   const z1 = FUZZ(cohort, 7, 400).patients.find(p => p.patient_id === 'F182');
+  // Z2: the review's F87 (fuzz seed 13), a lone approximate stop with mentions absorbed into its order: its mentions form an item of their own.
+  const z2 = FUZZ(cohort, 13, 400).patients.find(p => p.patient_id === 'F87');
   const base = cohort.patients.find(p => p.patient_id === 'C026');
   const tmpl = {};
   for (const r of base.records) if (r.coding?.code === 'H02AB06') tmpl[r.kind === 'dispensing' ? 'disp' : r.status] = r;
@@ -124,7 +126,7 @@ function CASES(cohort, {outOfScope = false} = {}) {
     p.records = [...p.records.filter(r => r.coding?.code !== 'H02AB06'), ...recs];
     p.quality = (p.quality || []).filter(q => !['R0056', 'R0057', 'R0058'].some(x => J(q).includes(x)));
     return p;
-  }), ...(outOfScope ? [] : [Object.assign(z1, {patient_id: 'Z1'})])];
+  }), ...(outOfScope ? [] : [Object.assign(z1, {patient_id: 'Z1'}), Object.assign(z2, {patient_id: 'Z2'})])];
   return {...cohort, patients};
 }
 
@@ -280,7 +282,7 @@ function endsAgainstStore(page, facts) {
 // merged into a dispensing-only course (DS); anything else is `other` (or `split`).
 function classify(mainItems, hereItems, pairsStore) {
   const out = {OS: 0, moved: 0, left_alone: 0, DO: 0, DS: 0, split: 0, other: 0, merged_stops_checked: 0, merged_stops_not_store_paired: 0,
-               moved_not_store_paired: 0, left_alone_not_store_skipped: 0, left_items_changed: 0,
+               moved_not_store_paired: 0, left_alone_not_store_skipped: 0, left_items_changed: 0, mention_only_from_touched: 0,
                mentions_moved_with_merge: 0, mentions_moved_with_move: 0, mentions_moved_other: 0, changed_patients: [], changed_sigs: {}};
   const key = i => J([i.recs, i.mentions]);
   const rkey = i => J(i.recs);
@@ -333,6 +335,10 @@ function classify(mainItems, hereItems, pairsStore) {
     for (const h of B) {
       if (A.some(a => key(a) === key(h) && same(a.end, h.end) && same(a.start, h.start))) continue;
       if (explained.has(key(h)) || leftKeys.has(key(h))) continue;
+      // A mention-only item (no records) all of whose mentions come from touched main items: a lone stop absorbed into its order's
+      // course, or a course a stop left or joined, no longer meets those mentions (its range changed), so they form an item of
+      // their own: explained by that absorption or move.
+      if (!h.recs.length && h.mentions.length && h.mentions.every(m => A.some(a => touchedMain.has(key(a)) && a.mentions.includes(m)))) { out.mention_only_from_touched += 1; continue; }
       // An item whose records are main's, changed only through mentions that came from, or went to, a touched course (a lone stop
       // absorbed elsewhere, a course a stop left or joined), and whose time changed only through its mentions (no order or
       // dispensing in it: its start is its first mention's): explained by that move.
@@ -467,7 +473,7 @@ function measure(label, text, {full}) {
           merges: {OS: merges.OS, moved: merges.moved, left_alone: merges.left_alone, DO: merges.DO, DS: merges.DS, split: merges.split, other: merges.other,
                    merged_stops_checked: merges.merged_stops_checked, merged_stops_not_store_paired: merges.merged_stops_not_store_paired,
                    moved_not_store_paired: merges.moved_not_store_paired, left_alone_not_store_skipped: merges.left_alone_not_store_skipped,
-                   left_items_changed: merges.left_items_changed, changed_patients: merges.changed_patients.length},
+                   left_items_changed: merges.left_items_changed, mention_only_from_touched: merges.mention_only_from_touched, changed_patients: merges.changed_patients.length},
           mentions_moved: {with_merge: merges.mentions_moved_with_merge, with_move: merges.mentions_moved_with_move, other: merges.mentions_moved_other},
           clamp: {acted: clampActed, exceptions: clampExceptions},
           end_vs_store: {paired: ends.paired, mismatches: ends.mismatches.length, first: ends.mismatches.slice(0, 5)},
@@ -530,7 +536,7 @@ function census(output) {
       cohorts.push([`seed ${seed}`, fs.readFileSync(f, 'utf8'), false]);
     }
     const per = {};
-    const total = {pairs: {differ: 0, alone_but_store_paired: 0, control_main_differ: 0}, paired_stops: 0, merges: {OS: 0, moved: 0, left_alone: 0, DO: 0, DS: 0, split: 0, other: 0, merged_stops_checked: 0, merged_stops_not_store_paired: 0, moved_not_store_paired: 0, left_alone_not_store_skipped: 0, left_items_changed: 0, changed_patients: 0},
+    const total = {pairs: {differ: 0, alone_but_store_paired: 0, control_main_differ: 0}, paired_stops: 0, merges: {OS: 0, moved: 0, left_alone: 0, DO: 0, DS: 0, split: 0, other: 0, merged_stops_checked: 0, merged_stops_not_store_paired: 0, moved_not_store_paired: 0, left_alone_not_store_skipped: 0, left_items_changed: 0, mention_only_from_touched: 0, changed_patients: 0},
                    mentions_moved: {with_merge: 0, with_move: 0, other: 0}, clamp: {acted: 0, exceptions: 0}, end_vs_store: {paired: 0, mismatches: 0},
                    items_end_before_start: {main: 0, here: 0}, own: {compared: 0, changed: 0, untraced: 0}, windows: {compared: 0, changed: 0, untraced: 0},
                    requests: {compared: 0, changed: 0, calls_differ: 0, windows_untraced: 0}, patient_first: {compared: 0, changed: 0, untraced: 0},
