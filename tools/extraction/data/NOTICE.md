@@ -24,31 +24,60 @@ reason; the ruled extractor reads it. `informed_additions.json` holds the lexica
 the author saw the probe cohorts' gold surface forms; only the reported arm `extractor_plus_informed` reads it. Both are
 disclosed in every report with their overlap with the gold surface forms.
 
-## MIT notice for the Dutch ConText rules (Erasmus MC)
+## Licence texts, verbatim
 
-The Dutch rules in `medspacy/nl_context_rules.json` come from https://github.com/mi-erasmusmc/medspacy_dutch:
+### Dutch ConText rules: `LICENSE` of https://github.com/mi-erasmusmc/medspacy_dutch
 
-    MIT License
+The file `LICENSE` at the repository root, read from the GitHub contents API (`/repos/mi-erasmusmc/medspacy_dutch/contents/LICENSE`, raw media type) on 2026-11-30; the default branch's latest commit then was `2090231be91974b65ac7ec744a2494514999ff43` (2024-05-30). Its sha256 is `088844e82c4b2c8e8e2d29e7f18b40981c16412ce4d2750c032066ae261a5b89` (1,102 bytes). The rules we use are medspaCy 1.3.1's copy (`medspacy/nl_context_rules.json`), which names this repository as its source; we did not compare the two rule files.
 
-    Copyright (c) 2024 Department of Medical Informatics, Erasmus MC
+```
+MIT License
 
-    Permission is hereby granted, free of charge, to any person obtaining a copy
-    of this software and associated documentation files (the "Software"), to deal
-    in the Software without restriction, including without limitation the rights
-    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-    copies of the Software, and to permit persons to whom the Software is
-    furnished to do so, subject to the following conditions:
+Copyright (c) 2024 Department of Medical Informatics, Erasmus MC
 
-    The above copyright notice and this permission notice shall be included in all
-    copies or substantial portions of the Software.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-    SOFTWARE.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-(The standard MIT text; the repository's own file is not reproduced here and its copyright line is as recorded on its
-licence page when this notice was written.)
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### medspaCy: `LICENSE` of medspaCy 1.3.1
+
+The file is `medspacy/LICENSE`, copied byte for byte from the PyPI source distribution `medspacy-1.3.1.tar.gz` (sha256 `976599d9446e98018b311951cfa926be5a59d0c140967b828fe98bc4bada40fe`):
+
+```
+MIT License
+
+Copyright (c) 2020 medspacy
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
