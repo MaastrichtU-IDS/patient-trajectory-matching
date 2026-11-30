@@ -3,7 +3,7 @@
 
     python tools/e1_gold_layer.py export --cohort COHORT.json --output LAYER.json
     python tools/e1_gold_layer.py identity [--seeds 6401-6403] [--page]
-    python tools/e1_gold_layer.py ruled [--page] [--seeds 6404-6430] [--development-seeds 6401-6403] [--no-store]
+    python tools/e1_gold_layer.py ruled [--page] [--seeds 6405-6430] [--development-seeds 6401-6404] [--no-store]
                                         [--output verification/e1a-mention-layer-report.json]
 
 `identity` is a development probe: rule 2's converter-level identity and rule 1's default equality, counts only.
@@ -283,12 +283,21 @@ def met(entry):
         'rule2': all(r2[a]['differing_patients'] == 0 and r2[a]['header_equal']
                      and r2[a]['provenance_differs_only_by_mention_source'] for a in ('G', 'GT'))
         and r2['g_is_converters_own'] and r2['g_mention_events'] > 0 and r2['gold_mention_count_equals_cohort']
+        and len(stores) == 2  # both stores must have been built: no DuckDB, or --no-store, means the rule is not met
         and all(s['content_digests_equal'] and s['input_digest_differs'] and s['snapshot_id_differs'] for s in stores),
         'rule3': r3['empty_layer_mention_events'] == 0 and r3['empty_layer_other_events_equal_g']
         and r3['mention_events'] > 0 and r3['rotated_same_events'] and r3['rotated_changed_concepts'] == r3['mention_events']
         and r3['output_unchanged_without_own_annotations_or_truth'] and r3['flipped_historical'] > 0
-        and r3['evaluation_fields_leave_patients_unchanged'] and r3['evaluation_fields_move_layer_digest'],
+        and r3['rewritten_time_expression'] > 0 and r3['evaluation_fields_leave_patients_unchanged'] and r3['evaluation_fields_move_layer_digest'],
         'rule4': r4['unperturbed_accepted'] and r4['each_by_its_own_code']}
+
+
+FOREIGN = (6401, 6402)  # development seeds: the other cohort `MENTION_LAYER_COHORT_MISMATCH` is planted with
+
+
+def foreign_seed(seed):
+    """The development seed whose cohort and layer stand in as "another cohort": 6401, or 6402 for 6401 itself."""
+    return FOREIGN[1] if seed == FOREIGN[0] else FOREIGN[0]
 
 
 def measure(seed, other_seed, store):
@@ -327,17 +336,16 @@ def ruled(args):
     store = not args.no_store and es is not None
     cohorts = {}
     for i, seed in enumerate(ruled_seeds):
-        nxt = ruled_seeds[(i + 1) % len(ruled_seeds)] if len(ruled_seeds) > 1 else (6431 if seed is None else seed + 1)
-        cohorts['page' if seed is None else str(seed)] = measure(seed, nxt, store)
+        cohorts['page' if seed is None else str(seed)] = measure(seed, foreign_seed(seed), store)
         print('measured', 'page' if seed is None else seed, cohorts['page' if seed is None else str(seed)]['met'], flush=True)
-    apart = {str(s): measure(s, 6431, store) for s in development}
+    apart = {str(s): measure(s, foreign_seed(s), store) for s in development}
     rules = {name: all(c['met'][name] for c in cohorts.values()) for name in ('rule1', 'rule2', 'rule3', 'rule4')}
     report = {
         'rule': ('E1a rules 1 to 4 (decision log, E1a): the mention layer through patterns/mention_layer.py: the default '
                  'unchanged, the gold layer identical to arms G and GT (and, with DuckDB, equal table content digests), '
                  'the layer read, and each named refusal planted once per cohort'),
         'base': base_commit(), 'cohorts_ruled': list(cohorts), 'page_used_in_development': True,
-        'store_level_identity': store, 'rules_met': rules, 'met': all(rules.values()) and bool(cohorts),
+        'store_level_identity': store, 'store_checked': store, 'rules_met': rules, 'met': all(rules.values()) and bool(cohorts),
         'cohorts': cohorts, 'development_cohorts_reported_apart': apart,
         'artifacts': artifacts(), 'contains_patient_level_data': False}
     Path(args.output).write_text(json.dumps(report, indent=1) + '\n', encoding='utf-8')
@@ -358,7 +366,7 @@ def main(argv=None):
     r.add_argument('--page', action='store_true')
     r.add_argument('--seeds', default='')
     r.add_argument('--development-seeds', default='')
-    r.add_argument('--no-store', action='store_true', help='skip the DuckDB store-level identity')
+    r.add_argument('--no-store', action='store_true', help='development only: skip the DuckDB store-level identity (then rule 2, and `met`, are false)')
     r.add_argument('--output', default=str(ROOT / REPORT))
     args = ap.parse_args(argv)
     if args.command == 'ruled':

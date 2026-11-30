@@ -326,10 +326,31 @@ class NegativeControlTests(unittest.TestCase):
             self.assertTrue(got['input_digest_differs'] and got['snapshot_id_differs'], timing)
             self.assertGreater(got['tables'], 3)
 
+    @unittest.skipUnless(duckdb, 'needs DuckDB (patterns/requirements-store.lock.txt)')
     def test_a_ruled_measurement_of_one_cohort_meets_every_rule(self):
-        entry = gold.measure(6402, 6401, store=False)
+        entry = gold.measure(6402, 6401, store=True)
         self.assertEqual(entry['met'], {'rule1': True, 'rule2': True, 'rule3': True, 'rule4': True})
         self.assertEqual(entry['rule4']['refused_by'], {c: c for c in ml.CODES})
+        self.assertEqual(entry['rule3']['rewritten_time_expression'] > 0 and entry['rule3']['flipped_historical'] > 0, True)
+
+    def test_without_the_store_level_check_rule_2_is_not_met(self):
+        """Skipping the store (development only) must never read as met."""
+        entry = gold.measure(6402, 6401, store=False)
+        self.assertEqual(entry['met'], {'rule1': True, 'rule2': False, 'rule3': True, 'rule4': True})
+        self.assertEqual({gold.foreign_seed(6401), gold.foreign_seed(6402), gold.foreign_seed(None), gold.foreign_seed(6410)},
+                         {6401, 6402})
+        self.assertEqual(gold.foreign_seed(6401), 6402)
+
+    def test_a_cohort_with_two_notes_under_one_key_is_refused(self):
+        cohort = copy(_STATE['cohort'][None])
+        a = next(p for p in cohort['patients'] if sum(r['kind'] == 'note' for r in p['records']) >= 2)
+        notes = [r for r in a['records'] if r['kind'] == 'note']
+        notes[1]['record_id'], notes[1]['source'] = notes[0]['record_id'], notes[0]['source']
+        with self.assertRaises(ValueError) as ctx:
+            ml.cohort_notes(cohort)
+        self.assertTrue(str(ctx.exception).startswith('DUPLICATE_NOTE_KEY:'))
+        with self.assertRaises(ValueError):
+            ml.note_projection(cohort) and ml.cohort_notes_sha256(cohort)
 
 
 class RefusalTests(unittest.TestCase):
@@ -511,45 +532,115 @@ class TruthFreeTests(unittest.TestCase):
         loose = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)} | {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)}
         self.assertNotIn('mentions', loose)
 
-    # Functions where a subscript or `.get` key is a variable, by module, and why that is not a way round the check above.
-    # A tripwire, not a proof: the behavioural tests (the output is unchanged when the truth is deleted) are the guarantee.
-    DYNAMIC_KEYS = {
+    # The exact accesses (function, source text) where a key is a variable, or a dict is iterated, in the stage modules, and
+    # why each is not a way round the names check above. Pinned per access, so a new one in an allow-listed function is
+    # caught, and a stale entry fails too. A tripwire, not a proof: it catches the obvious routes (a computed key, a
+    # dynamic lookup, an iteration, an alternative accessor). The guarantee is behavioural (rule 3(c), the projection and
+    # the gold layer are unchanged when the truth is deleted).
+    DYNAMIC_ALLOWED = {
         'patterns/mention_layer.py': {
-            'pick',  # the one place named fields are copied out of a record or mention: keys come from constant tuples
-            'cohort_notes', 'with_layer', 'build_layer', 'check_layer',  # lookups keyed by (patient_id, source, record_id)
-            'layer_digest',  # iterates the layer's own keys
-            '_check_mention', 'check_structure',  # iterate the schema's constant field tuples over layer objects
+            # Every entry is a lookup keyed by a note's (patient_id, source, record_id) or by a field name drawn from the
+            # module's own constant tuples or the schema file, or an iteration over layer objects, a note dict (whose keys are
+            # note ids) or a cohort's note index; none iterates a patient or a record's own fields. `pick` is the one place
+            # named fields are copied out of a record or a mention (its keys come from constant tuples).
+            ('_check_mention', '_JSON_TYPES[optional[key]]'),
+            ('_check_mention', 'm[key]'),
+            ('_check_mention', 'optional[key]'),
+            ('_check_mention', 'pick(m, optional, strict=False).items()'),
+            ('build_layer', 'annotations[key]'),
+            ('build_layer', 'cohort_notes(cohort).items()'),
+            ('check_layer', 'entries.items()'),
+            ('check_layer', 'entries.keys()'),
+            ('check_layer', 'entries[k]'),
+            ('check_layer', 'entries[key]'),
+            ('check_layer', 'notes.keys()'),
+            ('check_layer', 'notes[k]'),
+            ('check_layer', 'notes[key]'),
+            ('check_structure', 'entry[k]'),
+            ('check_structure', 'extractor[k]'),
+            ('check_structure', 'header[name]'),
+            ('check_structure', 'pick(extractor, EXTRACTOR_DIGESTS).items()'),
+            ('cohort_notes', 'out[key]'),
+            ('cohort_notes_sha256', 'cohort_notes(cohort).items()'),
+            ('layer_digest', 'layer[k]'),
+            ('optional_mention_fields', 'props.items()'),
+            ('pick', 'obj[k]'),
+            ('seal', 'layer.items()'),
+            ('with_layer', "found[patient['patient_id'], r['source'], r['record_id']]"),
         },
         'tools/e1_gold_layer.py': {
-            # Measurement bookkeeping over the tool's own result dicts, layers and ingests; none indexes a cohort's record.
-            'rule1', 'rule2', 'rule3', 'met', 'ruled', 'main',
+            # Bookkeeping over the tool's own result dicts, layers, ingest documents and manifests (flag dicts, `rN` results,
+            # `through`/`plain` ingests, the layer's mentions, the store manifests), and iteration over the cohort's note index
+            # (`gold_layer`, `own_mention_count`). None iterates a patient or a record's fields.
+            ('gold_layer', 'ml.cohort_notes(cohort).items()'),
+            ('main', "r['default_equals_synthetic_mentions'].values()"),
+            ('main', 'r[a]'),
+            ('main', 'results.values()'),
+            ('main', "results['page' if seed is None else seed]"),
+            ('met', 'r2[a]'),
+            ('own_mention_count', 'ml.cohort_notes(cohort).values()'),
+            ('rule1', 'flags.values()'),
+            ('rule1', "flags[f'convert_patient/{timing}']"),
+            ('rule1', "flags[f'iter_patients/{timing}']"),
+            ('rule1', "flags[f'synthetic_ingest/{base_name}/{timing}/series={series}']"),
+            ('rule1', "flags[f'synthetic_provenance/{timing}']"),
+            ('rule2', "by[p['patient_id']]"),
+            ('rule2', 'out[name]'),
+            ('rule2', 'plain.items()'),
+            ('rule2', 'through.items()'),
+            ('rule2', "through['provenance'].items()"),
+            ('rule3', "ids[(ids.index(m['concept']) + 1) % len(ids)]"),
+            ('rule3', 'm[key]'),
+            ('rule3', 'optional.items()'),
+            ('rule3', 'x.keys()'),
+            ('rule3', 'x[k]'),
+            ('rule3', 'y.keys()'),
+            ('rule3', 'y[k]'),
+            ('rule4', 'refused.items()'),
+            ('ruled', "c['met'][name]"),
+            ('ruled', 'cohorts.values()'),
+            ('ruled', "cohorts['page' if seed is None else str(seed)]"),
+            ('ruled', 'rules.values()'),
+            ('store_identity', "a['tables'].items()"),
+            ('store_identity', "b['tables'].items()"),
         },
     }
-    DYNAMIC_NAMES = {'getattr', 'setattr', 'eval', 'exec', '__import__', 'importlib', 'globals', 'locals', 'vars', 'compile'}
+    PICK = ('patterns/mention_layer.py', 'pick')  # the one place named fields are copied out of a record or a mention
 
     def test_no_dynamic_access_in_the_stage_modules(self):
-        for rel, allowed in self.DYNAMIC_KEYS.items():
-            tree = ast.parse((ROOT / rel).read_text(encoding='utf-8'))
-            names = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)} | {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)}
-            names |= {a.name.split('.')[0] for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
-            self.assertEqual(names & self.DYNAMIC_NAMES, set(), rel)
-            used = set()
+        for rel, allowed in self.DYNAMIC_ALLOWED.items():
+            sites = dynamic_sites((ROOT / rel).read_text(encoding='utf-8'))
+            self.assertEqual(sites, allowed, rel)
 
-            def visit(node, fn):
-                for child in ast.iter_child_nodes(node):
-                    f = child.name if isinstance(child, ast.FunctionDef) else fn
-                    dynamic = False
-                    if isinstance(child, ast.Subscript):
-                        sl = child.slice
-                        dynamic = not (isinstance(sl, (ast.Constant, ast.Slice))
-                                       or (isinstance(sl, ast.UnaryOp) and isinstance(sl.operand, ast.Constant)))
-                    if isinstance(child, ast.Call) and isinstance(child.func, ast.Attribute) and child.func.attr == 'get':
-                        dynamic = not isinstance(child.args[0], ast.Constant)
-                    if dynamic:
-                        used.add(f)
-                    visit(child, f)
-            visit(tree, '<module>')
-            self.assertEqual(used, allowed, rel)
+    def test_the_check_catches_a_computed_key_and_the_other_routes(self):
+        source = (ROOT / 'tools/e1_gold_layer.py').read_text(encoding='utf-8')
+        known = dynamic_sites(source)
+        for line in ("    p = cohort['patients'][0]['tru' + 'th']", "    p = cohort['patients'][0].get('tru' + 'th')",
+                     "    p = cohort['patients'][0].pop('tru' + 'th')", "    p = cohort['patients'][0].setdefault(key, 1)",
+                     "    p = list(cohort['patients'][0].items())", "    p = list(cohort['patients'][0].keys())",
+                     "    p = list(cohort['patients'][0].values())"):
+            planted_source = source.replace("def rule3(cohort, layer):\n", "def rule3(cohort, layer):\n" + line + "\n", 1)
+            new = dynamic_sites(planted_source) - known
+            self.assertTrue(new and {f for f, _ in new} == {'rule3'}, line)
+        for line in ('    getattr(cohort, "x")', '    eval("1")', '    __import__("os")', '    import importlib',
+                     '    from importlib import import_module', '    from operator import itemgetter', '    import operator',
+                     '    attrgetter("x")', '    vars(cohort)'):
+            planted_source = source.replace("def rule3(cohort, layer):\n", "def rule3(cohort, layer):\n" + line + "\n", 1)
+            self.assertTrue(dynamic_sites(planted_source) - known, line)
+
+    def test_the_stripping_module_is_used_only_by_the_gold_tool_in_rule3(self):
+        layer_tree = ast.parse((ROOT / 'patterns/mention_layer.py').read_text(encoding='utf-8'))
+        self.assertFalse([n for n in ast.walk(layer_tree) if isinstance(n, (ast.Import, ast.ImportFrom))
+                          and 'e1_truth_strip' in ast.unparse(n)])
+        tree = ast.parse((ROOT / 'tools/e1_gold_layer.py').read_text(encoding='utf-8'))
+        imports = [n for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom)) and 'e1_truth_strip' in ast.unparse(n)]
+        self.assertEqual([ast.unparse(n) for n in imports], ['from e1_truth_strip import strip'])
+        callers = set()
+        for fn in [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)]:
+            for n in ast.walk(fn):
+                if isinstance(n, ast.Name) and n.id == 'strip':
+                    callers.add(fn.name)
+        self.assertEqual(callers, {'rule3'})
 
     def test_the_stripping_helper_only_deletes(self):
         tree = ast.parse((ROOT / 'tools/e1_truth_strip.py').read_text(encoding='utf-8'))
@@ -656,6 +747,47 @@ class ProvenanceTests(unittest.TestCase):
         self.assertEqual(names[0], names[1])
         self.assertNotEqual(names[0], names[2])
         self.assertNotEqual(names[0], plain)
+
+
+BANNED_NAMES = {'getattr', 'setattr', 'eval', 'exec', '__import__', 'importlib', 'globals', 'locals', 'vars', 'compile',
+                'operator', 'itemgetter', 'attrgetter', 'import_module'}
+
+
+def dynamic_sites(source):
+    """{(function, source text)} of every access in `source` that a name check cannot see: a name from BANNED_NAMES (these
+    are returned as ('<banned>', name)), a subscript, `.get`, `.pop` or `.setdefault` with a non-constant key, and every
+    `.items()`, `.keys()` and `.values()` call."""
+    tree = ast.parse(source)
+    out = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and node.id in BANNED_NAMES:
+            out.add(('<banned>', node.id))
+        elif isinstance(node, ast.Attribute) and node.attr in BANNED_NAMES:
+            out.add(('<banned>', node.attr))
+        elif isinstance(node, ast.ImportFrom) and (node.module or '').split('.')[0] in BANNED_NAMES:
+            out.add(('<banned>', node.module))
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            for a in node.names:
+                if a.name.split('.')[0] in BANNED_NAMES:
+                    out.add(('<banned>', a.name))
+
+    def constant(node):
+        return isinstance(node, ast.Constant) or (isinstance(node, ast.UnaryOp) and isinstance(node.operand, ast.Constant))
+
+    def visit(node, fn):
+        for child in ast.iter_child_nodes(node):
+            f = child.name if isinstance(child, ast.FunctionDef) else fn
+            if isinstance(child, ast.Subscript) and not (constant(child.slice) or isinstance(child.slice, ast.Slice)):
+                out.add((f, ast.unparse(child)))
+            if isinstance(child, ast.Call) and isinstance(child.func, ast.Attribute):
+                name = child.func.attr
+                if name in ('get', 'pop', 'setdefault') and child.args and not constant(child.args[0]):
+                    out.add((f, ast.unparse(child)))
+                if name in ('items', 'keys', 'values'):
+                    out.add((f, ast.unparse(child)))
+            visit(child, f)
+    visit(tree, '<module>')
+    return out
 
 
 def sha(document):

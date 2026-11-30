@@ -118,12 +118,17 @@ def pick(obj, fields, strict=True):
 # The cohort's notes, as far as the layer may know them.
 
 def cohort_notes(cohort):
-    """{(patient_id, source, record_id): the note} for every note of the cohort (the converter's mention kinds)."""
+    """{(patient_id, source, record_id): the note} for every note of the cohort (the converter's mention kinds). Two notes
+    with the same key are refused (`ValueError`, `DUPLICATE_NOTE_KEY:...`: a cohort problem, not a layer's, so it is not
+    a `LayerRefused` code): a layer could not say which one it meant."""
     out = {}
     for patient in cohort['patients']:
         for record in patient['records']:
             if record['kind'] in si.MENTION_KINDS:
-                out[(patient['patient_id'], record['source'], record['record_id'])] = record
+                key = (patient['patient_id'], record['source'], record['record_id'])
+                if key in out:
+                    raise ValueError(f"DUPLICATE_NOTE_KEY:{'/'.join(key)}")
+                out[key] = record
     return out
 
 
