@@ -254,7 +254,15 @@ try {
   const unlike = Object.keys(a.searched).filter(k => a.searched[k] !== b.searched[k]);
   assert.deepEqual(unlike, [], 'an item under coded only takes a time, a concept or a label from a note');
   assert.equal(b.noted.length, 0);
-  assert.ok(a.noted.length > 0, 'no item reads a note in a searched field: the check would be vacuous');
+  // Not vacuous (D60: reconcile_v2 groups C026's stop with its order, so on the page's cohort no item reads a note in a
+  // searched field any more): on the cohort with C026's prednisolone order and dispensing removed, the stop alone is a
+  // course dated by the letter's mention, and its full form reads a note.
+  const witness = JSON.parse(cohortText);
+  const c026 = witness.patients.find(x => x.patient_id === 'C026');
+  c026.records = c026.records.filter(r => !['C026-R0056', 'C026-R0057'].includes(r.record_id));
+  const witnessRead = d47.inContext(d47.pageContext(JSON.stringify(witness), 'this'), READ);
+  assert.ok(witnessRead.noted.some(x => x.startsWith('C026 medication prednisolone')),
+            'no item reads a note in a searched field: the check would be vacuous');
   // The index periods: D46's rules, and windows anchored on every concept an item holds (first and last, for 6 months).
   const placedBare = d46.windowsOf(bareText);
   for (const rule of Object.keys(placed.windows))
@@ -475,4 +483,151 @@ try {
   console.log('D52: the rewrite of the default period (one hidden step, scope any, eligibility from the step), D49\'s request on '
               + 'request, a constant period untouched, a point period marked; the page\'s reading of an indexed answer; the census\'s '
               + 'classes through the pinned request and the point reasons\' shapes; D52c: an existential anchor shown as the hull only.');
+}
+
+/* D60: rule reconcile_v2, step 3 (shared/core.js): v1's grouping (so dispensing membership is v1's), then every stop is
+   re-paired by the store's own algorithm (a port of synthetic_ingest.convert_patient) and joins its order's course; an item's
+   end is clamped as the store's exposure end; a course starts at its first order or dispensing, never at a stop's earlier bound. Checks: (1) on the page's cohort the page's medicine items pair
+   their orders and stops as the store's exposures do, patient by patient; (2) constructed cases of the ordering (the C026
+   case: an approximate stop beginning the day before the order). */
+{
+  const d47 = require('./d47_page.cjs'), d60 = require('./d60_stop_grouping.cjs');
+  const page = d47.pageContext(cohortText, 'this');
+  const pageGroups = d47.inContext(page, `(() => { const out = {};
+    for (const pid of state.patients.keys()) out[pid] = evidenceFor(pid).items.filter(i => i.kind === 'medication').map(i => {
+      const o = i.recs.filter(r => r.kind === 'medication_order'), id = r => r.source + '/' + r.record_id;
+      return o.filter(r => r.status === 'active').map(id).sort().join(',') + '|' + o.filter(r => r.status !== 'active').map(id).sort().join(',');
+    }).filter(g => g !== '|').sort();
+    return out; })()`);
+  const storeGroups = JSON.parse(d60.runPython(['-c', `
+import json, sys
+from patterns import synthetic_ingest as si
+cohort = json.load(sys.stdin); codes = si._codes(cohort); out = {}
+for p in cohort['patients']:
+    rec, _ = si.convert_patient(p, codes)
+    out[p['patient_id']] = sorted(e['event_id'] + '|' + ((e['evidence'].get('stop') or {}).get('source', '') + '/' + (e['evidence'].get('stop') or {}).get('record_id', '') if e['evidence'].get('stop') else '') for e in rec['events'] if e['kind'] == 'medication_exposure')
+print(json.dumps(out))`], cohortText));
+  let pairs = 0, withStop = 0;
+  for (const [pid, groups] of Object.entries(storeGroups)) {
+    // The page's items that hold an order, as the store's exposures; a stop the store skips (no order) is a page item with no order.
+    const pageOrders = [...pageGroups[pid]].filter(g => !g.startsWith('|'));
+    assert.deepEqual(pageOrders, [...groups], `${pid}: the page's order and stop pairs differ from the store's exposures`);
+    pairs += groups.length; withStop += groups.filter(g => !g.endsWith('|')).length;
+  }
+  assert.ok(withStop > 0, 'no exposure with a stop: the comparison would be vacuous');
+  // The end is clamped as the store's exposure end is: C026's item ends no earlier than it starts, and its end equals the store's.
+  const c026End = d47.inContext(page, `(() => { const i = evidenceFor('C026').items.find(i => i.concept === 'prednisolone');
+    return {start: i.med.start.e, end: [i.med.end.e, i.med.end.l]}; })()`);
+  const storeEnd = JSON.parse(d60.runPython(['-c', `
+import json, sys
+from patterns import synthetic_ingest as si
+cohort = json.load(sys.stdin); codes = si._codes(cohort)
+p = next(x for x in cohort['patients'] if x['patient_id'] == 'C026')
+rec, _ = si.convert_patient(p, codes)
+e = next(e for e in rec['events'] if e['kind'] == 'medication_exposure' and e['concepts'] == ['prednisolone'])
+print(json.dumps({'start': e['start'], 'end': e['end']}))`], cohortText));
+  assert.ok(c026End.end[0] >= c026End.start, 'the item ends before it starts');
+  // store times are microseconds; compare the clamp through the order of the bounds: the store's end starts at the order's start
+  assert.equal(storeEnd.end[0], storeEnd.start[0], 'the store clamps its end to the order\'s start');
+  assert.equal(c026End.end[0], c026End.start, 'the page\'s end starts where the order starts, as the store\'s does');
+  // C026's course: one item, order, dispensing and stop (before v2 the stop stood alone).
+  const c026 = d47.inContext(page, `evidenceFor('C026').items.filter(i => i.concept === 'prednisolone').map(i => i.recs.map(r => r.record_id).sort())`);
+  assert.deepEqual(c026, [['C026-R0056', 'C026-R0057', 'C026-R0058']]);
+  // The ordering, constructed: records of one medicine, as C026's.
+  const base = JSON.parse(cohortText).patients.find(x => x.patient_id === 'C026');
+  const rec = id => structuredClone(base.records.find(r => r.record_id === id));
+  const courses = (records) => d47.inContext(page, `(() => { const p = JSON.parse(${JSON.stringify(JSON.stringify({...base, records}))});
+    return reconcile(p).happenings.filter(h => h.concept === 'prednisolone').map(h => ({recs: h.recs.map(r => r.record_id).sort(), e: h.range.e, l: h.range.l, d: dayOf(p, ${JSON.stringify(base.records[0].occurred.earliest)})})); })()`);
+  const day = iso => d47.inContext(page, `dayOf(state.patients.get('C026'), ${JSON.stringify(iso)})`);
+  const order = rec('C026-R0056'), stop = rec('C026-R0058');
+  assert.equal(order.status, 'active'); assert.equal(stop.status, 'stopped');
+  const at = (r, earliest, latest) => { r.occurred.earliest = earliest; r.occurred.latest = latest; return r; };
+  {  // the C026 case: the stop's window begins before the order's day and ends after it: one closed course, starting at the order
+    const [k, ...rest] = courses([order, at(stop, '2021-01-01T00:00', '2021-02-28T23:59')]);
+    assert.equal(rest.length, 0); assert.deepEqual(k.recs, ['C026-R0056', 'C026-R0058']);
+    assert.equal(k.e, day(order.occurred.earliest), 'the stop\'s earlier bound pulled the course start back');
+    assert.equal(k.l, day('2021-02-28T23:59'));
+  }
+  {  // a stop that ended before the order began does not close it: the stop stands alone, the order opens its own course
+    const ks = courses([order, at(rec('C026-R0058'), '2020-11-01T00:00', '2020-12-31T23:59')]);
+    assert.deepEqual(ks.map(k => k.recs).sort(), [['C026-R0056'], ['C026-R0058']]);
+  }
+  {  // a course of a stop alone starts at the stop
+    const [k] = courses([at(rec('C026-R0058'), '2021-01-01T00:00', '2021-02-28T23:59')]);
+    assert.equal(k.e, day('2021-01-01T00:00'));
+  }
+  {  // no other record moves: a dispensing inside an approximate stop's window stays in its own course (v1's grouping)
+    const b4 = JSON.parse(cohortText).patients.find(x => x.patient_id === 'C004');
+    const ids = ['C004-R0041', 'C004-R0042', 'C004-R0044', 'C004-R0043'];
+    const recs4 = ids.map(i => structuredClone(b4.records.find(r => r.record_id === i)));
+    assert.deepEqual(recs4.map(r => r.kind + ':' + r.status), ['medication_order:active', 'dispensing:undefined', 'medication_order:stopped', 'dispensing:undefined']);
+    const ks = d47.inContext(page, `(() => { const p = JSON.parse(${JSON.stringify(JSON.stringify({...b4, records: recs4}))});
+      return reconcile(p).happenings.filter(h => h.concept === 'carbamazepine').map(h => h.recs.map(r => r.record_id).sort()).sort(); })()`);
+    assert.deepEqual(ks, [['C004-R0041', 'C004-R0042', 'C004-R0044'], ['C004-R0043']]);
+    // a stop with no order stays alone beside a dispensing-only course (the store skips such a stop)
+    const ks2 = d47.inContext(page, `(() => { const p = JSON.parse(${JSON.stringify(JSON.stringify({...b4, records: [recs4[2], recs4[3]]}))});
+      return reconcile(p).happenings.filter(h => h.concept === 'carbamazepine').map(h => h.recs.map(r => r.record_id).sort()).sort(); })()`);
+    assert.deepEqual(ks2, [['C004-R0043'], ['C004-R0044']]);
+  }
+  console.log(`D60 reconcile_v2: the page's medicine items pair orders and stops as the store's exposures do (${pairs} exposures, ${withStop} with a stop, 48 patients); C026's prednisolone is one course; the store's pairing ported, constructed (a stop with no order, a stop ended before its order, a dispensing inside a stop's window staying put).`);
+}
+
+/* D60 (d60_stop_grouping.cjs): the page's pairing of orders and stops and its item ends equal the store's on the page's cohort
+   and on constructed patients (the review's counterexamples X1 to X5 to a post-pass, and more edges of the store's algorithm:
+   two eligible orders, the latest already stopped, a stop before its order, a stop with no order); and each mutant of the rule
+   is caught (core.js: stops sorted by the latest bound, orders without the latest-bound tie-break, the first eligible order,
+   no unclosed check, no re-pairing, no end clamp, the range start pulled back, the first draft's sort; index_reference.py
+   without the re-pairing, caught by D47's reference comparison). Each substitution must occur exactly once. */
+{
+  const d60 = require('./d60_stop_grouping.cjs');
+  const checks = {};
+  for (const [what, text] of [['page cohort', cohortText], ['constructed patients', JSON.stringify(d60.CASES(JSON.parse(cohortText)))]]) {
+    const page = d60.pagePairs(d60.pageContext(text, 'this')), facts = d60.storeFacts(text);
+    const {differ, aloneButPaired} = d60.pairingDiffers(page, d60.storePairs(facts));
+    assert.deepEqual(differ.map(x => x.patient_id), [], `${what}: the page's pairing differs from the store's`);
+    assert.equal(aloneButPaired, 0);
+    const ends = d60.endsAgainstStore(page, facts);
+    assert.deepEqual(ends.mismatches, [], `${what}: an item's end differs from the store's exposure end`);
+    assert.ok(ends.paired > 0, `${what}: no paired stop: the comparison would be vacuous`);
+    checks[what] = ends.paired;
+  }
+  // The constructed patients (X1 to X6, X8, Y1 to Y4) exercise every named class of change against main: a stop moved to the order the store pairs it
+  // with (X2, X5), a stop left alone because the store skips it (X6), a lone stop absorbed (X1 and others).
+  const cx = JSON.stringify(d60.CASES(JSON.parse(cohortText)));
+  const store = d60.storePairs(d60.storeFacts(cx));
+  const classes = d60.classify(d60.pagePairs(d60.pageContext(cx, 'main')).items, d60.pagePairs(d60.pageContext(cx, 'this')).items, store);
+  assert.ok(classes.moved >= 1 && classes.left_alone >= 1 && classes.OS >= 1, `the constructed patients show no moved, left-alone and absorbed stop: ${JSON.stringify(classes)}`);
+  assert.equal(classes.moved_not_store_paired + classes.left_alone_not_store_skipped + classes.merged_stops_not_store_paired, 0);
+  // Every change on the constructed patients is a named move: nothing is a split or an unclassified change (X6 and X8 swaps included).
+  assert.ok(classes.mention_only_from_touched >= 1, 'Z2 (F87) shows no mention-only item from a touched course');
+  assert.deepEqual([classes.split, classes.other, classes.DO, classes.DS, classes.mentions_moved_other], [0, 0, 0, 0, 0], `an unclassified change on the constructed patients: ${JSON.stringify(classes)}`);
+  // The seeded fuzz (the review's, 200 patients): pairing and ends equal the store's, every change of an item is classified, and
+  // main differs from the store (the check is not vacuous).
+  const fuzzRuns = [];
+  for (const [seed, n] of [[1, 200], [7, 400], [11, 400], [13, 400]]) {
+    const fuzz = JSON.stringify(d60.FUZZ(JSON.parse(cohortText), seed, n));
+    const fuzzFacts = d60.storeFacts(fuzz), fuzzStore = d60.storePairs(fuzzFacts);
+    const fuzzHere = d60.pagePairs(d60.pageContext(fuzz, 'this')), fuzzMain = d60.pagePairs(d60.pageContext(fuzz, 'main'));
+    assert.equal(d60.pairingDiffers(fuzzHere, fuzzStore).differ.length, 0, `the fuzz ${seed}: the page's pairing differs from the store's`);
+    assert.equal(d60.endsAgainstStore(fuzzHere, fuzzFacts).mismatches.length, 0, `the fuzz ${seed}: an end differs from the store's`);
+    const mainDiffers = d60.pairingDiffers(fuzzMain, fuzzStore).differ.length;
+    assert.ok(mainDiffers > 0, `the fuzz ${seed}: main agrees with the store, so the check would be vacuous`);
+    const k = d60.classify(fuzzMain.items, fuzzHere.items, fuzzStore);
+    assert.deepEqual([k.split, k.other, k.DO, k.DS, k.mentions_moved_other], [0, 0, 0, 0, 0], `the fuzz ${seed}: an unclassified change: ${JSON.stringify({...k, changed_sigs: undefined})}`);
+    fuzzRuns.push(`seed ${seed} x ${n}: main differs on ${mainDiffers}, this tree 0 (${k.OS} absorbed, ${k.moved} moved, ${k.left_alone} left alone)`);
+  }
+  // Out of scope, documented: a status the page reads as a stop and the store as an order (X7) is paired differently.
+  const x7 = JSON.stringify(d60.CASES(JSON.parse(cohortText), {outOfScope: true}));
+  const x7pairs = d60.pairingDiffers(d60.pagePairs(d60.pageContext(x7, 'this')), d60.storePairs(d60.storeFacts(x7)));
+  assert.deepEqual(x7pairs.differ.map(x => x.patient_id), ['X7'], 'X7 documents a known difference (the stop test of real data); it must differ');
+  // The first draft's sort is caught through the dispensing class on a development seed (seed 5201).
+  const dev = path.join(os.tmpdir(), 'd60-test-5201.json');
+  execFileSync(python, ['demos/mockups/synthetic/generate.py', '--seed', '5201', '--output', dev], {cwd: root});
+  const fuzzNums = null;
+  const caught = d60.mutants(cohortText, fs.readFileSync(dev, 'utf8'));
+  assert.ok(caught.first_draft_sort.by.some(x => x.startsWith('development seed: merges.DO')), 'the first draft\'s sort is not caught by merges.DO on seed 5201');
+  fs.rmSync(dev, {force: true});
+  for (const [name, m] of Object.entries(caught)) assert.ok(m.caught, `mutant ${name} is not caught`);
+  assert.equal(Object.keys(caught).length, Object.keys(d60.MUTANTS).length + 1);
+  console.log(`D60: pairing and ends equal the store's (with classes moved ${classes.moved}, left alone ${classes.left_alone}, absorbed ${classes.OS} on the constructed patients; fuzz: ${fuzzRuns.join('; ')}; 0 unclassified) for ${checks['page cohort']} stops on the page's cohort and ${checks['constructed patients']} on constructed patients; ${Object.keys(caught).length} mutants caught.`);
 }

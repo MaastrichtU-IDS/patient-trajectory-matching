@@ -123,6 +123,17 @@ class ReconcileTests(unittest.TestCase):
         order = record('O0', 'medication_order', 'valproate', '2020-01-10T00:00', '2020-01-10T23:59', 'day', status='active')
         self.assertEqual(window([order, stop, letter], first, 'off')['start'], round(day_of('2020-01-10T00:00') * GRID))
 
+    def test_an_approximate_stop_closes_the_order_it_overlaps_and_does_not_pull_its_start_back(self):
+        # D60 (reconcile_v2): a stop left alone closes the latest order that starts by the stop's latest time, so a stop whose
+        # window began before an order's day, and ended after it, closes that order (as the store does). The course starts at the order, not at the stop's earliest bound.
+        order = record('O1', 'medication_order', 'valproate', '2021-01-02T00:00', '2021-01-02T23:59', 'day', status='active')
+        stop = record('O2', 'medication_order', 'valproate', '2021-01-01T00:00', '2021-02-28T23:59', 'approximate', status='stopped')
+        first = {**SECOND_VALPROATE, 'start': {**SECOND_VALPROATE['start'], 'which': 'first'}}
+        last = {**SECOND_VALPROATE, 'start': {**SECOND_VALPROATE['start'], 'which': 'last'}}
+        self.assertEqual(window([order, stop], first)['start'], round(day_of('2021-01-02T00:00') * GRID))
+        self.assertIn('reason', window([order, stop], SECOND_VALPROATE))  # one course, not two: no second occurrence
+        self.assertEqual(window([order, stop], last)['start'], round(day_of('2021-01-02T00:00') * GRID))
+
     def test_the_truth_link_is_never_read(self):
         recs = [record('R1', 'condition', 'seizure', '2019-10-19T00:00', '2019-10-19T23:59', 'day', truth_event_id='T1'),
                 record('R2', 'condition', 'seizure', '2019-12-01T00:00', '2019-12-01T23:59', 'day', truth_event_id='T1')]
