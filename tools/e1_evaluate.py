@@ -38,6 +38,7 @@ Synthetic data only; a report carries counts and identifiers of generated cohort
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import subprocess
 from collections import Counter
@@ -458,6 +459,7 @@ def probe(args):
               'per_cohort': per, 'overlap': overlap_figures(cohorts),
               'informed_additions_equal_or_inside_a_gold_form': additions_vs_gold(cohorts),
               'operational_additions_equal_or_inside_a_gold_form': additions_vs_gold(cohorts, 'operational'),
+              'blind_additions_in_generator_constants': blind_in_generator(),
               'contains_patient_level_data': False}
     if args.output:
         Path(args.output).write_text(json.dumps(report, indent=1, sort_keys=True, ensure_ascii=False) + '\n',
@@ -533,8 +535,35 @@ def planted_extractors():
         'hypothetical_blind': blind({'HYPOTHETICAL', 'CONDITIONAL'}),
         'possible_blind': blind({'POSSIBLE_EXISTENCE', 'UNCERTAIN'}),
         'experiencer_blind': blind({'FAMILY'}),
-        'pinned_releases_only': lambda: engine.Extractor(lexicon_without({'catalogue'}), EMPTY_ADDITIONS),
-        'empty': lambda: engine.Extractor({'terms': []}, EMPTY_ADDITIONS)}
+        'pinned_releases_only': lambda: engine.Extractor(lexicon_without({'catalogue'}), EMPTY_ADDITIONS, blind=False),
+        'empty': lambda: engine.Extractor({'terms': []}, EMPTY_ADDITIONS, blind=False)}
+
+
+def generator_overlap(entries):
+    """[language: literal] of the entries (`literal`, `language` or `lang`) that occur, as a whole word and ignoring case, in a
+    string constant of `generate.py` that is not exactly the phrase. A test or this tool may read the generator; the stage
+    may not. For the blind list this is disclosed chance overlap, not leakage."""
+    import itertools
+    tree = ast.parse((ROOT / 'demos/mockups/synthetic/generate.py').read_text(encoding='utf-8'))
+    texts = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str)]
+    texts += [''.join(v.value if isinstance(v, ast.Constant) else ' ' for v in n.values)
+              for n in ast.walk(tree) if isinstance(n, ast.JoinedStr)]
+    found = []
+    for e in entries:
+        if 'pattern' in e:
+            phrases = [' '.join(c) for c in itertools.product(*[p['LOWER']['IN'] for p in e['pattern']])]
+        else:
+            phrases = [e['literal']]
+        for phrase in phrases:
+            rx = re.compile(r'(?<!\w)' + re.escape(phrase) + r'(?!\w)', re.IGNORECASE)
+            if any(rx.search(t) and t.strip().lower() != phrase.lower() for t in texts):
+                found.append(f"{e.get('language') or e.get('lang')}: {phrase}")
+    return found
+
+
+def blind_in_generator():
+    blind = json.loads((engine.HERE / engine.BLIND_FILE).read_text(encoding='utf-8'))
+    return generator_overlap(blind['triggers'] + blind['terminators'])
 
 
 def informed_extractor():
@@ -577,6 +606,7 @@ ARTIFACTS = ('tools/e1_evaluate.py', 'tools/e1_unannotated_by_design.json', 'too
              'tools/build_lexicon.py', 'tools/e1_truth_strip.py', 'tools/extraction/textproc.py',
              'tools/extraction/lexicon.py', 'tools/extraction/context.py', 'tools/extraction/engine.py',
              'tools/extraction/data/lexicon.json', 'tools/extraction/data/operational_additions.json',
+             'tools/extraction/data/blind_additions.json',
              'tools/extraction/data/informed_additions.json',
              'tools/extraction/pins/hgnc.json', 'tools/extraction/pins/orphadata.json', 'tools/extraction/pins/mondo.json',
              'tools/extraction/pins/wikidata.json', 'tools/extraction/pins/medspacy.json',
@@ -731,6 +761,8 @@ def ruled(args):
                                                                            (pooled['rule4']['share'] or 0), 4)}},
         'overlap': overlap, 'informed_additions_equal_or_inside_a_gold_form': listing,
         'operational_additions_equal_or_inside_a_gold_form': operational_listing,
+        'blind_additions_sha256': hashlib.sha256((engine.HERE / engine.BLIND_FILE).read_bytes()).hexdigest(),
+        'blind_additions_in_generator_constants': blind_in_generator(),
         'lexicon_rebuilt_byte_identical_from_pinned_releases': rebuilt, 'lexicon_problems': lexicon_problems,
         'pin_problems': pin_problems, 'negative_controls': controls,
         'rules_met': rules, 'met': all(rules.values()) and bool(names), 'artifacts': artifacts(),

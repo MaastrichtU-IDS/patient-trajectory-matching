@@ -1,0 +1,1577 @@
+{
+ "provenance": {
+  "author": "blind trigger agent",
+  "date": "2026-11-30",
+  "frozen": "the list is frozen: no edit after any development figure; it is read by the ruled extractor and its sha256 is part of the extractor header's lexicon_sha256",
+  "generator_literals": "exempt from the generator-literal test; every trigger that occurs in a string constant of generate.py is reported as disclosed chance overlap (tools/e1_evaluate.py)",
+  "languages": [
+   "en",
+   "nl",
+   "fr"
+  ],
+  "method": "written from general clinical knowledge without access to any project data or letters",
+  "purpose": "order, test and referral context triggers (en, nl, fr): the named concept is the subject of an order or a pending test, not a finding",
+  "removal_reason": "flagged as broad by the blind author before any measurement; the coordinator removed exactly these eight entries (for English \"awaiting\", the bare form only) and nothing else",
+  "removed_before_any_measurement": [
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "FORWARD",
+    "language": "en",
+    "literal": "awaiting"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "FORWARD",
+    "language": "en",
+    "literal": "to investigate"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BACKWARD",
+    "language": "en",
+    "literal": "is pending"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "FORWARD",
+    "language": "nl",
+    "literal": "controle op"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BACKWARD",
+    "language": "nl",
+    "literal": "in onderzoek"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BACKWARD",
+    "language": "nl",
+    "literal": "wordt verricht"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "FORWARD",
+    "language": "fr",
+    "literal": "bilan de"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BACKWARD",
+    "language": "fr",
+    "literal": "en cours"
+   }
+  ],
+  "source_file": "/tmp/blind-triggers/order_context.json (as delivered)",
+  "source_file_sha256": "814d682b061a686a74017e72893c667c0597cea175a22ba5425929e6729dd8df"
+ },
+ "terminators": [
+  {
+   "language": "en",
+   "literal": "but",
+   "note": "contrast"
+  },
+  {
+   "language": "en",
+   "literal": "however",
+   "note": "contrast"
+  },
+  {
+   "language": "en",
+   "literal": "although",
+   "note": "contrast"
+  },
+  {
+   "language": "en",
+   "literal": "which showed",
+   "note": "a result follows"
+  },
+  {
+   "language": "en",
+   "literal": "and found",
+   "note": "a result follows"
+  },
+  {
+   "language": "nl",
+   "literal": "maar",
+   "note": "contrast"
+  },
+  {
+   "language": "nl",
+   "literal": "echter",
+   "note": "contrast"
+  },
+  {
+   "language": "nl",
+   "literal": "hoewel",
+   "note": "contrast"
+  },
+  {
+   "language": "nl",
+   "literal": "waarbij",
+   "note": "a result follows"
+  },
+  {
+   "language": "fr",
+   "literal": "mais",
+   "note": "contrast"
+  },
+  {
+   "language": "fr",
+   "literal": "cependant",
+   "note": "contrast"
+  },
+  {
+   "language": "fr",
+   "literal": "toutefois",
+   "note": "contrast"
+  },
+  {
+   "language": "fr",
+   "literal": "bien que",
+   "note": "contrast"
+  },
+  {
+   "language": "fr",
+   "literal": "qui a montré",
+   "note": "a result follows"
+  }
+ ],
+ "triggers": [
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "testing for",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "test for",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "tests for",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "screening for",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "screen for",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "investigation of",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "investigations for",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "work-up for",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "workup for",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "evaluation for",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "evaluation of",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "referred for",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "referral for",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "referral to assess",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "request for",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "requested to look for",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "ordered to look for",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "sent off for",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "sent for",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "arranged for",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "planned for",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "to rule out",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "to exclude",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "to look for",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "to check for",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "awaiting results of",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "awaiting result of",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "pending results of",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "results pending for",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "gene panel for",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "sequencing for",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "genetic testing for",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "genetic testing to look for",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "metabolic testing for",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "metabolic screen for",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "to assess for",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "further testing for",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "further investigation of",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "for confirmation of",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "was ordered",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "has been ordered",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "were ordered",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "was requested",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "has been requested",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "were requested",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "was sent off",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "has been sent off",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "sent off",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "was arranged",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "has been arranged",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "is planned",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "was planned",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "are planned",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "results pending",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "result pending",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "results awaited",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "result awaited",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "awaiting results",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "is awaited",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "to be arranged",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "to be requested",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "to be performed",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "has been sent",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "was sent",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "test requested",
+   "note": "concept may be on either side"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "testing requested",
+   "note": "concept may be on either side"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "testing ordered",
+   "note": "concept may be on either side"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "tests ordered",
+   "note": "concept may be on either side"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "panel requested",
+   "note": "concept may be on either side"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "panel ordered",
+   "note": "concept may be on either side"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "sequencing requested",
+   "note": "concept may be on either side"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "sequencing ordered",
+   "note": "concept may be on either side"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "genetic testing planned",
+   "note": "concept may be on either side"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "referral made",
+   "note": "concept may be on either side"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "onderzoek naar",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "testen op",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "test op",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "screening op",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "screening naar",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "aangevraagd voor",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "aanvraag voor",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "aanvraag van",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "verwezen voor",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "verwijzing voor",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "verwijzing naar",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "verwezen ter beoordeling van",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "ter uitsluiting van",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "om uit te sluiten",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "om te onderzoeken",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "ter evaluatie van",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "in afwachting van",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "wachten op",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "uitslag van",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "uitslag afwachten van",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "genpanel voor",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "genetisch onderzoek naar",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "genetische testing voor",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "metabool onderzoek naar",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "metabole screening op",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "DNA-onderzoek naar",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "verdere diagnostiek naar",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "diagnostiek naar",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "sequencing voor",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "exoomsequencing voor",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "werk-up voor",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "gericht op uitsluiten van",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "laten testen op",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "nl",
+   "literal": "is aangevraagd",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "nl",
+   "literal": "werd aangevraagd",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "nl",
+   "literal": "zijn aangevraagd",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "nl",
+   "literal": "is ingepland",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "nl",
+   "literal": "werd ingepland",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "nl",
+   "literal": "is gepland",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "nl",
+   "literal": "staat gepland",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "nl",
+   "literal": "wordt aangevraagd",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "nl",
+   "literal": "wordt gepland",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "nl",
+   "literal": "uitslag volgt",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "nl",
+   "literal": "uitslag nog niet bekend",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "nl",
+   "literal": "uitslagen volgen",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "nl",
+   "literal": "uitslag afwachten",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "nl",
+   "literal": "is opgestuurd",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "nl",
+   "literal": "werd opgestuurd",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "nl",
+   "literal": "is verstuurd",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "nl",
+   "literal": "is ingestuurd",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "nl",
+   "literal": "wordt opgestuurd",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "nl",
+   "literal": "nog in afwachting",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "nl",
+   "literal": "wordt afgewacht",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "nl",
+   "literal": "is afgenomen, uitslag volgt",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "nl",
+   "literal": "nader onderzoek aangevraagd",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "onderzoek aangevraagd",
+   "note": "concept may be on either side"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "test aangevraagd",
+   "note": "concept may be on either side"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "genetisch onderzoek aangevraagd",
+   "note": "concept may be on either side"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "verwijzing gedaan",
+   "note": "concept may be on either side"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "paneldiagnostiek aangevraagd",
+   "note": "concept may be on either side"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "sequencing aangevraagd",
+   "note": "concept may be on either side"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "recherche de",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "recherche d'",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "dépistage de",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "dépistage d'",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "test pour",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "tests pour",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "bilan d'",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "bilan pour",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "exploration de",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "exploration d'",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "investigation de",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "investigation d'",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "adressé pour",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "adressée pour",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "référé pour",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "référée pour",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "demande de",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "demande d'",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "en attente de",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "en attente des résultats de",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "résultats en attente de",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "afin d'exclure",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "pour exclure",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "pour éliminer",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "afin d'éliminer",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "à la recherche de",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "pour rechercher",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "afin de rechercher",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "panel de gènes pour",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "séquençage pour",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "test génétique pour",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "analyse génétique à la recherche de",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "dépistage métabolique de",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "bilan métabolique pour",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "à confirmer par",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "pour évaluation de",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "pour confirmer",
+   "note": "concept follows the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "a été demandé",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "a été demandée",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "ont été demandés",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "ont été demandées",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "a été prescrit",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "a été prescrite",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "est demandé",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "est demandée",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "a été envoyé",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "a été envoyée",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "envoyé au laboratoire",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "envoyée au laboratoire",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "est prévu",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "est prévue",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "était prévu",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "a été programmé",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "a été programmée",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "est programmé",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "est programmée",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "résultats en attente",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "résultat en attente",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "résultats attendus",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "résultat attendu",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "sont attendus",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "est attendu",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "à organiser",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "à prévoir",
+   "note": "concept precedes the trigger"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "examen demandé",
+   "note": "concept may be on either side"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "analyse demandée",
+   "note": "concept may be on either side"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "test génétique demandé",
+   "note": "concept may be on either side"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "séquençage demandé",
+   "note": "concept may be on either side"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "panel demandé",
+   "note": "concept may be on either side"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "consultation demandée",
+   "note": "concept may be on either side"
+  }
+ ]
+}

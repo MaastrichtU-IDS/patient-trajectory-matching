@@ -13,6 +13,8 @@ file (lexicon, project additions, medspaCy rule files).
 The data files:
 - `data/lexicon.json`: terms from pinned external releases and the cohort's concept catalogue (`tools/build_lexicon.py`);
 - `data/operational_additions.json`: the non-lexical pieces the engine needs (triggers, section headers), each with a reason;
+- `data/blind_additions.json`: order, test and referral context triggers written by an agent with no access to the project's
+  data, frozen before any figure; read by the ruled extractor (provenance block inside);
 - `data/informed_additions.json`: lexical terms written after seeing the probe cohorts' gold surface forms; read only when
   `Extractor(informed=True)` (the reported arm `extractor_plus_informed`), never by the ruled extractor;
 - `data/medspacy/`: medspaCy 1.3.1's English and Dutch ConText rules and English section patterns (MIT).
@@ -32,9 +34,11 @@ from .textproc import fold_token, sentence_ids, tokens
 HERE = Path(__file__).resolve().parent
 DATA = HERE / 'data'
 VERSION = '1.0'
-DATA_FILES = ('data/lexicon.json', 'data/operational_additions.json', 'data/medspacy/en_context_rules.json',
+DATA_FILES = ('data/lexicon.json', 'data/operational_additions.json', 'data/blind_additions.json',
+              'data/medspacy/en_context_rules.json',
               'data/medspacy/nl_context_rules.json', 'data/medspacy/en_section_patterns.json')
 INFORMED_FILE = 'data/informed_additions.json'
+BLIND_FILE = 'data/blind_additions.json'
 NAMES = {False: 'ptm-rule-extractor', True: 'ptm-rule-extractor+informed'}
 MENTION_FIELDS = ('span', 'text', 'concept', 'assertion', 'experiencer', 'historical')
 
@@ -70,7 +74,7 @@ def _load(rel):
 
 
 class Extractor:
-    def __init__(self, lexicon=None, operational=None, informed=None):
+    def __init__(self, lexicon=None, operational=None, informed=None, blind=True):
         """The ruled extractor (no `informed`): the lexicon, the operational additions and medspaCy's rules. With
         `informed` (a loaded `informed_additions.json`, or True for the committed file) its terms, triggers and section
         headers are added: the arm `extractor_plus_informed`."""
@@ -80,11 +84,13 @@ class Extractor:
             informed = _load(INFORMED_FILE)
         self.informed = bool(informed)
         extra = informed or {}
+        blind = _load(BLIND_FILE) if blind is True else (blind or None)
         additions = {'terms': list(additions.get('terms', [])) + list(extra.get('terms', [])),
                      'triggers': list(additions.get('triggers', [])) + list(extra.get('triggers', [])),
                      'sections': list(additions.get('sections', [])) + list(extra.get('sections', []))}
         self.matcher = Matcher(list(lexicon['terms']) + [{**t, 'source': 'project_additions'} for t in additions['terms']])
         self.rules = {}
+        self.blind = bool(blind)
         self.skipped_rules = []  # medspaCy rules that use a spaCy feature this engine does not read (REGEX): named
         for lang, rel in (('en', 'data/medspacy/en_context_rules.json'), ('nl', 'data/medspacy/nl_context_rules.json')):
             self.rules[lang] = []
@@ -93,6 +99,14 @@ class Extractor:
                     self.rules[lang].append(cx.compile_rule(r, lang, 'medspacy-1.3.1'))
                 except cx.UnsupportedPattern:
                     self.skipped_rules.append(f"{lang}:{r['literal']}")
+        # the blind order-context list (read by the ruled extractor): its triggers, and terminators of the same category
+        for t in (blind or {}).get('triggers', []):
+            rule = cx.compile_rule({k: t[k] for k in ('literal', 'category', 'direction')}, t['language'], 'blind_additions')
+            self.rules.setdefault(t['language'], []).append(rule)
+        for t in (blind or {}).get('terminators', []):
+            rule = cx.compile_rule({'literal': t['literal'], 'category': 'HYPOTHETICAL', 'direction': 'TERMINATE'},
+                                   t['language'], 'blind_additions')
+            self.rules.setdefault(t['language'], []).append(rule)
         for t in additions['triggers']:
             rule = cx.compile_rule(t, t['lang'], 'project_additions')
             for lang in (['en', 'nl', 'fr'] if t['lang'] == 'any' else [t['lang']]):

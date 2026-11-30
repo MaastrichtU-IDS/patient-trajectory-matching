@@ -277,30 +277,41 @@ class LeakageTests(unittest.TestCase):
         """A test may read the generator; the stage may not. An earlier gold-form check could not see leakage from the
         generator's templates (an audit found nine entries in them). Whole-word, case-insensitive; a constant that is
         exactly the phrase is a bare code label (an assertion value), not template text, and is not counted."""
-        import itertools
-        import re
-        tree = ast.parse((ROOT / 'demos/mockups/synthetic/generate.py').read_text(encoding='utf-8'))
-        texts = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str)]
-        texts += [''.join(v.value if isinstance(v, ast.Constant) else ' ' for v in n.values)
-                  for n in ast.walk(tree) if isinstance(n, ast.JoinedStr)]
         operational = engine._load('data/operational_additions.json')
-        found = []
-        for kind in ('triggers', 'sections'):
-            for entry in operational[kind]:
-                if 'pattern' in entry:
-                    phrases = [' '.join(c) for c in itertools.product(*[p['LOWER']['IN'] for p in entry['pattern']])]
-                else:
-                    phrases = [entry['literal']]
-                for phrase in phrases:
-                    rx = re.compile(r'(?<!\w)' + re.escape(phrase) + r'(?!\w)', re.IGNORECASE)
-                    if any(rx.search(t) and t.strip().lower() != phrase.lower() for t in texts):
-                        found.append(phrase)
+        found = ev.generator_overlap(operational['triggers'] + operational['sections'])
         self.assertEqual(found, [])
         moved = {e['literal'] for e in engine._load(engine.INFORMED_FILE)['triggers']}
         for literal in ('wonder whether', 'relative had', 'seizure-free for', 'négatif', 'négative', 'négatifs',
                         'négatives', '('):
             self.assertIn(literal, moved)
         self.assertIn('Background:', {e['literal'] for e in engine._load(engine.INFORMED_FILE)['sections']})
+
+    def test_the_blind_list_is_frozen_exempt_from_the_generator_test_and_its_overlap_is_reported(self):
+        blind = engine._load(engine.BLIND_FILE)
+        prov = blind['provenance']
+        for key in ('author', 'date', 'method', 'source_file_sha256', 'removed_before_any_measurement', 'frozen'):
+            self.assertTrue(prov[key], key)
+        self.assertEqual({(x['language'], x['literal']) for x in prov['removed_before_any_measurement']},
+                         {('en', 'awaiting'), ('en', 'to investigate'), ('en', 'is pending'), ('nl', 'in onderzoek'),
+                          ('nl', 'wordt verricht'), ('nl', 'controle op'), ('fr', 'en cours'), ('fr', 'bilan de')})
+        have = {(t['language'], t['literal']) for t in blind['triggers']}
+        self.assertFalse(have & {(x['language'], x['literal']) for x in prov['removed_before_any_measurement']})
+        self.assertIn(('en', 'awaiting results of'), have)   # only the bare `awaiting` was removed
+        self.assertTrue(all(t['category'] == 'HYPOTHETICAL' for t in blind['triggers']))
+        overlap = ev.blind_in_generator()
+        self.assertIsInstance(overlap, list)
+        everything = {f"{t['language']}: {t['literal']}" for t in blind['triggers'] + blind['terminators']}
+        self.assertTrue(set(overlap) <= everything)
+
+    def test_the_ruled_extractor_reads_the_blind_list_and_its_digest_is_in_the_header(self):
+        self.assertTrue(engine.Extractor().blind)
+        self.assertFalse(engine.Extractor(blind=False).blind)
+        self.assertIn('data/blind_additions.json', engine.DATA_FILES)
+        self.assertNotEqual(engine.lexicon_sha256(), engine.header()['code_sha256'])
+        sources = {r['source'] for rules in engine.Extractor().rules.values() for r in rules}
+        self.assertIn('blind_additions', sources)
+        self.assertNotIn('blind_additions', {r['source'] for rules in engine.Extractor(blind=False).rules.values()
+                                             for r in rules})
 
     @unittest.skipUnless((Path.home() / 'ptm-local/lexicons/hgnc').exists(), 'needs the pinned releases outside the repository')
     def test_the_committed_lexicon_is_the_byte_identical_rebuild_from_the_pinned_releases(self):
