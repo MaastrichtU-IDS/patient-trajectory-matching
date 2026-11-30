@@ -3,7 +3,7 @@
    events, the index window, the diary rise rule and the timeline renderer. Pages keep their
    own interface state in the same \`state\` object and set \`hooks.hidden\` if they hide
    anything from view. Records are grouped into events by a stated rule that reads none of the
-   generator's truth (`reconcile`, rule reconcile_v1: D46 for index periods, D47 for the whole
+   generator's truth (`reconcile`, rule reconcile_v2: D46 for index periods, D47 for the whole
    page); only the truth lens's display code reads it, to show what happened. */
 
 const state = {data: null, concepts: null, codeIndex: new Map(), patients: new Map(), evidence: new Map(), ancestry: new Map(),
@@ -172,7 +172,7 @@ function evidenceFor(pid) {
   const attached = new Set([...items.flatMap(i => i.cases), ...Object.values(series).flat().flatMap(s => s.cases),
                             ...letters.flatMap(l => l.cases), ...unplaced.flatMap(u => u.cases)].map(q => q.case_id));
   Object.values(series).forEach(s => s.sort((a, b) => a.day - b.day));
-  const view = {p, items, series, letters, unplaced, lastContact, snapshot: day(p.follow_up.snapshot), rule: 'reconcile_v1',
+  const view = {p, items, series, letters, unplaced, lastContact, snapshot: day(p.follow_up.snapshot), rule: 'reconcile_v2',
                 unattached: p.quality.filter(q => !attached.has(q.case_id)), byId: new Map(items.map(i => [i.id, i]))};
   state.evidence.set(pid, view);
   return view;
@@ -244,7 +244,12 @@ function buildItem(p, id, recs, ms, cases, day, lastContact) {
     const start = active ? span(active, day) : disp.length ? {...span(disp[0], day), fromDispensing: true}
       : ms.length ? textSpan(ms[0], day) : null;
     let end = null, ongoing = false;
-    if (stop) end = span(stop, day);
+    if (stop) {
+      // As the store ends an exposure, [max(stop earliest, order start), max(stop latest, that)] (D60): a stop attached to an
+      // order whose day falls inside the stop's window does not end before the order starts.
+      end = span(stop, day);
+      if (active) { end.e = Math.max(end.e, start.e); end.l = Math.max(end.l, end.e); }
+    }
     else if (disp.length) {
       const last = disp[disp.length - 1], runOut = day(last.occurred.earliest) + (last.attributes?.supply_days || 30);
       if (runOut + 45 < lastContact) end = {e: runOut, l: runOut + 45, precision: 'approximate', as: 'supply ran out', source: 'pharmacy'};
@@ -276,7 +281,7 @@ function timeOf(spans) {
   return {best, env, conflicting, spans};
 }
 
-/* Records into happenings without the generator's truth: rule reconcile_v1 (D46, for index periods; since D47 the
+/* Records into happenings without the generator's truth: rule reconcile_v2 (v1 from D46, for index periods; since D47 the
    page's whole view, evidenceFor). It reads no link to a true event, no truth and no quality field:
    1. Coded findings, diagnoses and procedures (every record that is not a note, a measurement or diary summary, a
       medication record or a genetic record, with a code some concept carries), most precise first (precision, then
@@ -294,6 +299,16 @@ function timeOf(spans) {
       page's own run-out rule; a course of an order without dispensings stays open, its reach unbounded, and a stop
       closes the open course whatever its time. Both suit the generator's records; real data would need a bound (an
       order not dispensed for years is not one course) and a stop no earlier than its course's start.
+      v2 (D60) keeps all of that, so which orders and dispensings form a course is v1's, and then re-pairs every stop with
+      the store's own algorithm (a port of patterns/synthetic_ingest.py, convert_patient: orders and stops each sorted by
+      earliest bound, latest bound, record id; each stop closes the latest still-unclosed order of the medicine whose
+      earliest bound is no later than the stop's latest bound). A stop paired with an order joins that order's course, so
+      the page's pairing of orders and stops equals the store's by construction; a stop the store skips (no such order)
+      stays where v1 put it, unless that is a course with an active order: a course with an active order holds exactly the
+      stop the store pairs with that order, or none, so any other stop v1 put there leaves it and stands alone. No order and
+      no dispensing changes course. A course's range starts at its first order or
+      dispensing, never earlier: a stop's earliest bound does not pull it back (the store's end, max(stop earliest,
+      start)); a course of a stop alone starts at the stop.
    4. Genetic records (test orders, results, screening results) of one gene (attributes.gene or gene_requested), in
       order of earliest time and record id, join the nearest group of that gene whose head's range meets theirs.
    5. Letter mentions stated or hedged about the patient (every one; before D47 the page took those with a truth link),
@@ -363,13 +378,45 @@ function reconcile(p) {
       } else if (open) { open.recs.push(r); open = null; }
       else { courses.push({recs: [r], ms: [], concept: c, closed: true}); }
     }
+    // v2 (D60), after v1's pass: every stop is paired with an order by the store's own algorithm (a port of
+    // patterns/synthetic_ingest.py, convert_patient, "each stop closes the latest still-open order"), and joins that order's course.
+    const mine = courses.filter(k => k.concept === c), where = new Map();
+    for (const k of mine) for (const r of k.recs) where.set(r, k);
+    const byBounds = (a, b) => day(a.occurred.earliest) - day(b.occurred.earliest) || day(a.occurred.latest) - day(b.occurred.latest) || byRecord(a, b);
+    const orders = recs.filter(r => r.kind === 'medication_order' && r.status === 'active').sort(byBounds);
+    const stops = recs.filter(r => r.kind === 'medication_order' && r.status !== 'active').sort(byBounds);
+    const closing = new Set(), pairedWith = new Map();
+    for (const stop of stops) {
+      const open = orders.filter(o => !closing.has(o) && day(o.occurred.earliest) <= day(stop.occurred.latest));
+      const order = open[open.length - 1];
+      if (!order) continue;  // the store skips this stop; it stays where v1 put it
+      closing.add(order);
+      pairedWith.set(order, stop);
+      const to = where.get(order), from = where.get(stop);
+      if (to === from) continue;
+      from.recs.splice(from.recs.indexOf(stop), 1);
+      to.recs.push(stop);
+      where.set(stop, to);
+      if (!from.recs.length) courses.splice(courses.indexOf(from), 1);
+    }
+    // A course with an active order holds exactly the stop the store pairs with that order, or none: any other stop v1 put
+    // there (one the store skips, or gave to another order) leaves it and stands alone. A stop in a dispensing-only course stays.
+    for (const k of courses.filter(k => k.concept === c)) {
+      const order = k.recs.find(r => r.kind === 'medication_order' && r.status === 'active');
+      if (!order) continue;
+      for (const stop of k.recs.filter(r => r.kind === 'medication_order' && r.status !== 'active' && r !== pairedWith.get(order))) {
+        k.recs.splice(k.recs.indexOf(stop), 1);
+        courses.push({recs: [stop], ms: [], concept: c, closed: true});
+      }
+    }
   }
   for (const k of courses) {
     const spans = k.recs.map(rangeOf), disp = k.recs.filter(r => r.kind === 'dispensing');
     const supplied = disp.map(r => day(r.occurred.earliest) + (r.attributes?.supply_days || 30));
     const stopped = k.recs.some(r => r.kind === 'medication_order' && r.status !== 'active');
     const l = Math.max(...spans.map(s => s.l), ...supplied, !disp.length && !stopped ? lastContact : -Infinity);
-    k.range = {e: Math.min(...spans.map(s => s.e)), l};
+    const starts = k.recs.filter(r => RANK(r) !== 2).map(r => rangeOf(r).e);  // v2: a stop's earliest bound does not pull the start back
+    k.range = {e: Math.min(...(starts.length ? starts : spans.map(s => s.e))), l};
   }
   // 4. Genetic tests.
   const tests = [];
@@ -504,7 +551,7 @@ function eventDay(view, q, id, which = 'first', n = 1) {
 }
 
 /* Resolve a patient's window. Returns {start, end} in days of age, or {reason} when it cannot be placed. An event bound
-   is placed over the index view (D46: grouped by rule reconcile_v1, without the generator's truth), whatever view the
+   is placed over the index view (D46: grouped by the rule of `reconcile`, v1 then, v2 since D60, without the generator's truth), whatever view the
    caller holds; only its patient and last contact are read from `view`. */
 function windowFor(view, q) {
   const resolve = (b, which) => {

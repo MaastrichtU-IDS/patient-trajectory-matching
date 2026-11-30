@@ -1,6 +1,6 @@
 """D46: an independent reference for the trajectory page's index periods, placed without the generator's truth.
 
-The page groups records into events by rule reconcile_v1 (`reconcile` in shared/core.js; the rule's text is there and in
+The page groups records into events by rule reconcile_v2 (`reconcile` in shared/core.js; the rule's text is there and in
 the decision log, D46): since D46 for index periods, since D47 for its whole view (`evidenceFor`). This module implements
 the same rule, the page's period resolution and (D47) its view again, in Python, so that the page's windows and its view
 can be compared with it patient by patient (D46 rule 3, D47 rule 3):
@@ -153,7 +153,7 @@ class Patient:
             return out(js_round(d - spread), js_round(d + spread))
         return out(nd - 120, nd)
 
-    # Rule reconcile_v1 (D46).
+    # Rule reconcile_v2 (v1 from D46; v2 from D60: step 3's v1 pass, then every stop re-paired as the store pairs it).
     def happenings(self):
         c, day = self.c, self.day
         rng = lambda r: (day(r['occurred']['earliest']), day(r['occurred']['latest']))  # noqa: E731
@@ -243,13 +243,49 @@ class Patient:
                     open_ = None
                 else:
                     courses.append({'recs': [r], 'ms': [], 'concept': cid, 'ordered': False, 'last': None})
+            # v2 (D60): every stop is paired with an order by the store's algorithm (synthetic_ingest.convert_patient), after
+            # v1's pass, and joins that order's course
+            mine = [k for k in courses if k['concept'] == cid]
+            where = {id(r): k for k in mine for r in k['recs']}
+
+            def bounds_key(r):
+                return (day(r['occurred']['earliest']), day(r['occurred']['latest']), r['record_id'])
+            orders = sorted((r for r in recs if r['kind'] == 'medication_order' and r.get('status') == 'active'), key=bounds_key)
+            stops = sorted((r for r in recs if r['kind'] == 'medication_order' and r.get('status') != 'active'), key=bounds_key)
+            closing, paired_with = set(), {}
+            for stop in stops:
+                open_orders = [o for o in orders if id(o) not in closing and day(o['occurred']['earliest']) <= day(stop['occurred']['latest'])]
+                if not open_orders:
+                    continue  # the store skips this stop; it stays where v1 put it
+                order = open_orders[-1]
+                closing.add(id(order))
+                paired_with[id(order)] = stop
+                to, frm = where[id(order)], where[id(stop)]
+                if to is frm:
+                    continue
+                frm['recs'] = [r for r in frm['recs'] if r is not stop]
+                to['recs'].append(stop)
+                where[id(stop)] = to
+                if not frm['recs']:
+                    courses[:] = [k for k in courses if k is not frm]
+            # a course with an active order holds exactly the stop the store pairs with that order, or none: any other stop v1
+            # put there leaves it and stands alone (a stop in a dispensing-only course stays)
+            for k in [k for k in courses if k['concept'] == cid]:
+                order = next((r for r in k['recs'] if r['kind'] == 'medication_order' and r.get('status') == 'active'), None)
+                if order is None:
+                    continue
+                for stop in [r for r in k['recs'] if r['kind'] == 'medication_order' and r.get('status') != 'active' and r is not paired_with.get(id(order))]:
+                    k['recs'] = [r for r in k['recs'] if r is not stop]
+                    courses.append({'recs': [stop], 'ms': [], 'concept': cid, 'ordered': False, 'last': None})
         for k in courses:
             disp = [r for r in k['recs'] if r['kind'] == 'dispensing']
             stopped = any(r['kind'] == 'medication_order' and r.get('status') != 'active' for r in k['recs'])
             ends = [rng(r)[1] for r in k['recs']] + [day(r['occurred']['earliest']) + supply(r) for r in disp]
             if not disp and not stopped:
                 ends.append(self.last_contact)
-            k['range'] = (min(rng(r)[0] for r in k['recs']), max(ends))
+            # v2: a stop's earliest bound does not pull the start back (a course of a stop alone starts at the stop)
+            starts = [rng(r)[0] for r in k['recs'] if rank(r) != 2] or [rng(r)[0] for r in k['recs']]
+            k['range'] = (min(starts), max(ends))
         # 4. genetic tests
         tests = []
         genetic.sort(key=lambda r: (day(r['occurred']['earliest']), r['record_id']))

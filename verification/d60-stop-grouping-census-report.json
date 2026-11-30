@@ -1,0 +1,4946 @@
+{
+ "profile": "d60-stop-grouping-census-1.0",
+ "rule": "D60 rules 2, 3 and 6: the page (reconcile_v2) against the store's pairing of stops with orders, the merge classes against main, the ends against the store's exposure ends, the mutants, and the movement of the page's own search, index periods, store requests and patient-first comparison",
+ "base": "0b47eed",
+ "cohorts": {
+  "page cohort": "e49da508a67091801de4f6f9eb39f89b5e4a01ac1d49432b01c4488e6cb3e8d5",
+  "seed 5201": "dc35364ac5ff1d8d59039a5b16844fa9779faea274c7eb3dc880231df8dc23e3",
+  "seed 5202": "96b11bb61424bbead09a623b303620a1667bfc8fc5fe78a2e6b1dd99d42ef59a",
+  "seed 5203": "c7939e1a7dcb26eedbcaa8109740bfac6cf261c0f3409b21334eadc6552577b9",
+  "seed 5204": "1b8ac7cbd2077b07044b9cc9189205094083c12d9045df14b5274ff2a304eb20",
+  "seed 5205": "a70ade90b7381771fdbb6e99ea7cca5e61bd5637e5eef7bfd463c43e39831a8f",
+  "seed 5206": "e2d6cd0245bcbfd35eec0232820cc87cbdcc5320cdb81f7beaf027477c705ad0",
+  "seed 5207": "05aeb54f9058c506dc37de913934890b68c0fde1a9cbd15520e9fe134cc90f4c",
+  "seed 5208": "704a4d5135cf9f7f4c747aa6a124852a2765a6c0992ddd48f57436768f9cd910",
+  "seed 5209": "a114112aa394ef7596b5f15df4326d108a4b4af606287ceaed2678525106733c",
+  "seed 5210": "de2ba07075f4137b0bb92e98e53f4c80ff629bb61a98298a80890aac6216a9fa",
+  "seed 5211": "1cb5b70245f7a8b6a3525b6269da27fb187eebd94c789fc2c17216688c4bb7e0",
+  "seed 5212": "f47359fb6cbd00502f7ccef1d271a0307925d36a8f897e6e52e5cef66bef3bf7",
+  "seed 5213": "12cde82dac9358a4e3dd0d4c1a86e5a378bfa0e19fe42cc19ea6c6d9154cbd94",
+  "seed 5214": "b4530b91c1365b33e012cf315da934162e81b7e652ce88b231cf05c08d6cbc39",
+  "seed 5215": "83434e9bfd2ecb168339a419c5f47f6c783f91360b5fe1e84705d65d94c31524",
+  "seed 5216": "7597931c729ca7eb4e63a7346a0f0056ba5b44666dfcc5ff8d8ac16c021ef341",
+  "seed 5217": "88c0997a6d59e96f8b424b95069061e8f37a2c38d96b5de5eae7381f49a400d7",
+  "seed 5218": "7d29ad579cbbf827209111301d5460328fac09a5cdd84a9b35c6121d06f57fe9",
+  "seed 5219": "0eb52375954ef76e948f719cf43da96c5f817f4ef0c44771df1449e41e3aef3b",
+  "seed 5220": "2e58a10ae2eefaa0f9b6baff4278a12f2b00f34291b55680d928eb9e63c3f68e",
+  "seed 5221": "d213cdfefcdaa04366c2bdfae8f9442e00089593b3922797c7de5ccded8a34d0",
+  "seed 5222": "18dd380b9fb3cb0ddb6f1badc1b92cc2d04f73c7297116f6d8d9f471907c1cf6",
+  "seed 5223": "4805bf2a998d795677658cd0f8534f2f43b8911a27d5b32e45352293fd76d614",
+  "seed 5224": "f80dede36411ae09e0a5869b106aad377f8e6ff38d1929fda91e506089787ba2",
+  "seed 5225": "29820f88931462055aa05310965c230bea7d888afece15219d794132b7069425",
+  "seed 5226": "ff0bfa81c4cf7a5c5f8376927e91a58e39a50668b95771e75e7685aa09e01222",
+  "seed 5227": "c58103e29e1b9c9cd0574fe5ef43aa092cace806b023c4a7b30a4e4fd4d8b5b9",
+  "seed 5228": "d0d8dfc4e57ff5ed39f57187ad119f6182fa73a2073d2a380a861678ebd1c0e2",
+  "seed 5229": "ca2d8872db710cede4e0994543f5329fe62ad34c3d9030992ec97bf58f70071d",
+  "seed 5230": "1b6b1d91e620bac4dbec9db44fbf8609f259590f2af577a961fbcf4fe2156612",
+  "seed 6303": "6043fc348160bc83e7b650d8e2c9479550a0e7ab3c84a6f27447cfbdc9ed37db",
+  "seed 6304": "ab29b1a5bc458576e1da1b660b79f52fbad5e1eb1a38361503cd1384ab12f1f5",
+  "seed 6305": "e68cf9fdc5c2abe0205f2f55d0eda4eb11ab4a2e92abfe27b58b57a4a775eb6d",
+  "seed 6306": "1bc4b5730e4fe03dbe1a00e48a1718bc091d36489e745b469ac115b092a68bf8",
+  "seed 6307": "33926f6ef7c1399f8fd40eb0395b14f1a733e2e549a02e0de4c904f9488d20fd",
+  "seed 6308": "eed5fa2907a90091b35fccc7d21847311e375312a8d7fab663880359292891a6",
+  "seed 6309": "6f563acd568ba8576ef32e9c95077795bc5cee1170e68b448c2d08eeff6dc3c2",
+  "seed 6310": "043ca9e817cf95fc4f4a70070d9bdebd3af6fe348225ad910b87c2523316e405",
+  "seed 6311": "7c78d4d6323e7a54bfbdaf5f288c106a0090543d3855c14a7179387fa3718893",
+  "seed 6312": "8d85fd87c214861f1796c637dbd8e2a61aed38491505b481cbbc5e34ef1f3a15",
+  "seed 6313": "6adc10a17e18711739af77872c918855ece2c5bd3c6891da696dd4fb66bc187c",
+  "seed 6314": "1704e0188c11b67ea17f180c77d5614c6e110a89aa9b0a6eddd844645bd3eead",
+  "seed 6315": "aace651d2418e12bbee989442ae71e8de4ae6e598baa26f654c6cbea95d942a8",
+  "seed 6316": "9c351e5e2257b402f7a8deecdd5a495544937f210d8eb44f87c028e992ff7373",
+  "seed 6317": "79c8af3079e7e8dd41a6957121ea43410ec60555b1482c335e452d9d0921834d",
+  "seed 6318": "3b8de3e5e0560ce5a5f46abb72d7d3768e881d6ef235ec37febf7167cc094326",
+  "seed 6319": "19846d3c76a04542ccc7ba3de34d4c838d1600b3a0c46aa306024bfa2e69b47c",
+  "seed 6320": "90d64d519387b158cdd5362eea19be235120ca009456dc9088593c629f40ac92",
+  "seed 6321": "1ead5ddc6c645f0639ed20031e42e996c15da5f405bc4e4df25f8e487199d3a7",
+  "seed 6322": "65bd6daaaaae1485d433243f155df3b8031b0d32f0218b36b79307fe475699f3",
+  "seed 6323": "b7a5886e1ba3e42385256d7708c826a5c9983ffd1280bb00594f9e70f17b0256",
+  "seed 6324": "1e266d525c352e8d9814745465c5a0838f9e14f37ed3b6d46b95bae632fec234",
+  "seed 6325": "aa7ddad3479f1da2d80ee8b95b2f44f12cf25e7c580ec8e48ff0ef47b69faeb5",
+  "seed 6326": "702e07847e0cf359db4a9cf64855f5c327ef8d89437b6731776720a0d3e2249d",
+  "seed 6327": "3f815f612d51ab965219ee5d573d91ef6c287045556fea9991e5d569364dea3e",
+  "seed 6328": "a05d21b5af8eedd0f1c2370aa872f434d9a1c573ef7372eb397ae8d8d6044e12",
+  "seed 6329": "a9de4113d81f0fc85806a08f3f562bf8467306e50281ece82205be8224d9cbf3",
+  "seed 6330": "3c55a2e191969d74e662425adab2112297f8b4aacce081308906c83281579fc9"
+ },
+ "seeds_declared": [
+  5201,
+  5202,
+  5203,
+  5204,
+  5205,
+  5206,
+  5207,
+  5208,
+  5209,
+  5210,
+  5211,
+  5212,
+  5213,
+  5214,
+  5215,
+  5216,
+  5217,
+  5218,
+  5219,
+  5220,
+  5221,
+  5222,
+  5223,
+  5224,
+  5225,
+  5226,
+  5227,
+  5228,
+  5229,
+  5230,
+  6303,
+  6304,
+  6305,
+  6306,
+  6307,
+  6308,
+  6309,
+  6310,
+  6311,
+  6312,
+  6313,
+  6314,
+  6315,
+  6316,
+  6317,
+  6318,
+  6319,
+  6320,
+  6321,
+  6322,
+  6323,
+  6324,
+  6325,
+  6326,
+  6327,
+  6328,
+  6329,
+  6330
+ ],
+ "totals": {
+  "pairs": {
+   "differ": 0,
+   "alone_but_store_paired": 0,
+   "control_main_differ": 41
+  },
+  "paired_stops": 679,
+  "merges": {
+   "OS": 42,
+   "moved": 0,
+   "left_alone": 0,
+   "DO": 0,
+   "DS": 0,
+   "split": 0,
+   "other": 0,
+   "merged_stops_checked": 42,
+   "merged_stops_not_store_paired": 0,
+   "moved_not_store_paired": 0,
+   "left_alone_not_store_skipped": 0,
+   "left_items_changed": 0,
+   "mention_only_from_touched": 0,
+   "changed_patients": 41
+  },
+  "mentions_moved": {
+   "with_merge": 50,
+   "with_move": 68,
+   "other": 0
+  },
+  "clamp": {
+   "acted": 42,
+   "exceptions": 0
+  },
+  "end_vs_store": {
+   "paired": 679,
+   "mismatches": 0
+  },
+  "items_end_before_start": {
+   "main": 35,
+   "here": 0
+  },
+  "own": {
+   "compared": 123264,
+   "changed": 3,
+   "untraced": 0
+  },
+  "windows": {
+   "compared": 123264,
+   "changed": 0,
+   "untraced": 0
+  },
+  "requests": {
+   "compared": 2568,
+   "changed": 0,
+   "calls_differ": 0,
+   "windows_untraced": 0
+  },
+  "patient_first": {
+   "compared": 99828,
+   "changed": 0,
+   "untraced": 0
+  },
+  "coded_only": {
+   "unlike_removal": 0,
+   "noted": 0
+  }
+ },
+ "groups": {
+  "page cohort": {
+   "pairs": {
+    "differ": 0,
+    "alone_but_store_paired": 0,
+    "control_main_differ": 1
+   },
+   "paired_stops": 12,
+   "merges": {
+    "OS": 1,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 1,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 1
+   },
+   "mentions_moved": {
+    "with_merge": 2,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 1,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 12,
+    "mismatches": 0
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 81504,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 81504,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 1698,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   }
+  },
+  "development seeds 5201-5230": {
+   "pairs": {
+    "differ": 0,
+    "alone_but_store_paired": 0,
+    "control_main_differ": 25
+   },
+   "paired_stops": 343,
+   "merges": {
+    "OS": 26,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 26,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 25
+   },
+   "mentions_moved": {
+    "with_merge": 32,
+    "with_move": 40,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 26,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 343,
+    "mismatches": 0
+   },
+   "items_end_before_start": {
+    "main": 23,
+    "here": 0
+   },
+   "own": {
+    "compared": 21600,
+    "changed": 3,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 21600,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 450,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 50760,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   }
+  },
+  "fresh seeds 6303-6330": {
+   "pairs": {
+    "differ": 0,
+    "alone_but_store_paired": 0,
+    "control_main_differ": 15
+   },
+   "paired_stops": 324,
+   "merges": {
+    "OS": 15,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 15,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 15
+   },
+   "mentions_moved": {
+    "with_merge": 16,
+    "with_move": 28,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 15,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 324,
+    "mismatches": 0
+   },
+   "items_end_before_start": {
+    "main": 12,
+    "here": 0
+   },
+   "own": {
+    "compared": 20160,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 20160,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 420,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 47376,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   }
+  }
+ },
+ "per_cohort": {
+  "page cohort": {
+   "label": "page cohort",
+   "cohort_sha256": "e49da508a67091801de4f6f9eb39f89b5e4a01ac1d49432b01c4488e6cb3e8d5",
+   "patients": 48,
+   "defs": 566,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 1,
+    "control_main_alone_but_store_paired": 1
+   },
+   "paired_stops": 12,
+   "merges": {
+    "OS": 1,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 1,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 1
+   },
+   "mentions_moved": {
+    "with_merge": 2,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 1,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 12,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 81504,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 81504,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 1698,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 5201": {
+   "label": "seed 5201",
+   "cohort_sha256": "dc35364ac5ff1d8d59039a5b16844fa9779faea274c7eb3dc880231df8dc23e3",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 2,
+    "control_main_alone_but_store_paired": 2
+   },
+   "paired_stops": 10,
+   "merges": {
+    "OS": 2,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 2,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 2
+   },
+   "mentions_moved": {
+    "with_merge": 3,
+    "with_move": 2,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 2,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 10,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 1,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 5202": {
+   "label": "seed 5202",
+   "cohort_sha256": "96b11bb61424bbead09a623b303620a1667bfc8fc5fe78a2e6b1dd99d42ef59a",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 1,
+    "control_main_alone_but_store_paired": 1
+   },
+   "paired_stops": 12,
+   "merges": {
+    "OS": 1,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 1,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 1
+   },
+   "mentions_moved": {
+    "with_merge": 1,
+    "with_move": 2,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 1,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 12,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 1,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 5203": {
+   "label": "seed 5203",
+   "cohort_sha256": "c7939e1a7dcb26eedbcaa8109740bfac6cf261c0f3409b21334eadc6552577b9",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 1,
+    "control_main_alone_but_store_paired": 1
+   },
+   "paired_stops": 10,
+   "merges": {
+    "OS": 1,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 1,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 1
+   },
+   "mentions_moved": {
+    "with_merge": 1,
+    "with_move": 2,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 1,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 10,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 1,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 5204": {
+   "label": "seed 5204",
+   "cohort_sha256": "1b8ac7cbd2077b07044b9cc9189205094083c12d9045df14b5274ff2a304eb20",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 0,
+    "control_main_alone_but_store_paired": 0
+   },
+   "paired_stops": 11,
+   "merges": {
+    "OS": 0,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 0,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 0
+   },
+   "mentions_moved": {
+    "with_merge": 0,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 0,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 11,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 5205": {
+   "label": "seed 5205",
+   "cohort_sha256": "a70ade90b7381771fdbb6e99ea7cca5e61bd5637e5eef7bfd463c43e39831a8f",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 1,
+    "control_main_alone_but_store_paired": 1
+   },
+   "paired_stops": 12,
+   "merges": {
+    "OS": 1,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 1,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 1
+   },
+   "mentions_moved": {
+    "with_merge": 1,
+    "with_move": 2,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 1,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 12,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 1,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 5206": {
+   "label": "seed 5206",
+   "cohort_sha256": "e2d6cd0245bcbfd35eec0232820cc87cbdcc5320cdb81f7beaf027477c705ad0",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 2,
+    "control_main_alone_but_store_paired": 2
+   },
+   "paired_stops": 12,
+   "merges": {
+    "OS": 2,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 2,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 2
+   },
+   "mentions_moved": {
+    "with_merge": 3,
+    "with_move": 2,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 2,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 12,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 2,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 3,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": [
+    {
+     "what": "result",
+     "case": "template: graph | present",
+     "patient_id": "C019",
+     "main": {
+      "status": "exact",
+      "certainty": null,
+      "relaxations": [],
+      "cost": 0
+     },
+     "here": {
+      "status": "possible",
+      "certainty": null,
+      "relaxations": [],
+      "cost": 0
+     },
+     "traced": true
+    },
+    {
+     "what": "result",
+     "case": "template: graph | off",
+     "patient_id": "C019",
+     "main": {
+      "status": "exact",
+      "certainty": null,
+      "relaxations": [],
+      "cost": 0
+     },
+     "here": {
+      "status": "possible",
+      "certainty": null,
+      "relaxations": [],
+      "cost": 0
+     },
+     "traced": true
+    },
+    {
+     "what": "result",
+     "case": "template: graph | possible",
+     "patient_id": "C019",
+     "main": {
+      "status": "exact",
+      "certainty": null,
+      "relaxations": [],
+      "cost": 0
+     },
+     "here": {
+      "status": "possible",
+      "certainty": null,
+      "relaxations": [],
+      "cost": 0
+     },
+     "traced": true
+    }
+   ]
+  },
+  "seed 5207": {
+   "label": "seed 5207",
+   "cohort_sha256": "05aeb54f9058c506dc37de913934890b68c0fde1a9cbd15520e9fe134cc90f4c",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 1,
+    "control_main_alone_but_store_paired": 1
+   },
+   "paired_stops": 13,
+   "merges": {
+    "OS": 1,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 1,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 1
+   },
+   "mentions_moved": {
+    "with_merge": 1,
+    "with_move": 2,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 1,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 13,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 1,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 5208": {
+   "label": "seed 5208",
+   "cohort_sha256": "704a4d5135cf9f7f4c747aa6a124852a2765a6c0992ddd48f57436768f9cd910",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 0,
+    "control_main_alone_but_store_paired": 0
+   },
+   "paired_stops": 12,
+   "merges": {
+    "OS": 0,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 0,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 0
+   },
+   "mentions_moved": {
+    "with_merge": 0,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 0,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 12,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 5209": {
+   "label": "seed 5209",
+   "cohort_sha256": "a114112aa394ef7596b5f15df4326d108a4b4af606287ceaed2678525106733c",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 0,
+    "control_main_alone_but_store_paired": 0
+   },
+   "paired_stops": 12,
+   "merges": {
+    "OS": 0,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 0,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 0
+   },
+   "mentions_moved": {
+    "with_merge": 0,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 0,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 12,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 5210": {
+   "label": "seed 5210",
+   "cohort_sha256": "de2ba07075f4137b0bb92e98e53f4c80ff629bb61a98298a80890aac6216a9fa",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 1,
+    "control_main_alone_but_store_paired": 1
+   },
+   "paired_stops": 11,
+   "merges": {
+    "OS": 1,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 1,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 1
+   },
+   "mentions_moved": {
+    "with_merge": 1,
+    "with_move": 2,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 1,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 11,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 1,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 5211": {
+   "label": "seed 5211",
+   "cohort_sha256": "1cb5b70245f7a8b6a3525b6269da27fb187eebd94c789fc2c17216688c4bb7e0",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 2,
+    "control_main_alone_but_store_paired": 2
+   },
+   "paired_stops": 11,
+   "merges": {
+    "OS": 2,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 2,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 2
+   },
+   "mentions_moved": {
+    "with_merge": 3,
+    "with_move": 2,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 2,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 11,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 2,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 5212": {
+   "label": "seed 5212",
+   "cohort_sha256": "f47359fb6cbd00502f7ccef1d271a0307925d36a8f897e6e52e5cef66bef3bf7",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 0,
+    "control_main_alone_but_store_paired": 0
+   },
+   "paired_stops": 12,
+   "merges": {
+    "OS": 0,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 0,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 0
+   },
+   "mentions_moved": {
+    "with_merge": 0,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 0,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 12,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 5213": {
+   "label": "seed 5213",
+   "cohort_sha256": "12cde82dac9358a4e3dd0d4c1a86e5a378bfa0e19fe42cc19ea6c6d9154cbd94",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 1,
+    "control_main_alone_but_store_paired": 2
+   },
+   "paired_stops": 12,
+   "merges": {
+    "OS": 2,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 2,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 1
+   },
+   "mentions_moved": {
+    "with_merge": 2,
+    "with_move": 4,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 2,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 12,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 2,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 5214": {
+   "label": "seed 5214",
+   "cohort_sha256": "b4530b91c1365b33e012cf315da934162e81b7e652ce88b231cf05c08d6cbc39",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 0,
+    "control_main_alone_but_store_paired": 0
+   },
+   "paired_stops": 11,
+   "merges": {
+    "OS": 0,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 0,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 0
+   },
+   "mentions_moved": {
+    "with_merge": 0,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 0,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 11,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 5215": {
+   "label": "seed 5215",
+   "cohort_sha256": "83434e9bfd2ecb168339a419c5f47f6c783f91360b5fe1e84705d65d94c31524",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 0,
+    "control_main_alone_but_store_paired": 0
+   },
+   "paired_stops": 11,
+   "merges": {
+    "OS": 0,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 0,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 0
+   },
+   "mentions_moved": {
+    "with_merge": 0,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 0,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 11,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 5216": {
+   "label": "seed 5216",
+   "cohort_sha256": "7597931c729ca7eb4e63a7346a0f0056ba5b44666dfcc5ff8d8ac16c021ef341",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 0,
+    "control_main_alone_but_store_paired": 0
+   },
+   "paired_stops": 11,
+   "merges": {
+    "OS": 0,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 0,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 0
+   },
+   "mentions_moved": {
+    "with_merge": 0,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 0,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 11,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 5217": {
+   "label": "seed 5217",
+   "cohort_sha256": "88c0997a6d59e96f8b424b95069061e8f37a2c38d96b5de5eae7381f49a400d7",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 0,
+    "control_main_alone_but_store_paired": 0
+   },
+   "paired_stops": 11,
+   "merges": {
+    "OS": 0,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 0,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 0
+   },
+   "mentions_moved": {
+    "with_merge": 0,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 0,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 11,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 5218": {
+   "label": "seed 5218",
+   "cohort_sha256": "7d29ad579cbbf827209111301d5460328fac09a5cdd84a9b35c6121d06f57fe9",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 1,
+    "control_main_alone_but_store_paired": 1
+   },
+   "paired_stops": 11,
+   "merges": {
+    "OS": 1,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 1,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 1
+   },
+   "mentions_moved": {
+    "with_merge": 1,
+    "with_move": 2,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 1,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 11,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 1,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 5219": {
+   "label": "seed 5219",
+   "cohort_sha256": "0eb52375954ef76e948f719cf43da96c5f817f4ef0c44771df1449e41e3aef3b",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 0,
+    "control_main_alone_but_store_paired": 0
+   },
+   "paired_stops": 12,
+   "merges": {
+    "OS": 0,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 0,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 0
+   },
+   "mentions_moved": {
+    "with_merge": 0,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 0,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 12,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 5220": {
+   "label": "seed 5220",
+   "cohort_sha256": "2e58a10ae2eefaa0f9b6baff4278a12f2b00f34291b55680d928eb9e63c3f68e",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 1,
+    "control_main_alone_but_store_paired": 1
+   },
+   "paired_stops": 12,
+   "merges": {
+    "OS": 1,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 1,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 1
+   },
+   "mentions_moved": {
+    "with_merge": 1,
+    "with_move": 2,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 1,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 12,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 1,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 5221": {
+   "label": "seed 5221",
+   "cohort_sha256": "d213cdfefcdaa04366c2bdfae8f9442e00089593b3922797c7de5ccded8a34d0",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 3,
+    "control_main_alone_but_store_paired": 3
+   },
+   "paired_stops": 12,
+   "merges": {
+    "OS": 3,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 3,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 3
+   },
+   "mentions_moved": {
+    "with_merge": 4,
+    "with_move": 4,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 3,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 12,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 3,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 5222": {
+   "label": "seed 5222",
+   "cohort_sha256": "18dd380b9fb3cb0ddb6f1badc1b92cc2d04f73c7297116f6d8d9f471907c1cf6",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 1,
+    "control_main_alone_but_store_paired": 1
+   },
+   "paired_stops": 11,
+   "merges": {
+    "OS": 1,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 1,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 1
+   },
+   "mentions_moved": {
+    "with_merge": 2,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 1,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 11,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 1,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 5223": {
+   "label": "seed 5223",
+   "cohort_sha256": "4805bf2a998d795677658cd0f8534f2f43b8911a27d5b32e45352293fd76d614",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 2,
+    "control_main_alone_but_store_paired": 2
+   },
+   "paired_stops": 12,
+   "merges": {
+    "OS": 2,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 2,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 2
+   },
+   "mentions_moved": {
+    "with_merge": 2,
+    "with_move": 4,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 2,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 12,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 1,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 5224": {
+   "label": "seed 5224",
+   "cohort_sha256": "f80dede36411ae09e0a5869b106aad377f8e6ff38d1929fda91e506089787ba2",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 1,
+    "control_main_alone_but_store_paired": 1
+   },
+   "paired_stops": 12,
+   "merges": {
+    "OS": 1,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 1,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 1
+   },
+   "mentions_moved": {
+    "with_merge": 2,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 1,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 12,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 5225": {
+   "label": "seed 5225",
+   "cohort_sha256": "29820f88931462055aa05310965c230bea7d888afece15219d794132b7069425",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 0,
+    "control_main_alone_but_store_paired": 0
+   },
+   "paired_stops": 11,
+   "merges": {
+    "OS": 0,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 0,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 0
+   },
+   "mentions_moved": {
+    "with_merge": 0,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 0,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 11,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 5226": {
+   "label": "seed 5226",
+   "cohort_sha256": "ff0bfa81c4cf7a5c5f8376927e91a58e39a50668b95771e75e7685aa09e01222",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 1,
+    "control_main_alone_but_store_paired": 1
+   },
+   "paired_stops": 13,
+   "merges": {
+    "OS": 1,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 1,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 1
+   },
+   "mentions_moved": {
+    "with_merge": 1,
+    "with_move": 2,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 1,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 13,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 1,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 5227": {
+   "label": "seed 5227",
+   "cohort_sha256": "c58103e29e1b9c9cd0574fe5ef43aa092cace806b023c4a7b30a4e4fd4d8b5b9",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 1,
+    "control_main_alone_but_store_paired": 1
+   },
+   "paired_stops": 11,
+   "merges": {
+    "OS": 1,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 1,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 1
+   },
+   "mentions_moved": {
+    "with_merge": 1,
+    "with_move": 2,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 1,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 11,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 1,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 5228": {
+   "label": "seed 5228",
+   "cohort_sha256": "d0d8dfc4e57ff5ed39f57187ad119f6182fa73a2073d2a380a861678ebd1c0e2",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 0,
+    "control_main_alone_but_store_paired": 0
+   },
+   "paired_stops": 11,
+   "merges": {
+    "OS": 0,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 0,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 0
+   },
+   "mentions_moved": {
+    "with_merge": 0,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 0,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 11,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 5229": {
+   "label": "seed 5229",
+   "cohort_sha256": "ca2d8872db710cede4e0994543f5329fe62ad34c3d9030992ec97bf58f70071d",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 0,
+    "control_main_alone_but_store_paired": 0
+   },
+   "paired_stops": 10,
+   "merges": {
+    "OS": 0,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 0,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 0
+   },
+   "mentions_moved": {
+    "with_merge": 0,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 0,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 10,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 5230": {
+   "label": "seed 5230",
+   "cohort_sha256": "1b6b1d91e620bac4dbec9db44fbf8609f259590f2af577a961fbcf4fe2156612",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 2,
+    "control_main_alone_but_store_paired": 2
+   },
+   "paired_stops": 11,
+   "merges": {
+    "OS": 2,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 2,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 2
+   },
+   "mentions_moved": {
+    "with_merge": 2,
+    "with_move": 4,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 2,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 11,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 2,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 6303": {
+   "label": "seed 6303",
+   "cohort_sha256": "6043fc348160bc83e7b650d8e2c9479550a0e7ab3c84a6f27447cfbdc9ed37db",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 0,
+    "control_main_alone_but_store_paired": 0
+   },
+   "paired_stops": 11,
+   "merges": {
+    "OS": 0,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 0,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 0
+   },
+   "mentions_moved": {
+    "with_merge": 0,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 0,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 11,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 6304": {
+   "label": "seed 6304",
+   "cohort_sha256": "ab29b1a5bc458576e1da1b660b79f52fbad5e1eb1a38361503cd1384ab12f1f5",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 1,
+    "control_main_alone_but_store_paired": 1
+   },
+   "paired_stops": 11,
+   "merges": {
+    "OS": 1,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 1,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 1
+   },
+   "mentions_moved": {
+    "with_merge": 1,
+    "with_move": 2,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 1,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 11,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 1,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 6305": {
+   "label": "seed 6305",
+   "cohort_sha256": "e68cf9fdc5c2abe0205f2f55d0eda4eb11ab4a2e92abfe27b58b57a4a775eb6d",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 1,
+    "control_main_alone_but_store_paired": 1
+   },
+   "paired_stops": 12,
+   "merges": {
+    "OS": 1,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 1,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 1
+   },
+   "mentions_moved": {
+    "with_merge": 2,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 1,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 12,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 1,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 6306": {
+   "label": "seed 6306",
+   "cohort_sha256": "1bc4b5730e4fe03dbe1a00e48a1718bc091d36489e745b469ac115b092a68bf8",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 2,
+    "control_main_alone_but_store_paired": 2
+   },
+   "paired_stops": 11,
+   "merges": {
+    "OS": 2,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 2,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 2
+   },
+   "mentions_moved": {
+    "with_merge": 2,
+    "with_move": 4,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 2,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 11,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 2,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 6307": {
+   "label": "seed 6307",
+   "cohort_sha256": "33926f6ef7c1399f8fd40eb0395b14f1a733e2e549a02e0de4c904f9488d20fd",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 1,
+    "control_main_alone_but_store_paired": 1
+   },
+   "paired_stops": 14,
+   "merges": {
+    "OS": 1,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 1,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 1
+   },
+   "mentions_moved": {
+    "with_merge": 1,
+    "with_move": 2,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 1,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 14,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 6308": {
+   "label": "seed 6308",
+   "cohort_sha256": "eed5fa2907a90091b35fccc7d21847311e375312a8d7fab663880359292891a6",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 0,
+    "control_main_alone_but_store_paired": 0
+   },
+   "paired_stops": 13,
+   "merges": {
+    "OS": 0,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 0,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 0
+   },
+   "mentions_moved": {
+    "with_merge": 0,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 0,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 13,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 6309": {
+   "label": "seed 6309",
+   "cohort_sha256": "6f563acd568ba8576ef32e9c95077795bc5cee1170e68b448c2d08eeff6dc3c2",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 1,
+    "control_main_alone_but_store_paired": 1
+   },
+   "paired_stops": 10,
+   "merges": {
+    "OS": 1,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 1,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 1
+   },
+   "mentions_moved": {
+    "with_merge": 1,
+    "with_move": 2,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 1,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 10,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 6310": {
+   "label": "seed 6310",
+   "cohort_sha256": "043ca9e817cf95fc4f4a70070d9bdebd3af6fe348225ad910b87c2523316e405",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 0,
+    "control_main_alone_but_store_paired": 0
+   },
+   "paired_stops": 13,
+   "merges": {
+    "OS": 0,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 0,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 0
+   },
+   "mentions_moved": {
+    "with_merge": 0,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 0,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 13,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 6311": {
+   "label": "seed 6311",
+   "cohort_sha256": "7c78d4d6323e7a54bfbdaf5f288c106a0090543d3855c14a7179387fa3718893",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 0,
+    "control_main_alone_but_store_paired": 0
+   },
+   "paired_stops": 11,
+   "merges": {
+    "OS": 0,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 0,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 0
+   },
+   "mentions_moved": {
+    "with_merge": 0,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 0,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 11,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 6312": {
+   "label": "seed 6312",
+   "cohort_sha256": "8d85fd87c214861f1796c637dbd8e2a61aed38491505b481cbbc5e34ef1f3a15",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 0,
+    "control_main_alone_but_store_paired": 0
+   },
+   "paired_stops": 11,
+   "merges": {
+    "OS": 0,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 0,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 0
+   },
+   "mentions_moved": {
+    "with_merge": 0,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 0,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 11,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 6313": {
+   "label": "seed 6313",
+   "cohort_sha256": "6adc10a17e18711739af77872c918855ece2c5bd3c6891da696dd4fb66bc187c",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 0,
+    "control_main_alone_but_store_paired": 0
+   },
+   "paired_stops": 13,
+   "merges": {
+    "OS": 0,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 0,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 0
+   },
+   "mentions_moved": {
+    "with_merge": 0,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 0,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 13,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 6314": {
+   "label": "seed 6314",
+   "cohort_sha256": "1704e0188c11b67ea17f180c77d5614c6e110a89aa9b0a6eddd844645bd3eead",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 0,
+    "control_main_alone_but_store_paired": 0
+   },
+   "paired_stops": 12,
+   "merges": {
+    "OS": 0,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 0,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 0
+   },
+   "mentions_moved": {
+    "with_merge": 0,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 0,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 12,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 6315": {
+   "label": "seed 6315",
+   "cohort_sha256": "aace651d2418e12bbee989442ae71e8de4ae6e598baa26f654c6cbea95d942a8",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 0,
+    "control_main_alone_but_store_paired": 0
+   },
+   "paired_stops": 12,
+   "merges": {
+    "OS": 0,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 0,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 0
+   },
+   "mentions_moved": {
+    "with_merge": 0,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 0,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 12,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 6316": {
+   "label": "seed 6316",
+   "cohort_sha256": "9c351e5e2257b402f7a8deecdd5a495544937f210d8eb44f87c028e992ff7373",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 1,
+    "control_main_alone_but_store_paired": 1
+   },
+   "paired_stops": 12,
+   "merges": {
+    "OS": 1,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 1,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 1
+   },
+   "mentions_moved": {
+    "with_merge": 1,
+    "with_move": 2,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 1,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 12,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 1,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 6317": {
+   "label": "seed 6317",
+   "cohort_sha256": "79c8af3079e7e8dd41a6957121ea43410ec60555b1482c335e452d9d0921834d",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 1,
+    "control_main_alone_but_store_paired": 1
+   },
+   "paired_stops": 11,
+   "merges": {
+    "OS": 1,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 1,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 1
+   },
+   "mentions_moved": {
+    "with_merge": 1,
+    "with_move": 2,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 1,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 11,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 1,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 6318": {
+   "label": "seed 6318",
+   "cohort_sha256": "3b8de3e5e0560ce5a5f46abb72d7d3768e881d6ef235ec37febf7167cc094326",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 0,
+    "control_main_alone_but_store_paired": 0
+   },
+   "paired_stops": 11,
+   "merges": {
+    "OS": 0,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 0,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 0
+   },
+   "mentions_moved": {
+    "with_merge": 0,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 0,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 11,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 6319": {
+   "label": "seed 6319",
+   "cohort_sha256": "19846d3c76a04542ccc7ba3de34d4c838d1600b3a0c46aa306024bfa2e69b47c",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 1,
+    "control_main_alone_but_store_paired": 1
+   },
+   "paired_stops": 11,
+   "merges": {
+    "OS": 1,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 1,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 1
+   },
+   "mentions_moved": {
+    "with_merge": 1,
+    "with_move": 2,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 1,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 11,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 1,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 6320": {
+   "label": "seed 6320",
+   "cohort_sha256": "90d64d519387b158cdd5362eea19be235120ca009456dc9088593c629f40ac92",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 0,
+    "control_main_alone_but_store_paired": 0
+   },
+   "paired_stops": 10,
+   "merges": {
+    "OS": 0,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 0,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 0
+   },
+   "mentions_moved": {
+    "with_merge": 0,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 0,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 10,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 6321": {
+   "label": "seed 6321",
+   "cohort_sha256": "1ead5ddc6c645f0639ed20031e42e996c15da5f405bc4e4df25f8e487199d3a7",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 3,
+    "control_main_alone_but_store_paired": 3
+   },
+   "paired_stops": 10,
+   "merges": {
+    "OS": 3,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 3,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 3
+   },
+   "mentions_moved": {
+    "with_merge": 3,
+    "with_move": 6,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 3,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 10,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 3,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 6322": {
+   "label": "seed 6322",
+   "cohort_sha256": "65bd6daaaaae1485d433243f155df3b8031b0d32f0218b36b79307fe475699f3",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 1,
+    "control_main_alone_but_store_paired": 1
+   },
+   "paired_stops": 12,
+   "merges": {
+    "OS": 1,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 1,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 1
+   },
+   "mentions_moved": {
+    "with_merge": 1,
+    "with_move": 2,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 1,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 12,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 1,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 6323": {
+   "label": "seed 6323",
+   "cohort_sha256": "b7a5886e1ba3e42385256d7708c826a5c9983ffd1280bb00594f9e70f17b0256",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 0,
+    "control_main_alone_but_store_paired": 0
+   },
+   "paired_stops": 13,
+   "merges": {
+    "OS": 0,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 0,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 0
+   },
+   "mentions_moved": {
+    "with_merge": 0,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 0,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 13,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 6324": {
+   "label": "seed 6324",
+   "cohort_sha256": "1e266d525c352e8d9814745465c5a0838f9e14f37ed3b6d46b95bae632fec234",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 0,
+    "control_main_alone_but_store_paired": 0
+   },
+   "paired_stops": 10,
+   "merges": {
+    "OS": 0,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 0,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 0
+   },
+   "mentions_moved": {
+    "with_merge": 0,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 0,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 10,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 6325": {
+   "label": "seed 6325",
+   "cohort_sha256": "aa7ddad3479f1da2d80ee8b95b2f44f12cf25e7c580ec8e48ff0ef47b69faeb5",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 0,
+    "control_main_alone_but_store_paired": 0
+   },
+   "paired_stops": 11,
+   "merges": {
+    "OS": 0,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 0,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 0
+   },
+   "mentions_moved": {
+    "with_merge": 0,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 0,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 11,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 6326": {
+   "label": "seed 6326",
+   "cohort_sha256": "702e07847e0cf359db4a9cf64855f5c327ef8d89437b6731776720a0d3e2249d",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 0,
+    "control_main_alone_but_store_paired": 0
+   },
+   "paired_stops": 13,
+   "merges": {
+    "OS": 0,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 0,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 0
+   },
+   "mentions_moved": {
+    "with_merge": 0,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 0,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 13,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 6327": {
+   "label": "seed 6327",
+   "cohort_sha256": "3f815f612d51ab965219ee5d573d91ef6c287045556fea9991e5d569364dea3e",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 0,
+    "control_main_alone_but_store_paired": 0
+   },
+   "paired_stops": 11,
+   "merges": {
+    "OS": 0,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 0,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 0
+   },
+   "mentions_moved": {
+    "with_merge": 0,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 0,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 11,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 6328": {
+   "label": "seed 6328",
+   "cohort_sha256": "a05d21b5af8eedd0f1c2370aa872f434d9a1c573ef7372eb397ae8d8d6044e12",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 1,
+    "control_main_alone_but_store_paired": 1
+   },
+   "paired_stops": 12,
+   "merges": {
+    "OS": 1,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 1,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 1
+   },
+   "mentions_moved": {
+    "with_merge": 1,
+    "with_move": 2,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 1,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 12,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 6329": {
+   "label": "seed 6329",
+   "cohort_sha256": "a9de4113d81f0fc85806a08f3f562bf8467306e50281ece82205be8224d9cbf3",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 0,
+    "control_main_alone_but_store_paired": 0
+   },
+   "paired_stops": 12,
+   "merges": {
+    "OS": 0,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 0,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 0
+   },
+   "mentions_moved": {
+    "with_merge": 0,
+    "with_move": 0,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 0,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 12,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 0,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  },
+  "seed 6330": {
+   "label": "seed 6330",
+   "cohort_sha256": "3c55a2e191969d74e662425adab2112297f8b4aacce081308906c83281579fc9",
+   "patients": 48,
+   "defs": 5,
+   "pairs": {
+    "differ": 0,
+    "differ_patients": [],
+    "alone_but_store_paired": 0,
+    "control_main_differ": 1,
+    "control_main_alone_but_store_paired": 1
+   },
+   "paired_stops": 11,
+   "merges": {
+    "OS": 1,
+    "moved": 0,
+    "left_alone": 0,
+    "DO": 0,
+    "DS": 0,
+    "split": 0,
+    "other": 0,
+    "merged_stops_checked": 1,
+    "merged_stops_not_store_paired": 0,
+    "moved_not_store_paired": 0,
+    "left_alone_not_store_skipped": 0,
+    "left_items_changed": 0,
+    "mention_only_from_touched": 0,
+    "changed_patients": 1
+   },
+   "mentions_moved": {
+    "with_merge": 1,
+    "with_move": 2,
+    "other": 0
+   },
+   "clamp": {
+    "acted": 1,
+    "exceptions": 0
+   },
+   "end_vs_store": {
+    "paired": 11,
+    "mismatches": 0,
+    "first": []
+   },
+   "items_end_before_start": {
+    "main": 1,
+    "here": 0
+   },
+   "own": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "windows": {
+    "compared": 720,
+    "changed": 0,
+    "untraced": 0
+   },
+   "requests": {
+    "compared": 15,
+    "changed": 0,
+    "calls_differ": 0,
+    "windows_untraced": 0
+   },
+   "patient_first": {
+    "compared": 1692,
+    "changed": 0,
+    "untraced": 0
+   },
+   "coded_only": {
+    "unlike_removal": 0,
+    "noted": 0
+   },
+   "moves": []
+  }
+ },
+ "mutants": {
+  "stops_sorted_by_latest": {
+   "caught": true,
+   "by": [
+    "constructed: pairing",
+    "constructed: end"
+   ]
+  },
+  "orders_without_latest_bound_tiebreak": {
+   "caught": true,
+   "by": [
+    "constructed: pairing",
+    "constructed: end"
+   ]
+  },
+  "first_eligible_order": {
+   "caught": true,
+   "by": [
+    "constructed: pairing",
+    "constructed: end"
+   ]
+  },
+  "no_unclosed_check": {
+   "caught": true,
+   "by": [
+    "constructed: pairing",
+    "constructed: end"
+   ]
+  },
+  "skipped_stop_stays_in_order_course": {
+   "caught": true,
+   "by": [
+    "constructed: pairing",
+    "constructed: end"
+   ]
+  },
+  "no_repairing": {
+   "caught": true,
+   "by": [
+    "page cohort: pairing",
+    "page cohort: end",
+    "constructed: pairing",
+    "constructed: end"
+   ]
+  },
+  "no_end_clamp": {
+   "caught": true,
+   "by": [
+    "page cohort: end",
+    "page cohort: item ends before it starts",
+    "constructed: end",
+    "constructed: item ends before it starts"
+   ]
+  },
+  "range_start_pulled_back": {
+   "caught": true,
+   "by": [
+    "page cohort: a course range starts before its first order or dispensing",
+    "constructed: a course range starts before its first order or dispensing"
+   ]
+  },
+  "first_draft_sort": {
+   "caught": true,
+   "by": [
+    "development seed: merges.DO 4"
+   ]
+  },
+  "reference_without_repairing": {
+   "caught": true,
+   "by": [
+    "D47 reference comparison"
+   ]
+  }
+ },
+ "met": {
+  "total": {
+   "pairs_equal_store": true,
+   "control_not_vacuous": true,
+   "stops_paired_not_vacuous": true,
+   "only_classified_changes": true,
+   "stops_go_to_the_stores_order": true,
+   "clamp_no_exceptions": true,
+   "ends_equal_store": true,
+   "traced": true,
+   "coded_only": true
+  },
+  "mutants_caught": true,
+  "page cohort": {
+   "pairs_equal_store": true,
+   "control_not_vacuous": true,
+   "stops_paired_not_vacuous": true,
+   "only_classified_changes": true,
+   "stops_go_to_the_stores_order": true,
+   "clamp_no_exceptions": true,
+   "ends_equal_store": true,
+   "traced": true,
+   "coded_only": true
+  },
+  "development seeds 5201-5230": {
+   "pairs_equal_store": true,
+   "control_not_vacuous": true,
+   "stops_paired_not_vacuous": true,
+   "only_classified_changes": true,
+   "stops_go_to_the_stores_order": true,
+   "clamp_no_exceptions": true,
+   "ends_equal_store": true,
+   "traced": true,
+   "coded_only": true
+  },
+  "fresh seeds 6303-6330": {
+   "pairs_equal_store": true,
+   "control_not_vacuous": true,
+   "stops_paired_not_vacuous": true,
+   "only_classified_changes": true,
+   "stops_go_to_the_stores_order": true,
+   "clamp_no_exceptions": true,
+   "ends_equal_store": true,
+   "traced": true,
+   "coded_only": true
+  },
+  "groups_present": true
+ },
+ "all_met": true,
+ "artifacts": {
+  "demos/mockups/d60_stop_grouping.cjs": "5192a823307411fcc23257abf3611c796b62bbbfd79646ab8d65099f1a76e37a",
+  "demos/mockups/shared/core.js": "fdb71a31b6dfd43282ee607587d583a418b45042f0310d27d513430308b809cc",
+  "demos/mockups/index_reference.py": "c87ff18eeba4b2456c4aaaa20e96796d8130441cde957b04328dbde24df0072e",
+  "demos/mockups/d53_coded_start.cjs": "9d8aac06707b94cde1b26baaefea58b1f4ba99099423bfc8bbf08f01b8fbfbb0",
+  "demos/mockups/d47_page.cjs": "3e6a0733b531b95301145f118cab37eb1d1eaac5fef775bb2c6bb424038a2686"
+ },
+ "contains_patient_level_data": false
+}
