@@ -5,7 +5,7 @@
     "node_dom_suites": 8,
     "research_http_suite": 21
   },
-  "contract_checks": 1454,
+  "contract_checks": 1484,
   "method": "unittest loader; no tests executed",
   "node_suite_files": [
     "app/test_editor_ui.cjs",
@@ -20,7 +20,7 @@
   "oracle_cases": 16,
   "oracle_properties": 9,
   "profile": "test-count-report-1.0",
-  "suite_tests": 1429,
+  "suite_tests": 1459,
   "suites": {
     "test_bounded_intervals": 22,
     "test_bounded_rdf": 21,
@@ -43,6 +43,7 @@
     "test_local_claim_projection": 32,
     "test_measurement_claims": 35,
     "test_measurement_source_catalogue": 20,
+    "test_mention_layer": 30,
     "test_merkle_patients": 13,
     "test_mimic_chartevents": 35,
     "test_mimic_claim_import": 25,

@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/MaastrichtU-IDS/patient-trajectory-matching/schemas/mention-layer-1.0.schema.json",
+  "title": "Mention layer 1.0",
+  "description": "The mentions found in a cohort's notes, one entry per note, bound to the cohort by the digest of its notes. The synthetic converter's wrapper (patterns/mention_layer.py) substitutes them for the notes' own annotations; the optional mention fields are for evaluation and are never read by the converter. layer_sha256 is the sha256 of the canonical JSON (sorted keys, no spaces, UTF-8) of the document without that field.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "header", "notes", "layer_sha256"],
+  "properties": {
+    "schema": {"const": "mention-layer-1.0"},
+    "header": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "extractor", "notes_sha256", "note_count", "mention_count"],
+      "if": {"properties": {"kind": {"const": "gold"}}},
+      "then": {"properties": {"extractor": {"type": "null"}}},
+      "else": {"properties": {"extractor": {"type": "object"}}},
+      "properties": {
+        "kind": {"enum": ["gold", "extracted"]},
+        "extractor": {
+          "description": "null for a gold layer; otherwise the extractor that made the layer.",
+          "oneOf": [
+            {"type": "null"},
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "version", "code_sha256", "lexicon_sha256"],
+              "properties": {
+                "name": {"type": "string", "minLength": 1},
+                "version": {"type": "string", "minLength": 1},
+                "code_sha256": {"type": "string", "minLength": 1},
+                "lexicon_sha256": {"type": "string", "minLength": 1}
+              }
+            }
+          ]
+        },
+        "notes_sha256": {"$ref": "#/$defs/sha256", "description": "sha256 of the canonical JSON of the sorted [patient_id, source, record_id, sha256(text)] rows of every note of the cohort."},
+        "note_count": {"type": "integer", "minimum": 0},
+        "mention_count": {"type": "integer", "minimum": 0}
+      }
+    },
+    "notes": {
+      "type": "array",
+      "description": "One entry per note of the cohort, no more, none repeated.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["patient_id", "source", "record_id", "text_sha256", "annotations"],
+        "properties": {
+          "patient_id": {"type": "string", "minLength": 1},
+          "source": {"type": "string", "minLength": 1},
+          "record_id": {"type": "string", "minLength": 1},
+          "text_sha256": {"$ref": "#/$defs/sha256", "description": "sha256 of the note's text, UTF-8."},
+          "annotations": {"type": "array", "items": {"$ref": "#/$defs/mention"}, "description": "The note's mentions in order; the converter names events #m<i> by index."}
+        }
+      }
+    },
+    "layer_sha256": {"$ref": "#/$defs/sha256"}
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "mention": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["span", "text", "concept", "assertion", "experiencer"],
+      "properties": {
+        "span": {"type": "array", "items": {"type": "integer", "minimum": 0}, "minItems": 2, "maxItems": 2, "description": "[start, end) character offsets into the note's text, start < end; text must equal note_text[start:end]."},
+        "text": {"type": "string", "minLength": 1},
+        "concept": {"type": "string", "minLength": 1, "description": "A concept id of the cohort's catalogue."},
+        "assertion": {"enum": ["present", "absent", "hypothetical", "possible"]},
+        "experiencer": {"enum": ["patient", "family"]},
+        "time_expression": {"type": "string", "description": "Evaluation only: the time wording the annotator marked. Never read by the converter or the wrapper."},
+        "historical": {"type": "boolean", "description": "Evaluation only: marked as history rather than the current visit. Never read by the converter or the wrapper."}
+      }
+    }
+  }
+}
