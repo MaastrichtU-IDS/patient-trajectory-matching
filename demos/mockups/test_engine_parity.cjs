@@ -254,7 +254,15 @@ try {
   const unlike = Object.keys(a.searched).filter(k => a.searched[k] !== b.searched[k]);
   assert.deepEqual(unlike, [], 'an item under coded only takes a time, a concept or a label from a note');
   assert.equal(b.noted.length, 0);
-  assert.ok(a.noted.length > 0, 'no item reads a note in a searched field: the check would be vacuous');
+  // Not vacuous (D60: reconcile_v2 groups C026's stop with its order, so on the page's cohort no item reads a note in a
+  // searched field any more): on the cohort with C026's prednisolone order and dispensing removed, the stop alone is a
+  // course dated by the letter's mention, and its full form reads a note.
+  const witness = JSON.parse(cohortText);
+  const c026 = witness.patients.find(x => x.patient_id === 'C026');
+  c026.records = c026.records.filter(r => !['C026-R0056', 'C026-R0057'].includes(r.record_id));
+  const witnessRead = d47.inContext(d47.pageContext(JSON.stringify(witness), 'this'), READ);
+  assert.ok(witnessRead.noted.some(x => x.startsWith('C026 medication prednisolone')),
+            'no item reads a note in a searched field: the check would be vacuous');
   // The index periods: D46's rules, and windows anchored on every concept an item holds (first and last, for 6 months).
   const placedBare = d46.windowsOf(bareText);
   for (const rule of Object.keys(placed.windows))
@@ -475,4 +483,63 @@ try {
   console.log('D52: the rewrite of the default period (one hidden step, scope any, eligibility from the step), D49\'s request on '
               + 'request, a constant period untouched, a point period marked; the page\'s reading of an indexed answer; the census\'s '
               + 'classes through the pinned request and the point reasons\' shapes; D52c: an existential anchor shown as the hull only.');
+}
+
+/* D60: rule reconcile_v2, step 3 (shared/core.js): a stop is ordered by its latest time, so it joins and closes a course that
+   started by that time, as the store closes an order that starts by the stop's latest bound; a course starts at its first
+   order or dispensing, never at a stop's earlier bound. Checks: (1) on the page's cohort the page's medicine items pair
+   their orders and stops as the store's exposures do, patient by patient; (2) constructed cases of the ordering (the C026
+   case: an approximate stop beginning the day before the order). */
+{
+  const d47 = require('./d47_page.cjs');
+  const page = d47.pageContext(cohortText, 'this');
+  const pageGroups = d47.inContext(page, `(() => { const out = {};
+    for (const pid of state.patients.keys()) out[pid] = evidenceFor(pid).items.filter(i => i.kind === 'medication').map(i => {
+      const o = i.recs.filter(r => r.kind === 'medication_order'), id = r => r.source + '/' + r.record_id;
+      return o.filter(r => r.status === 'active').map(id).sort().join(',') + '|' + o.filter(r => r.status !== 'active').map(id).sort().join(',');
+    }).filter(g => g !== '|').sort();
+    return out; })()`);
+  const storeGroups = JSON.parse(execFileSync(python, ['-c', `
+import json, sys
+from patterns import synthetic_ingest as si
+cohort = json.load(sys.stdin); codes = si._codes(cohort); out = {}
+for p in cohort['patients']:
+    rec, _ = si.convert_patient(p, codes)
+    out[p['patient_id']] = sorted(e['event_id'] + '|' + ((e['evidence'].get('stop') or {}).get('source', '') + '/' + (e['evidence'].get('stop') or {}).get('record_id', '') if e['evidence'].get('stop') else '') for e in rec['events'] if e['kind'] == 'medication_exposure')
+print(json.dumps(out))`], {cwd: root, input: cohortText, encoding: 'utf8', maxBuffer: 1 << 28}));
+  let pairs = 0, withStop = 0;
+  for (const [pid, groups] of Object.entries(storeGroups)) {
+    // The page's items that hold an order, as the store's exposures; a stop the store skips (no order) is a page item with no order.
+    const pageOrders = [...pageGroups[pid]].filter(g => !g.startsWith('|'));
+    assert.deepEqual(pageOrders, [...groups], `${pid}: the page's order and stop pairs differ from the store's exposures`);
+    pairs += groups.length; withStop += groups.filter(g => !g.endsWith('|')).length;
+  }
+  assert.ok(withStop > 0, 'no exposure with a stop: the comparison would be vacuous');
+  // C026's course: one item, order, dispensing and stop (before v2 the stop stood alone).
+  const c026 = d47.inContext(page, `evidenceFor('C026').items.filter(i => i.concept === 'prednisolone').map(i => i.recs.map(r => r.record_id).sort())`);
+  assert.deepEqual(c026, [['C026-R0056', 'C026-R0057', 'C026-R0058']]);
+  // The ordering, constructed: records of one medicine, as C026's.
+  const base = JSON.parse(cohortText).patients.find(x => x.patient_id === 'C026');
+  const rec = id => structuredClone(base.records.find(r => r.record_id === id));
+  const courses = (records) => d47.inContext(page, `(() => { const p = JSON.parse(${JSON.stringify(JSON.stringify({...base, records}))});
+    return reconcile(p).happenings.filter(h => h.concept === 'prednisolone').map(h => ({recs: h.recs.map(r => r.record_id).sort(), e: h.range.e, l: h.range.l, d: dayOf(p, ${JSON.stringify(base.records[0].occurred.earliest)})})); })()`);
+  const day = iso => d47.inContext(page, `dayOf(state.patients.get('C026'), ${JSON.stringify(iso)})`);
+  const order = rec('C026-R0056'), stop = rec('C026-R0058');
+  assert.equal(order.status, 'active'); assert.equal(stop.status, 'stopped');
+  const at = (r, earliest, latest) => { r.occurred.earliest = earliest; r.occurred.latest = latest; return r; };
+  {  // the C026 case: the stop's window begins before the order's day and ends after it: one closed course, starting at the order
+    const [k, ...rest] = courses([order, at(stop, '2021-01-01T00:00', '2021-02-28T23:59')]);
+    assert.equal(rest.length, 0); assert.deepEqual(k.recs, ['C026-R0056', 'C026-R0058']);
+    assert.equal(k.e, day(order.occurred.earliest), 'the stop\'s earlier bound pulled the course start back');
+    assert.equal(k.l, day('2021-02-28T23:59'));
+  }
+  {  // a stop that ended before the order began does not close it: the stop stands alone, the order opens its own course
+    const ks = courses([order, at(rec('C026-R0058'), '2020-11-01T00:00', '2020-12-31T23:59')]);
+    assert.deepEqual(ks.map(k => k.recs).sort(), [['C026-R0056'], ['C026-R0058']]);
+  }
+  {  // a course of a stop alone starts at the stop
+    const [k] = courses([at(rec('C026-R0058'), '2021-01-01T00:00', '2021-02-28T23:59')]);
+    assert.equal(k.e, day('2021-01-01T00:00'));
+  }
+  console.log(`D60 reconcile_v2: the page's medicine items pair orders and stops as the store's exposures do (${pairs} exposures, ${withStop} with a stop, 48 patients); C026's prednisolone is one course; the ordering of a stop by its latest time, constructed.`);
 }

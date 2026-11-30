@@ -1,6 +1,6 @@
 """D46: an independent reference for the trajectory page's index periods, placed without the generator's truth.
 
-The page groups records into events by rule reconcile_v1 (`reconcile` in shared/core.js; the rule's text is there and in
+The page groups records into events by rule reconcile_v2 (`reconcile` in shared/core.js; the rule's text is there and in
 the decision log, D46): since D46 for index periods, since D47 for its whole view (`evidenceFor`). This module implements
 the same rule, the page's period resolution and (D47) its view again, in Python, so that the page's windows and its view
 can be compared with it patient by patient (D46 rule 3, D47 rule 3):
@@ -153,7 +153,7 @@ class Patient:
             return out(js_round(d - spread), js_round(d + spread))
         return out(nd - 120, nd)
 
-    # Rule reconcile_v1 (D46).
+    # Rule reconcile_v2 (v1 from D46; v2 from D60: the stop's order and the course start, step 3).
     def happenings(self):
         c, day = self.c, self.day
         rng = lambda r: (day(r['occurred']['earliest']), day(r['occurred']['latest']))  # noqa: E731
@@ -219,7 +219,8 @@ class Patient:
         def supply(r):
             return (r.get('attributes') or {}).get('supply_days') or 30
         for cid, recs in meds.items():
-            recs.sort(key=lambda r: (day(r['occurred']['earliest']), rank(r), r['record_id']))
+            # v2 (D60): a stop is ordered by its latest time, an order or a dispensing by its earliest
+            recs.sort(key=lambda r: (day(r['occurred']['latest' if rank(r) == 2 else 'earliest']), rank(r), r['record_id']))
             open_ = None
             for r in recs:
                 at = day(r['occurred']['earliest'])
@@ -249,7 +250,9 @@ class Patient:
             ends = [rng(r)[1] for r in k['recs']] + [day(r['occurred']['earliest']) + supply(r) for r in disp]
             if not disp and not stopped:
                 ends.append(self.last_contact)
-            k['range'] = (min(rng(r)[0] for r in k['recs']), max(ends))
+            # v2: a stop's earliest bound does not pull the start back (a course of a stop alone starts at the stop)
+            starts = [rng(r)[0] for r in k['recs'] if rank(r) != 2] or [rng(r)[0] for r in k['recs']]
+            k['range'] = (min(starts), max(ends))
         # 4. genetic tests
         tests = []
         genetic.sort(key=lambda r: (day(r['occurred']['earliest']), r['record_id']))

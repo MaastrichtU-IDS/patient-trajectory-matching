@@ -3,7 +3,7 @@
    events, the index window, the diary rise rule and the timeline renderer. Pages keep their
    own interface state in the same \`state\` object and set \`hooks.hidden\` if they hide
    anything from view. Records are grouped into events by a stated rule that reads none of the
-   generator's truth (`reconcile`, rule reconcile_v1: D46 for index periods, D47 for the whole
+   generator's truth (`reconcile`, rule reconcile_v2: D46 for index periods, D47 for the whole
    page); only the truth lens's display code reads it, to show what happened. */
 
 const state = {data: null, concepts: null, codeIndex: new Map(), patients: new Map(), evidence: new Map(), ancestry: new Map(),
@@ -172,7 +172,7 @@ function evidenceFor(pid) {
   const attached = new Set([...items.flatMap(i => i.cases), ...Object.values(series).flat().flatMap(s => s.cases),
                             ...letters.flatMap(l => l.cases), ...unplaced.flatMap(u => u.cases)].map(q => q.case_id));
   Object.values(series).forEach(s => s.sort((a, b) => a.day - b.day));
-  const view = {p, items, series, letters, unplaced, lastContact, snapshot: day(p.follow_up.snapshot), rule: 'reconcile_v1',
+  const view = {p, items, series, letters, unplaced, lastContact, snapshot: day(p.follow_up.snapshot), rule: 'reconcile_v2',
                 unattached: p.quality.filter(q => !attached.has(q.case_id)), byId: new Map(items.map(i => [i.id, i]))};
   state.evidence.set(pid, view);
   return view;
@@ -276,7 +276,7 @@ function timeOf(spans) {
   return {best, env, conflicting, spans};
 }
 
-/* Records into happenings without the generator's truth: rule reconcile_v1 (D46, for index periods; since D47 the
+/* Records into happenings without the generator's truth: rule reconcile_v2 (v1 from D46, for index periods; since D47 the
    page's whole view, evidenceFor). It reads no link to a true event, no truth and no quality field:
    1. Coded findings, diagnoses and procedures (every record that is not a note, a measurement or diary summary, a
       medication record or a genetic record, with a code some concept carries), most precise first (precision, then
@@ -286,14 +286,18 @@ function timeOf(spans) {
    2. Uncoded seizure-diary entries (source diary, kind diary_entry), in order of earliest time and record id: each
       joins the nearest happening whose head is a seizure (the concept or a descendant) and whose range meets its own;
       otherwise it stands alone, as before (no item). Any other uncoded record stands alone.
-   3. Medications, per medicine concept, in order of earliest time (an active order, then a dispensing, then a stop,
-      then record id): an active order joins the open course if that course has no active order and the order starts
-      by the course's reach, and otherwise opens a course; a dispensing joins the open course if it starts by the
-      course's reach, and otherwise opens one; a stop joins and closes the open course (alone if none is open). A
-      course's reach is its last dispensing plus that dispensing's supply (30 days if none is given) plus 45 days, the
-      page's own run-out rule; a course of an order without dispensings stays open, its reach unbounded, and a stop
-      closes the open course whatever its time. Both suit the generator's records; real data would need a bound (an
-      order not dispensed for years is not one course) and a stop no earlier than its course's start.
+   3. Medications, per medicine concept, in order of time (an active order or a dispensing by its earliest time, a stop by
+      its LATEST time since v2; at a tie an active order, then a dispensing, then a stop, then record id): an active order
+      joins the open course if that course has no active order and the order starts by the course's reach, and otherwise
+      opens a course; a dispensing joins the open course if it starts by the course's reach, and otherwise opens one; a
+      stop joins and closes the open course (alone if none is open). A course's reach is its last dispensing plus that
+      dispensing's supply (30 days if none is given) plus 45 days, the page's own run-out rule; a course of an order
+      without dispensings stays open, its reach unbounded, and a stop closes the open course whatever its time. Both suit
+      the generator's records; real data would need a bound (an order not dispensed for years is not one course). Since v2
+      a stop joins a course that started by the stop's latest time, as the store closes an order that starts by the stop's
+      latest bound (v1 ordered a stop by its earliest time, so an approximate stop whose window began before an order stood
+      alone). A course's range starts at its first order or dispensing, never earlier: a stop's earliest bound does not
+      pull it back (the store's end, max(stop earliest, start)); a course of a stop alone starts at the stop.
    4. Genetic records (test orders, results, screening results) of one gene (attributes.gene or gene_requested), in
       order of earliest time and record id, join the nearest group of that gene whose head's range meets theirs.
    5. Letter mentions stated or hedged about the patient (every one; before D47 the page took those with a truth link),
@@ -350,7 +354,8 @@ function reconcile(p) {
   const courses = [];
   const RANK = r => r.kind === 'dispensing' ? 1 : r.status === 'active' ? 0 : 2;
   for (const [c, recs] of meds) {
-    recs.sort((a, b) => day(a.occurred.earliest) - day(b.occurred.earliest) || RANK(a) - RANK(b) || byRecord(a, b));
+    const sortTime = r => RANK(r) === 2 ? day(r.occurred.latest) : day(r.occurred.earliest);  // a stop by its latest time (v2)
+    recs.sort((a, b) => sortTime(a) - sortTime(b) || RANK(a) - RANK(b) || byRecord(a, b));
     let open = null;
     const reach = k => k.lastDisp ? day(k.lastDisp.occurred.earliest) + (k.lastDisp.attributes?.supply_days || 30) + 45 : Infinity;
     const start = r => { open = {recs: [r], ms: [], concept: c, ordered: r.kind === 'medication_order', lastDisp: r.kind === 'dispensing' ? r : null}; courses.push(open); };
@@ -369,7 +374,8 @@ function reconcile(p) {
     const supplied = disp.map(r => day(r.occurred.earliest) + (r.attributes?.supply_days || 30));
     const stopped = k.recs.some(r => r.kind === 'medication_order' && r.status !== 'active');
     const l = Math.max(...spans.map(s => s.l), ...supplied, !disp.length && !stopped ? lastContact : -Infinity);
-    k.range = {e: Math.min(...spans.map(s => s.e)), l};
+    const starts = k.recs.filter(r => RANK(r) !== 2).map(r => rangeOf(r).e);  // v2: a stop's earliest bound does not pull the start back
+    k.range = {e: Math.min(...(starts.length ? starts : spans.map(s => s.e))), l};
   }
   // 4. Genetic tests.
   const tests = [];
@@ -504,7 +510,7 @@ function eventDay(view, q, id, which = 'first', n = 1) {
 }
 
 /* Resolve a patient's window. Returns {start, end} in days of age, or {reason} when it cannot be placed. An event bound
-   is placed over the index view (D46: grouped by rule reconcile_v1, without the generator's truth), whatever view the
+   is placed over the index view (D46: grouped by the rule of `reconcile`, v1 then, v2 since D60, without the generator's truth), whatever view the
    caller holds; only its patient and last contact are read from `view`. */
 function windowFor(view, q) {
   const resolve = (b, which) => {
