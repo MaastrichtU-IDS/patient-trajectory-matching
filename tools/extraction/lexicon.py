@@ -1,7 +1,7 @@
 """The extractor's concept matcher: a token-level dictionary with a bounded fuzzy pass (E1b).
 
 Terms come from two files only: the derived lexicon (`data/lexicon.json`, built by `tools/build_lexicon.py` from pinned
-external releases and the cohort's concept catalogue) and the project's disclosed additions (`data/project_additions.json`).
+external releases and the cohort's concept catalogue) and the project's disclosed additions (`data/operational_additions.json`, and `informed_additions.json` for the informed arm only).
 Nothing is read from the generator.
 
 Matching, over folded tokens (lower case, accents removed; the last token of a term and of a text window plural-folded):

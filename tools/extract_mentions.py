@@ -26,9 +26,11 @@ from patterns import mention_layer as ml  # noqa: E402
 
 
 def extract_layer(cohort, extractor=None):
-    """The sealed extracted layer for `cohort`, checked against it."""
+    """The sealed extracted layer for `cohort`, checked against it. The default is the ruled extractor; one built with
+    the informed additions names itself in the header."""
+    extractor = engine.Extractor() if extractor is None else extractor
     annotations = engine.extract_projection(ml.note_projection(cohort), extractor)
-    layer = ml.build_layer(cohort, annotations, 'extracted', engine.header())
+    layer = ml.build_layer(cohort, annotations, 'extracted', engine.header(extractor.informed))
     ml.check_layer(cohort, layer)
     return layer
 
@@ -41,9 +43,11 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--cohort', required=True)
     ap.add_argument('--output', required=True)
+    ap.add_argument('--plus-informed', action='store_true',
+                    help='the reported arm with the informed additions (never the ruled extractor)')
     args = ap.parse_args(argv)
     cohort = json.loads(Path(args.cohort).read_text(encoding='utf-8'))
-    layer = extract_layer(cohort)
+    layer = extract_layer(cohort, engine.Extractor(informed=args.plus_informed))
     write_layer(layer, args.output)
     print(json.dumps({'layer_sha256': layer['layer_sha256'], 'extractor': layer['header']['extractor'],
                       'notes': layer['header']['note_count'], 'mention_count': layer['header']['mention_count']}, indent=1))

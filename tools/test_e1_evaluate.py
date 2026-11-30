@@ -141,21 +141,27 @@ class RuledToolTests(unittest.TestCase):
         self.assertEqual(set(report['rules_met']), {'rule1_no_truth', 'rule2_provenance_and_leakage', 'rule3_temporal',
                                                    'rule4_no_invented_findings', 'rule5_recall', 'negative_controls_work',
                                                    'rule7_provenance_rerun'})
-        for key in ('caveat', 'base', 'cohorts_ruled', 'extractor', 'unannotated_by_design_sha256', 'pooled',
-                    'no_additions_arm', 'overlap', 'additions_equal_or_inside_a_gold_form', 'negative_controls',
-                    'artifacts', 'contains_patient_level_data'):
+        for key in ('caveat', 'base', 'cohorts_ruled', 'extractor', 'extractor_plus_informed',
+                    'unannotated_by_design_sha256', 'pooled', 'overlap', 'informed_additions_equal_or_inside_a_gold_form',
+                    'operational_additions_equal_or_inside_a_gold_form', 'negative_controls', 'artifacts',
+                    'contains_patient_level_data'):
             self.assertIn(key, report)
         self.assertEqual(report['cohorts_ruled'], ['page'])
         self.assertIn('UPPER BOUND', report['caveat'])
         self.assertFalse(report['contains_patient_level_data'])
         page = report['per_cohort']['page']
-        for key in ('cohort_sha256', 'layer_sha256', 'checks', 'evaluation', 'no_additions_arm'):
+        for key in ('cohort_sha256', 'layer_sha256', 'checks', 'extractor', 'extractor_plus_informed'):
             self.assertIn(key, page)
         self.assertEqual(set(report['negative_controls']['page']),
                          {'negation_blind', 'hypothetical_blind', 'experiencer_blind', 'pinned_releases_only', 'empty',
                           'naive_years'})
         self.assertTrue(all(v['works'] for v in report['negative_controls']['page'].values()))
-        self.assertLess(report['no_additions_arm']['pooled']['rule5']['recall'], report['pooled']['rule5']['recall'])
+        pooled = report['pooled']
+        self.assertEqual(set(pooled), {'extractor', 'extractor_plus_informed'})
+        self.assertLess(pooled['extractor']['rule5']['recall'], pooled['extractor_plus_informed']['rule5']['recall'])
+        self.assertIn('none', pooled['extractor_plus_informed']['bars'])
+        self.assertEqual(report['operational_additions_equal_or_inside_a_gold_form'], [])
+        self.assertNotEqual(report['extractor']['lexicon_sha256'], report['extractor_plus_informed']['lexicon_sha256'])
         for path, digest in report['artifacts'].items():
             self.assertRegex(digest, '^[0-9a-f]{64}$', path)
 
@@ -179,7 +185,7 @@ class ProbeTests(unittest.TestCase):
         self.assertNotIn('_widths', json.dumps(report))
         o = report['overlap']
         self.assertLessEqual(o['external']['forms_covered_cumulative'], o['catalogue']['forms_covered_cumulative'])
-        self.assertLessEqual(o['catalogue']['forms_covered_cumulative'], o['additions']['forms_covered_cumulative'])
+        self.assertLessEqual(o['catalogue']['forms_covered_cumulative'], o['informed']['forms_covered_cumulative'])
         self.assertEqual(report['extractor'], __import__('extraction.engine', fromlist=['x']).header())
 
     def test_pooling_recomputes_ratios_from_counts(self):

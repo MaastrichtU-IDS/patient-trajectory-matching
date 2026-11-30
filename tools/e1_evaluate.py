@@ -204,6 +204,7 @@ def evaluate(cohort, layer):
                 if not is_pp(g):
                     klass = label(g).replace('/', '_')
                     c[f'class_{klass}'] += 1
+                    c[f'classmatched_{klass}'] += hit
                     c[f'readpp_{klass}'] += hit and is_pp(ext[pairs[gi]])
                 if is_pp(g):
                     c['pp_recalled'] += ok_pp
@@ -306,8 +307,10 @@ def summarise(c, types, emitted_types, confusion, widths, misses):
                   'by_kind': {k: v for k, v in sorted(c.items()) if k.startswith('false_pp_')},
                   'ancestor_only_supported_not_counted': c['pp_ancestor_only_supported'],
                   'per_gold_class_read_as_present_patient': {
-                      k[len('class_'):]: {'gold': v, 'read_as_present_patient': c['readpp_' + k[len('class_'):]],
-                                         'share': ratio(c['readpp_' + k[len('class_'):]], v)}
+                      k[len('class_'):]: {'gold': v, 'matched': c['classmatched_' + k[len('class_'):]],
+                                         'read_as_present_patient': c['readpp_' + k[len('class_'):]],
+                                         'share': ratio(c['readpp_' + k[len('class_'):]],
+                                                        c['classmatched_' + k[len('class_'):]])}
                       for k, v in sorted(c.items()) if k.startswith('class_')}},
         'rule5': {'gold_present_patient': c['gold_pp'], 'recalled': c['pp_recalled'],
                   'recall': ratio(c['pp_recalled'], c['gold_pp']),
@@ -353,13 +356,13 @@ def merge(runs):
 def overlap_figures(cohorts):
     """The share of gold surface forms (distinct text, concept) and of gold mentions a lexicon tier covers: a form is
     covered when a term of its concept is a run of its folded tokens. Tiers: (a) the external-only lexicon (pinned
-    releases), (b) a + the catalogue, (c) b + the project's additions. A form no tier covers needs the fuzzy pass or is
+    releases), (b) a + the catalogue, (c) b + the informed additions (never in the ruled extractor). A form no tier covers needs the fuzzy pass or is
     missed."""
     lexicon = json.loads((engine.HERE / 'data/lexicon.json').read_text(encoding='utf-8'))
-    additions = json.loads((engine.HERE / 'data/project_additions.json').read_text(encoding='utf-8'))
+    additions = json.loads((engine.HERE / engine.INFORMED_FILE).read_text(encoding='utf-8'))
     tiers = {'external': [t for t in lexicon['terms'] if t['source'] != 'catalogue'],
              'catalogue': [t for t in lexicon['terms'] if t['source'] == 'catalogue'],
-             'additions': additions['terms']}
+             'informed': additions['terms']}
 
     def covers(terms, text, concept):
         raws = [t[2] for t in tokens(text)]
@@ -389,7 +392,7 @@ def overlap_figures(cohorts):
                     forms[(g['text'], g['concept'])] += 1
     out = {'distinct_forms': len(forms), 'mentions': sum(forms.values())}
     cumulative = []
-    for name in ('external', 'catalogue', 'additions'):
+    for name in ('external', 'catalogue', 'informed'):
         cumulative += tiers[name]
         alone = [f for f in forms if covers(tiers[name], *f)]
         upto = [f for f in forms if covers(cumulative, *f)]
@@ -416,7 +419,7 @@ def run_cohort(cohort):
 def probe(args):
     seeds = [] if args.no_seeds else list(e0.seeds_of(args.seeds))
     names = (['page'] if args.page else []) + [str(s) for s in seeds]
-    runs, cohorts, per = [], [], {}
+    runs, runs_informed, cohorts, per = [], [], [], {}
     with tempfile.TemporaryDirectory(prefix='e1b-probe-') as tmp:
         for name in names:
             cohort = load_cohort(e0.COMMITTED if name == 'page' else int(name), tmp)
@@ -424,11 +427,15 @@ def probe(args):
             cohorts.append(cohort)
             per[name] = {k: v for k, v in result.items() if k != '_widths'}
             runs.append(result)
+            runs_informed.append(evaluate(cohort, xm.extract_layer(cohort, informed_extractor())))
     pooled = merge(runs)
     report = {'kind': 'development_probe', 'caveat': CAVEAT, 'bars_fixed_in_advance': BARS,
               'extractor': engine.header(), 'cohorts': names, 'pooled': {k: v for k, v in pooled.items()},
+              'pooled_extractor_plus_informed': {k: v for k, v in merge(runs_informed).items()},
               'per_cohort': per, 'overlap': overlap_figures(cohorts),
-              'additions_equal_or_inside_a_gold_form': additions_vs_gold(cohorts), 'contains_patient_level_data': False}
+              'informed_additions_equal_or_inside_a_gold_form': additions_vs_gold(cohorts),
+              'operational_additions_equal_or_inside_a_gold_form': additions_vs_gold(cohorts, 'operational'),
+              'contains_patient_level_data': False}
     if args.output:
         Path(args.output).write_text(json.dumps(report, indent=1, sort_keys=True, ensure_ascii=False) + '\n',
                                      encoding='utf-8')
@@ -437,10 +444,18 @@ def probe(args):
 
 # The additions' own overlap with the gold surface forms, the planted extractors and the ruled run.
 
-def additions_vs_gold(cohorts):
-    """Every project addition (term) whose folded tokens equal, or are a run inside, a gold surface form's folded tokens,
-    in any concept: [{surface, lang, concept, relation, gold_forms (text -> concept), same_concept}] in file order."""
-    additions = json.loads((engine.HERE / 'data/project_additions.json').read_text(encoding='utf-8'))
+def additions_vs_gold(cohorts, which='informed'):
+    """Every addition whose folded tokens equal, or are a run inside, a gold surface form's folded tokens, in any concept:
+    [{surface, lang, concept, relation, gold_forms (text -> concepts), same_concept}] in file order. `informed`: the terms
+    of `informed_additions.json`; `operational`: the literal triggers and section headers of `operational_additions.json`
+    (a pattern trigger has no literal form and is skipped; its words are listed in the file)."""
+    if which == 'informed':
+        additions = json.loads((engine.HERE / engine.INFORMED_FILE).read_text(encoding='utf-8'))
+        entries = additions['terms']
+    else:
+        additions = json.loads((engine.HERE / 'data/operational_additions.json').read_text(encoding='utf-8'))
+        entries = [{**e, 'surface': e['literal'], 'concept': e['category']} for e in additions['triggers'] + additions['sections']
+                   if 'pattern' not in e]
     forms = {}
     for cohort in cohorts:
         for p in cohort['patients']:
@@ -454,7 +469,7 @@ def additions_vs_gold(cohorts):
             keys[-1] = fold_plural(keys[-1])
         folded[text] = keys
     out = []
-    for t in additions['terms']:
+    for t in entries:
         want = list(term_key(t['surface'])) if not t.get('case_sensitive') else [x[2] for x in tokens(t['surface'])]
         hits = []
         for text, keys in sorted(folded.items()):
@@ -475,7 +490,7 @@ EMPTY_ADDITIONS = {'terms': [], 'triggers': [], 'sections': []}
 
 
 def planted_extractors():
-    """{name: factory} of the extractors that must fail a bar (rules 4 and 5), and the arm without additions."""
+    """{name: factory} of the extractors that must fail a bar (rules 4 and 5), (all on the ruled configuration)."""
     def blind(drop):
         def make():
             x = engine.Extractor()
@@ -498,9 +513,9 @@ def planted_extractors():
         'empty': lambda: engine.Extractor({'terms': []}, EMPTY_ADDITIONS)}
 
 
-def no_additions_extractor():
-    """The arm without the project's additions: the pinned releases and the catalogue, and medspaCy's own rules."""
-    return engine.Extractor(None, EMPTY_ADDITIONS)
+def informed_extractor():
+    """The reported arm `extractor_plus_informed`: the ruled extractor and the informed additions."""
+    return engine.Extractor(informed=True)
 
 
 def sha_json(value):
@@ -537,7 +552,8 @@ PINNED_LICENCES = ('https://creativecommons.org/publicdomain/zero/1.0/', 'https:
 ARTIFACTS = ('tools/e1_evaluate.py', 'tools/e1_unannotated_by_design.json', 'tools/extract_mentions.py',
              'tools/build_lexicon.py', 'tools/e1_truth_strip.py', 'tools/extraction/textproc.py',
              'tools/extraction/lexicon.py', 'tools/extraction/context.py', 'tools/extraction/engine.py',
-             'tools/extraction/data/lexicon.json', 'tools/extraction/data/project_additions.json',
+             'tools/extraction/data/lexicon.json', 'tools/extraction/data/operational_additions.json',
+             'tools/extraction/data/informed_additions.json',
              'tools/extraction/pins/hgnc.json', 'tools/extraction/pins/orphadata.json', 'tools/extraction/pins/mondo.json',
              'tools/extraction/pins/wikidata.json', 'tools/extraction/pins/medspacy.json',
              'patterns/mention_layer.py', 'patterns/mention_time.py', 'patterns/synthetic_mentions.py',
@@ -637,39 +653,46 @@ def met_rules(pooled, per_cohort, lexicon_problems, pin_problems, controls):
 def ruled(args):
     seeds = list(e0.seeds_of(args.seeds)) if args.seeds else []
     names = (['page'] if args.page else []) + [str(s) for s in seeds]
-    per, runs, runs_noadd, cohorts, controls = {}, [], [], [], {}
-    full, noadd = engine.Extractor(), no_additions_extractor()
+    per, runs, runs_informed, cohorts, controls = {}, [], [], [], {}
+    full, informed = engine.Extractor(), informed_extractor()
     with tempfile.TemporaryDirectory(prefix='e1b-ruled-') as tmp:
         for i, name in enumerate(names):
             cohort = load_cohort(e0.COMMITTED if name == 'page' else int(name), tmp)
             layer, checks = cohort_checks(cohort, full)
             result = evaluate(cohort, layer)
-            arm = evaluate(cohort, xm.extract_layer(cohort, noadd))
+            arm = evaluate(cohort, xm.extract_layer(cohort, informed))
             if i < CONTROL_COHORTS:
                 controls[name] = control_results(cohort, layer)
             runs.append(result)
-            runs_noadd.append(arm)
+            runs_informed.append(arm)
             cohorts.append(cohort)
             per[name] = {'cohort_sha256': sha_json(cohort), 'layer_sha256': layer['layer_sha256'],
                          'notes': layer['header']['note_count'], 'mention_count': layer['header']['mention_count'],
-                         'checks': checks, 'evaluation': public(result), 'no_additions_arm': public(arm)}
+                         'checks': checks, 'extractor': public(result),
+                         'extractor_plus_informed': public(arm)}
             print('ruled', name, checks['rule1']['met'], checks['rule7']['met'], flush=True)
-        pooled, pooled_noadd = merge(runs), merge(runs_noadd)
+        pooled, pooled_informed = merge(runs), merge(runs_informed)
         overlap = overlap_figures(cohorts)
         listing = additions_vs_gold(cohorts)
+        operational_listing = additions_vs_gold(cohorts, 'operational')
     lexicon_problems = bl_verify_with(cohorts[0])
     pin_problems = pins_complete()
-    rules = met_rules(pooled, per, lexicon_problems, pin_problems, controls)
+    rules = met_rules(pooled, per, lexicon_problems + [f'OPERATIONAL_IN_GOLD_FORM:{x["surface"]}' for x in operational_listing],
+                      pin_problems, controls)
     report = {
         'rule': 'E1b rules 1 to 7 (decision log, E1b): the rule-based extractor against the gold annotations, per stage',
         'caveat': CAVEAT, 'bars_fixed_in_advance': BARS, 'base': base_commit(), 'cohorts_ruled': names,
-        'extractor': engine.header(), 'unannotated_by_design_sha256': hashlib.sha256(UNANNOTATED.read_bytes()).hexdigest(),
-        'per_cohort': per, 'pooled': public(pooled), 'no_additions_arm': {
-            'pooled': public(pooled_noadd),
-            'difference_recall': round((pooled['rule5']['recall'] or 0) - (pooled_noadd['rule5']['recall'] or 0), 4),
-            'difference_false_present_patient_share': round((pooled['rule4']['share'] or 0) -
-                                                            (pooled_noadd['rule4']['share'] or 0), 4)},
-        'overlap': overlap, 'additions_equal_or_inside_a_gold_form': listing,
+        'extractor': engine.header(), 'extractor_plus_informed': engine.header(True),
+        'unannotated_by_design_sha256': hashlib.sha256(UNANNOTATED.read_bytes()).hexdigest(),
+        'per_cohort': per,
+        'pooled': {'extractor': public(pooled), 'extractor_plus_informed': {
+            **public(pooled_informed), 'bars': 'none: an informed upper bound, reported only',
+            'difference_recall_from_extractor': round((pooled_informed['rule5']['recall'] or 0) -
+                                                      (pooled['rule5']['recall'] or 0), 4),
+            'difference_false_present_patient_share_from_extractor': round((pooled_informed['rule4']['share'] or 0) -
+                                                                           (pooled['rule4']['share'] or 0), 4)}},
+        'overlap': overlap, 'informed_additions_equal_or_inside_a_gold_form': listing,
+        'operational_additions_equal_or_inside_a_gold_form': operational_listing,
         'lexicon_problems': lexicon_problems, 'pin_problems': pin_problems, 'negative_controls': controls,
         'rules_met': rules, 'met': all(rules.values()) and bool(names), 'artifacts': artifacts(),
         'contains_patient_level_data': False}

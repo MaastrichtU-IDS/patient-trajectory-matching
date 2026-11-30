@@ -19,5 +19,7 @@ took from https://github.com/mi-erasmusmc/medspacy_dutch (MIT, (c) 2024 Erasmus 
 described in https://www.medrxiv.org/content/10.1101/2024.03.14.24304289v1.full. The French rules in medspaCy come from
 FastConText (Abdaoui et al. 2017) through a repository that declares no licence; they are not used.
 
-`project_additions.json` is everything the project adds itself: terms, triggers and section headers, each with its
-reason. It is disclosed in every report with its overlap with the gold surface forms.
+`operational_additions.json` is what the project adds that is not lexical: ConText triggers and section headers, each with its
+reason; the ruled extractor reads it. `informed_additions.json` holds the lexical terms (and two triggers), written after
+the author saw the probe cohorts' gold surface forms; only the reported arm `extractor_plus_informed` reads it. Both are
+disclosed in every report with their overlap with the gold surface forms.

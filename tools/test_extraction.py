@@ -122,7 +122,7 @@ class MatcherTests(unittest.TestCase):
 
 class ContextTests(unittest.TestCase):
     def test_negation_scope_ends_at_the_sentence_and_at_a_terminator(self):
-        self.assertEqual(one('No regression of motor or language skills.')['assertion'], 'absent')
+        self.assertEqual(one('No hypomelanotic macules.')['assertion'], 'absent')
         found = note('No clobazam but valproic acid was started. Levetiracetam was started.')
         self.assertEqual({m['concept']: m['assertion'] for m in found},
                          {'clobazam': 'absent', 'valproate': 'present', 'levetiracetam': 'present'})
@@ -138,11 +138,11 @@ class ContextTests(unittest.TestCase):
         self.assertEqual((m['assertion'], m['historical']), ('present', True))
 
     def test_dutch_and_french(self):
-        self.assertEqual(one('Geen epilepsie bekend.', 'nl')['assertion'], 'absent')
-        self.assertEqual(one("Pas d'épilepsie connue.", 'fr')['assertion'], 'absent')
-        found = {x['concept']: x['assertion'] for x in
-                 note('Diagnostic retenu : syndrome de Dravet (diagnostic clinique, analyse SCN1A négative).', 'fr')}
-        self.assertEqual(found, {'dravet': 'present', 'gene:SCN1A': 'absent'})   # the negation stops at the comma
+        self.assertEqual(one('Geen syndroom van Dravet bekend.', 'nl')['assertion'], 'absent')
+        self.assertEqual(one('Pas de syndrome de Dravet connu.', 'fr')['assertion'], 'absent')
+        text = 'Diagnostic retenu : syndrome de Dravet (diagnostic clinique, analyse SCN1A négative).'
+        self.assertEqual({x['concept']: x['assertion'] for x in note(text, 'fr')},
+                         {'dravet': 'present', 'gene:SCN1A': 'absent'})   # the negation stops at the bracket
         self.assertEqual(one('Syndroom van Dravet.', 'nl')['concept'], 'dravet')
 
     def test_pseudo_triggers_cancel_a_trigger(self):
@@ -203,8 +203,8 @@ class LayerTests(unittest.TestCase):
         before = engine.lexicon_sha256()
         self.assertRegex(before, '^[0-9a-f]{64}$')
         self.assertRegex(engine.code_sha256(), '^[0-9a-f]{64}$')
-        additions = engine._load('data/project_additions.json')
-        self.assertNotEqual(hashlib.sha256(json.dumps(additions).encode()).hexdigest(), before)
+        self.assertNotEqual(engine.lexicon_sha256(True), before)   # the informed file is not in the ruled digest
+        self.assertNotEqual(engine.header(True)['name'], engine.header()['name'])
 
 
 class TruthFreeTests(unittest.TestCase):
@@ -367,16 +367,36 @@ class LeakageTests(unittest.TestCase):
         for rel, meta in pin['files'].items():
             self.assertEqual(bl.sha256_file(ROOT / rel), meta['sha256'], rel)
 
-    def test_every_project_addition_has_a_reason_and_the_counts_are_disclosed(self):
-        additions = engine._load('data/project_additions.json')
-        for kind in ('terms', 'triggers', 'sections'):
-            self.assertTrue(additions[kind])
-            for entry in additions[kind]:
-                self.assertTrue(entry['reason'].strip(), entry)
-                self.assertIn(entry['lang'], ('en', 'nl', 'fr', 'any'))
-        lexicon = {t['surface'].lower() for t in json.loads(bl.LEXICON.read_text(encoding='utf-8'))['terms']}
-        self.assertTrue(all(t['concept'] in _STATE['page']['concepts'] for t in additions['terms']))
-        self.assertGreater(len(lexicon), 100)
+    def test_every_addition_has_a_reason_and_the_two_files_are_split_by_kind(self):
+        operational = engine._load('data/operational_additions.json')
+        informed = engine._load(engine.INFORMED_FILE)
+        self.assertNotIn('terms', operational)   # no lexical term in the ruled extractor's additions
+        self.assertTrue(operational['triggers'] and operational['sections'])
+        self.assertIn('NEVER USED BY THE RULED EXTRACTOR', informed['about'])
+        self.assertIn('WRITTEN AFTER SEEING', informed['about'])
+        for doc, kinds in ((operational, ('triggers', 'sections')), (informed, ('terms', 'triggers'))):
+            for kind in kinds:
+                for entry in doc[kind]:
+                    self.assertTrue(entry['reason'].strip(), entry)
+                    self.assertIn(entry['lang'], ('en', 'nl', 'fr', 'any'))
+        self.assertTrue(all(t['concept'] in _STATE['page']['concepts'] for t in informed['terms']))
+
+    def test_no_operational_addition_equals_or_sits_inside_a_gold_form(self):
+        self.assertEqual(ev.additions_vs_gold([_STATE['page'], _STATE['6401']], 'operational'), [])
+
+    def test_the_ruled_extractor_never_reads_the_informed_additions(self):
+        informed = engine._load(engine.INFORMED_FILE)
+        ruled_terms = {' '.join(k) for k in engine.Extractor().matcher.folded}
+        plus_terms = {' '.join(k) for k in engine.Extractor(informed=True).matcher.folded}
+        self.assertNotIn('koortsstuip', ruled_terms)
+        self.assertIn('koortsstuip', plus_terms)
+        self.assertFalse(engine.Extractor().informed)
+        self.assertTrue(informed['terms'])
+        layer = xm.extract_layer(_STATE['page'])   # the default is the ruled extractor
+        self.assertEqual(layer['header']['extractor'], engine.header())
+        plus = xm.extract_layer(_STATE['page'], engine.Extractor(informed=True))
+        self.assertEqual(plus['header']['extractor'], engine.header(True))
+        self.assertGreater(plus['header']['mention_count'], layer['header']['mention_count'])
 
     def test_the_lexicon_build_is_deterministic_from_the_catalogue(self):
         concepts = bl.catalogue_of(_STATE['page_path'])

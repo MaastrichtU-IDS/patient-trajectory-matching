@@ -4,7 +4,7 @@ The rule files are medspaCy 1.3.1's `context_rules.json` (English; Dutch from `m
 `section_patterns.json` (English), MIT-licensed, pinned by sha256 (`tools/extraction/pins/medspacy.json`) and
 read here as data. They are spaCy token patterns; this module reads the subset they use (`LOWER` as a string or `IN` a
 list, `is_digit`, `OP: '?'`). French rules are not taken from medspaCy (their upstream, FastConText, declares no
-licence); French and any other trigger the project adds are in `project_additions.json`, each with a reason.
+licence); French and any other trigger the project adds are in `operational_additions.json` (or, if informed, `informed_additions.json`), each with a reason.
 
 An algorithm in the ConText manner:
 - a trigger has a category and a direction: FORWARD (its scope runs from the trigger to the sentence's end), BACKWARD

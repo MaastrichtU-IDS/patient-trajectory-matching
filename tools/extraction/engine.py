@@ -12,7 +12,9 @@ file (lexicon, project additions, medspaCy rule files).
 
 The data files:
 - `data/lexicon.json`: terms from pinned external releases and the cohort's concept catalogue (`tools/build_lexicon.py`);
-- `data/project_additions.json`: everything the project adds itself (terms, triggers, section headers), each with a reason;
+- `data/operational_additions.json`: the non-lexical pieces the engine needs (triggers, section headers), each with a reason;
+- `data/informed_additions.json`: lexical terms written after seeing the probe cohorts' gold surface forms; read only when
+  `Extractor(informed=True)` (the reported arm `extractor_plus_informed`), never by the ruled extractor;
 - `data/medspacy/`: medspaCy 1.3.1's English and Dutch ConText rules and English section patterns (MIT).
 
 This package never opens or imports the generator, and reads no truth, quality case, truth link or annotation.
@@ -29,9 +31,11 @@ from .textproc import fold_token, sentence_ids, tokens
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / 'data'
-NAME, VERSION = 'ptm-rule-extractor', '1.0'
-DATA_FILES = ('data/lexicon.json', 'data/project_additions.json', 'data/medspacy/en_context_rules.json',
+VERSION = '1.0'
+DATA_FILES = ('data/lexicon.json', 'data/operational_additions.json', 'data/medspacy/en_context_rules.json',
               'data/medspacy/nl_context_rules.json', 'data/medspacy/en_section_patterns.json')
+INFORMED_FILE = 'data/informed_additions.json'
+NAMES = {False: 'ptm-rule-extractor', True: 'ptm-rule-extractor+informed'}
 MENTION_FIELDS = ('span', 'text', 'concept', 'assertion', 'experiencer', 'historical')
 
 
@@ -47,16 +51,18 @@ def code_sha256():
     return h.hexdigest()
 
 
-def lexicon_sha256():
-    """The digest of every data file the extractor reads (path and digest, in order)."""
+def lexicon_sha256(informed=False):
+    """The digest of every data file the extractor reads (path and digest, in order); `informed` adds the informed
+    additions, which the ruled extractor never reads."""
     h = hashlib.sha256()
-    for rel in DATA_FILES:
+    for rel in DATA_FILES + ((INFORMED_FILE,) if informed else ()):
         h.update(rel.encode() + b'\0' + _sha(HERE / rel).encode() + b'\0')
     return h.hexdigest()
 
 
-def header():
-    return {'name': NAME, 'version': VERSION, 'code_sha256': code_sha256(), 'lexicon_sha256': lexicon_sha256()}
+def header(informed=False):
+    return {'name': NAMES[informed], 'version': VERSION, 'code_sha256': code_sha256(),
+            'lexicon_sha256': lexicon_sha256(informed)}
 
 
 def _load(rel):
@@ -64,9 +70,19 @@ def _load(rel):
 
 
 class Extractor:
-    def __init__(self, lexicon=None, additions=None):
+    def __init__(self, lexicon=None, operational=None, informed=None):
+        """The ruled extractor (no `informed`): the lexicon, the operational additions and medspaCy's rules. With
+        `informed` (a loaded `informed_additions.json`, or True for the committed file) its terms, triggers and section
+        headers are added: the arm `extractor_plus_informed`."""
         lexicon = _load('data/lexicon.json') if lexicon is None else lexicon
-        additions = _load('data/project_additions.json') if additions is None else additions
+        additions = _load('data/operational_additions.json') if operational is None else operational
+        if informed is True:
+            informed = _load(INFORMED_FILE)
+        self.informed = bool(informed)
+        extra = informed or {}
+        additions = {'terms': list(additions.get('terms', [])) + list(extra.get('terms', [])),
+                     'triggers': list(additions.get('triggers', [])) + list(extra.get('triggers', [])),
+                     'sections': list(additions.get('sections', [])) + list(extra.get('sections', []))}
         self.matcher = Matcher(list(lexicon['terms']) + [{**t, 'source': 'project_additions'} for t in additions['terms']])
         self.rules = {}
         self.skipped_rules = []  # medspaCy rules that use a spaCy feature this engine does not read (REGEX): named

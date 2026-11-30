@@ -23,7 +23,7 @@ Each source has a pin file, `tools/extraction/pins/<source>.json` (`version`, `r
 ICD-10's or OMIM's, which are formal names), read from the cohort's `concepts` only, pinned by the catalogue's digest.
 
 The lexicon's provenance lists only these sources and the catalogue. Nothing here opens or imports the generator (a test
-checks the source). The project's own additions are not here: they are `tools/extraction/data/project_additions.json`.
+checks the source). The project's own additions are not here: they are `tools/extraction/data/operational_additions.json` and `informed_additions.json`.
 Only a small derived subset (the catalogue's concepts) is committed, with attribution (`tools/extraction/data/NOTICE.md`).
 """
 from __future__ import annotations
