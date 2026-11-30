@@ -29,6 +29,7 @@
     "patterns/_contracts/schemas/local-record-claim-store.schema.json",
     "patterns/_contracts/schemas/measurement-claim-store.schema.json",
     "patterns/_contracts/schemas/measurement-source-catalogue.schema.json",
+    "patterns/_contracts/schemas/mention-layer-1.0.schema.json",
     "patterns/_contracts/schemas/mimic-claim-import.schema.json",
     "patterns/_contracts/schemas/mimic-measurement-import.schema.json",
     "patterns/_contracts/schemas/mimic-record-query.schema.json",
