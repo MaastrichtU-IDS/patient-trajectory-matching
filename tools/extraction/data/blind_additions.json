@@ -1,6 +1,8 @@
 {
  "provenance": {
   "author": "blind trigger agent",
+  "brief": "~/ptm-local/e1b/blind-brief.md (the brief given to the blind agent)",
+  "brief_sha256": "7e68b5f17f367062b1dd99ea6c16eefd2ff5e306e296573a3c956114e1981622",
   "date": "2026-11-30",
   "frozen": "the list is frozen: no edit after any development figure; it is read by the ruled extractor and its sha256 is part of the extractor header's lexicon_sha256",
   "generator_literals": "exempt from the generator-literal test; every trigger that occurs in a string constant of generate.py is reported as disclosed chance overlap (tools/e1_evaluate.py)",
@@ -62,8 +64,9 @@
     "literal": "en cours"
    }
   ],
-  "source_file": "/tmp/blind-triggers/order_context.json (as delivered)",
-  "source_file_sha256": "814d682b061a686a74017e72893c667c0597cea175a22ba5425929e6729dd8df"
+  "source_file": "~/ptm-local/e1b/blind-delivered.json (the list exactly as delivered)",
+  "source_file_sha256": "814d682b061a686a74017e72893c667c0597cea175a22ba5425929e6729dd8df",
+  "verification": "on 2026-11-30 a script compared the installed list with the delivered file: 213 delivered triggers, 205 installed, the 14 terminators equal; the installed triggers are the delivered ones minus exactly the eight entries in removed_before_any_measurement. The files are outside the repository, so no repository test depends on them"
  },
  "terminators": [
   {

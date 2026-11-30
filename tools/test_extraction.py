@@ -303,6 +303,17 @@ class LeakageTests(unittest.TestCase):
         everything = {f"{t['language']}: {t['literal']}" for t in blind['triggers'] + blind['terminators']}
         self.assertTrue(set(overlap) <= everything)
 
+    BLIND_SHA256 = '42fa21b896b47192c96d7f300c766040830397f710b9581fa9374d5bb88449ab'
+
+    def test_the_blind_list_is_pinned_by_digest_so_any_edit_fails(self):
+        """The list is frozen (log, E1b rule 2): editing it, even by one character, changes this digest. A deliberate
+        change needs a logged amendment and a new constant here."""
+        self.assertEqual(bl.sha256_file(engine.HERE / engine.BLIND_FILE), self.BLIND_SHA256)
+        prov = engine._load(engine.BLIND_FILE)['provenance']
+        self.assertRegex(prov['source_file_sha256'], '^814d682b')
+        self.assertRegex(prov['brief_sha256'], '^7e68b5f1')
+        self.assertIn('blind-delivered.json', prov['source_file'])
+
     def test_the_ruled_extractor_reads_the_blind_list_and_its_digest_is_in_the_header(self):
         self.assertTrue(engine.Extractor().blind)
         self.assertFalse(engine.Extractor(blind=False).blind)
