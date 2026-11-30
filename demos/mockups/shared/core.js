@@ -299,13 +299,14 @@ function timeOf(spans) {
       page's own run-out rule; a course of an order without dispensings stays open, its reach unbounded, and a stop
       closes the open course whatever its time. Both suit the generator's records; real data would need a bound (an
       order not dispensed for years is not one course) and a stop no earlier than its course's start.
-      v2 (D60) adds one post-pass to that, which moves no other record: each stop left alone (in order of its LATEST
-      time, then record id, as the store sorts stops) is attached to the latest course of the same medicine that holds an
-      active order, has no stop yet, and whose order starts no later than the stop's latest time, as the store closes the
-      latest still-open order that starts by the stop's latest bound (an approximate stop whose window began before an
-      order is then the order's stop, not a record of its own). With no such course it stays alone, as the store skips
-      it. A course's range starts at its first order or dispensing, never earlier: a stop's earliest bound does not pull
-      it back (the store's end, max(stop earliest, start)); a course of a stop alone starts at the stop.
+      v2 (D60) keeps all of that, so which orders and dispensings form a course is v1's, and then re-pairs every stop with
+      the store's own algorithm (a port of patterns/synthetic_ingest.py, convert_patient: orders and stops each sorted by
+      earliest bound, latest bound, record id; each stop closes the latest still-unclosed order of the medicine whose
+      earliest bound is no later than the stop's latest bound). A stop paired with an order joins that order's course, so
+      the page's pairing of orders and stops equals the store's by construction; a stop the store skips (no such order)
+      stays where v1 put it. No order and no dispensing changes course. A course's range starts at its first order or
+      dispensing, never earlier: a stop's earliest bound does not pull it back (the store's end, max(stop earliest,
+      start)); a course of a stop alone starts at the stop.
    4. Genetic records (test orders, results, screening results) of one gene (attributes.gene or gene_requested), in
       order of earliest time and record id, join the nearest group of that gene whose head's range meets theirs.
    5. Letter mentions stated or hedged about the patient (every one; before D47 the page took those with a truth link),
@@ -375,16 +376,25 @@ function reconcile(p) {
       } else if (open) { open.recs.push(r); open = null; }
       else { courses.push({recs: [r], ms: [], concept: c, closed: true}); }
     }
-    // v2 post-pass: a stop left alone closes the latest course of this medicine that holds an active order, has no stop and starts by the stop's latest time.
-    const orderOf = k => k.recs.find(r => r.kind === 'medication_order' && r.status === 'active');
-    const hasStop = k => k.recs.some(r => r.kind === 'medication_order' && r.status !== 'active');
-    const alone = courses.filter(k => k.concept === c && k.closed).sort((a, b) => day(a.recs[0].occurred.latest) - day(b.recs[0].occurred.latest) || byRecord(a.recs[0], b.recs[0]));
-    for (const k of alone) {
-      const stop = k.recs[0];
-      const open = courses.filter(o => o.concept === c && !o.closed && orderOf(o) && !hasStop(o) && day(orderOf(o).occurred.earliest) <= day(stop.occurred.latest))
-        .sort((a, b) => day(orderOf(a).occurred.earliest) - day(orderOf(b).occurred.earliest) || byRecord(orderOf(a), orderOf(b)));
-      const target = open[open.length - 1];
-      if (target) { target.recs.push(stop); courses.splice(courses.indexOf(k), 1); }
+    // v2 (D60), after v1's pass: every stop is paired with an order by the store's own algorithm (a port of
+    // patterns/synthetic_ingest.py, convert_patient, "each stop closes the latest still-open order"), and joins that order's course.
+    const mine = courses.filter(k => k.concept === c), where = new Map();
+    for (const k of mine) for (const r of k.recs) where.set(r, k);
+    const byBounds = (a, b) => day(a.occurred.earliest) - day(b.occurred.earliest) || day(a.occurred.latest) - day(b.occurred.latest) || byRecord(a, b);
+    const orders = recs.filter(r => r.kind === 'medication_order' && r.status === 'active').sort(byBounds);
+    const stops = recs.filter(r => r.kind === 'medication_order' && r.status !== 'active').sort(byBounds);
+    const closing = new Set();
+    for (const stop of stops) {
+      const open = orders.filter(o => !closing.has(o) && day(o.occurred.earliest) <= day(stop.occurred.latest));
+      const order = open[open.length - 1];
+      if (!order) continue;  // the store skips this stop; it stays where v1 put it
+      closing.add(order);
+      const to = where.get(order), from = where.get(stop);
+      if (to === from) continue;
+      from.recs.splice(from.recs.indexOf(stop), 1);
+      to.recs.push(stop);
+      where.set(stop, to);
+      if (!from.recs.length) courses.splice(courses.indexOf(from), 1);
     }
   }
   for (const k of courses) {

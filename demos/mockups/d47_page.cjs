@@ -84,6 +84,7 @@ const RULED_DEFECTS = Object.keys(DEFECTS).filter(k => k !== 'no_provisional');
 const CORE = path.join(here, 'shared/core.js'), APP = path.join(here, 'trajectory/app.js');
 // The rule's name is read from the page's code (`view.rule`), so a report names the rule it was produced under.
 const RULE = (fs.readFileSync(CORE, 'utf8').match(/rule: '(reconcile_v\d+)'/) || [])[1];
+assert.ok(RULE, 'the page\'s rule name was not found in core.js');
 function coreText(defect) {
   const text = fs.readFileSync(CORE, 'utf8');
   if (!defect) return text;
@@ -455,6 +456,7 @@ function census(output) {
     }
     const report = {
       profile: 'd47-page-census-1.0',
+      grouping_rule: RULE,
       rule: ('D47 rule 4: on the page\'s cohort, the page\'s own search (matchPatient) under main\'s view (grouped by the '
              + 'generator\'s truth) and this tree\'s (' + RULE + '), for the five templates under stated findings, coded only '
              + 'and hedged findings, and every option-sweep definition under its own setting and under hedged findings. Each '

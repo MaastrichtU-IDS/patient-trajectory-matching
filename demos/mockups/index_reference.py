@@ -153,7 +153,7 @@ class Patient:
             return out(js_round(d - spread), js_round(d + spread))
         return out(nd - 120, nd)
 
-    # Rule reconcile_v2 (v1 from D46; v2 from D60: the stop's order and the course start, step 3).
+    # Rule reconcile_v2 (v1 from D46; v2 from D60: step 3's v1 pass, then every stop re-paired as the store pairs it).
     def happenings(self):
         c, day = self.c, self.day
         rng = lambda r: (day(r['occurred']['earliest']), day(r['occurred']['latest']))  # noqa: E731
@@ -219,7 +219,6 @@ class Patient:
         def supply(r):
             return (r.get('attributes') or {}).get('supply_days') or 30
         for cid, recs in meds.items():
-            stray = []
             recs.sort(key=lambda r: (day(r['occurred']['earliest']), rank(r), r['record_id']))
             open_ = None
             for r in recs:
@@ -243,23 +242,31 @@ class Patient:
                     open_['recs'].append(r)
                     open_ = None
                 else:
-                    stray.append({'recs': [r], 'ms': [], 'concept': cid, 'ordered': False, 'last': None})
-                    courses.append(stray[-1])
-            # v2 (D60): a stop left alone closes the latest course of this medicine that holds an active order, has no stop and
-            # starts by the stop's latest time, in order of the stops' latest time and record id (as the store sorts them)
-            mine = [k for k in courses if k['concept'] == cid and k not in stray]
-            def active(k):
-                return next((r for r in k['recs'] if r['kind'] == 'medication_order' and r.get('status') == 'active'), None)
-            def stopped(k):
-                return any(r['kind'] == 'medication_order' and r.get('status') != 'active' for r in k['recs'])
-            for k in sorted(stray, key=lambda k: (day(k['recs'][0]['occurred']['latest']), k['recs'][0]['record_id'])):
-                stop = k['recs'][0]
-                open_courses = sorted((o for o in mine if active(o) and not stopped(o)
-                                       and day(active(o)['occurred']['earliest']) <= day(stop['occurred']['latest'])),
-                                      key=lambda o: (day(active(o)['occurred']['earliest']), active(o)['record_id']))
-                if open_courses:
-                    open_courses[-1]['recs'].append(stop)
-                    courses.remove(k)
+                    courses.append({'recs': [r], 'ms': [], 'concept': cid, 'ordered': False, 'last': None})
+            # v2 (D60): every stop is paired with an order by the store's algorithm (synthetic_ingest.convert_patient), after
+            # v1's pass, and joins that order's course
+            mine = [k for k in courses if k['concept'] == cid]
+            where = {id(r): k for k in mine for r in k['recs']}
+
+            def bounds_key(r):
+                return (day(r['occurred']['earliest']), day(r['occurred']['latest']), r['record_id'])
+            orders = sorted((r for r in recs if r['kind'] == 'medication_order' and r.get('status') == 'active'), key=bounds_key)
+            stops = sorted((r for r in recs if r['kind'] == 'medication_order' and r.get('status') != 'active'), key=bounds_key)
+            closing = set()
+            for stop in stops:
+                open_orders = [o for o in orders if id(o) not in closing and day(o['occurred']['earliest']) <= day(stop['occurred']['latest'])]
+                if not open_orders:
+                    continue  # the store skips this stop; it stays where v1 put it
+                order = open_orders[-1]
+                closing.add(id(order))
+                to, frm = where[id(order)], where[id(stop)]
+                if to is frm:
+                    continue
+                frm['recs'] = [r for r in frm['recs'] if r is not stop]
+                to['recs'].append(stop)
+                where[id(stop)] = to
+                if not frm['recs']:
+                    courses[:] = [k for k in courses if k is not frm]
         for k in courses:
             disp = [r for r in k['recs'] if r['kind'] == 'dispensing']
             stopped = any(r['kind'] == 'medication_order' and r.get('status') != 'active' for r in k['recs'])

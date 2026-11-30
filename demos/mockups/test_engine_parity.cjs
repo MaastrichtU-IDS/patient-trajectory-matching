@@ -485,10 +485,9 @@ try {
               + 'classes through the pinned request and the point reasons\' shapes; D52c: an existential anchor shown as the hull only.');
 }
 
-/* D60: rule reconcile_v2, step 3 (shared/core.js): v1's grouping, then a post-pass attaches each stop left alone (by its
-   latest time, then record id) to the latest course of its medicine with an active order, no stop yet and an order starting
-   by the stop's latest time, as the store closes an order that starts by the stop's latest bound; it moves no other record
-   (no dispensing changes course); a course starts at its first order or dispensing, never at a stop's earlier bound. Checks: (1) on the page's cohort the page's medicine items pair
+/* D60: rule reconcile_v2, step 3 (shared/core.js): v1's grouping (so dispensing membership is v1's), then every stop is
+   re-paired by the store's own algorithm (a port of synthetic_ingest.convert_patient) and joins its order's course; an item's
+   end is clamped as the store's exposure end; a course starts at its first order or dispensing, never at a stop's earlier bound. Checks: (1) on the page's cohort the page's medicine items pair
    their orders and stops as the store's exposures do, patient by patient; (2) constructed cases of the ordering (the C026
    case: an approximate stop beginning the day before the order). */
 {
@@ -570,5 +569,30 @@ print(json.dumps({'start': e['start'], 'end': e['end']}))`], {cwd: root, input: 
       return reconcile(p).happenings.filter(h => h.concept === 'carbamazepine').map(h => h.recs.map(r => r.record_id).sort()).sort(); })()`);
     assert.deepEqual(ks2, [['C004-R0043'], ['C004-R0044']]);
   }
-  console.log(`D60 reconcile_v2: the page's medicine items pair orders and stops as the store's exposures do (${pairs} exposures, ${withStop} with a stop, 48 patients); C026's prednisolone is one course; the post-pass attaching a stop alone, constructed (a stop with no order, a stop ended before its order, a dispensing inside a stop's window staying put).`);
+  console.log(`D60 reconcile_v2: the page's medicine items pair orders and stops as the store's exposures do (${pairs} exposures, ${withStop} with a stop, 48 patients); C026's prednisolone is one course; the store's pairing ported, constructed (a stop with no order, a stop ended before its order, a dispensing inside a stop's window staying put).`);
+}
+
+/* D60 (d60_stop_grouping.cjs): the page's pairing of orders and stops and its item ends equal the store's on the page's cohort
+   and on constructed patients (the review's counterexamples X1 to X5 to a post-pass, and more edges of the store's algorithm:
+   two eligible orders, the latest already stopped, a stop before its order, a stop with no order); and each mutant of the rule
+   is caught (core.js: stops sorted by the latest bound, orders without the latest-bound tie-break, the first eligible order,
+   no unclosed check, no re-pairing, no end clamp, the range start pulled back, the first draft's sort; index_reference.py
+   without the re-pairing, caught by D47's reference comparison). Each substitution must occur exactly once. */
+{
+  const d60 = require('./d60_stop_grouping.cjs');
+  const checks = {};
+  for (const [what, text] of [['page cohort', cohortText], ['constructed patients', JSON.stringify(d60.CASES(JSON.parse(cohortText)))]]) {
+    const page = d60.pagePairs(d60.pageContext(text, 'this')), facts = d60.storeFacts(text);
+    const {differ, aloneButPaired} = d60.pairingDiffers(page, d60.storePairs(facts));
+    assert.deepEqual(differ.map(x => x.patient_id), [], `${what}: the page's pairing differs from the store's`);
+    assert.equal(aloneButPaired, 0);
+    const ends = d60.endsAgainstStore(page, facts);
+    assert.deepEqual(ends.mismatches, [], `${what}: an item's end differs from the store's exposure end`);
+    assert.ok(ends.paired > 0, `${what}: no paired stop: the comparison would be vacuous`);
+    checks[what] = ends.paired;
+  }
+  const caught = d60.mutants(cohortText);
+  for (const [name, m] of Object.entries(caught)) assert.ok(m.caught, `mutant ${name} is not caught`);
+  assert.equal(Object.keys(caught).length, Object.keys(d60.MUTANTS).length + 1);
+  console.log(`D60: pairing and ends equal the store's for ${checks['page cohort']} stops on the page's cohort and ${checks['constructed patients']} on constructed patients; ${Object.keys(caught).length} mutants caught.`);
 }
