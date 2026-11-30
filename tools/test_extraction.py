@@ -186,6 +186,19 @@ class LayerTests(unittest.TestCase):
             xm.write_layer(xm.extract_layer(_STATE['page']), out)
             self.assertEqual(out.read_bytes(), a + b'\n')
 
+    def test_the_wrapper_converts_an_extracted_layer_and_names_the_extractor(self):
+        from patterns import store_conditions_gene as gc
+        cohort = _STATE['page']
+        layer = xm.extract_layer(cohort, extractor())
+        a = ml.synthetic_ingest(cohort, 'normalised_v1', True, gc, layer)
+        b = ml.synthetic_ingest(cohort, 'normalised_v1', True, gc, xm.extract_layer(cohort, engine.Extractor()))
+        self.assertEqual(ml.canonical(a), ml.canonical(b))
+        source = a['provenance']['mention_source']
+        self.assertEqual((source['kind'], source['layer_sha256']), ('extracted', layer['layer_sha256']))
+        self.assertEqual(source['extractor'], engine.header())
+        events = [e for p in a['patients'] for e in p['events'] if e['kind'] == 'mention']
+        self.assertGreater(len(events), 1000)
+
     def test_the_header_digests_move_with_the_data(self):
         before = engine.lexicon_sha256()
         self.assertRegex(before, '^[0-9a-f]{64}$')
