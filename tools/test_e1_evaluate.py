@@ -124,6 +124,48 @@ class ScoringSanityTests(unittest.TestCase):
                         r['concept']['precision_excluding_unannotated_strict'])
 
 
+class RuledToolTests(unittest.TestCase):
+    """The ruled tool, on the page's cohort only (a development cohort); no ruled seed is generated."""
+
+    def test_the_default_ruled_seeds_are_6571_to_6600_and_the_report_path_is_named(self):
+        self.assertEqual(ev.RULED_SEEDS, '6571-6600')
+        self.assertEqual(ev.REPORT, 'verification/e1b-extraction-report.json')
+
+    def test_the_report_has_the_named_fields_the_no_additions_arm_and_the_controls(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / 'ruled.json'
+            code = ev.ruled(ev.argparse.Namespace(page=True, seeds='', output=str(out)))
+            report = json.loads(out.read_text(encoding='utf-8'))
+        self.assertEqual(code, 0)
+        self.assertTrue(report['met'])
+        self.assertEqual(set(report['rules_met']), {'rule1_no_truth', 'rule2_provenance_and_leakage', 'rule3_temporal',
+                                                   'rule4_no_invented_findings', 'rule5_recall', 'negative_controls_work',
+                                                   'rule7_provenance_rerun'})
+        for key in ('caveat', 'base', 'cohorts_ruled', 'extractor', 'unannotated_by_design_sha256', 'pooled',
+                    'no_additions_arm', 'overlap', 'additions_equal_or_inside_a_gold_form', 'negative_controls',
+                    'artifacts', 'contains_patient_level_data'):
+            self.assertIn(key, report)
+        self.assertEqual(report['cohorts_ruled'], ['page'])
+        self.assertIn('UPPER BOUND', report['caveat'])
+        self.assertFalse(report['contains_patient_level_data'])
+        page = report['per_cohort']['page']
+        for key in ('cohort_sha256', 'layer_sha256', 'checks', 'evaluation', 'no_additions_arm'):
+            self.assertIn(key, page)
+        self.assertEqual(set(report['negative_controls']['page']),
+                         {'negation_blind', 'hypothetical_blind', 'experiencer_blind', 'pinned_releases_only', 'empty',
+                          'naive_years'})
+        self.assertTrue(all(v['works'] for v in report['negative_controls']['page'].values()))
+        self.assertLess(report['no_additions_arm']['pooled']['rule5']['recall'], report['pooled']['rule5']['recall'])
+        for path, digest in report['artifacts'].items():
+            self.assertRegex(digest, '^[0-9a-f]{64}$', path)
+
+    def test_the_additions_inside_gold_forms_are_listed_with_their_relation(self):
+        listing = ev.additions_vs_gold([_STATE['page']])
+        self.assertTrue(listing)
+        self.assertTrue(all(x['relation'] in ('equal', 'substring') and x['gold_forms'] for x in listing))
+        self.assertIn('koortsstuip', {x['surface'] for x in listing})
+
+
 class ProbeTests(unittest.TestCase):
     def test_the_probe_report_carries_the_upper_bound_caveat_the_bars_and_no_patient_data(self):
         with tempfile.TemporaryDirectory() as tmp:

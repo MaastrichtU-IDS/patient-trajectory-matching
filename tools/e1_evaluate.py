@@ -2,6 +2,7 @@
 """E1b's evaluator: an extracted mention layer against the gold annotations, per stage and per case type.
 
     python tools/e1_evaluate.py probe [--page] [--seeds 4601,5201-5203] [--output FILE]     # development probe
+    python tools/e1_evaluate.py ruled [--seeds 6571-6600] [--output verification/e1b-extraction-report.json]   # E1b's ruled run
     python tools/e1_evaluate.py layer --cohort COHORT.json --layer LAYER.json              # score a layer file
 
 This is the only tool of E1b that reads the generator's truth and gold annotations (the extractor never does). Per cohort
@@ -37,6 +38,8 @@ Synthetic data only; a report carries counts and identifiers of generated cohort
 from __future__ import annotations
 
 import argparse
+import hashlib
+import subprocess
 from collections import Counter
 import json
 from pathlib import Path
@@ -50,6 +53,8 @@ for _p in (str(ROOT), str(ROOT / 'tools'), str(ROOT / 'demos/mockups'), str(ROOT
         sys.path.insert(0, _p)
 
 import e0_measure as e0  # noqa: E402
+from e1_truth_strip import strip  # noqa: E402
+from extraction import context as cx  # noqa: E402
 from extraction import engine  # noqa: E402
 from extraction.textproc import fold_plural, fold_token, sentence_ids, term_key, tokens  # noqa: E402
 import extract_mentions as xm  # noqa: E402
@@ -422,11 +427,263 @@ def probe(args):
     pooled = merge(runs)
     report = {'kind': 'development_probe', 'caveat': CAVEAT, 'bars_fixed_in_advance': BARS,
               'extractor': engine.header(), 'cohorts': names, 'pooled': {k: v for k, v in pooled.items()},
-              'per_cohort': per, 'overlap': overlap_figures(cohorts), 'contains_patient_level_data': False}
+              'per_cohort': per, 'overlap': overlap_figures(cohorts),
+              'additions_equal_or_inside_a_gold_form': additions_vs_gold(cohorts), 'contains_patient_level_data': False}
     if args.output:
         Path(args.output).write_text(json.dumps(report, indent=1, sort_keys=True, ensure_ascii=False) + '\n',
                                      encoding='utf-8')
     return report
+
+
+# The additions' own overlap with the gold surface forms, the planted extractors and the ruled run.
+
+def additions_vs_gold(cohorts):
+    """Every project addition (term) whose folded tokens equal, or are a run inside, a gold surface form's folded tokens,
+    in any concept: [{surface, lang, concept, relation, gold_forms (text -> concept), same_concept}] in file order."""
+    additions = json.loads((engine.HERE / 'data/project_additions.json').read_text(encoding='utf-8'))
+    forms = {}
+    for cohort in cohorts:
+        for p in cohort['patients']:
+            for r in p['records']:
+                for g in r.get('mentions', []):
+                    forms.setdefault(g['text'], set()).add(g['concept'])
+    folded = {}
+    for text in forms:
+        keys = [fold_token(t[2]) for t in tokens(text)]
+        if keys:
+            keys[-1] = fold_plural(keys[-1])
+        folded[text] = keys
+    out = []
+    for t in additions['terms']:
+        want = list(term_key(t['surface'])) if not t.get('case_sensitive') else [x[2] for x in tokens(t['surface'])]
+        hits = []
+        for text, keys in sorted(folded.items()):
+            raws = [x[2] for x in tokens(text)]
+            hay = raws if t.get('case_sensitive') else keys
+            n = len(want)
+            if n and any(hay[i:i + n] == want for i in range(len(hay) - n + 1)):
+                hits.append((text, 'equal' if n == len(hay) else 'substring'))
+        if hits:
+            out.append({'surface': t['surface'], 'lang': t['lang'], 'concept': t['concept'],
+                        'relation': 'equal' if any(h[1] == 'equal' for h in hits) else 'substring',
+                        'gold_forms': {h[0]: sorted(forms[h[0]]) for h in hits},
+                        'same_concept': any(t['concept'] in forms[h[0]] for h in hits)})
+    return out
+
+
+EMPTY_ADDITIONS = {'terms': [], 'triggers': [], 'sections': []}
+
+
+def planted_extractors():
+    """{name: factory} of the extractors that must fail a bar (rules 4 and 5), and the arm without additions."""
+    def blind(drop):
+        def make():
+            x = engine.Extractor()
+            for lang in x.rules:
+                x.rules[lang] = [r for r in x.rules[lang] if r['category'] not in drop]
+            for lang in x.sections:
+                x.sections[lang] = [r for r in x.sections[lang] if cx.SECTION_CATEGORY.get(r['category']) not in drop]
+            return x
+        return make
+
+    def lexicon_without(sources):
+        lex = json.loads((engine.HERE / 'data/lexicon.json').read_text(encoding='utf-8'))
+        lex['terms'] = [t for t in lex['terms'] if t['source'] not in sources]
+        return lex
+    return {
+        'negation_blind': blind({'NEGATED_EXISTENCE'}),
+        'hypothetical_blind': blind({'HYPOTHETICAL', 'CONDITIONAL'}),
+        'experiencer_blind': blind({'FAMILY'}),
+        'pinned_releases_only': lambda: engine.Extractor(lexicon_without({'catalogue'}), EMPTY_ADDITIONS),
+        'empty': lambda: engine.Extractor({'terms': []}, EMPTY_ADDITIONS)}
+
+
+def no_additions_extractor():
+    """The arm without the project's additions: the pinned releases and the catalogue, and medspaCy's own rules."""
+    return engine.Extractor(None, EMPTY_ADDITIONS)
+
+
+def sha_json(value):
+    return hashlib.sha256(ml.canonical(value)).hexdigest()
+
+
+def rewritten_unprojected(cohort):
+    out = json.loads(json.dumps(cohort))
+    for p in out['patients']:
+        for r in p['records']:
+            if r['kind'] == 'note':
+                r['label_as_recorded'] = 'x'
+                r['available_at'] = '2099-01-01T00:00'
+    return out
+
+
+def pins_complete():
+    import build_lexicon as bl
+    problems = []
+    for source in list(bl.SOURCES) + list(bl.ATTRIBUTION_ONLY):
+        pin = json.loads(bl.pin_path(source).read_text(encoding='utf-8'))
+        for field in ('version', 'retrieved_from', 'retrieved_date', 'license', 'attribution', 'files'):
+            if not pin.get(field):
+                problems.append(f'{source}.{field}')
+        if pin['license'] not in PINNED_LICENCES:
+            problems.append(f'{source}.license')
+        problems += [f'{source}.sha256' for m in pin['files'].values()
+                     if not re.fullmatch('[0-9a-f]{64}', m['sha256'])]
+    return problems
+
+
+PINNED_LICENCES = ('https://creativecommons.org/publicdomain/zero/1.0/', 'https://creativecommons.org/licenses/by/4.0/',
+                   'https://opensource.org/license/mit')
+ARTIFACTS = ('tools/e1_evaluate.py', 'tools/e1_unannotated_by_design.json', 'tools/extract_mentions.py',
+             'tools/build_lexicon.py', 'tools/e1_truth_strip.py', 'tools/extraction/textproc.py',
+             'tools/extraction/lexicon.py', 'tools/extraction/context.py', 'tools/extraction/engine.py',
+             'tools/extraction/data/lexicon.json', 'tools/extraction/data/project_additions.json',
+             'tools/extraction/pins/hgnc.json', 'tools/extraction/pins/orphadata.json', 'tools/extraction/pins/mondo.json',
+             'tools/extraction/pins/wikidata.json', 'tools/extraction/pins/medspacy.json',
+             'patterns/mention_layer.py', 'patterns/mention_time.py', 'patterns/synthetic_mentions.py',
+             'patterns/synthetic_ingest.py', 'patterns/store_conditions_gene.py', 'tools/e0_measure.py',
+             'demos/mockups/synthetic/generate.py')
+REPORT = 'verification/e1b-extraction-report.json'
+RULED_SEEDS = '6571-6600'
+CONTROL_COHORTS = 3
+MAX_REFUSED_SHARE = 0.001
+
+
+def artifacts():
+    return {f: hashlib.sha256((ROOT / f).read_bytes()).hexdigest() for f in ARTIFACTS}
+
+
+def base_commit():
+    done = subprocess.run(['git', 'merge-base', 'HEAD', 'main'], capture_output=True, text=True, cwd=ROOT)
+    return done.stdout.strip() or None
+
+
+def public(result):
+    return {k: v for k, v in result.items() if k != '_widths'}
+
+
+def cohort_checks(cohort, extractor_):
+    """Rules 1 and 7 on one cohort: the layer, its reruns, the deletion tests and the wrapper."""
+    from patterns import store_conditions_gene as gc
+    layer = xm.extract_layer(cohort, extractor_)
+    canon = ml.canonical(layer)
+    projection = ml.note_projection(cohort)
+    keys = {k for p in projection['patients'] for n in p['notes'] for k in n}
+    again = ml.canonical(xm.extract_layer(cohort, engine.Extractor()))
+    stripped = ml.canonical(xm.extract_layer(strip(cohort), extractor_))
+    rewritten = ml.canonical(xm.extract_layer(rewritten_unprojected(cohort), extractor_))
+    a = ml.synthetic_ingest(cohort, sm.NORMALISED, True, gc, layer)
+    b = ml.synthetic_ingest(cohort, sm.NORMALISED, True, gc, json.loads(canon))
+    source = a['provenance']['mention_source']
+    mention_events = sum(1 for p in a['patients'] for e in p['events'] if e['kind'] == 'mention')
+    checks = {
+        'rule1': {'projection_keys_exact': keys == set(ml.PROJECTED_NOTE_FIELDS),
+                  'layer_equal_without_truth_quality_links_mentions': canon == stripped,
+                  'layer_equal_with_unprojected_fields_rewritten': canon == rewritten},
+        'rule7': {'layer_accepted_extracted': layer['header']['kind'] == 'extracted',
+                  'header_is_the_extractors': layer['header']['extractor'] == engine.header(),
+                  'rerun_byte_identical': canon == again,
+                  'wrapper_builds_byte_identical': ml.canonical(a) == ml.canonical(b),
+                  'mention_source_names_layer_and_extractor': (source['kind'], source['layer_sha256'], source['extractor'])
+                  == ('extracted', layer['layer_sha256'], engine.header()),
+                  'mention_events': mention_events}}
+    checks['rule7']['met'] = all(v for k, v in checks['rule7'].items() if k != 'mention_events') and mention_events > 0
+    checks['rule1']['met'] = all(checks['rule1'].values())
+    return layer, checks
+
+
+def control_results(cohort, layer):
+    """The planted extractors on one cohort: whether each failed the bar it must fail (True = the control works)."""
+    out = {}
+    for name, make in planted_extractors().items():
+        r = evaluate(cohort, xm.extract_layer(cohort, make()))
+        classes = r['rule4']['per_gold_class_read_as_present_patient']
+        share = lambda k: (classes.get(k) or {}).get('share')  # noqa: E731
+        bar = BARS['rule4_class_read_as_present_max']
+        works = {'negation_blind': (r['rule4']['share'] or 0) > BARS['rule4_false_present_patient_share_max']
+                 and (share('absent_patient') or 0) > 0.5,
+                 'hypothetical_blind': (share('hypothetical_patient') or 0) > bar,
+                 'experiencer_blind': (share('present_family') or 0) > bar,
+                 'pinned_releases_only': (r['rule5']['recall'] or 0) < BARS['rule5_present_patient_recall_min'],
+                 'empty': r['rule5']['recalled'] == 0}[name]
+        out[name] = {'works': works, 'rule4_share': r['rule4']['share'], 'rule5_recall': r['rule5']['recall'],
+                     'class_shares': {k: v['share'] for k, v in classes.items()}}
+    with e0.defect('naive_years'):
+        t = evaluate(cohort, layer)['temporal']
+    out['naive_years'] = {'works': t['gt']['misses'] > 0 and t['xt']['misses'] > 0, 'gt_misses': t['gt']['misses'],
+                          'xt_misses': t['xt']['misses']}
+    return out
+
+
+def met_rules(pooled, per_cohort, lexicon_problems, pin_problems, controls):
+    t, r4, r5 = pooled['temporal'], pooled['rule4'], pooled['rule5']
+    classes = r4['per_gold_class_read_as_present_patient']
+    c1 = all(c['checks']['rule1']['met'] for c in per_cohort.values())
+    c7 = all(c['checks']['rule7']['met'] for c in per_cohort.values())
+    all_controls = all(v['works'] for c in controls.values() for v in c.values())
+    return {
+        'rule1_no_truth': c1,
+        'rule2_provenance_and_leakage': not lexicon_problems and not pin_problems,
+        'rule3_temporal': (t['gt']['misses'] == 0 and t['xt']['misses'] == 0 and
+                           t['truth_refused'] <= MAX_REFUSED_SHARE * max(1, t['matched_present_patient'])),
+        'rule4_no_invented_findings': ((r4['share'] or 0) <= BARS['rule4_false_present_patient_share_max'] and
+                                       all((v['share'] or 0) <= BARS['rule4_class_read_as_present_max']
+                                           for v in classes.values())),
+        'rule5_recall': (r5['recall'] or 0) >= BARS['rule5_present_patient_recall_min'],
+        'negative_controls_work': all_controls,
+        'rule7_provenance_rerun': c7}
+
+
+def ruled(args):
+    seeds = list(e0.seeds_of(args.seeds)) if args.seeds else []
+    names = (['page'] if args.page else []) + [str(s) for s in seeds]
+    per, runs, runs_noadd, cohorts, controls = {}, [], [], [], {}
+    full, noadd = engine.Extractor(), no_additions_extractor()
+    with tempfile.TemporaryDirectory(prefix='e1b-ruled-') as tmp:
+        for i, name in enumerate(names):
+            cohort = load_cohort(e0.COMMITTED if name == 'page' else int(name), tmp)
+            layer, checks = cohort_checks(cohort, full)
+            result = evaluate(cohort, layer)
+            arm = evaluate(cohort, xm.extract_layer(cohort, noadd))
+            if i < CONTROL_COHORTS:
+                controls[name] = control_results(cohort, layer)
+            runs.append(result)
+            runs_noadd.append(arm)
+            cohorts.append(cohort)
+            per[name] = {'cohort_sha256': sha_json(cohort), 'layer_sha256': layer['layer_sha256'],
+                         'notes': layer['header']['note_count'], 'mention_count': layer['header']['mention_count'],
+                         'checks': checks, 'evaluation': public(result), 'no_additions_arm': public(arm)}
+            print('ruled', name, checks['rule1']['met'], checks['rule7']['met'], flush=True)
+        pooled, pooled_noadd = merge(runs), merge(runs_noadd)
+        overlap = overlap_figures(cohorts)
+        listing = additions_vs_gold(cohorts)
+    lexicon_problems = bl_verify_with(cohorts[0])
+    pin_problems = pins_complete()
+    rules = met_rules(pooled, per, lexicon_problems, pin_problems, controls)
+    report = {
+        'rule': 'E1b rules 1 to 7 (decision log, E1b): the rule-based extractor against the gold annotations, per stage',
+        'caveat': CAVEAT, 'bars_fixed_in_advance': BARS, 'base': base_commit(), 'cohorts_ruled': names,
+        'extractor': engine.header(), 'unannotated_by_design_sha256': hashlib.sha256(UNANNOTATED.read_bytes()).hexdigest(),
+        'per_cohort': per, 'pooled': public(pooled), 'no_additions_arm': {
+            'pooled': public(pooled_noadd),
+            'difference_recall': round((pooled['rule5']['recall'] or 0) - (pooled_noadd['rule5']['recall'] or 0), 4),
+            'difference_false_present_patient_share': round((pooled['rule4']['share'] or 0) -
+                                                            (pooled_noadd['rule4']['share'] or 0), 4)},
+        'overlap': overlap, 'additions_equal_or_inside_a_gold_form': listing,
+        'lexicon_problems': lexicon_problems, 'pin_problems': pin_problems, 'negative_controls': controls,
+        'rules_met': rules, 'met': all(rules.values()) and bool(names), 'artifacts': artifacts(),
+        'contains_patient_level_data': False}
+    Path(args.output).write_text(json.dumps(report, indent=1, sort_keys=True, ensure_ascii=False) + '\n', encoding='utf-8')
+    print(json.dumps({'rules_met': rules, 'met': report['met']}))
+    return 0 if report['met'] else 1
+
+
+def bl_verify_with(cohort):
+    import build_lexicon as bl
+    with tempfile.TemporaryDirectory(prefix='e1b-cat-') as tmp:
+        path = Path(tmp) / 'cohort.json'
+        path.write_text(json.dumps({'concepts': cohort['concepts']}), encoding='utf-8')
+        return bl.verify(bl.LEXICON, path)
 
 
 def main(argv=None):
@@ -437,10 +694,16 @@ def main(argv=None):
     p.add_argument('--seeds', default=DEVELOPMENT_DEFAULT)
     p.add_argument('--no-seeds', action='store_true')
     p.add_argument('--output')
+    r = sub.add_parser('ruled')
+    r.add_argument('--page', action='store_true')
+    r.add_argument('--seeds', default=RULED_SEEDS)
+    r.add_argument('--output', default=REPORT)
     q = sub.add_parser('layer')
     q.add_argument('--cohort', required=True)
     q.add_argument('--layer', required=True)
     args = ap.parse_args(argv)
+    if args.command == 'ruled':
+        return ruled(args)
     if args.command == 'probe':
         report = probe(args)
         print(json.dumps({k: report['pooled'][k] for k in ('concept', 'rule4', 'rule5', 'assertion')}, indent=1))
