@@ -124,8 +124,8 @@ class ReconcileTests(unittest.TestCase):
         self.assertEqual(window([order, stop, letter], first, 'off')['start'], round(day_of('2020-01-10T00:00') * GRID))
 
     def test_an_approximate_stop_closes_the_order_it_overlaps_and_does_not_pull_its_start_back(self):
-        # D60 (reconcile_v2): a stop is ordered by its latest time, so a stop whose window began before an order's day, and
-        # ended after it, closes that order (as the store does). The course starts at the order, not at the stop's earliest bound.
+        # D60 (reconcile_v2): a stop left alone closes the latest order that starts by the stop's latest time, so a stop whose
+        # window began before an order's day, and ended after it, closes that order (as the store does). The course starts at the order, not at the stop's earliest bound.
         order = record('O1', 'medication_order', 'valproate', '2021-01-02T00:00', '2021-01-02T23:59', 'day', status='active')
         stop = record('O2', 'medication_order', 'valproate', '2021-01-01T00:00', '2021-02-28T23:59', 'approximate', status='stopped')
         first = {**SECOND_VALPROATE, 'start': {**SECOND_VALPROATE['start'], 'which': 'first'}}

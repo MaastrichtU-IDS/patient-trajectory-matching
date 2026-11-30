@@ -83,6 +83,8 @@ const DEFECTS = {
 // grouping cannot change).
 const RULED_DEFECTS = ['truth', 'tau30', 'reach400', 'stop_ignored', 'no_precision'];
 const CORE = path.join(here, 'shared/core.js'), APP = path.join(here, 'trajectory/app.js');
+// The rule's name is read from the page's code (`view.rule`), so a report names the rule it was produced under.
+const RULE = (fs.readFileSync(CORE, 'utf8').match(/rule: '(reconcile_v\d+)'/) || [])[1];
 function coreText(defect) {
   let text = fs.readFileSync(CORE, 'utf8');
   if (!defect) return text;
@@ -516,7 +518,7 @@ function census(output) {
     const report = {
       profile: 'd46-window-census-1.0',
       rule: ('D46 rule 4: on the page\'s cohort, each patient\'s window under main\'s page (grouped by truth) and this tree\'s '
-             + '(rule reconcile_v1), for the seven period rules under stated findings and coded only, each moved window '
+             + '(rule ' + RULE + '), for the seven period rules under stated findings and coded only, each moved window '
              + 'classified by the anchors that place it; the store\'s results for the page templates and every answered '
              + 'option-sweep definition under both windows, each changed result classified by its window\'s class and its '
              + 'transition. Met only if every changed result has a moved window (unexplained 0). Rule 8, reported: the '

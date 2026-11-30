@@ -219,8 +219,8 @@ class Patient:
         def supply(r):
             return (r.get('attributes') or {}).get('supply_days') or 30
         for cid, recs in meds.items():
-            # v2 (D60): a stop is ordered by its latest time, an order or a dispensing by its earliest
-            recs.sort(key=lambda r: (day(r['occurred']['latest' if rank(r) == 2 else 'earliest']), rank(r), r['record_id']))
+            stray = []
+            recs.sort(key=lambda r: (day(r['occurred']['earliest']), rank(r), r['record_id']))
             open_ = None
             for r in recs:
                 at = day(r['occurred']['earliest'])
@@ -243,7 +243,23 @@ class Patient:
                     open_['recs'].append(r)
                     open_ = None
                 else:
-                    courses.append({'recs': [r], 'ms': [], 'concept': cid, 'ordered': False, 'last': None})
+                    stray.append({'recs': [r], 'ms': [], 'concept': cid, 'ordered': False, 'last': None})
+                    courses.append(stray[-1])
+            # v2 (D60): a stop left alone closes the latest course of this medicine that holds an active order, has no stop and
+            # starts by the stop's latest time, in order of the stops' latest time and record id (as the store sorts them)
+            mine = [k for k in courses if k['concept'] == cid and k not in stray]
+            def active(k):
+                return next((r for r in k['recs'] if r['kind'] == 'medication_order' and r.get('status') == 'active'), None)
+            def stopped(k):
+                return any(r['kind'] == 'medication_order' and r.get('status') != 'active' for r in k['recs'])
+            for k in sorted(stray, key=lambda k: (day(k['recs'][0]['occurred']['latest']), k['recs'][0]['record_id'])):
+                stop = k['recs'][0]
+                open_courses = sorted((o for o in mine if active(o) and not stopped(o)
+                                       and day(active(o)['occurred']['earliest']) <= day(stop['occurred']['latest'])),
+                                      key=lambda o: (day(active(o)['occurred']['earliest']), active(o)['record_id']))
+                if open_courses:
+                    open_courses[-1]['recs'].append(stop)
+                    courses.remove(k)
         for k in courses:
             disp = [r for r in k['recs'] if r['kind'] == 'dispensing']
             stopped = any(r['kind'] == 'medication_order' and r.get('status') != 'active' for r in k['recs'])

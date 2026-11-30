@@ -485,9 +485,10 @@ try {
               + 'classes through the pinned request and the point reasons\' shapes; D52c: an existential anchor shown as the hull only.');
 }
 
-/* D60: rule reconcile_v2, step 3 (shared/core.js): a stop is ordered by its latest time, so it joins and closes a course that
-   started by that time, as the store closes an order that starts by the stop's latest bound; a course starts at its first
-   order or dispensing, never at a stop's earlier bound. Checks: (1) on the page's cohort the page's medicine items pair
+/* D60: rule reconcile_v2, step 3 (shared/core.js): v1's grouping, then a post-pass attaches each stop left alone (by its
+   latest time, then record id) to the latest course of its medicine with an active order, no stop yet and an order starting
+   by the stop's latest time, as the store closes an order that starts by the stop's latest bound; it moves no other record
+   (no dispensing changes course); a course starts at its first order or dispensing, never at a stop's earlier bound. Checks: (1) on the page's cohort the page's medicine items pair
    their orders and stops as the store's exposures do, patient by patient; (2) constructed cases of the ordering (the C026
    case: an approximate stop beginning the day before the order). */
 {
@@ -541,5 +542,18 @@ print(json.dumps(out))`], {cwd: root, input: cohortText, encoding: 'utf8', maxBu
     const [k] = courses([at(rec('C026-R0058'), '2021-01-01T00:00', '2021-02-28T23:59')]);
     assert.equal(k.e, day('2021-01-01T00:00'));
   }
-  console.log(`D60 reconcile_v2: the page's medicine items pair orders and stops as the store's exposures do (${pairs} exposures, ${withStop} with a stop, 48 patients); C026's prednisolone is one course; the ordering of a stop by its latest time, constructed.`);
+  {  // no other record moves: a dispensing inside an approximate stop's window stays in its own course (v1's grouping)
+    const b4 = JSON.parse(cohortText).patients.find(x => x.patient_id === 'C004');
+    const ids = ['C004-R0041', 'C004-R0042', 'C004-R0044', 'C004-R0043'];
+    const recs4 = ids.map(i => structuredClone(b4.records.find(r => r.record_id === i)));
+    assert.deepEqual(recs4.map(r => r.kind + ':' + r.status), ['medication_order:active', 'dispensing:undefined', 'medication_order:stopped', 'dispensing:undefined']);
+    const ks = d47.inContext(page, `(() => { const p = JSON.parse(${JSON.stringify(JSON.stringify({...b4, records: recs4}))});
+      return reconcile(p).happenings.filter(h => h.concept === 'carbamazepine').map(h => h.recs.map(r => r.record_id).sort()).sort(); })()`);
+    assert.deepEqual(ks, [['C004-R0041', 'C004-R0042', 'C004-R0044'], ['C004-R0043']]);
+    // a stop with no order stays alone beside a dispensing-only course (the store skips such a stop)
+    const ks2 = d47.inContext(page, `(() => { const p = JSON.parse(${JSON.stringify(JSON.stringify({...b4, records: [recs4[2], recs4[3]]}))});
+      return reconcile(p).happenings.filter(h => h.concept === 'carbamazepine').map(h => h.recs.map(r => r.record_id).sort()).sort(); })()`);
+    assert.deepEqual(ks2, [['C004-R0043'], ['C004-R0044']]);
+  }
+  console.log(`D60 reconcile_v2: the page's medicine items pair orders and stops as the store's exposures do (${pairs} exposures, ${withStop} with a stop, 48 patients); C026's prednisolone is one course; the post-pass attaching a stop alone, constructed (a stop with no order, a stop ended before its order, a dispensing inside a stop's window staying put).`);
 }

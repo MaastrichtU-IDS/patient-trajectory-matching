@@ -286,18 +286,21 @@ function timeOf(spans) {
    2. Uncoded seizure-diary entries (source diary, kind diary_entry), in order of earliest time and record id: each
       joins the nearest happening whose head is a seizure (the concept or a descendant) and whose range meets its own;
       otherwise it stands alone, as before (no item). Any other uncoded record stands alone.
-   3. Medications, per medicine concept, in order of time (an active order or a dispensing by its earliest time, a stop by
-      its LATEST time since v2; at a tie an active order, then a dispensing, then a stop, then record id): an active order
-      joins the open course if that course has no active order and the order starts by the course's reach, and otherwise
-      opens a course; a dispensing joins the open course if it starts by the course's reach, and otherwise opens one; a
-      stop joins and closes the open course (alone if none is open). A course's reach is its last dispensing plus that
-      dispensing's supply (30 days if none is given) plus 45 days, the page's own run-out rule; a course of an order
-      without dispensings stays open, its reach unbounded, and a stop closes the open course whatever its time. Both suit
-      the generator's records; real data would need a bound (an order not dispensed for years is not one course). Since v2
-      a stop joins a course that started by the stop's latest time, as the store closes an order that starts by the stop's
-      latest bound (v1 ordered a stop by its earliest time, so an approximate stop whose window began before an order stood
-      alone). A course's range starts at its first order or dispensing, never earlier: a stop's earliest bound does not
-      pull it back (the store's end, max(stop earliest, start)); a course of a stop alone starts at the stop.
+   3. Medications, per medicine concept, in order of earliest time (an active order, then a dispensing, then a stop,
+      then record id): an active order joins the open course if that course has no active order and the order starts
+      by the course's reach, and otherwise opens a course; a dispensing joins the open course if it starts by the
+      course's reach, and otherwise opens one; a stop joins and closes the open course (alone if none is open). A
+      course's reach is its last dispensing plus that dispensing's supply (30 days if none is given) plus 45 days, the
+      page's own run-out rule; a course of an order without dispensings stays open, its reach unbounded, and a stop
+      closes the open course whatever its time. Both suit the generator's records; real data would need a bound (an
+      order not dispensed for years is not one course) and a stop no earlier than its course's start.
+      v2 (D60) adds one post-pass to that, which moves no other record: each stop left alone (in order of its LATEST
+      time, then record id, as the store sorts stops) is attached to the latest course of the same medicine that holds an
+      active order, has no stop yet, and whose order starts no later than the stop's latest time, as the store closes the
+      latest still-open order that starts by the stop's latest bound (an approximate stop whose window began before an
+      order is then the order's stop, not a record of its own). With no such course it stays alone, as the store skips
+      it. A course's range starts at its first order or dispensing, never earlier: a stop's earliest bound does not pull
+      it back (the store's end, max(stop earliest, start)); a course of a stop alone starts at the stop.
    4. Genetic records (test orders, results, screening results) of one gene (attributes.gene or gene_requested), in
       order of earliest time and record id, join the nearest group of that gene whose head's range meets theirs.
    5. Letter mentions stated or hedged about the patient (every one; before D47 the page took those with a truth link),
@@ -354,8 +357,7 @@ function reconcile(p) {
   const courses = [];
   const RANK = r => r.kind === 'dispensing' ? 1 : r.status === 'active' ? 0 : 2;
   for (const [c, recs] of meds) {
-    const sortTime = r => RANK(r) === 2 ? day(r.occurred.latest) : day(r.occurred.earliest);  // a stop by its latest time (v2)
-    recs.sort((a, b) => sortTime(a) - sortTime(b) || RANK(a) - RANK(b) || byRecord(a, b));
+    recs.sort((a, b) => day(a.occurred.earliest) - day(b.occurred.earliest) || RANK(a) - RANK(b) || byRecord(a, b));
     let open = null;
     const reach = k => k.lastDisp ? day(k.lastDisp.occurred.earliest) + (k.lastDisp.attributes?.supply_days || 30) + 45 : Infinity;
     const start = r => { open = {recs: [r], ms: [], concept: c, ordered: r.kind === 'medication_order', lastDisp: r.kind === 'dispensing' ? r : null}; courses.push(open); };
@@ -367,6 +369,17 @@ function reconcile(p) {
         if (open && !open.ordered && at <= reach(open)) { open.recs.push(r); open.ordered = true; } else start(r);
       } else if (open) { open.recs.push(r); open = null; }
       else { courses.push({recs: [r], ms: [], concept: c, closed: true}); }
+    }
+    // v2 post-pass: a stop left alone closes the latest course of this medicine that holds an active order, has no stop and starts by the stop's latest time.
+    const orderOf = k => k.recs.find(r => r.kind === 'medication_order' && r.status === 'active');
+    const hasStop = k => k.recs.some(r => r.kind === 'medication_order' && r.status !== 'active');
+    const alone = courses.filter(k => k.concept === c && k.closed).sort((a, b) => day(a.recs[0].occurred.latest) - day(b.recs[0].occurred.latest) || byRecord(a.recs[0], b.recs[0]));
+    for (const k of alone) {
+      const stop = k.recs[0];
+      const open = courses.filter(o => o.concept === c && !o.closed && orderOf(o) && !hasStop(o) && day(orderOf(o).occurred.earliest) <= day(stop.occurred.latest))
+        .sort((a, b) => day(orderOf(a).occurred.earliest) - day(orderOf(b).occurred.earliest) || byRecord(orderOf(a), orderOf(b)));
+      const target = open[open.length - 1];
+      if (target) { target.recs.push(stop); courses.splice(courses.indexOf(k), 1); }
     }
   }
   for (const k of courses) {
