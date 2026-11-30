@@ -6564,7 +6564,7 @@ Reported beside: `d52_anchor.cjs requests` gives a file identical to `~/ptm-loca
 | `test_engine_parity.cjs`, `test_index_reference.py` (15 tests) | | pass |
 
 *Observed, not changed:* an item's end can precede its start. C026's merged item has `med.end.e` 213 before `med.start.e` 214, because the item's end is the stop's own span, while the store clamps to the start. `makeItem` is unchanged, and clamping would move a period anchored on a course's end. It is why seed 5206's C019 is possible, not exact (the stop's window begins 9 August, before the 18 August order); this is the store's own end, `[max(lo, start), …]`, read as the page reads any end.
-*Not run:* the D46, D47, D49, D52d and E0b tools; `test_store_parity.cjs` was run only on the first draft (791 of 1,248 agree, unchanged on main), and must be run again (rule 6). Provenance on this tree: 34 stale bindings in 16 reports (`core.js` in all, `index_reference.py` in D46's and D47's six, `d46_windows.cjs` in D46's three and D53's three, `d47_page.cjs` in D47's three and D53's three).
+*Not run:* the D46, D47, D49, D52d and E0b tools; `test_store_parity.cjs` on this tree: 791 of 1,248 agree with the same tallies as main (rule 6.4's figure). Provenance on this tree: 34 stale bindings in 16 reports (`core.js` in all, `index_reference.py` in D46's and D47's six, `d46_windows.cjs` in D46's three and D53's three, `d47_page.cjs` in D47's three and D53's three).
 
 **Pre-committed rules** (committed with this entry, before any measurement of D60; "main" is 0b47eed).
 1. **Structural.**
