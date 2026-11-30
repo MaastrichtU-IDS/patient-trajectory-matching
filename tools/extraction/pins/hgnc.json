@@ -1,0 +1,16 @@
+{
+ "attribution": "HGNC (HUGO Gene Nomenclature Committee), https://www.genenames.org, CC0 1.0",
+ "files": {
+  "hgnc/hgnc_complete_set.txt": {
+   "bytes": 17037207,
+   "sha256": "46b83736ec351f15e22331575dce2f08416c5233765b26a08c65e6b42e56b651"
+  }
+ },
+ "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+ "retrieved_date": "2026-11-30",
+ "retrieved_from": [
+  "https://storage.googleapis.com/public-download-files/hgnc/tsv/tsv/hgnc_complete_set.txt"
+ ],
+ "source": "hgnc",
+ "version": "complete set, latest date_modified 2026-11-20"
+}

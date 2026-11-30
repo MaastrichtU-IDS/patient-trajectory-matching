@@ -212,7 +212,7 @@ class DefaultTests(unittest.TestCase):
     def test_no_build_benchmark_or_page_module_imports_the_option(self):
         allowed = {'patterns/synthetic_mentions.py', 'patterns/test_synthetic_mentions.py', 'tools/e0_measure.py',
                    'tools/test_e0_measure.py', 'patterns/mention_layer.py', 'patterns/test_mention_layer.py',
-                   'tools/e1_gold_layer.py'}
+                   'tools/e1_gold_layer.py', 'tools/e1_evaluate.py'}
         for path in sorted([*ROOT.glob('patterns/*.py'), *ROOT.glob('tools/*.py'), *ROOT.glob('demos/mockups/*.py')]):
             rel = path.relative_to(ROOT).as_posix()
             tree = ast.parse(path.read_text(encoding='utf-8'))

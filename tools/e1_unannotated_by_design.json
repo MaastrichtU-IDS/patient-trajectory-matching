@@ -1,0 +1,45 @@
+{
+ "schema": "e1b-unannotated-by-design-1",
+ "about": "Concept-bearing text that the generator's gold layer never annotates, so a correct extractor may emit it (design study, section 0, finding 3). An emitted mention matching a pattern and not matched to a gold mention is 'unannotated by design', not a false positive. Matched by pattern against the mention's sentence and the concept's kind, never by hand. Committed before any measurement; read only by tools/e1_evaluate.py.",
+ "patterns": [
+  {
+   "id": "test_order_or_result",
+   "reason": "a genetic test order or result sentence: the gene or the disorder is named as the test's subject",
+   "sentence_regex": "(?i)\\b(gene panel|single-gene test|copy number)\\b"
+  },
+  {
+   "id": "plan_conditional",
+   "reason": "a plan sentence conditioned on an event that has not happened",
+   "sentence_regex": "^\\s*Plan:\\s*if\\b"
+  },
+  {
+   "id": "rescue_dose_inside_event",
+   "reason": "a rescue medicine named inside the description of an event",
+   "sentence_regex": "(?i)\\bdoses? of midazolam\\b"
+  },
+  {
+   "id": "procedure_or_result",
+   "reason": "a procedure or its result: the generator does not annotate these",
+   "concept_kinds": [
+    "procedure",
+    "genetic"
+   ]
+  },
+  {
+   "id": "procedure_result_sentence",
+   "reason": "a sentence reporting a procedure's result ('EEG: ...', 'Echocardiogram: ...')",
+   "sentence_regex": "(?i)^\\s*(EEG|MRI( brain)?|echocardiogram)\\s*:"
+  },
+  {
+   "id": "stop_reason",
+   "reason": "the reason a medicine was stopped, a clause the generator leaves unannotated",
+   "sentence_regex": "(?i)\\bwas stopped\\b[^.;]*\\bbecause\\b"
+  },
+  {
+   "id": "copy_forward_seizure_free",
+   "reason": "a copied-forward 'seizure-free' statement",
+   "sentence_regex": "(?i)\\bseizure-free for\\b"
+  }
+ ],
+ "amended": "after the first development probe on the page cohort (test_order_or_result widened; procedure_result_sentence and stop_reason added); committed before any ruled measurement"
+}

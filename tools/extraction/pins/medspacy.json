@@ -1,0 +1,28 @@
+{
+ "attribution": "medspaCy (c) 2020 medspacy, MIT; Dutch ConText rules (c) 2024 Erasmus MC Department of Medical Informatics, MIT. The French rules in medspaCy are not used: their upstream declares no licence.",
+ "files": {
+  "tools/extraction/data/medspacy/LICENSE": {
+   "bytes": 1065,
+   "sha256": "80b1290359b935266e8bd343b2ed2eefc0d1996ed927811bc0972a32276c9a56"
+  },
+  "tools/extraction/data/medspacy/en_context_rules.json": {
+   "bytes": 28435,
+   "sha256": "5a0096af3761232288475a2b1f8cfbcc1aa2b3eb50c92b8bd12f8032cafec7c2"
+  },
+  "tools/extraction/data/medspacy/en_section_patterns.json": {
+   "bytes": 12073,
+   "sha256": "20b0997d6c5ce2fdaca8889a71e9a10d44887f737853b4dace47d141168667e1"
+  },
+  "tools/extraction/data/medspacy/nl_context_rules.json": {
+   "bytes": 56079,
+   "sha256": "ad214c65e718cf6b789f1344960ed9c2310f462ac225a1f677c445e30e0210e2"
+  }
+ },
+ "license": "https://opensource.org/license/mit",
+ "retrieved_date": "2026-11-30",
+ "retrieved_from": [
+  "PyPI sdist medspacy-1.3.1 (sha256 976599d9446e98018b311951cfa926be5a59d0c140967b828fe98bc4bada40fe), resources/en and resources/nl; the Dutch rules are from mi-erasmusmc/medspacy_dutch (MIT)"
+ ],
+ "source": "medspacy",
+ "version": "1.3.1"
+}
