@@ -1,0 +1,67 @@
+# ids3/projects/ptm/dev/ptm-reader-rbac.yaml
+# A READ-ONLY identity for ptm's operating agent (the owner's Claude Code session on the IDS Mac mini), so it can
+# read this namespace's pods, logs and events itself instead of relaying every check through the owner (2026-11-30).
+#
+# SCOPE: namespace ptm-dev only (a Role, not a ClusterRole). Read verbs only: get, list, watch.
+#   - No `secrets`, no `pods/exec`, no `pods/portforward`, no `pods/attach`: exec would expose a pod's environment,
+#     and none of these is needed to read state. (ptm-dev holds no Secret today; the rule stands for when it does.)
+#   - Nothing that writes: deploying stays a reviewed PR to this repository.
+#
+# TOKEN: the Secret below asks Kubernetes for a long-lived token for the ServiceAccount; the token is generated in the
+# cluster and never appears in git. The owner reads it once to build the agent's kubeconfig. Revoke by deleting the
+# Secret (a new token is generated) or this file (the identity is gone).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ptm-reader
+  namespace: ptm-dev
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ptm-reader-token
+  namespace: ptm-dev
+  annotations:
+    kubernetes.io/service-account.name: ptm-reader
+type: kubernetes.io/service-account-token
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ptm-reader
+  namespace: ptm-dev
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "events", "services", "endpoints", "configmaps", "persistentvolumeclaims",
+                "serviceaccounts"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses", "networkpolicies"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["events.k8s.io"]
+    resources: ["events"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["pods"]
+    verbs: ["get", "list"]                  # kubectl top pod
+  - apiGroups: ["traefik.io"]
+    resources: ["middlewares"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ptm-reader
+  namespace: ptm-dev
+subjects:
+  - kind: ServiceAccount
+    name: ptm-reader
+    namespace: ptm-dev
+roleRef:
+  kind: Role
+  name: ptm-reader
+  apiGroup: rbac.authorization.k8s.io
