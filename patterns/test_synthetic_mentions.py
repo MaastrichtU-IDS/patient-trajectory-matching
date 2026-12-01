@@ -213,7 +213,9 @@ class DefaultTests(unittest.TestCase):
         allowed = {'patterns/synthetic_mentions.py', 'patterns/test_synthetic_mentions.py', 'tools/e0_measure.py',
                    'tools/test_e0_measure.py', 'patterns/mention_layer.py', 'patterns/test_mention_layer.py',
                    'tools/e1_gold_layer.py', 'tools/e1_evaluate.py', 'tools/e1b2_evaluate.py',
-                   'tools/e1_measure.py', 'tools/test_e1_measure.py'}
+                   'tools/e1_measure.py', 'tools/test_e1_measure.py',
+                   # E3a: the linker's evaluator and tests (the linker itself imports only mention_layer)
+                   'patterns/test_mention_link.py', 'tools/e3_evaluate.py', 'tools/test_e3_evaluate.py'}
         for path in sorted([*ROOT.glob('patterns/*.py'), *ROOT.glob('tools/*.py'), *ROOT.glob('demos/mockups/*.py')]):
             rel = path.relative_to(ROOT).as_posix()
             tree = ast.parse(path.read_text(encoding='utf-8'))
