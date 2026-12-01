@@ -18072,7 +18072,7 @@
   "schemas/mention-layer-1.0.schema.json": "44880f3105c38cf6149255b2aaf3aaac87ed67aae77832a0d4fdbafa189648e5",
   "tools/e0_measure.py": "9986b0f31d78a605dd45bc5eba7cf198e874fb7bbf302c440fa3820ed6f67300",
   "tools/e1_gold_layer.py": "c11082ffbf2737241e1c6f4ce28cb1bdc831b149474177c988a92394eb9850b3",
-  "tools/e1_measure.py": "057e89b3bab5a3b08c795caa46b8870afd0f7cfcc21669084427c1d18d72dafe",
+  "tools/e1_measure.py": "db7e93378f9f3fb5949e3007e18aa70a92269849e21be0691c5b2644b6674ed6",
   "tools/extract_mentions2.py": "433e2893a92800776ca6b3990b7b31cb8861457066209eb17c21e89256f568d7",
   "tools/extraction/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "tools/extraction/context.py": "1de22fbd1ee683faed3b6dc56584436f729aef685b2833e8f497f3be36270d32",
@@ -18099,19 +18099,19 @@
  },
  "contains_patient_level_data": false,
  "met_ruled_items": true,
- "result_sha256": "bb3e691e7da84f1328bd94f3cd406f67dfa7a2cd6c4aa575754b8b2f135a14aa",
+ "result_sha256": "cbebb2cabcef53d38336730d33515d095062729f3ef9e5233379c07bbca02fd6",
  "timings_seconds": {
   "note": "wall time of the matches, summed over seeds and templates; not part of result_sha256",
   "by_arm": {
-   "G": 13.924,
-   "GT": 13.925,
-   "GL": 13.833,
-   "GLT": 13.945,
-   "X1": 13.866,
-   "X1T": 13.963,
-   "X": 13.952,
-   "XT": 13.805,
-   "T": 14.091
+   "G": 13.918,
+   "GT": 13.863,
+   "GL": 13.735,
+   "GLT": 13.753,
+   "X1": 13.782,
+   "X1T": 13.86,
+   "X": 13.838,
+   "XT": 13.727,
+   "T": 13.925
   }
  }
 }
