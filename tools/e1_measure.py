@@ -37,13 +37,15 @@ first stage of its path at which the result is not borne out. Three further repo
   - the world classification: each extracted result not borne out is classified against the generator's truth (this evaluator
     reads it; no arm's build does). For an `exact`, each mention it binds: `false_in_world` (no truth event of the patient
     carries its concept, or a gold mention of that concept overlapping it says absent, hypothetical, possible or family),
-    `true_beyond_gold` (no gold mention overlaps it, but a truth event of the patient carries the concept: true by the text,
+    `concept_true_somewhere` (no gold mention overlaps it, but a truth event of the patient carries the concept: true by the text,
     unannotated by gold), `gold_supported` (a gold present-patient mention overlaps it). A result is `false_in_world` if any
-    bound mention is, else `true_beyond_gold` if any is, else `gold_supported_only` (T disagrees for another reason: a dropped
+    bound mention is, else `concept_true_somewhere` if any is, else `gold_supported_only` (T disagrees for another reason: a dropped
     or mistimed event), and `dropped_event` if it binds no mention at all (the `exact` rests on coded evidence, and T, whose gold
     mentions are true events, finds an earlier or other event the extractor dropped). A `none` where T has a match is
     `missed_by_extractor`. A truth event of the concept is looked for
-    anywhere in the patient's truth, not at the day: the classification does not check timing;
+    anywhere in the patient's life, not inside the step's window: `concept_true_somewhere` says the concept is true of the
+    patient at some time, not that the step holds in its window, and the classification does not check timing. A result
+    whose index window (excluded or not) differs from T's is `excluded_differs`;
   - the full status matrix T -> arm per template and arm, with the undercount directions (`t_decided_x_undecided`,
     `t_none_x_possible`: an invented finding turning a correct `none` into `possible`) localised to a stage;
   - the moves against G that appear at an intermediate stage and are undone later (`moves_undone`).
@@ -233,18 +235,20 @@ def exact_bindings(snapshot, cohort, case):
 
 
 def classify_mention(patient, truth_events, ancestors, mention, gold_mentions):
-    """`gold_supported`, `true_beyond_gold` or `false_in_world` for one bound extracted mention (see the module docstring)."""
+    """`gold_supported`, `concept_true_somewhere` or `false_in_world` for one bound extracted mention (see the module docstring)."""
     near = [g for g in gold_mentions if g['concept'] == mention['concept'] and overlap(g['span'], mention['span']) > 0]
     if near:
         return 'gold_supported' if any(g['assertion'] == 'present' and g['experiencer'] == 'patient' for g in near) \
             else 'false_in_world'
     if any(e0.carries(e, mention['concept'], ancestors) for e in truth_events):
-        return 'true_beyond_gold'
+        return 'concept_true_somewhere'
     return 'false_in_world'
 
 
-def classify_result(patient, truth_events, ancestors, claim, binding, t_status, notes, gold_notes):
+def classify_result(patient, truth_events, ancestors, claim, binding, t_status, notes, gold_notes, arm_status=None):
     """The class of one extracted result that T does not bear out."""
+    if (arm_status == 'excluded') != (t_status == 'excluded'):
+        return 'excluded_differs'
     if claim != 'exact':
         return 'missed_by_extractor' if claim == 'complete_none' else 'relaxed_unclassified'
     classes = []
@@ -256,7 +260,7 @@ def classify_result(patient, truth_events, ancestors, claim, binding, t_status, 
         classes.append(classify_mention(patient, truth_events, ancestors, mention, gold_notes[(patient, record_id)]))
     if not classes:
         return 'dropped_event'
-    return ('false_in_world' if 'false_in_world' in classes else 'true_beyond_gold' if 'true_beyond_gold' in classes
+    return ('false_in_world' if 'false_in_world' in classes else 'concept_true_somewhere' if 'concept_true_somewhere' in classes
             else 'gold_supported_only')
 
 
@@ -281,7 +285,7 @@ def world_classes(cohort, snapshots, cases, layers, arms_run):
             bound = exact_bindings(snapshots[arm], cohort, case)
             for pid, r in bad.items():
                 out[arm][name][pid] = classify_result(pid, truth[pid], ancestors, e0.claim_type(r), bound.get(pid, {}),
-                                                      theirs[pid]['status'], notes, gold_notes)
+                                                      theirs[pid]['status'], notes, gold_notes, r['status'])
     return out
 
 

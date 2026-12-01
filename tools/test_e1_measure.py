@@ -108,10 +108,10 @@ class OracleTests(unittest.TestCase):
     def test_world_classes_join_the_stages(self):
         exact, none, possible = result('exact'), result('none'), result('possible')
         runs = fake_runs({'G': possible, 'X1': exact, 'X': exact, 'XT': exact, 'T': possible})
-        runs[1]['world'] = {'XT': {NAME: {'P': 'true_beyond_gold'}}}
+        runs[1]['world'] = {'XT': {NAME: {'P': 'concept_true_somewhere'}}}
         got = em.not_borne_out(runs, NAME, 'XT')
-        self.assertEqual(got['against_the_world'], {'true_beyond_gold': 1})
-        self.assertEqual(got['against_the_world_by_stage'], {'concepts: true_beyond_gold': 1})
+        self.assertEqual(got['against_the_world'], {'concept_true_somewhere': 1})
+        self.assertEqual(got['against_the_world_by_stage'], {'concepts: concept_true_somewhere': 1})
         self.assertEqual(em.not_borne_out(runs, NAME, 'G')['against_the_world'], {})
 
     def test_a_move_undone_later_is_counted_apart(self):
@@ -146,19 +146,23 @@ class WorldTests(unittest.TestCase):
         family = {**present, 'experiencer': 'family'}
         self.assertEqual(self.classify(m, [present]), 'gold_supported')
         self.assertEqual(self.classify(m, [family]), 'false_in_world')
-        self.assertEqual(self.classify(m, []), 'true_beyond_gold')               # a truth event carries the concept
+        self.assertEqual(self.classify(m, []), 'concept_true_somewhere')               # a truth event carries the concept
         self.assertEqual(self.classify({'concept': 'ataxia', 'span': [1, 2]}, []), 'false_in_world')
-        self.assertEqual(self.classify(m, [{**present, 'span': [30, 40]}]), 'true_beyond_gold')  # no overlap
+        self.assertEqual(self.classify(m, [{**present, 'span': [30, 40]}]), 'concept_true_somewhere')  # no overlap
 
     def test_results_take_the_worst_of_their_bound_mentions(self):
         notes = {('P', 'R1'): [{'concept': 'seizure', 'span': [0, 5]}, {'concept': 'ataxia', 'span': [6, 9]}]}
         gold = {('P', 'R1'): []}
         run = lambda binding, claim='exact': em.classify_result('P', self.TRUTH, self.ANCESTORS, claim, binding, 'possible',
                                                                 notes, gold)
-        self.assertEqual(run({'A': 'letters/R1#m0'}), 'true_beyond_gold')
+        self.assertEqual(run({'A': 'letters/R1#m0'}), 'concept_true_somewhere')
         self.assertEqual(run({'A': 'letters/R1#m0', 'B': 'letters/R1#m1'}), 'false_in_world')
         self.assertEqual(run({'A': 'coded/E1'}), 'dropped_event')
         self.assertEqual(run({}, 'complete_none'), 'missed_by_extractor')
+        self.assertEqual(em.classify_result('P', self.TRUTH, self.ANCESTORS, None, {}, 'none', notes, gold, 'excluded'),
+                         'excluded_differs')
+        self.assertEqual(em.classify_result('P', self.TRUTH, self.ANCESTORS, None, {}, 'excluded', notes, gold, 'excluded'),
+                         'relaxed_unclassified')
 
 
 class Fixture(unittest.TestCase):
