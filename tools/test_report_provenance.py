@@ -117,6 +117,13 @@ class ReportProvenanceTests(unittest.TestCase):
         self.assertEqual(gate.artifact_maps({'not_a_map': {'nope': digest}}, []), [],
                          'a key without a file suffix is not a path')
 
+    def test_a_map_binding_a_licence_file_is_still_a_map(self):
+        # A suffixless LICENSE among the paths once made the whole map invisible to the gate.
+        digest = 'a' * 64
+        mapping = {'tools/x.py': digest, 'tools/data/medspacy/LICENSE': digest}
+        self.assertEqual(gate.artifact_maps({'artifacts': mapping}, []), [mapping])
+        self.assertFalse(gate.repository_path('tools/data/README'))
+
     def test_a_map_naming_a_missing_file_is_still_a_map(self):
         """A moved file must not make its map invisible: that is how a gate passes with
         fewer bindings and nobody notices."""
