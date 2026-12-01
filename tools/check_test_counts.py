@@ -88,6 +88,7 @@ LABELS = {
     'test_count_narrowing': 'Execution-store counts decided by the narrowed pass (D43, D43b, D43c) tests',
     'test_synthetic_mentions': 'Synthetic letter mentions timed from their letter\'s text (E0, normalised_v1) tests',
     'test_mention_layer': 'Synthetic mention layer (E1a: schema, wrapper, refusals, gold layer) tests',
+    'test_mention_link': 'Synthetic mention linking to coded records (E3a, linked_v1) tests',
 }
 
 
