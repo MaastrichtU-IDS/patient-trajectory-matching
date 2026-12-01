@@ -67,7 +67,9 @@ ARTIFACTS = ('tools/e3_evaluate.py', 'tools/e0_measure.py', 'patterns/mention_li
 ALLOWED_CHANGES = ('patterns/mention_link.py', 'patterns/test_mention_link.py', 'tools/e3_evaluate.py',
                    'tools/test_e3_evaluate.py', 'patterns/test_mention_layer.py', 'patterns/test_synthetic_mentions.py',
                    'tools/check_test_counts.py', 'docs/status.md', 'verification/test-count-report.json',
-                   '.github/workflows/execution-store.yml', 'docs/decisions/engine-increment-log.md', REPORT)
+                   '.github/workflows/execution-store.yml', 'docs/decisions/engine-increment-log.md', REPORT,
+                   # E1c's importer and branch-scope tests learn about this linker (E1c's report binds e1_measure.py, not its test)
+                   'tools/test_e1_measure.py')
 _CURRENT_MEDICATION = re.compile(r'current\s+medication', re.IGNORECASE)
 _SENTENCE_END = re.compile(r'[.!?](?=\s)|\n')
 
