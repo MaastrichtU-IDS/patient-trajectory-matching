@@ -113,7 +113,11 @@ ARTIFACTS = tuple(sorted(set(e0.ARTIFACTS) | set(EXTRACTOR_FILES) | {
 # layer path or this tool.
 # `patterns/test_mention_layer.py`: two entries added to E1a's import allow-list (coordinator's decision, 2026-12-01, on E1b's and
 # E1b2's precedent); no other change to it.
+# patterns/test_synthetic_mentions.py: its import allow-list gains this tool, as E1b and E1b2 added theirs (CI caught it, 2026-12-01).
 ALLOWED_CHANGES = ('tools/e1_measure.py', 'tools/test_e1_measure.py', 'patterns/test_mention_layer.py',
+                   'patterns/test_synthetic_mentions.py',
+                   # brought in from main by the merge, not changed by E1c: the provenance gate fix (#202)
+                   'tools/check_report_provenance.py', 'tools/test_report_provenance.py',
                    '.github/workflows/execution-store.yml',
                    'docs/decisions/engine-increment-log.md', REPORT)
 BASE = '4b33b21'
