@@ -179,6 +179,19 @@ class RuleTests(unittest.TestCase):
         self.assertEqual(mention_of(out), mention_of(conv))
         self.assertEqual(lk.decisions(patient, conv, CATALOGUE, ANCESTORS)[0]['status'], 'ambiguous')
 
+    def test_nearest_not_unique_links_the_nearer_course_and_the_timing_misses(self):
+        """Two courses meet the range; the true one (day 20) is the farther from the range's middle (day 50). Unique-only
+        leaves the range alone, so it holds day 20; the planted tie rule narrows it to day 60 and misses day 20."""
+        patient, conv = fixture('X.', 'asm', (0, 100), [exposure('ehr/O1', 'asm', 20, 20), exposure('ehr/O2', 'asm', 60, 60)])
+        self.assertEqual(mention_of(link(patient, conv))['start'], [day(0), day(100)])
+        try:
+            lk._DEFECT = 'nearest_not_unique'
+            m = mention_of(link(patient, conv))
+        finally:
+            lk._DEFECT = None
+        self.assertEqual(m['start'], [day(60), day(60)])
+        self.assertFalse(m['start'][0] <= day(20) <= m['start'][1])
+
     def test_a_range_that_meets_one_course_only_links_it(self):
         patient, conv = fixture('X.', 'asm', (0, 50), [exposure('ehr/O1', 'asm', 40, 40), exposure('ehr/O2', 'asm', 60, 60)])
         self.assertEqual(mention_of(link(patient, conv))['evidence']['link']['targets'], ['ehr/O1'])
