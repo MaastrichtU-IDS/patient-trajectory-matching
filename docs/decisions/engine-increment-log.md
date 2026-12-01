@@ -76,6 +76,7 @@ This log records each decision, the alternatives and the reasoning, in the order
 | D60 | The page pairs stops with orders as the store does: `reconcile_v2` = v1 plus the store's own pairing | **Shipped.** Pairing differences 0 (main 41 patients); only the 42 store-made attachments change; 679 paired ends equal the store's; fresh seeds 15 merges in 12 patients (predicted 15-40, 10-30); 13 reports regenerated, 4 frozen |
 | E1b | A rule-based mention extractor with pinned lexicons, and a per-stage evaluator against gold | **Measured; not shipped.** Rule 4 strict missed (3.75%: test orders read as findings), as pre-registered; `naive_years` control missed as written (too strict per cohort). Recall 0.9103, 0 date misses, 0 non-present read as present. Retry base b34900e; E1b2 named |
 | E1b2 | E1b's retry: a second blind trigger list for test-name noun phrases, pooled rare-defect control, fresh seeds | **Measured; not shipped.** Rule 4 strict 1.06% (bar 1%; E1b 3.75%: test orders read as findings cut 75%, 690 remain). Recall 0.9019, 0 date misses, 0 non-present read as present, controls work. Retry base 4047e84 |
+| E1c | End-to-end arms G, GT, X, XT, C against oracle T, with extracted mentions from the not-shipped E1b2 extractor | **Shipped as a measurement.** Ruled items met; Blank exact G 1, GT 125, X 25, XT 143, T 218. X/XT not borne out by T: 26 (21 false precision from dropped mentions, 5 missed), 0 false in the world; T decided → X undecided 249 (XT 130) |
 
 ## D1 Package with hatchling, in place
 
@@ -6899,7 +6900,7 @@ The list removes 344 of the 459 test-order readings (the gene panel, the single-
 
 ## E1c End-to-end arms with extracted mentions: what a not-shipped extractor does to patient-matching results, checked against the truth oracle
 
-*Status: rules drafted, awaiting independent review; not measured.* Date: 2026-12-01. Branch `feature/e1c-arms`, from E1b2's branch at 4b33b21 (`origin/main` already contained). The owner chose this increment: E1b and E1b2 built a rule-based extractor and neither shipped (E1b2 missed rule 4 at 1.06% against 1%; recall 0.902, 0 date errors). E1c asks what extracted mentions, with their flaws, do to actual matching results compared with gold mentions, and checked against a truth oracle. **The extractor is a measured arm, explicitly not shipped**, and E1c ships nothing to a page or build: it adds a tool and its tests.
+*Status:* **measured; shipped as a measurement** (nothing else ships: the extractor stays not shipped). Every ruled item held on the 30 ruled cohorts (6501-6530; no extension needed) and the rerun is byte-identical. Rules fixed at 7e951e8 and amended after the independent review and its re-checks (b19979f → 90f0a48 → 5bb585c); measured once, 2026-12-01, under the bench lock. Date: 2026-12-01. Branch `feature/e1c-arms`, from E1b2's branch at 4b33b21 (`origin/main` already contained). The owner chose this increment: E1b and E1b2 built a rule-based extractor and neither shipped (E1b2 missed rule 4 at 1.06% against 1%; recall 0.902, 0 date errors). E1c asks what extracted mentions, with their flaws, do to actual matching results compared with gold mentions, and checked against a truth oracle. **The extractor is a measured arm, explicitly not shipped**, and E1c ships nothing to a page or build: it adds a tool and its tests.
 
 **Scope decision (coordinator, 2026-12-01).** Merging E1c brings E1b's and E1b2's extractor code (`tools/extraction/`, `tools/extraction2/`, their tools and reports) into main, as **E1c's measuring instrument**, needed so that E1c's report is reproducible. **The extractor is NOT shipped.** No build, page or default loads it, and E1b's and E1b2's rule-4 misses stand.
 
@@ -6956,3 +6957,38 @@ Templates and requests are E0b's (`demos/mockups/e0_requests.cjs`, the page's wi
 *Pre-registered expectation.* Ruled items 1, 2, 3, 5, 6, 7, 8 hold: items 1 and 3 are identities (G and GT are sound by E0b; GL equals G by E1a), item 2 follows from D39 (mentions excluded). The consistency assertion (old item 4) holds by construction. **The reported figures are expected to show** no unresolved child types and movement confined to Blank, where XT gains `exact` results over G (about 33 in 188 candidates on the probe, against GT's 29 and T's 50: more than GT because of false findings, five of the 7 contradictions), and about 1 to 4% of Blank candidates not borne out by T, localised to `concepts`, with `assertion_experiencer` near 0. **Against the world, `dropped_event` and `missed_by_extractor` are expected to dominate and `false_in_world` to stay small (0 on the probe); `t_none_x_possible` near 0.** A result at `assertion_experiencer` or `timing`, a `false_in_world` or `concept_true_somewhere` count well above 0, or a count well above the probe's, is a finding to record, not a miss.
 
 *Commands (development probe, not ruled):* `node=/Users/dumontier/.venvs/ptm-playwright/lib/python3.12/site-packages/playwright/driver/node; python tools/e1_measure.py arms --seeds page,4601,5201-5203 --extend none --node $node --output /tmp/e1c-probe.json` (about 100 s); the rerun check `tools/e1_measure.py same A B`; `python tools/e1_measure.py structure`. *Ruled (not run here, under the bench lock):* `python tools/e1_measure.py arms --output verification/e1c-arms-report.json`.
+
+**The ruled run** (2026-12-01, on 5bb585c, under the bench lock; `~/ptm-local/e1c-job.sh`, log `~/ptm-local/e1c/job.log`; report `verification/e1c-arms-report.json`; 8 min 47 s per run).
+
+*Ruled* (all met):
+- G and GT: 0 contradictions against T.
+- C: byte-identical across all arms (1,872 candidates, 793 `exact`).
+- GL = G and GLT = GT in every template.
+- Every template answered; event frequency refused with `FREE_TEXT_COUNT_UNSUPPORTED` only.
+- The rerun's `result_sha256` is identical (bb3e691e…).
+- `structure`: 0 files changed outside the allowed set, no importer.
+- 0 stale.
+- Consistency (rule 4): every move localised, 0 undone.
+
+*Reported* (no bars; X is E1b2's not-shipped extractor):
+
+| Template (stated findings) | Candidates | `exact`: G | GT | X | XT | T |
+|---|---|---|---|---|---|---|
+| Sequence | 210 | 0 | 0 | 0 | 0 | 8 |
+| Tree | 145 | 0 | 0 | 0 | 0 | 7 |
+| Graph | 145 | 0 | 0 | 0 | 0 | 0 |
+| Blank | 1,102 (X: 1,097) | 1 | 125 | 25 | 143 | 218 |
+
+- *Moves against G* (Blank only): GT 125 (all at `timing`); X 29 (all at `concepts`); XT 148 (29 `concepts`, 119 `timing`); 0 at `assertion_experiencer`.
+- *Not borne out by T* (X, X1, XT, X1T alike, all at `concepts`): 26 = 21 `dropped_event` (an `exact` resting on coded evidence where T, holding an earlier true mention the extractor missed, says only `possible`: false precision from a missed mention) + 5 `missed_by_extractor` (a complete `none` where T has an `exact`). Against the world: **0 `false_in_world`**, 0 `concept_true_somewhere`, 0 `excluded_differs`.
+- *What T decides and X does not* (`t_decided_x_undecided`): X 249 (Blank 211, Sequence 26, Tree 12); XT 130 (Blank 92). *Invented findings turning T's `none` into `possible`*: X 2, XT 1. `t_none_x_exact` 0.
+- *Concept stage:* 80,810 extracted mentions, 70,040 matched to a gold mention, 10,770 unmatched (13.3%).
+- *Unresolved distinct child types:* 0 in every template and arm, so the owner's 30% figure carries no signal on these cohorts.
+
+**What it shows, in proportion.**
+- *Timing is the gain:* the date normaliser lifts Blank's `exact` from 1 to 125 on gold mentions and to 143 on extracted ones, against T's 218.
+- *The extractor's cost is mostly lost decisions, not invented findings:* it leaves 249 results undecided that T decides (130 with the normaliser), and 26 results claim more than T supports (2.4% of Blank's candidates), every one traced to a missed mention, none to an invented one. Its 1% invented readings (E1b2's rule-4 miss) turn only 2 correct `none` results into `possible`.
+- *Upper bound:* generator letters share the extractor's development wording; E1d's human-written letters are the real test.
+
+**Decision: E1c ships as a measurement** (coordinator, as delegate). Its tool and report enter main, and with them E1b's and E1b2's extractor code and reports, as the instrument, not as a shipped component (scope decision above). No default changes.
+
