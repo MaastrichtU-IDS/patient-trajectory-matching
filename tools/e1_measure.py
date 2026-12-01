@@ -28,11 +28,27 @@ cumulatively, so a result that moves against G is attributed to the first stage 
 the stages the arm differs from G in: GT: timing; X1: concepts; X: concepts, assertion_experiencer; X1T: concepts, timing;
 XT: all three. The stages are cumulative, so this localises; it does not prove (`stage_nodes`).
 
-Truth oracle. A result of an arm contradicts T when `e0_measure.transition_ok(arm result, T result)` fails: a decided claim of
-the arm (`exact`, a complete `none`, a relaxed result) that T does not bear out. Reported by kind of claim and by status pair
-(`exact` where T says `none`; `none` where T has a match); each contradiction of an extracted arm is localised to the first
-stage of its path at which the result contradicts T. Reported, not ruled, for X and XT; ruled at 0 for G and GT (E0b's
-soundness, re-checked).
+Truth oracle T, and what "not borne out" means. A result of an arm is *not borne out by T* when
+`e0_measure.transition_ok(arm result, T result)` fails: a decided claim of the arm (`exact`, a complete `none`, a relaxed result)
+that T does not bear out. For G and GT this is E0b's contradiction, whose premise holds (the smaller store holds the same events,
+each narrower), so it is ruled at 0. For X, which invents and drops events, the premise fails: T is not world truth, so the
+figure is *not a contradiction count* and is reported with no bar, by kind of claim and by status pair, each localised to the
+first stage of its path at which the result is not borne out. Three further reported views correct for that:
+  - the world classification: each extracted result not borne out is classified against the generator's truth (this evaluator
+    reads it; no arm's build does). For an `exact`, each mention it binds: `false_in_world` (no truth event of the patient
+    carries its concept, or a gold mention of that concept overlapping it says absent, hypothetical, possible or family),
+    `true_beyond_gold` (no gold mention overlaps it, but a truth event of the patient carries the concept: true by the text,
+    unannotated by gold), `gold_supported` (a gold present-patient mention overlaps it). A result is `false_in_world` if any
+    bound mention is, else `true_beyond_gold` if any is, else `gold_supported_only` (T disagrees for another reason: a dropped
+    or mistimed event), and `dropped_event` if it binds no mention at all (the `exact` rests on coded evidence, and T, whose gold
+    mentions are true events, finds an earlier or other event the extractor dropped). A `none` where T has a match is
+    `missed_by_extractor`. A truth event of the concept is looked for
+    anywhere in the patient's truth, not at the day: the classification does not check timing;
+  - the full status matrix T -> arm per template and arm, with the undercount directions (`t_decided_x_undecided`,
+    `t_none_x_possible`: an invented finding turning a correct `none` into `possible`) localised to a stage;
+  - the moves against G that appear at an intermediate stage and are undone later (`moves_undone`).
+An unmatched extracted mention (no gold mention of its concept overlaps it) keeps its own reading in X1, so its own assertion
+errors (a test order read as present) land in stage `concepts`, not in `assertion_experiencer`.
 
 Synthetic data only; the report holds counts and, for a contradiction, identifiers of generated cohorts (no patient data).
 """
@@ -59,6 +75,7 @@ import extract_mentions2 as xm2  # noqa: E402
 from extraction2 import engine2  # noqa: E402
 from patterns import execution_store as es  # noqa: E402
 from patterns import mention_layer as ml  # noqa: E402
+from patterns import store_conditions as sc  # noqa: E402
 from patterns import store_conditions_gene as gc  # noqa: E402
 from patterns import synthetic_ingest as si  # noqa: E402
 from patterns import synthetic_mentions as sm  # noqa: E402
@@ -78,19 +95,24 @@ ARMS = ('G', 'GT', 'GL', 'GLT', 'X1', 'X1T', 'X', 'XT', 'T')
 SHOWN = ('G', 'GT', 'X1', 'X', 'X1T', 'XT', 'T')          # the arms of the usefulness figures
 AGAINST_G = ('GT', 'X1', 'X', 'X1T', 'XT')                # the arms whose moves against G are localised
 CONTRADICTORS = ('G', 'GT', 'X1', 'X', 'X1T', 'XT')       # the arms scored against T
-RULED_CLEAN = ('G', 'GT')                                 # ruled at 0 contradictions against T
+RULED_CLEAN = ('G', 'GT')                                 # ruled at 0 results not borne out by T
 EXTRACTED = ('X1', 'X', 'X1T', 'XT')
 STAGES = ('concepts', 'assertion_experiencer', 'timing')
 MINIMUM = e0.MINIMUM
 STATED, CODED = e0.STATED, e0.CODED
-ARTIFACTS = tuple(sorted(set(e0.ARTIFACTS) | {
-    'tools/e1_measure.py', 'tools/e1_gold_layer.py', 'tools/extract_mentions2.py', 'tools/extraction2/engine2.py',
-    'tools/extraction/engine.py', 'patterns/mention_layer.py', 'schemas/mention-layer-1.0.schema.json'}))
+# Every file of the extractor binds the report (code, lexicon, additions, medspaCy rules, pins), so a lexicon change stales it.
+EXTRACTOR_FILES = tuple(sorted(f.relative_to(ROOT).as_posix() for d in ('tools/extraction', 'tools/extraction2')
+                               for f in (ROOT / d).rglob('*') if f.is_file() and '__pycache__' not in f.parts
+                               and f.suffix != '.pyc'))
+ARTIFACTS = tuple(sorted(set(e0.ARTIFACTS) | set(EXTRACTOR_FILES) | {
+    'tools/e1_measure.py', 'tools/e1_gold_layer.py', 'tools/extract_mentions2.py', 'patterns/mention_layer.py',
+    'schemas/mention-layer-1.0.schema.json'}))
 # Latency is structural (rule 7): E1c may change only these paths from its base, and no module outside `tools/` imports the
 # layer path or this tool.
 # `patterns/test_mention_layer.py`: two entries added to E1a's import allow-list (coordinator's decision, 2026-12-01, on E1b's and
 # E1b2's precedent); no other change to it.
-ALLOWED_CHANGES = ('tools/e1_measure.py', 'tools/test_e1_measure.py', 'patterns/test_mention_layer.py','.github/workflows/execution-store.yml',
+ALLOWED_CHANGES = ('tools/e1_measure.py', 'tools/test_e1_measure.py', 'patterns/test_mention_layer.py',
+                   '.github/workflows/execution-store.yml',
                    'docs/decisions/engine-increment-log.md', REPORT)
 BASE = '4b33b21'
 
@@ -180,6 +202,7 @@ def arms_seed(seed, node, tmp):
                                                  'duplicate_mentions': v['header']['duplicate_mentions']}
                                              for k, v in layers.items()},
            'concepts_stage': stage_counts}
+    snapshots = {}
     for arm in ARMS:
         root = Path(tmp) / f'store-{seed}-{arm}'
         if arm in LAYER_ARMS:
@@ -189,7 +212,76 @@ def arms_seed(seed, node, tmp):
             snapshot = e0.build_arm(cohort, root, arm, out['oracle_refusals'])
         out['snapshots'][arm] = Path(snapshot).name
         out['arms'][arm] = e0.match_arm(snapshot, cohort, asked['cases'])
+        snapshots[arm] = snapshot
+    out['world'] = world_classes(cohort, snapshots, asked['cases'], layers, out['arms'])
     out['cohort_sha256'] = hashlib.sha256(cohort_path.read_bytes()).hexdigest()
+    return out
+
+
+# The world classification (an evaluator: it reads the generator's truth; no arm's build does).
+
+def exact_bindings(snapshot, cohort, case):
+    """{patient_id: the binding of its `exact` result} for one case, matched as `e0.match_arm` matches it."""
+    import store_parity
+    births = store_parity.birth_micros(cohort)
+    windows = {pid: None if w is None else {'start': births[pid] + w['start'] * e0.MINUTE,
+                                            'end': births[pid] + w['end'] * e0.MINUTE} for pid, w in case['windows'].items()}
+    with es.open_store(snapshot) as store:
+        result = sc.match(store, store_parity.to_micros(case['query']), windows,
+                             conditions=store_parity.conditions_micros(case.get('conditions')))
+    return {r['patient_id']: r.get('binding', {}) for r in result['results'] if r['status'] == 'exact'}
+
+
+def classify_mention(patient, truth_events, ancestors, mention, gold_mentions):
+    """`gold_supported`, `true_beyond_gold` or `false_in_world` for one bound extracted mention (see the module docstring)."""
+    near = [g for g in gold_mentions if g['concept'] == mention['concept'] and overlap(g['span'], mention['span']) > 0]
+    if near:
+        return 'gold_supported' if any(g['assertion'] == 'present' and g['experiencer'] == 'patient' for g in near) \
+            else 'false_in_world'
+    if any(e0.carries(e, mention['concept'], ancestors) for e in truth_events):
+        return 'true_beyond_gold'
+    return 'false_in_world'
+
+
+def classify_result(patient, truth_events, ancestors, claim, binding, t_status, notes, gold_notes):
+    """The class of one extracted result that T does not bear out."""
+    if claim != 'exact':
+        return 'missed_by_extractor' if claim == 'complete_none' else 'relaxed_unclassified'
+    classes = []
+    for event_id in binding.values():
+        if '#m' not in str(event_id):
+            continue
+        record_id, i = str(event_id).split('/', 1)[1].split('#m')
+        mention = notes[(patient, record_id)][int(i)]
+        classes.append(classify_mention(patient, truth_events, ancestors, mention, gold_notes[(patient, record_id)]))
+    if not classes:
+        return 'dropped_event'
+    return ('false_in_world' if 'false_in_world' in classes else 'true_beyond_gold' if 'true_beyond_gold' in classes
+            else 'gold_supported_only')
+
+
+def world_classes(cohort, snapshots, cases, layers, arms_run):
+    """{arm: {case: {patient_id: class}}} for each extracted arm's results that T does not bear out (stated templates)."""
+    ancestors = si.ancestor_closure(cohort['concepts'])
+    truth = {p['patient_id']: p['truth']['events'] for p in cohort['patients']}
+    gold_notes = {(e['patient_id'], e['record_id']): e['annotations'] for e in layers['gold']['notes']}
+    out = {}
+    for arm in EXTRACTED:
+        notes = {(e['patient_id'], e['record_id']): e['annotations'] for e in layers[LAYER_ARMS[arm][0]]['notes']}
+        out[arm] = {}
+        for case in cases:
+            name = case['name']
+            if name not in STATED:
+                continue
+            mine, theirs = arms_run[arm][name]['results'], arms_run['T'][name]['results']
+            bad = {pid: r for pid, r in mine.items() if unconfirmed(r, theirs[pid])}
+            out[arm][name] = {}
+            if not bad:
+                continue
+            bound = exact_bindings(snapshots[arm], cohort, case)
+            for pid, r in bad.items():
+                out[arm][name][pid] = classify_result(pid, truth[pid], ancestors, e0.claim_type(r), bound.get(pid, {}),
+                                                      theirs[pid]['status'], notes, gold_notes)
     return out
 
 
@@ -207,7 +299,7 @@ def result_in(run, arm, name, pid):
     return run['arms'][arm][name]['results'][pid]
 
 
-def contradicts(a, t):
+def unconfirmed(a, t):
     return not e0.transition_ok(a, t)
 
 
@@ -215,7 +307,7 @@ def localise_moves(runs, name, arm):
     """Every result of `arm` whose status differs from G's, attributed to the first stage of the arm's path at which it
     differs from G's. Returns the figures and the examples."""
     stages, moved, matrix, every = Counter(), 0, Counter(), Counter()
-    unlocalised, examples = 0, []
+    unlocalised, examples, undone = 0, [], Counter()
     for seed, run in runs.items():
         with_candidate = set(run['arms'][arm][name]['with_candidate'])
         for pid, g in run['arms']['G'][name]['results'].items():
@@ -225,6 +317,10 @@ def localise_moves(runs, name, arm):
             if pid in with_candidate:
                 matrix[f'{before} -> {final}'] += 1
             if final == before:
+                first = next((stage for stage, node in stage_nodes(arm)[:-1]
+                              if e0.status_of(result_in(run, node, name, pid)) != before), None)
+                if first:
+                    undone[first] += 1
                 continue
             moved += 1
             found = next((stage for stage, node in stage_nodes(arm)
@@ -236,15 +332,16 @@ def localise_moves(runs, name, arm):
             if len(examples) < 5:
                 examples.append({'seed': seed, 'patient_id': pid, 'stage': found, 'G': before, arm: final})
     return {'moved': moved, 'by_stage': {s: stages.get(s, 0) for s in STAGES}, 'unlocalised': unlocalised,
+            'moves_undone': {s: undone.get(s, 0) for s in STAGES[:2]},
             'candidate_transitions': dict(sorted(matrix.items())), 'all_transitions': dict(sorted(every.items())),
             'examples': examples}
 
 
-def contradictions(runs, name, arm):
+def not_borne_out(runs, name, arm):
     """The results of `arm` that T contradicts: counted by kind of claim and by status pair, each localised to the first
     stage of the arm's path at which the result contradicts T (the stage `gold` for G and GT themselves)."""
     kinds, pairs, stages, examples, total, among = Counter(), Counter(), Counter(), [], 0, 0
-    claims = Counter()
+    claims, world, world_by_stage = Counter(), Counter(), Counter()
     for seed, run in runs.items():
         with_candidate = set(run['arms'][arm][name]['with_candidate'])
         for pid, r in run['arms'][arm][name]['results'].items():
@@ -252,7 +349,7 @@ def contradictions(runs, name, arm):
             kind = e0.claim_type(r)
             if kind:
                 claims[kind] += 1
-            if not contradicts(r, t):
+            if not unconfirmed(r, t):
                 continue
             total += 1
             among += pid in with_candidate
@@ -261,14 +358,45 @@ def contradictions(runs, name, arm):
             if arm in ('G', 'GT'):
                 stage = 'gold'
             else:
-                stage = next((s for s, node in stage_nodes(arm) if contradicts(result_in(run, node, name, pid), t)), None)
+                stage = next((s for s, node in stage_nodes(arm) if unconfirmed(result_in(run, node, name, pid), t)), None)
             stages[stage or 'unlocalised'] += 1
+            if arm in EXTRACTED:
+                kind_of_world = run.get('world', {}).get(arm, {}).get(name, {}).get(pid, 'unclassified')
+                world[kind_of_world] += 1
+                world_by_stage[f'{stage}: {kind_of_world}'] += 1
             if len(examples) < 8:
                 examples.append({'seed': seed, 'patient_id': pid, 'stage': stage, 'candidate': pid in with_candidate,
                                  arm: r, 'T': t})
-    return {'contradictions': total, 'among_candidates': among, 'by_kind': dict(sorted(kinds.items())),
+    return {'not_borne_out': total, 'among_candidates': among, 'by_kind': dict(sorted(kinds.items())),
             'by_status_pair': dict(sorted(pairs.items())), 'by_stage': dict(sorted(stages.items())),
-            'claims_checked': dict(sorted(claims.items())), 'examples': examples}
+            'claims_checked': dict(sorted(claims.items())), 'against_the_world': dict(sorted(world.items())),
+            'against_the_world_by_stage': dict(sorted(world_by_stage.items())), 'examples': examples}
+
+
+def against_T(runs, name, arm):
+    """The full status matrix T -> arm (every patient, and among the arm's candidates) and the undercount directions, each
+    localised to the first stage of the arm's path at which it holds: `t_decided_x_undecided` (T decides, the arm does not),
+    `t_none_x_possible` (an invented finding turns T's `none` into `possible`), `t_none_x_exact`, `t_exact_x_none`."""
+    every, matrix = Counter(), Counter()
+    tests = {'t_decided_x_undecided': lambda r, t: e0.decided(t) is not None and e0.decided(r) is None,
+             't_none_x_possible': lambda r, t: t['status'] == 'none' and r['status'] == 'possible',
+             't_none_x_exact': lambda r, t: t['status'] == 'none' and r['status'] == 'exact',
+             't_exact_x_none': lambda r, t: t['status'] == 'exact' and r['status'] == 'none'}
+    found = {k: {'total': 0, 'by_stage': Counter()} for k in tests}
+    for run in runs.values():
+        with_candidate = set(run['arms'][arm][name]['with_candidate'])
+        for pid, r in run['arms'][arm][name]['results'].items():
+            t = result_in(run, 'T', name, pid)
+            every[f'{e0.status_of(t)} -> {e0.status_of(r)}'] += 1
+            if pid in with_candidate:
+                matrix[f'{e0.status_of(t)} -> {e0.status_of(r)}'] += 1
+            for k, test in tests.items():
+                if test(r, t):
+                    found[k]['total'] += 1
+                    stage = next((s for s, node in stage_nodes(arm) if test(result_in(run, node, name, pid), t)), None)
+                    found[k]['by_stage'][stage or 'unlocalised'] += 1
+    return {'candidate_matrix_T_to_arm': dict(sorted(matrix.items())), 'all_matrix_T_to_arm': dict(sorted(every.items())),
+            **{k: {'total': v['total'], 'by_stage': dict(sorted(v['by_stage'].items()))} for k, v in found.items()}}
 
 
 def identity(runs, names, left, right):
@@ -302,10 +430,19 @@ def build_report(runs, declared, extension, used):
                             'without_C001': templates[n][arm]['without_C001'], 'statuses': templates[n][arm]['statuses']}
                       for arm in SHOWN} for n in STATED}
     moves = {n: {arm: localise_moves(runs, n, arm) for arm in AGAINST_G} for n in STATED}
-    contradicted = {n: {arm: contradictions(runs, n, arm) for arm in CONTRADICTORS} for n in STATED}
+    contradicted = {n: {arm: not_borne_out(runs, n, arm) for arm in CONTRADICTORS} for n in STATED}
+    matrices = {n: {arm: against_T(runs, n, arm) for arm in EXTRACTED} for n in STATED}
+    undone = {n: {arm: moves[n][arm]['moves_undone'] for arm in AGAINST_G} for n in STATED}
+    world_total = {arm: dict(sum((Counter(contradicted[n][arm]['against_the_world']) for n in STATED), Counter()))
+                   for arm in EXTRACTED}
+    cohort_candidates = {str(seed): {'coded_only': sum(len(run['arms']['G'][n]['with_candidate']) for n in CODED),
+                                     'stated': sum(len(run['arms']['G'][n]['with_candidate']) for n in STATED)}
+                         for seed, run in runs.items()}
+    coded_bound = all(v['coded_only'] > 0 for v in cohort_candidates.values())
+    stated_bound = all(v['stated'] > 0 for v in cohort_candidates.values())
     moved = sum(moves[n][a]['moved'] for n in STATED for a in AGAINST_G)
     unlocalised = sum(moves[n][a]['unlocalised'] for n in STATED for a in AGAINST_G)
-    clean = {arm: sum(contradicted[n][arm]['contradictions'] for n in STATED) for arm in RULED_CLEAN}
+    clean = {arm: sum(contradicted[n][arm]['not_borne_out'] for n in STATED) for arm in RULED_CLEAN}
     checked = {arm: dict(sum((Counter(contradicted[n][arm]['claims_checked']) for n in STATED), Counter()))
                for arm in RULED_CLEAN}
     # The negative control: under coded only, every arm's results are G's.
@@ -324,19 +461,24 @@ def build_report(runs, declared, extension, used):
             for n in names:
                 run['arms'][arm][n].pop('seconds')
     ruled = {
-        'oracle_sound_for_gold': {'contradictions': clean, 'claims_checked': checked,
+        'oracle_sound_for_gold': {'results_not_borne_out': clean, 'claims_checked': checked,
                                   'met': all(v == 0 for v in clean.values()) and all(
                                       sum(c.values()) > 0 for c in checked.values())},
-        'coded_only_identical': {'identical': control, 'met': all(all(v.values()) for v in control.values())},
-        'gold_layer_equals_gold': {**layer_identity, 'met': all(layer_identity.values())},
-        'moves_localised': {'moved': moved, 'unlocalised': unlocalised, 'met': unlocalised == 0},
+        'coded_only_identical': {'identical': control, 'coded_only_candidates_per_cohort_above_0': coded_bound,
+                                 'met': all(all(v.values()) for v in control.values()) and coded_bound},
+        'gold_layer_equals_gold': {**layer_identity, 'stated_candidates_per_cohort_above_0': stated_bound,
+                                   'met': all(layer_identity.values()) and stated_bound},
         'templates_answered': refusal_check(runs),
     }
+    # Not a ruled item: an arm's last node is the arm, so this fails only through a bug in the tool.
+    consistency = {'moved': moved, 'unlocalised': unlocalised, 'met': unlocalised == 0}
     report = {
         'profile': PROFILE, 'declared_seeds': list(declared), 'extension_seeds': list(extension), 'seeds_used': list(used),
-        'extractor': engine2.header(), 'ruled': ruled,
+        'extractor': engine2.header(), 'ruled': ruled, 'consistency': consistency,
         'reported': {'usefulness': usefulness, 'coded_only_floor': floor, 'moves_against_G': moves,
-                     'contradictions_against_T': contradicted, 'extracted_contradictions_by_kind': extracted_by_kind,
+                     'not_borne_out_by_T': contradicted, 'not_borne_out_by_kind': extracted_by_kind,
+                     'not_borne_out_against_the_world': world_total, 'T_to_arm_matrices': matrices,
+                     'moves_undone_at_a_later_stage': undone, 'candidates_per_cohort': cohort_candidates,
                      'oracle_refusals': dict(sum((Counter(r['oracle_refusals']) for r in runs.values()), Counter())),
                      'concepts_stage': dict(sum((Counter(r['concepts_stage']) for r in runs.values()), Counter()))},
         'templates': templates,
@@ -381,15 +523,22 @@ def arms(args):
         report = build_report(runs, declared, extended, used)
     e0.write(args.output, report)
     r, u = report['ruled'], report['reported']
-    print('ruled: ' + ', '.join(f"{k} {'met' if v['met'] else 'MISSED'}" for k, v in r.items()), file=sys.stderr)
+    print('ruled: ' + ', '.join(f"{k} {'met' if v['met'] else 'MISSED'}" for k, v in r.items())
+          + f"; consistency {'met' if report['consistency']['met'] else 'MISSED'}", file=sys.stderr)
     for n in STATED:
         print(f"{n.split(',')[0]}: " + '; '.join(
             f"{a} {u['usefulness'][n][a]['types_unresolved']}/{u['usefulness'][n][a]['types']} types unresolved, "
             f"{u['usefulness'][n][a]['unresolved']}/{u['usefulness'][n][a]['candidates']} cand, exact "
             f"{u['usefulness'][n][a]['exact']}" for a in ('G', 'GT', 'X', 'XT', 'T')), file=sys.stderr)
-    print('contradictions against T: ' + ', '.join(
-        f"{a} {sum(u['contradictions_against_T'][n][a]['contradictions'] for n in STATED)}" for a in CONTRADICTORS),
+    print('results not borne out by T: ' + ', '.join(
+        f"{a} {sum(u['not_borne_out_by_T'][n][a]['not_borne_out'] for n in STATED)}" for a in CONTRADICTORS),
           file=sys.stderr)
+    print('against the world: ' + json.dumps(u['not_borne_out_against_the_world']), file=sys.stderr)
+    for n in STATED:
+        for arm in ('X', 'XT'):
+            m = u['T_to_arm_matrices'][n][arm]
+            print(f"{n.split(',')[0]} {arm}: T decided->undecided {m['t_decided_x_undecided']['total']}, T none->possible "
+                  f"{m['t_none_x_possible']['total']} {m['t_none_x_possible']['by_stage']}", file=sys.stderr)
 
 
 def same(args):

@@ -1,4 +1,4 @@
-"""E1c's tool (`tools/e1_measure.py`): the seed lists, the localisation ladder, the contradiction counts against the oracle, the
+"""E1c's tool (`tools/e1_measure.py`): the seed lists, the localisation ladder, the results not borne out by the oracle, the
 concept stage's layer, the structural latency check, and a small arms run on the page's cohort. Synthetic data only."""
 import json
 import os
@@ -74,24 +74,51 @@ class LadderTests(unittest.TestCase):
 
 
 class OracleTests(unittest.TestCase):
-    def test_contradictions_by_kind_and_stage(self):
+    def test_not_borne_out_by_kind_and_stage(self):
         exact, none, possible = result('exact'), result('none'), result('possible')
         runs = fake_runs({'G': possible, 'X1': possible, 'X': exact, 'XT': exact, 'T': none})
-        got = em.contradictions(runs, NAME, 'XT')
-        self.assertEqual((got['contradictions'], got['by_kind'], got['by_stage']),
+        got = em.not_borne_out(runs, NAME, 'XT')
+        self.assertEqual((got['not_borne_out'], got['by_kind'], got['by_stage']),
                          (1, {'exact': 1}, {'assertion_experiencer': 1}))
         self.assertEqual(got['by_status_pair'], {'exact vs T none': 1})
         runs = fake_runs({'G': none, 'X1': none, 'X': none, 'XT': none, 'T': exact})
-        got = em.contradictions(runs, NAME, 'X')
+        got = em.not_borne_out(runs, NAME, 'X')
         self.assertEqual((got['by_kind'], got['by_stage']), ({'complete_none': 1}, {'concepts': 1}))
-        self.assertEqual(em.contradictions(runs, NAME, 'G')['by_stage'], {'gold': 1})
+        self.assertEqual(em.not_borne_out(runs, NAME, 'G')['by_stage'], {'gold': 1})
 
-    def test_agreement_is_no_contradiction(self):
+    def test_agreement_is_borne_out(self):
         runs = fake_runs({'G': result('exact'), 'T': result('exact')})
         for arm in em.CONTRADICTORS:
-            self.assertEqual(em.contradictions(runs, NAME, arm)['contradictions'], 0)
+            self.assertEqual(em.not_borne_out(runs, NAME, arm)['not_borne_out'], 0)
         runs = fake_runs({'G': result('unresolved'), 'T': result('none')})   # an arm that decides nothing
-        self.assertEqual(em.contradictions(runs, NAME, 'XT')['contradictions'], 0)
+        self.assertEqual(em.not_borne_out(runs, NAME, 'XT')['not_borne_out'], 0)
+
+    def test_the_full_matrix_and_the_undercount_directions(self):
+        none, possible, exact = result('none'), result('possible'), result('exact')
+        runs = fake_runs({'G': none, 'X1': none, 'X': possible, 'XT': possible, 'T': none})
+        got = em.against_T(runs, NAME, 'XT')
+        self.assertEqual(got['all_matrix_T_to_arm'], {'none -> possible': 1})
+        self.assertEqual(got['t_none_x_possible'], {'total': 1, 'by_stage': {'assertion_experiencer': 1}})
+        self.assertEqual(got['t_decided_x_undecided']['total'], 1)
+        self.assertEqual(got['t_none_x_exact']['total'], 0)
+        runs = fake_runs({'G': exact, 'X1': exact, 'X': exact, 'XT': none, 'T': exact})
+        got = em.against_T(runs, NAME, 'XT')
+        self.assertEqual(got['t_exact_x_none'], {'total': 1, 'by_stage': {'timing': 1}})
+
+    def test_world_classes_join_the_stages(self):
+        exact, none, possible = result('exact'), result('none'), result('possible')
+        runs = fake_runs({'G': possible, 'X1': exact, 'X': exact, 'XT': exact, 'T': possible})
+        runs[1]['world'] = {'XT': {NAME: {'P': 'true_beyond_gold'}}}
+        got = em.not_borne_out(runs, NAME, 'XT')
+        self.assertEqual(got['against_the_world'], {'true_beyond_gold': 1})
+        self.assertEqual(got['against_the_world_by_stage'], {'concepts: true_beyond_gold': 1})
+        self.assertEqual(em.not_borne_out(runs, NAME, 'G')['against_the_world'], {})
+
+    def test_a_move_undone_later_is_counted_apart(self):
+        g, ex = result('possible'), result('exact')
+        runs = fake_runs({'G': g, 'X1': ex, 'X': g, 'XT': g, 'T': g})
+        got = em.localise_moves(runs, NAME, 'XT')
+        self.assertEqual((got['moved'], got['moves_undone']), (0, {'concepts': 1, 'assertion_experiencer': 0}))
 
     def test_identity_and_digests(self):
         runs = fake_runs({'G': result('exact')})
@@ -104,6 +131,34 @@ class OracleTests(unittest.TestCase):
         b = {'x': 1, 'timings_seconds': {'by_arm': {'G': 9.0}}}
         self.assertEqual(em.result_digest(a), em.result_digest(b))
         self.assertNotEqual(em.result_digest(a), em.result_digest({'x': 2}))
+
+
+class WorldTests(unittest.TestCase):
+    ANCESTORS = {'seizure': ['symptom']}
+    TRUTH = [{'concept': 'seizure', 'kind': 'phenotype', 'day': 1}]
+
+    def classify(self, mention, gold):
+        return em.classify_mention('P', self.TRUTH, self.ANCESTORS, mention, gold)
+
+    def test_mentions_are_classified_against_gold_and_the_truth(self):
+        m = {'concept': 'seizure', 'span': [10, 20]}
+        present = {'concept': 'seizure', 'span': [12, 18], 'assertion': 'present', 'experiencer': 'patient'}
+        family = {**present, 'experiencer': 'family'}
+        self.assertEqual(self.classify(m, [present]), 'gold_supported')
+        self.assertEqual(self.classify(m, [family]), 'false_in_world')
+        self.assertEqual(self.classify(m, []), 'true_beyond_gold')               # a truth event carries the concept
+        self.assertEqual(self.classify({'concept': 'ataxia', 'span': [1, 2]}, []), 'false_in_world')
+        self.assertEqual(self.classify(m, [{**present, 'span': [30, 40]}]), 'true_beyond_gold')  # no overlap
+
+    def test_results_take_the_worst_of_their_bound_mentions(self):
+        notes = {('P', 'R1'): [{'concept': 'seizure', 'span': [0, 5]}, {'concept': 'ataxia', 'span': [6, 9]}]}
+        gold = {('P', 'R1'): []}
+        run = lambda binding, claim='exact': em.classify_result('P', self.TRUTH, self.ANCESTORS, claim, binding, 'possible',
+                                                                notes, gold)
+        self.assertEqual(run({'A': 'letters/R1#m0'}), 'true_beyond_gold')
+        self.assertEqual(run({'A': 'letters/R1#m0', 'B': 'letters/R1#m1'}), 'false_in_world')
+        self.assertEqual(run({'A': 'coded/E1'}), 'dropped_event')
+        self.assertEqual(run({}, 'complete_none'), 'missed_by_extractor')
 
 
 class Fixture(unittest.TestCase):
@@ -158,6 +213,15 @@ class StructureTests(unittest.TestCase):
         for f in em.ARTIFACTS:
             self.assertTrue((ROOT / f).is_file(), f)
 
+    def test_the_report_binds_every_file_of_the_extractor(self):
+        found = {f.relative_to(ROOT).as_posix() for d in ('tools/extraction', 'tools/extraction2')
+                 for f in (ROOT / d).rglob('*') if f.is_file() and '__pycache__' not in f.parts and f.suffix != '.pyc'}
+        self.assertTrue(found <= set(em.ARTIFACTS))
+        for needed in ('tools/extraction/lexicon.py', 'tools/extraction/data/lexicon.json', 'tools/extraction/context.py',
+                       'tools/extraction/textproc.py', 'tools/extraction2/data/blind_additions_2.json',
+                       'tools/extraction/data/blind_additions.json', 'tools/extract_mentions2.py'):
+            self.assertIn(needed, em.ARTIFACTS)
+
     def test_the_changes_of_this_branch_are_the_allowed_ones(self):
         if subprocess.run(['git', 'cat-file', '-e', em.BASE], cwd=ROOT, capture_output=True).returncode:
             self.skipTest('the base commit is not in this clone')
@@ -190,13 +254,21 @@ class ArmsRunTests(Fixture):
         for key, value in report['ruled'].items():
             self.assertTrue(value['met'], key)
         self.assertTrue(report['met_ruled_items'])
+        self.assertTrue(report['consistency']['met'])
+        self.assertNotIn('moves_localised', report['ruled'])
+        self.assertTrue(report['ruled']['coded_only_identical']['coded_only_candidates_per_cohort_above_0'])
+        self.assertTrue(report['ruled']['gold_layer_equals_gold']['stated_candidates_per_cohort_above_0'])
+        shown = report['reported']
+        self.assertEqual(set(shown['not_borne_out_against_the_world']), set(em.EXTRACTED))
+        self.assertEqual(set(shown['T_to_arm_matrices'][em.STATED[3]]), set(em.EXTRACTED))
+        self.assertIn('moves_undone_at_a_later_stage', shown)
         self.assertEqual(report['result_sha256'], em.result_digest(report))
         self.assertEqual(report['seeds_used'], [e0.COMMITTED])
         self.assertEqual(set(report['reported']['usefulness']), set(em.STATED))
         for n in em.STATED:
             self.assertEqual(set(report['reported']['usefulness'][n]), set(em.SHOWN))
             for arm in em.RULED_CLEAN:
-                self.assertEqual(report['reported']['contradictions_against_T'][n][arm]['contradictions'], 0)
+                self.assertEqual(report['reported']['not_borne_out_by_T'][n][arm]['not_borne_out'], 0)
         self.assertGreater(report['reported']['concepts_stage']['matched'], 0)
         again = Path(self.tmp.name) / 'again.json'
         em.main(['arms'] + args + ['--output', str(again)])
