@@ -77,6 +77,7 @@ This log records each decision, the alternatives and the reasoning, in the order
 | E1b | A rule-based mention extractor with pinned lexicons, and a per-stage evaluator against gold | **Measured; not shipped.** Rule 4 strict missed (3.75%: test orders read as findings), as pre-registered; `naive_years` control missed as written (too strict per cohort). Recall 0.9103, 0 date misses, 0 non-present read as present. Retry base b34900e; E1b2 named |
 | E1b2 | E1b's retry: a second blind trigger list for test-name noun phrases, pooled rare-defect control, fresh seeds | **Measured; not shipped.** Rule 4 strict 1.06% (bar 1%; E1b 3.75%: test orders read as findings cut 75%, 690 remain). Recall 0.9019, 0 date misses, 0 non-present read as present, controls work. Retry base 4047e84 |
 | E1c | End-to-end arms G, GT, X, XT, C against oracle T, with extracted mentions from the not-shipped E1b2 extractor | **Shipped as a measurement.** Ruled items met; Blank exact G 1, GT 125, X 25, XT 143, T 218. X/XT not borne out by T: 26 (21 false precision from dropped mentions, 5 missed), 0 false in the world; T decided → X undecided 249 (XT 130) |
+| E3a | A truth-free linker: letter mentions linked to the unique coded medication or diagnosis record they restate, and timed from it (`linked_v1`, option) | **Shipped as an option, off by default.** 60 cohorts: 68.7% of mentions timed, 0 wrong timed links, 0 soundness misses (by construction on generator data); median range 1,437 → 1 day; 97.2% of `normalised_v1`'s fallbacks covered |
 
 ## D1 Package with hatchling, in place
 
@@ -6997,7 +6998,7 @@ Templates and requests are E0b's (`demos/mockups/e0_requests.cjs`, the page's wi
 
 ## E3a A truth-free linker from letter mentions to coded records (`linked_v1`): linked timing as an option, a link evaluator, and the rules fixed before measuring
 
-*Status:* **rules drafted, awaiting independent review; not measured.** No ruled run has been made. Seeds 6701 to 6760 are unused (checked against `verification/`, this log, `tools/`, `patterns/` and the page tools). Base: main at 82816e9 (E1c merged). Plan: `~/ptm-local/design/extraction/e3-plan.md` (its stage E3a, section 4), as amended by the coordinator's decisions below. Queued by the coordinator, as the owner's delegate; the owner approved E3.
+*Status:* **measured; shipped as an option, off by default** (`link='linked_v1'`). Every ruled rule held on the 60 ruled cohorts (6701-6760; defects on 6701-6730), and the rerun is byte-identical. 101,615 of 147,887 present-patient mentions (68.7%) are timed from a linked medication or diagnosis record, with **0 wrong timed links and 0 soundness misses** under D30 and under `normalised_v1` (expected by construction on generator data; see rule 4). The median range falls from 1,437 to 1 day (D30) and from 895 to 1 day (`normalised_v1`). Rules drafted at a7dd163, amended after the independent review (23c02a1); measured once, 2026-12-01, under the bench lock.
 
 **Scope.** A post-pass linker over converted events, as an option off by default. No matching, no page change, no merge of events (E3b measures the end-to-end arms; E3c's counts are owner-gated).
 
@@ -7048,3 +7049,21 @@ Templates and requests are E0b's (`demos/mockups/e0_requests.cjs`, the page's wi
 6. *Seeds:* as the plan; defect cohorts are the first 30 of the 60.
 
 *Gates run on the branch:* provenance 0 stale (63 reports, 2,820 bindings); `check_test_counts` consistent (1,527); `demos/mockups/results/build.py --check` current; `patterns.test_synthetic_mentions`, `patterns.test_mention_layer`, `patterns.test_mention_link`, `tools.test_e3_evaluate` and `tools.test_check_test_counts` pass (119 tests); `e3_evaluate.py structure` met. `verification/v24-pro-solid-report.json` unchanged.
+
+**The ruled run** (2026-12-01, on 23c02a1, under the bench lock; `~/ptm-local/e3a-job.sh`, log `~/ptm-local/e3a/job.log`; report `verification/e3a-linker-report.json`; 3 min 25 s per run).
+
+| Rule | Measured, 60 ruled cohorts (6701-6760) | Verdict |
+|---|---|---|
+| 1 Truth-free | AST tripwire; linked output byte-identical with truth, cases, links, time expressions and `historical` deleted and records shuffled, on 6701-6730 in both compositions | met |
+| 3 Soundness | 101,615 timed links: 0 misses under D30 and under `normalised_v1` | met |
+| 4 Wrong timed links | 0 of 101,615 (bar ≤ 0.2%). Medication 98,775 of 99,378 linked, all pure; diagnosis 2,840 of 2,982, all pure. 0 by construction on generator data (rule 4's text) | met |
+| 5 Coverage | 97.2% of the mentions `normalised_v1` leaves at D30's range are linked-timed (bar ≥ 50%) | met |
+| 6 Defects | `wrong_target` (negative control): 40,633 / 39,556 misses, 81% / 79% wrong; `gene_timed`: 46 misses. Report-only, caught on fixtures and uncatchable on generator cohorts: `no_open_filter`, `nearest_not_unique`, `ancestor_tier_timed` (0 each); `all_kinds` (phenotypes timed): 428 / 41 misses, why phenotypes stay untimed | met |
+| 2, 7, 8, 9 Gates | default identity (tests); `same` identical (5ba114c9…); provenance 0 stale; `structure` clean | met |
+
+*Recorded, untimed:* phenotypes 14,982 linked of 43,349 (94.0% accurate; 24,203 ambiguous, kept unlinked), genes 2,178 of 2,178. NIL 4,909 (precision 0.992). medspaCy's medication-section patterns matched none of the generator's singular "Current medication:" headers (disclosed in rule 10); medication ambiguity is 0 regardless.
+
+**Decision: E3a ships as an option, off by default** (coordinator, as delegate). A letter mention that restates a coded medication or diagnosis now takes that record's date, through a truth-free linker that refuses ambiguous cases. On generator data this is exact by construction; the real-data risk (several courses, restarts) is guarded by the uniqueness rule and exercised on fixtures only.
+
+**Next:** E3b, the end-to-end arms (GK, GTK; XTK reported) against T, re-using `tools/e1_measure.py`, on seeds 6761-6790 extended through 6830.
+
