@@ -88,7 +88,9 @@ ARTIFACTS = tuple(sorted(set(e0.ARTIFACTS) | {
     'tools/extraction/engine.py', 'patterns/mention_layer.py', 'schemas/mention-layer-1.0.schema.json'}))
 # Latency is structural (rule 7): E1c may change only these paths from its base, and no module outside `tools/` imports the
 # layer path or this tool.
-ALLOWED_CHANGES = ('tools/e1_measure.py', 'tools/test_e1_measure.py', '.github/workflows/execution-store.yml',
+# `patterns/test_mention_layer.py`: two entries added to E1a's import allow-list (coordinator's decision, 2026-12-01, on E1b's and
+# E1b2's precedent); no other change to it.
+ALLOWED_CHANGES = ('tools/e1_measure.py', 'tools/test_e1_measure.py', 'patterns/test_mention_layer.py','.github/workflows/execution-store.yml',
                    'docs/decisions/engine-increment-log.md', REPORT)
 BASE = '4b33b21'
 

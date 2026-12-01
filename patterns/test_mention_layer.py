@@ -108,7 +108,7 @@ class DefaultTests(unittest.TestCase):
                    # E1b's tools and tests read a layer or build one (they import nothing a build or a page loads)
                    'tools/extract_mentions.py', 'tools/e1_evaluate.py', 'tools/test_extraction.py',
                    'tools/test_e1_evaluate.py', 'tools/extract_mentions2.py', 'tools/e1b2_evaluate.py',
-                   'tools/test_e1b2.py'}
+                   'tools/test_e1b2.py', 'tools/e1_measure.py', 'tools/test_e1_measure.py'}
         seen = 0
         for path in sorted(ROOT.rglob('*.py')):
             rel = path.relative_to(ROOT)
