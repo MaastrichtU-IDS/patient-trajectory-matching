@@ -75,6 +75,7 @@ This log records each decision, the alternatives and the reasoning, in the order
 | E1a | A mention layer: a schema, a wrapper that substitutes a layer's mentions and refuses by name, provenance, and the gold annotations exported as a layer, under rules fixed before measuring | **Shipped as an option, off by default.** 27 ruled cohorts: gold layer = G and GT (0 differing patients; equal table digests in 54 store builds), layer read, 8 refusals by name; 0 stale |
 | D60 | The page pairs stops with orders as the store does: `reconcile_v2` = v1 plus the store's own pairing | **Shipped.** Pairing differences 0 (main 41 patients); only the 42 store-made attachments change; 679 paired ends equal the store's; fresh seeds 15 merges in 12 patients (predicted 15-40, 10-30); 13 reports regenerated, 4 frozen |
 | E1b | A rule-based mention extractor with pinned lexicons, and a per-stage evaluator against gold | **Measured; not shipped.** Rule 4 strict missed (3.75%: test orders read as findings), as pre-registered; `naive_years` control missed as written (too strict per cohort). Recall 0.9103, 0 date misses, 0 non-present read as present. Retry base b34900e; E1b2 named |
+| E1b2 | E1b's retry: a second blind trigger list for test-name noun phrases, pooled rare-defect control, fresh seeds | **Measured; not shipped.** Rule 4 strict 1.06% (bar 1%; E1b 3.75%: test orders read as findings cut 75%, 690 remain). Recall 0.9019, 0 date misses, 0 non-present read as present, controls work. Retry base 4047e84 |
 
 ## D1 Package with hatchling, in place
 
@@ -6831,7 +6832,7 @@ Several of the exact matches are plainly the gold forms (`koortsstuip`, `état d
 
 ## E1b2 The retry of E1b: a second blind list of test-name noun phrases, pooled rare-defect controls and fresh seeds, under E1b's rules and bars
 
-*Status:* **rules drafted, awaiting independent review; not measured.** The owner approved the retry; queued by the coordinator, as the owner's delegate. Branch `feature/e1b2-test-nouns`, from the retry base (E1b at `b34900e`, plus its record `6f7e6ff`), merged with main at `cedd9d1`, which carries E1b's record (the log's E1b entry is kept as main has it). Plan: the E1b entry's "Retry (E1b2)" list. **The bars are E1b's and the study's; they are not changed.**
+*Status:* **measured; not shipped** (rule 4 missed narrowly: 1.06% strict against the bar of 1%). Every other rule held on the 30 ruled cohorts (6601-6630): recall 0.9019 (bar 0.90); 0 GT and 0 XT date misses over 64,948 mentions; 0 non-present findings read as present in every class; every negative control works (the pooled `naive_years` produced 4 misses). The second blind list cut test-order misreadings from E1b's 2,728 to 690 (75% fewer); 750 false present-patient readings remain against about 711 allowed. The measured state is the **retry base 4047e84** (branch `feature/e1b2-test-nouns`), with the report `verification/e1b2-extraction-report.json` committed there; main gets this record only. Rules fixed before the run and amended after the independent review (b52e23a → 4047e84); measured once, 2026-12-01, under the bench lock.
 
 **Where E1b stood.** E1b (ruled on 6571-6600) was measured and not shipped: rule 4 strict 3.75% (2,728 of 2,788 false mentions were a disease or gene named as a test's subject), the planted `naive_years` control missed as written (misses in 1 of 3 control cohorts, 5 pooled), recall 0.9103 (bar 0.90), 0 date misses, every class share 0.
 
@@ -6875,3 +6876,22 @@ The list removes 344 of the 459 test-order readings (the gene panel, the single-
 *Pre-registered expectation.* **Both rule 4 strict and rule 5 are expected to sit on their bars, and either may be missed.** Rule 4 strict is about 1.0% (the development figure 1.03% against the bar of 1.0%), driven by 115 test-order readings the second list does not reach; rule 5 is about 0.903 (11,140 of 12,336; the bar needs 11,102, a margin of 38 mentions, 0.3 points). Both are close enough that fresh seeds can fall on either side; a miss of either is a **record only**: no edit to the lists, no tuning, the bars not moved. Rules 1, 2, 3 (0 misses in both arms), 7 and the controls are expected to hold, with `naive_years` met pooled. The classes: every share 0.
 
 *Not tuned against the ruled seeds:* none of 6601 to 6630 has been generated.
+
+**The ruled run** (2026-12-01, on 4047e84, under the bench lock; `~/ptm-local/e1b2-job.sh`, log `~/ptm-local/e1b2/job.log`; report on the retry base).
+
+| Rule | Measured, ruled extractor, 30 cohorts pooled | Verdict |
+|---|---|---|
+| 1 No truth reaches the stage | as E1b, every cohort | met |
+| 2 Provenance and leakage | pins, lexicon rebuilt byte-identical; blind chain recorded (brief, addendum, deliveries, transcripts by digest); chance overlap reported (10, inclusive scan) | met |
+| 3 Temporal soundness | 64,948 matched: GT 0, XT 0 misses; median 1,067 days against D30's 1,443 | met |
+| 4 No invented findings (strict) | 750 of 71,088 (**1.06%**, bar 1%): 690 test orders, 60 spurious; 0.08% with exemptions. Per class, matched and read as present: absent 0 of 1,378, hypothetical 0 of 2,243, possible 0 of 98, family 0 of 232 | **missed** |
+| 5 Recall | 64,948 of 72,015 (**0.9019**, bar 0.90); an upper bound on generator letters | met |
+| 7 Reproducibility | byte-identical rerun | met |
+| Negative controls | every per-cohort control works in each control cohort; `naive_years` pooled: 4 GT and 4 XT misses | met |
+
+*Beside it, reported:* `extractor_plus_informed` strict 1.03%, recall 0.9887.
+
+**Decision: E1b2 is not shipped** (coordinator, as delegate). It is the closest miss so far: the blind test-name list removed three quarters of the test orders read as findings, at a cost of 0.8 points of recall, and the remainder (690 readings) is 0.06 points over the bar. The bar stays as fixed.
+
+*What is left, for the owner's choice of next step:* a third blind round would be increasingly informed by the measured failures (diminishing independence); the alternatives are an E1c run that reports the not-shipped extractor as an arm and measures what 1% false readings cost in search results against the truth oracle, or waiting for the human-written letters (E1d), which are the real test of any extractor.
+
