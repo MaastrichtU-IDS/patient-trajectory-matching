@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""E1b2: extract a mention layer with the E1b2 extractor (`tools/extraction/engine2.py`): the E1b ruled extractor plus the
+"""E1b2: extract a mention layer with the E1b2 extractor (`tools/extraction2/engine2.py`): the E1b ruled extractor plus the
 second blind list. The CLI of E1b (`tools/extract_mentions.py`) is unchanged.
 
     python tools/extract_mentions2.py --cohort COHORT.json --output LAYER.json [--plus-informed]
@@ -19,7 +19,7 @@ for _p in (str(ROOT), str(ROOT / 'tools')):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-from extraction import engine2  # noqa: E402
+from extraction2 import engine2  # noqa: E402
 from patterns import mention_layer as ml  # noqa: E402
 
 

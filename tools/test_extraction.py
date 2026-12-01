@@ -369,7 +369,8 @@ class LeakageTests(unittest.TestCase):
             names = {a.name for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
             names |= {n.module or '' for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
             hit = {x for x in names if x.split('.')[0] in ('extraction', 'extract_mentions', 'e1_evaluate', 'build_lexicon')}
-            if rel.as_posix() not in allowed and not rel.as_posix().startswith('tools/extraction/'):
+            if (rel.as_posix() not in allowed and not rel.as_posix().startswith('tools/extraction/')
+                    and not rel.as_posix().startswith('tools/extraction2/')):
                 self.assertFalse(hit, rel.as_posix())
         self.assertGreater(seen, 100)
 

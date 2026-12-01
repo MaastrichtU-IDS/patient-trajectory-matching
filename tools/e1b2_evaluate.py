@@ -5,10 +5,11 @@
     python tools/e1b2_evaluate.py ruled [--seeds 6601-6630] [--output verification/e1b2-extraction-report.json]
 
 It reuses `tools/e1_evaluate.py` (unchanged: its digest is bound by E1b's report) for the scoring, and changes only what E1b2
-changes: the extractor (`tools/extraction/engine2.py`: E1b's ruled configuration plus the second blind list), the seeds (6601 to
+changes: the extractor (`tools/extraction2/engine2.py`: E1b's ruled configuration plus the second blind list), the seeds (6601 to
 6630), the report (`verification/e1b2-extraction-report.json`) and the pooling of a planted control that tests a rare defect: E1b's
-per-cohort requirement failed on `naive_years` (it produced misses in 1 of 3 control cohorts, 5 misses pooled), so a rare-defect
-control works if it produces misses POOLED over the control cohorts. Every other control keeps its per-cohort requirement.
+per-cohort requirement failed on `naive_years` (it produced misses in 1 of 3 control cohorts, 5 misses pooled), so `naive_years`
+works if it produces misses POOLED over the control cohorts (`POOLED_CONTROLS` names it, and only it). Every other control keeps
+its per-cohort requirement.
 
 The rules are the decision log's, E1b2 entry. As in E1b, this is the only E1b2 tool that reads truth and gold. Synthetic data only.
 """
@@ -31,22 +32,47 @@ import e1_evaluate as ev  # noqa: E402
 from e1_truth_strip import strip  # noqa: E402
 import extract_mentions2 as xm2  # noqa: E402
 from extraction import context as cx  # noqa: E402
-from extraction import engine, engine2  # noqa: E402
+from extraction import engine  # noqa: E402
+from extraction2 import engine2  # noqa: E402
 from patterns import mention_layer as ml  # noqa: E402
 from patterns import synthetic_mentions as sm  # noqa: E402
 
 RULED_SEEDS = '6601-6630'
 REPORT = 'verification/e1b2-extraction-report.json'
 CONTROL_COHORTS = ev.CONTROL_COHORTS
-POOLED_CONTROLS = ('naive_years',)   # a planted control for a rare defect: it works if it produces misses pooled over the cohorts
-ARTIFACTS = tuple(ev.ARTIFACTS) + ('tools/e1b2_evaluate.py', 'tools/extract_mentions2.py', 'tools/extraction/engine2.py',
-                                   'tools/extraction/data/blind_additions_2.json')
+POOLED_CONTROLS = ('naive_years',)   # the one pooled control: it works if it produces misses pooled over the control cohorts
+ARTIFACTS = tuple(ev.ARTIFACTS) + ('tools/e1b2_evaluate.py', 'tools/extract_mentions2.py', 'tools/extraction2/__init__.py',
+                                   'tools/extraction2/engine2.py', 'tools/extraction2/data/blind_additions_2.json')
+
+
+def generator_overlap(entries):
+    """[language: literal (direction)] of the entries that occur, as a whole word and ignoring case, in a string constant of
+    `generate.py`, including the constant parts of f-strings and a constant that is exactly the phrase (a label). This is the
+    inclusive scan the log names (E1b's helper excludes an exact-equal constant, which is why its count was one lower)."""
+    import ast
+    import re
+    tree = ast.parse((ROOT / 'demos/mockups/synthetic/generate.py').read_text(encoding='utf-8'))
+    texts = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str)]
+    texts += [''.join(v.value if isinstance(v, ast.Constant) else ' ' for v in n.values)
+              for n in ast.walk(tree) if isinstance(n, ast.JoinedStr)]
+    found = []
+    for e in entries:
+        rx = re.compile(r'(?<!\w)' + re.escape(e['literal']) + r'(?!\w)', re.IGNORECASE)
+        if any(rx.search(t) for t in texts):
+            found.append(f"{e['language']}: {e['literal']} ({e.get('direction', 'TERMINATE')})")
+    return found
 
 
 def blind2_in_generator():
     """Every entry of the second blind list that occurs in a string constant of generate.py: disclosed chance overlap."""
-    blind = json.loads((engine.HERE / engine2.BLIND_FILE_2).read_text(encoding='utf-8'))
-    return ev.generator_overlap(blind['triggers'] + blind['terminators'])
+    blind = json.loads(engine2.BLIND_FILE_2.read_text(encoding='utf-8'))
+    return generator_overlap(blind['triggers'] + blind['terminators'])
+
+
+def blind1_in_generator():
+    """The same inclusive scan for the first blind list (E1b's)."""
+    blind = json.loads((engine.HERE / engine.BLIND_FILE).read_text(encoding='utf-8'))
+    return generator_overlap(blind['triggers'] + blind['terminators'])
 
 
 def planted_extractors():
@@ -101,7 +127,7 @@ def control_results(cohort, layer):
 
 
 def pooled_controls(controls):
-    """{control: {gt_misses, xt_misses, works_pooled}} for the pooled controls, summed over the control cohorts."""
+    """{control: {gt_misses, xt_misses, works_pooled}} for `POOLED_CONTROLS` (only `naive_years`), summed over the control cohorts."""
     out = {}
     for name in POOLED_CONTROLS:
         gt = sum(c[name]['gt_misses'] for c in controls.values())
@@ -109,7 +135,7 @@ def pooled_controls(controls):
         out[name] = {'gt_misses': gt, 'xt_misses': xt, 'works_pooled': gt > 0 and xt > 0,
                      'cohorts': sorted(controls),
                      'reason': ('E1b required it per cohort and it failed on a rare defect (1 of 3 cohorts, 5 misses pooled); '
-                                'a rare-defect control works if it produces misses pooled over the control cohorts')}
+                                'this control works if it produces misses pooled over the control cohorts')}
     return out
 
 
@@ -198,8 +224,8 @@ def ruled(args):
         'overlap': overlap, 'informed_additions_equal_or_inside_a_gold_form': listing,
         'operational_additions_equal_or_inside_a_gold_form': operational_listing,
         'blind_additions_sha256': hashlib.sha256((engine.HERE / engine.BLIND_FILE).read_bytes()).hexdigest(),
-        'blind_additions_in_generator_constants': ev.blind_in_generator(),
-        'blind_additions_2_sha256': hashlib.sha256((engine.HERE / engine2.BLIND_FILE_2).read_bytes()).hexdigest(),
+        'blind_additions_in_generator_constants': blind1_in_generator(),
+        'blind_additions_2_sha256': hashlib.sha256(engine2.BLIND_FILE_2.read_bytes()).hexdigest(),
         'blind_additions_2_in_generator_constants': blind2_in_generator(),
         'lexicon_rebuilt_byte_identical_from_pinned_releases': rebuilt, 'lexicon_problems': lexicon_problems,
         'pin_problems': pin_problems, 'negative_controls': controls, 'negative_controls_pooled': pooled_ctl,

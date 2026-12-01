@@ -18,16 +18,22 @@ import e1_evaluate as ev  # noqa: E402
 import e1b2_evaluate as ev2  # noqa: E402
 import extract_mentions2 as xm2  # noqa: E402
 from e1_truth_strip import strip  # noqa: E402
-from extraction import engine, engine2  # noqa: E402
+from extraction import engine  # noqa: E402
+from extraction2 import engine2  # noqa: E402
 from patterns import mention_layer as ml  # noqa: E402
 
-BLIND2_SHA256 = '65e5d58f9acb22410be237bae18fba7dd78c48d8164940a96b3eb25e586b932a'
+BLIND2_SHA256 = '04b015864989aee0350bd0f9b59f048e3db54a3b7f83bfde824c5190a51bc917'
+E1B_CODE_SHA256 = 'e56e3981b113a3e50ae003bb22f8c02f6cfac61c43ee97930af396fad4c0a83e'   # E1b's header, recorded in its report
 _STATE = {}
 
 
 def setUpModule():
     tmp = tempfile.mkdtemp(prefix='e1b2-test-')
     _STATE['page'] = e0.generate(e0.COMMITTED, Path(tmp) / 'page.json')
+
+
+def blind2():
+    return json.loads(engine2.BLIND_FILE_2.read_text(encoding='utf-8'))
 
 
 def custom(blind2):
@@ -40,10 +46,10 @@ def read(extractor, text):
 
 class SecondBlindListTests(unittest.TestCase):
     def test_the_list_is_pinned_by_digest_so_any_edit_fails(self):
-        self.assertEqual(bl.sha256_file(engine.HERE / engine2.BLIND_FILE_2), BLIND2_SHA256)
+        self.assertEqual(bl.sha256_file(engine2.BLIND_FILE_2), BLIND2_SHA256)
 
     def test_the_provenance_names_the_brief_the_addendum_and_both_deliveries(self):
-        prov = engine._load(engine2.BLIND_FILE_2)['provenance']
+        prov = blind2()['provenance']
         self.assertEqual(prov['brief_sha256'][:8], '23fa4cf8')
         self.assertEqual(prov['addendum_sha256'][:8], '19762e54')
         self.assertEqual(prov['first_delivery_sha256'][:8], '09490939')
@@ -54,7 +60,7 @@ class SecondBlindListTests(unittest.TestCase):
             self.assertTrue(prov[key], key)
 
     def test_the_list_has_the_delivered_counts_and_only_hypothetical_triggers(self):
-        blind = engine._load(engine2.BLIND_FILE_2)
+        blind = blind2()
         self.assertEqual((len(blind['triggers']), len(blind['terminators'])), (269, 42))
         self.assertTrue(all(t['category'] == 'HYPOTHETICAL' for t in blind['triggers']))
         self.assertEqual({t['language'] for t in blind['triggers']}, {'en', 'nl', 'fr'})
@@ -87,12 +93,14 @@ class SecondBlindListTests(unittest.TestCase):
     def test_the_overlap_with_the_generators_text_is_reported_not_forbidden(self):
         overlap = ev2.blind2_in_generator()
         everything = {f"{t['language']}: {t['literal']}" for t in
-                      engine._load(engine2.BLIND_FILE_2)['triggers'] + engine._load(engine2.BLIND_FILE_2)['terminators']}
-        self.assertTrue(set(overlap) <= everything)
+                      blind2()['triggers'] + blind2()['terminators']}
+        self.assertEqual(len(overlap), len(set(overlap)))
+        self.assertTrue({o.split(' (')[0] for o in overlap} <= everything)
+        self.assertIn('en: genetic test', {o.split(' (')[0] for o in overlap})   # the inclusive scan: an exact-equal label counts
 
     def test_the_new_files_pass_the_truth_free_tripwire(self):
         banned = ('truth', 'truth_event_id', 'quality', 'time_expression', 'mentions', 'label_as_recorded', 'available_at')
-        for rel in ('tools/extraction/engine2.py', 'tools/extract_mentions2.py'):
+        for rel in ('tools/extraction2/engine2.py', 'tools/extraction2/__init__.py', 'tools/extract_mentions2.py'):
             tree = ast.parse((ROOT / rel).read_text(encoding='utf-8'))
             names = {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)} | \
                     {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)} | \
@@ -105,6 +113,36 @@ class SecondBlindListTests(unittest.TestCase):
         a = ml.canonical(xm2.extract_layer(_STATE['page']))
         self.assertEqual(a, ml.canonical(xm2.extract_layer(_STATE['page'], engine2.Extractor2())))
         self.assertEqual(a, ml.canonical(xm2.extract_layer(strip(_STATE['page']))))
+
+
+class SiblingPackageTests(unittest.TestCase):
+    def test_e1bs_header_and_code_digest_did_not_move(self):
+        """E1b2's modules live in `tools/extraction2/`, a sibling package, because `engine.code_sha256()` hashes every
+        `*.py` of `tools/extraction/` and E1b's recorded header must stay valid."""
+        self.assertEqual(engine.code_sha256(), E1B_CODE_SHA256)
+        report = json.loads((ROOT / 'verification/e1b-extraction-report.json').read_text(encoding='utf-8'))
+        self.assertEqual(report['extractor']['code_sha256'], E1B_CODE_SHA256)
+        self.assertEqual(report['extractor']['lexicon_sha256'], engine.lexicon_sha256())
+        self.assertEqual(engine.header(), report['extractor'])
+        self.assertEqual(sorted(p.name for p in (ROOT / 'tools/extraction').glob('*.py')),
+                         ['__init__.py', 'context.py', 'engine.py', 'lexicon.py', 'textproc.py'])
+
+    def test_e1b2s_code_digest_covers_both_packages_and_differs(self):
+        self.assertNotEqual(engine2.code_sha256(), engine.code_sha256())
+        self.assertNotEqual(engine2.lexicon_sha256(), engine.lexicon_sha256())
+
+    def test_the_isolation_audit_is_in_the_provenance(self):
+        audit = blind2()['provenance']['isolation_audit']
+        self.assertEqual(audit['transcript_sha256'][:8], '8f791fa8')
+        self.assertIn('0 calls touch', audit['audit'])
+
+    def test_the_new_package_never_opens_or_imports_the_generator(self):
+        for rel in ('tools/extraction2/engine2.py', 'tools/extract_mentions2.py'):
+            tree = ast.parse((ROOT / rel).read_text(encoding='utf-8'))
+            for n in ast.walk(tree):
+                if isinstance(n, (ast.Import, ast.ImportFrom)):
+                    self.assertNotIn('generate', ast.unparse(n))
+                    self.assertNotIn('synthetic', ast.unparse(n))
 
 
 class PooledControlTests(unittest.TestCase):
@@ -140,7 +178,7 @@ class RuledToolTests(unittest.TestCase):
         self.assertEqual(ev2.REPORT, 'verification/e1b2-extraction-report.json')
         for rel in ev2.ARTIFACTS:
             self.assertTrue((ROOT / rel).exists(), rel)
-        self.assertTrue({'tools/extraction/engine2.py', 'tools/extraction/data/blind_additions_2.json'} <= set(ev2.ARTIFACTS))
+        self.assertTrue({'tools/extraction2/engine2.py', 'tools/extraction2/data/blind_additions_2.json'} <= set(ev2.ARTIFACTS))
 
     def test_the_report_has_the_named_fields_on_a_development_cohort(self):
         with tempfile.TemporaryDirectory() as tmp:

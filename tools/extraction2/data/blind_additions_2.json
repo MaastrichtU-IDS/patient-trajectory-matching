@@ -11,6 +11,12 @@
   "first_delivery_sha256": "094909391b4a3071b81e0d0fb44e53c11b1767877abedae39e29ca0011ce55a4",
   "frozen": "frozen as delivered: no edit after any development figure; read by the ruled configuration; its sha256 is part of the extractor header's lexicon_sha256 and is pinned by a test",
   "generator_literals": "exempt from the generator-literal test; every entry that occurs in a string constant of generate.py is reported as disclosed chance overlap",
+  "isolation_audit": {
+   "audit": "the coordinator archived the author's full transcript and audited it; re-checked when this field was written: the author's Bash calls (2) write and read only files under its own /tmp output directory (its generator script and its output), and its messages (2, each appearing twice in the stream) mention /Users/dumontier/code and ptm-local only to say it did not access them: 0 calls touch /Users/dumontier/code, ptm-local or generate.py",
+   "audited_by": "the coordinator, and again by the implementer on 2026-12-01",
+   "transcript": "~/ptm-local/e1b2/blind-agent-2-transcript.jsonl",
+   "transcript_sha256": "8f791fa820742a1d9f200608d5a0269602408df84207dd758b33b659a131a8e9"
+  },
   "languages": [
    "en",
    "nl",

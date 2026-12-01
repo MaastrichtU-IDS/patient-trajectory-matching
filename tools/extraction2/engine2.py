@@ -1,7 +1,7 @@
 """E1b2's extractor: the ruled E1b extractor plus a second blind list, of test-name noun phrases.
 
-`Extractor2` is `engine.Extractor` (unchanged: no existing file of the package is edited, so no earlier report goes stale) with
-the triggers of `data/blind_additions_2.json` added: noun phrases that name a test whose subject is a gene or disease
+`Extractor2` is `engine.Extractor` (unchanged; this package is a sibling of `tools/extraction/` so that E1b's own code digest, which
+hashes that package's files, does not move) with the triggers of `data/blind_additions_2.json` (in this package) added: noun phrases that name a test whose subject is a gene or disease
 ("<gene> sequencing", "<disease> testing", imaging, biopsy, generic test heads; en, nl, fr), written by a blind agent from a
 recorded brief and installed frozen as delivered (its provenance block names the brief, the addendum and both deliveries).
 
@@ -18,34 +18,47 @@ Nothing here reads a truth field or an annotation.
 from __future__ import annotations
 
 import hashlib
+import json
+from pathlib import Path
 
-from . import context as cx
-from . import engine
-from .textproc import fold_token, sentence_ids, tokens
+from extraction import context as cx
+from extraction import engine
+from extraction.textproc import fold_token, sentence_ids, tokens
 
-BLIND_FILE_2 = 'data/blind_additions_2.json'
+HERE2 = Path(__file__).resolve().parent
+BLIND_FILE_2 = HERE2 / 'data/blind_additions_2.json'
 GROUP = 'HYPOTHETICAL#2'
 VERSION = '2.0'
 NAMES = {False: 'ptm-rule-extractor-2', True: 'ptm-rule-extractor-2+informed'}
 
 
+def code_sha256():
+    """The digest of this package's Python files and of E1b's package (`engine.code_sha256()`, which this package never
+    changes: E1b's own header must not move)."""
+    h = hashlib.sha256(engine.code_sha256().encode() + b'\0')
+    for path in sorted(HERE2.glob('*.py')):
+        h.update(path.name.encode() + b'\0' + path.read_bytes() + b'\0')
+    return h.hexdigest()
+
+
 def lexicon_sha256(informed=False):
-    """The digest of every data file the extractor reads: E1b's list, and the second blind list."""
+    """The digest of every data file the extractor reads: E1b's files, and the second blind list."""
     h = hashlib.sha256()
-    for rel in engine.DATA_FILES + (BLIND_FILE_2,) + ((engine.INFORMED_FILE,) if informed else ()):
+    for rel in engine.DATA_FILES + ((engine.INFORMED_FILE,) if informed else ()):
         h.update(rel.encode() + b'\0' + engine._sha(engine.HERE / rel).encode() + b'\0')
+    h.update(b'extraction2/data/blind_additions_2.json\0' + engine._sha(BLIND_FILE_2).encode() + b'\0')
     return h.hexdigest()
 
 
 def header(informed=False):
-    return {'name': NAMES[informed], 'version': VERSION, 'code_sha256': engine.code_sha256(),
+    return {'name': NAMES[informed], 'version': VERSION, 'code_sha256': code_sha256(),
             'lexicon_sha256': lexicon_sha256(informed)}
 
 
 class Extractor2(engine.Extractor):
     def __init__(self, lexicon=None, operational=None, informed=None, blind=True, blind2=True):
         super().__init__(lexicon, operational, informed, blind)
-        blind2 = engine._load(BLIND_FILE_2) if blind2 is True else (blind2 or None)
+        blind2 = json.loads(BLIND_FILE_2.read_text(encoding='utf-8')) if blind2 is True else (blind2 or None)
         self.blind2 = bool(blind2)
         for t in (blind2 or {}).get('triggers', []):
             rule = cx.compile_rule({'literal': t['literal'], 'category': GROUP, 'direction': t['direction']},
