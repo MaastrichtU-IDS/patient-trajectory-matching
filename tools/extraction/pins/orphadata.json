@@ -1,0 +1,26 @@
+{
+ "attribution": "Orphadata: Free access data from Orphanet. (c) INSERM 1999. Available on http://www.orphadata.com. Data version 2026-06-23 (JDBOR). CC BY 4.0",
+ "files": {
+  "orphadata/en_product1.xml": {
+   "bytes": 54026799,
+   "sha256": "df8d562a0c6011af36a74eb4000ce81ca7d723e8031010819fb71727c0962bbb"
+  },
+  "orphadata/fr_product1.xml": {
+   "bytes": 55227030,
+   "sha256": "d494e25cf417bd6c5b4706470bd411517e8be4e84cf9837699ecc1bbdb8ac273"
+  },
+  "orphadata/nl_product1.xml": {
+   "bytes": 55309704,
+   "sha256": "621cf4e652bd05b5dd4ef08d2d416c46c682ed99c12ca7e4d2cd198890be0d19"
+  }
+ },
+ "license": "https://creativecommons.org/licenses/by/4.0/",
+ "retrieved_date": "2026-11-30",
+ "retrieved_from": [
+  "https://www.orphadata.com/data/xml/en_product1.xml",
+  "https://www.orphadata.com/data/xml/nl_product1.xml",
+  "https://www.orphadata.com/data/xml/fr_product1.xml"
+ ],
+ "source": "orphadata",
+ "version": "JDBOR 2026-06-23 08:01:02"
+}

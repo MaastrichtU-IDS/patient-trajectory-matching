@@ -1,0 +1,16 @@
+{
+ "attribution": "Wikidata, https://www.wikidata.org, CC0 1.0",
+ "files": {
+  "wikidata/atc_names.json": {
+   "bytes": 12459,
+   "sha256": "1e11751231387792179d7e4edcc0b0e34ee97f0ae33cd493c79fda5addc3567d"
+  }
+ },
+ "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+ "retrieved_date": "2026-11-30",
+ "retrieved_from": [
+  "https://query.wikidata.org/sparql (the query in tools/build_lexicon.py, atc_query)"
+ ],
+ "source": "wikidata",
+ "version": "2026-11-30"
+}

@@ -1,0 +1,435 @@
+{
+ "about": "The non-lexical pieces the engine needs to run on Dutch and French letters and on English cue phrases the pinned medspaCy rules lack: ConText triggers and section headers, each with its reason. No lexical term (no synonym, no translation of a concept) is here. Used by the ruled extractor. DISCLOSED: an earlier gold-form check (an entry equal to, or inside, a gold surface form) could not see leakage from the generator's templates; an independent audit of generate.py found nine entries that occur in them (a tenth, the French `absent`, was caught by the new test) (wonder whether, the relative-had family pattern, Background:, seizure-free for, the four French negatif/negative forms, the French bracket terminator), and they were moved to informed_additions.json. A test now requires that no operational literal or pattern occurs in a string constant of generate.py (a test may read the generator; the stage may not). Every entry that equals or sits inside a gold surface form is also kept out.",
+ "schema": "e1b-operational-additions-1",
+ "sections": [
+  {
+   "category": "family_history",
+   "lang": "nl",
+   "literal": "Familieanamnese:",
+   "reason": "section header of a letter in this language; the pinned medspaCy section rules are English only and lack it"
+  },
+  {
+   "category": "past_medical_history",
+   "lang": "nl",
+   "literal": "Voorgeschiedenis:",
+   "reason": "section header of a letter in this language; the pinned medspaCy section rules are English only and lack it"
+  },
+  {
+   "category": "family_history",
+   "lang": "fr",
+   "literal": "Antécédents familiaux :",
+   "reason": "section header of a letter in this language; the pinned medspaCy section rules are English only and lack it"
+  },
+  {
+   "category": "past_medical_history",
+   "lang": "fr",
+   "literal": "Antécédents :",
+   "reason": "section header of a letter in this language; the pinned medspaCy section rules are English only and lack it"
+  }
+ ],
+ "triggers": [
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "FORWARD",
+   "lang": "en",
+   "literal": "free of",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "FORWARD",
+   "lang": "en",
+   "literal": "no further",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "TERMINATE",
+   "lang": "en",
+   "literal": "however",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "FAMILY",
+   "direction": "FORWARD",
+   "lang": "nl",
+   "literal": "verwant had",
+   "pattern": [
+    {
+     "LOWER": {
+      "IN": [
+       "moeder",
+       "vader",
+       "broer",
+       "zus",
+       "neef",
+       "nicht",
+       "oom",
+       "tante",
+       "opa",
+       "oma",
+       "grootvader",
+       "grootmoeder",
+       "ouders"
+      ]
+     }
+    },
+    {
+     "LOWER": {
+      "IN": [
+       "had",
+       "heeft",
+       "hadden",
+       "met"
+      ]
+     }
+    }
+   ],
+   "reason": "a named relative as the subject of a finding is family history (Dutch)"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "lang": "nl",
+   "literal": "als",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "lang": "nl",
+   "literal": "indien",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "POSSIBLE_EXISTENCE",
+   "direction": "FORWARD",
+   "lang": "nl",
+   "literal": "mogelijk",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "POSSIBLE_EXISTENCE",
+   "direction": "FORWARD",
+   "lang": "nl",
+   "literal": "mogelijke",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "POSSIBLE_EXISTENCE",
+   "direction": "FORWARD",
+   "lang": "nl",
+   "literal": "waarschijnlijk",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "POSSIBLE_EXISTENCE",
+   "direction": "FORWARD",
+   "lang": "nl",
+   "literal": "verdenking op",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "POSSIBLE_EXISTENCE",
+   "direction": "FORWARD",
+   "lang": "nl",
+   "literal": "verdacht voor",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "FORWARD",
+   "lang": "nl",
+   "literal": "zonder",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "FORWARD",
+   "lang": "nl",
+   "literal": "afwezigheid van",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "FORWARD",
+   "lang": "fr",
+   "literal": "pas de",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "FORWARD",
+   "lang": "fr",
+   "literal": "pas d",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "FORWARD",
+   "lang": "fr",
+   "literal": "absence de",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "FORWARD",
+   "lang": "fr",
+   "literal": "absence d",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "FORWARD",
+   "lang": "fr",
+   "literal": "sans",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "FORWARD",
+   "lang": "fr",
+   "literal": "aucun",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "FORWARD",
+   "lang": "fr",
+   "literal": "aucune",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "FORWARD",
+   "lang": "fr",
+   "literal": "ni",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "FORWARD",
+   "lang": "fr",
+   "literal": "exclu",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "BACKWARD",
+   "lang": "fr",
+   "literal": "absente",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "TERMINATE",
+   "lang": "fr",
+   "literal": "mais",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "TERMINATE",
+   "lang": "fr",
+   "literal": "cependant",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "TERMINATE",
+   "lang": "fr",
+   "literal": "toutefois",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "POSSIBLE_EXISTENCE",
+   "direction": "FORWARD",
+   "lang": "fr",
+   "literal": "probable",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "POSSIBLE_EXISTENCE",
+   "direction": "FORWARD",
+   "lang": "fr",
+   "literal": "suspicion de",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "POSSIBLE_EXISTENCE",
+   "direction": "FORWARD",
+   "lang": "fr",
+   "literal": "suspicion d",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "POSSIBLE_EXISTENCE",
+   "direction": "FORWARD",
+   "lang": "fr",
+   "literal": "suspect de",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "POSSIBLE_EXISTENCE",
+   "direction": "FORWARD",
+   "lang": "fr",
+   "literal": "évocateur de",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "POSSIBLE_EXISTENCE",
+   "direction": "FORWARD",
+   "lang": "fr",
+   "literal": "peut-être",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "POSSIBLE_EXISTENCE",
+   "direction": "FORWARD",
+   "lang": "fr",
+   "literal": "compatible avec",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "POSSIBLE_EXISTENCE",
+   "direction": "TERMINATE",
+   "lang": "fr",
+   "literal": "mais",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "POSSIBLE_EXISTENCE",
+   "direction": "TERMINATE",
+   "lang": "fr",
+   "literal": "cependant",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "POSSIBLE_EXISTENCE",
+   "direction": "TERMINATE",
+   "lang": "fr",
+   "literal": "toutefois",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "lang": "fr",
+   "literal": "si",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "lang": "fr",
+   "literal": "en cas de",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "lang": "fr",
+   "literal": "au cas où",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "TERMINATE",
+   "lang": "fr",
+   "literal": "mais",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "TERMINATE",
+   "lang": "fr",
+   "literal": "cependant",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "TERMINATE",
+   "lang": "fr",
+   "literal": "toutefois",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "FAMILY",
+   "direction": "FORWARD",
+   "lang": "fr",
+   "literal": "antécédents familiaux",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "FAMILY",
+   "direction": "FORWARD",
+   "lang": "fr",
+   "literal": "antécédent familial",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "FAMILY",
+   "direction": "FORWARD",
+   "lang": "fr",
+   "literal": "dans la famille",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "FAMILY",
+   "direction": "FORWARD",
+   "lang": "fr",
+   "literal": "proche a",
+   "pattern": [
+    {
+     "LOWER": {
+      "IN": [
+       "mère",
+       "père",
+       "frère",
+       "soeur",
+       "sœur",
+       "cousin",
+       "cousine",
+       "oncle",
+       "tante",
+       "grand-mère",
+       "grand-père"
+      ]
+     }
+    },
+    {
+     "LOWER": {
+      "IN": [
+       "a",
+       "avait",
+       "avec",
+       "présente"
+      ]
+     }
+    }
+   ],
+   "reason": "a named relative as the subject of a finding is family history (French)"
+  },
+  {
+   "category": "HISTORICAL",
+   "direction": "FORWARD",
+   "lang": "fr",
+   "literal": "antécédents de",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "HISTORICAL",
+   "direction": "FORWARD",
+   "lang": "fr",
+   "literal": "antécédent de",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "HISTORICAL",
+   "direction": "FORWARD",
+   "lang": "fr",
+   "literal": "atcd",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  }
+ ]
+}

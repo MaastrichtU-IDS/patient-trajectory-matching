@@ -1,0 +1,2395 @@
+{
+ "provenance": {
+  "addendum": "~/ptm-local/e1b2/blind-brief-2-addendum.md",
+  "addendum_note": "the coordinator's follow-up to the author, before any figure: drop its own broad entries and add result-verb terminators",
+  "addendum_sha256": "19762e547c2d7b26f239245e312c6b318c73ac0e3b0c3e76db1ea0b8437b7d6b",
+  "author": "blind trigger agent 2",
+  "brief": "~/ptm-local/e1b2/blind-brief-2.md",
+  "brief_sha256": "23fa4cf8d5ee8763f2523450cd4cc67b6f6f78c525c645f5ad2933437d78dabf",
+  "date": "2026-12-01",
+  "first_delivery": "~/ptm-local/e1b2/blind-delivered-2-first.json",
+  "first_delivery_sha256": "094909391b4a3071b81e0d0fb44e53c11b1767877abedae39e29ca0011ce55a4",
+  "frozen": "frozen as delivered: no edit after any development figure; read by the ruled configuration; its sha256 is part of the extractor header's lexicon_sha256 and is pinned by a test",
+  "generator_literals": "exempt from the generator-literal test; every entry that occurs in a string constant of generate.py is reported as disclosed chance overlap",
+  "isolation_audit": {
+   "audit": "the coordinator archived the author's full transcript and audited it; re-checked when this field was written: the author's Bash calls (2) write and read only files under its own /tmp output directory (its generator script and its output), and its messages (2, each appearing twice in the stream) mention /Users/dumontier/code and ptm-local only to say it did not access them: 0 calls touch /Users/dumontier/code, ptm-local or generate.py",
+   "audited_by": "the coordinator, and again by the implementer on 2026-12-01",
+   "transcript": "~/ptm-local/e1b2/blind-agent-2-transcript.jsonl",
+   "transcript_sha256": "8f791fa820742a1d9f200608d5a0269602408df84207dd758b33b659a131a8e9"
+  },
+  "languages": [
+   "en",
+   "nl",
+   "fr"
+  ],
+  "method": "written from general clinical knowledge without access to any project data or letters",
+  "purpose": "test-name noun phrases (en, nl, fr): the named gene or disease is the subject of a test, not a finding; the terminators end the scope of THIS file's triggers only",
+  "removed_by_the_author_before_any_figure": [
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "en",
+    "literal": "testing"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "en",
+    "literal": "test"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "en",
+    "literal": "screen"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "en",
+    "literal": "analysis"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "en",
+    "literal": "study"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "en",
+    "literal": "studies"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "en",
+    "literal": "imaging"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "en",
+    "literal": "MRI"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "en",
+    "literal": "CT"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "en",
+    "literal": "scan"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "en",
+    "literal": "ECG"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "en",
+    "literal": "serology"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "en",
+    "literal": "culture"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "en",
+    "literal": "PCR"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "en",
+    "literal": "biomarker"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "FORWARD",
+    "language": "en",
+    "literal": "to exclude"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "FORWARD",
+    "language": "en",
+    "literal": "rule out"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "FORWARD",
+    "language": "en",
+    "literal": "check for"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "nl",
+    "literal": "test"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "nl",
+    "literal": "screen"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "nl",
+    "literal": "analyse"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "nl",
+    "literal": "onderzoek"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "nl",
+    "literal": "MRI"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "nl",
+    "literal": "CT"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "nl",
+    "literal": "echo"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "nl",
+    "literal": "scan"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "nl",
+    "literal": "ECG"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "nl",
+    "literal": "serologie"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "nl",
+    "literal": "kweek"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "nl",
+    "literal": "PCR"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "nl",
+    "literal": "biomarker"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "fr",
+    "literal": "exome"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "fr",
+    "literal": "génome"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "fr",
+    "literal": "test"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "fr",
+    "literal": "analyse"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "fr",
+    "literal": "bilan"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "fr",
+    "literal": "étude"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "fr",
+    "literal": "imagerie"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "fr",
+    "literal": "ECG"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "fr",
+    "literal": "sérologie"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "fr",
+    "literal": "culture"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "BIDIRECTIONAL",
+    "language": "fr",
+    "literal": "PCR"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "FORWARD",
+    "language": "fr",
+    "literal": "éliminer"
+   },
+   {
+    "category": "HYPOTHETICAL",
+    "direction": "FORWARD",
+    "language": "fr",
+    "literal": "exclure"
+   }
+  ],
+  "removed_by_the_project": "none: the list is installed exactly as delivered",
+  "revision": "Step 1: removed all triggers flagged as broad generic heads. Step 2: added general result-verb terminators (en, nl, fr). Nothing else changed.",
+  "source_file": "~/ptm-local/e1b2/blind-delivered-2-final.json (the final delivery, installed unedited)",
+  "source_file_sha256": "3ab5badf9611c57bad2e83c4a233f4b76d7af9d3d968e1468a52abcc03d81bdd"
+ },
+ "terminators": [
+  {
+   "language": "en",
+   "literal": "showed",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "en",
+   "literal": "shows",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "en",
+   "literal": "revealed",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "en",
+   "literal": "reveals",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "en",
+   "literal": "demonstrated",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "en",
+   "literal": "demonstrates",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "en",
+   "literal": "was normal",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "en",
+   "literal": "were normal",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "en",
+   "literal": "came back",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "en",
+   "literal": "returned",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "en",
+   "literal": "confirmed",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "en",
+   "literal": "identified",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "en",
+   "literal": "detected",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "en",
+   "literal": "found",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "nl",
+   "literal": "toonde",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "nl",
+   "literal": "toont",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "nl",
+   "literal": "liet zien",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "nl",
+   "literal": "laat zien",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "nl",
+   "literal": "onthulde",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "nl",
+   "literal": "bleek",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "nl",
+   "literal": "bleek normaal",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "nl",
+   "literal": "was normaal",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "nl",
+   "literal": "was afwijkend",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "nl",
+   "literal": "bevestigde",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "nl",
+   "literal": "bevestigt",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "nl",
+   "literal": "identificeerde",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "nl",
+   "literal": "detecteerde",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "nl",
+   "literal": "vond",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "fr",
+   "literal": "a montré",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "fr",
+   "literal": "montre",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "fr",
+   "literal": "a révélé",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "fr",
+   "literal": "révèle",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "fr",
+   "literal": "a mis en évidence",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "fr",
+   "literal": "met en évidence",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "fr",
+   "literal": "était normal",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "fr",
+   "literal": "était normale",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "fr",
+   "literal": "a confirmé",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "fr",
+   "literal": "confirme",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "fr",
+   "literal": "a identifié",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "fr",
+   "literal": "a détecté",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "fr",
+   "literal": "a retrouvé",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  },
+  {
+   "language": "fr",
+   "literal": "retrouve",
+   "note": "result verb: ends the test phrase's scope before a finding"
+  }
+ ],
+ "triggers": [
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "sequencing",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "genome sequencing",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "exome sequencing",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "whole-exome sequencing",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "whole-genome sequencing",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "genetic testing",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "genetic test",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "molecular testing",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "molecular analysis",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "gene panel",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "panel testing",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "mutation analysis",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "mutation screening",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "genetic screening",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "genetic analysis",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "targeted sequencing",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "Sanger sequencing",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "next-generation sequencing",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "trio sequencing",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "screening",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "work-up",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "workup",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "investigation",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "biopsy",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "muscle biopsy",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "skin biopsy",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "bone marrow biopsy",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "metabolic screen",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "biochemical analysis",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "enzyme assay",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "enzyme activity",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "urine organic acids",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "plasma amino acids",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "acylcarnitine profile",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "CSF analysis",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "lumbar puncture",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "ultrasound",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "EEG",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "EMG",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "nerve conduction study",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "PET scan",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "X-ray",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "echocardiography",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "MLPA",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "methylation analysis",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "methylation study",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "microarray",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "array CGH",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "SNP array",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "karyotype",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "karyotyping",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "FISH",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "deletion/duplication analysis",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "copy number analysis",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "repeat expansion testing",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "antibody testing",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "en",
+   "literal": "autoantibody screen",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "sequencing of",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "testing for",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "screening for",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "test for",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "analysis of",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "biopsy of",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "MRI of the",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "CT of the",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "ultrasound of the",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "imaging of the",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "work-up for",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "workup for",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "evaluation for",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "investigation for",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "assessment for",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "to rule out",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "looking for",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "search for",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "genetic testing for",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "panel for",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "en",
+   "literal": "screen for",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "gene testing",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "gene sequencing",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "gene analysis",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "gene panel",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "mutation testing",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "variant analysis",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "deletion testing",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "duplication testing",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "antibody test",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "antibodies testing",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "en",
+   "literal": "methylation testing",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "sequencen",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "sequencing",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "exoomsequencing",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "genoomsequencing",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "whole-exome sequencing",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "genetisch onderzoek",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "genetische test",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "DNA-onderzoek",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "DNA-analyse",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "moleculair onderzoek",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "moleculaire analyse",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "genpanel",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "paneldiagnostiek",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "mutatieanalyse",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "mutatiescreening",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "genetische screening",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "testen",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "screening",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "uitwerking",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "diagnostiek",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "werkdiagnostiek",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "biopt",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "spierbiopt",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "huidbiopt",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "beenmergbiopt",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "metabole screening",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "metabool onderzoek",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "biochemisch onderzoek",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "enzymactiviteit",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "enzymbepaling",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "organische zuren in urine",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "aminozuren in plasma",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "acylcarnitineprofiel",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "liquoronderzoek",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "lumbaalpunctie",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "beeldvorming",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "echografie",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "EEG",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "EMG",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "zenuwgeleidingsonderzoek",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "PET-scan",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "röntgen",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "echocardiografie",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "MLPA",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "methyleringsanalyse",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "methyleringsonderzoek",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "microarray",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "array-CGH",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "SNP-array",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "karyotype",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "karyotypering",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "FISH",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "deletie/duplicatie-analyse",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "copy number-analyse",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "repeat-expansietest",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "antilichaamtest",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "nl",
+   "literal": "autoantistoffen",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "onderzoek naar",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "test op",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "testen op",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "screening op",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "screening naar",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "analyse van",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "biopt van",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "MRI van",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "CT van",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "echo van",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "beeldvorming van",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "diagnostiek naar",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "uitsluiten van",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "ter uitsluiting van",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "ter exclusie van",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "aanvullend onderzoek naar",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "DNA-onderzoek naar",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "sequencing van",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "zoeken naar",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "bepaling van",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "DNA-diagnostiek voor",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "nl",
+   "literal": "paneldiagnostiek voor",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "nl",
+   "literal": "gentest",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "nl",
+   "literal": "gensequencing",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "nl",
+   "literal": "genanalyse",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "nl",
+   "literal": "mutatietest",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "nl",
+   "literal": "variantanalyse",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "nl",
+   "literal": "deletietest",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "nl",
+   "literal": "antistoftest",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "nl",
+   "literal": "methyleringstest",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "séquençage",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "séquençage de l'exome",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "séquençage du génome",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "séquençage de nouvelle génération",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "test génétique",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "analyse génétique",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "bilan génétique",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "dépistage génétique",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "analyse moléculaire",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "étude moléculaire",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "panel de gènes",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "panel génétique",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "recherche de mutation",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "analyse de mutation",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "dépistage",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "criblage",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "investigation",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "exploration",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "biopsie",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "biopsie musculaire",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "biopsie cutanée",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "biopsie de moelle osseuse",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "bilan métabolique",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "dépistage métabolique",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "analyse biochimique",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "dosage enzymatique",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "activité enzymatique",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "acides organiques urinaires",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "acides aminés plasmatiques",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "profil des acylcarnitines",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "analyse du LCR",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "ponction lombaire",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "IRM",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "scanner",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "tomodensitométrie",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "échographie",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "EEG",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "EMG",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "étude de la conduction nerveuse",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "TEP",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "scintigraphie",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "radiographie",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "échocardiographie",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "MLPA",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "étude de méthylation",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "analyse de méthylation",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "puce à ADN",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "CGH-array",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "puce SNP",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "caryotype",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "FISH",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "analyse des délétions/duplications",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "analyse du nombre de copies",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "recherche d'expansion de répétitions",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "recherche d'anticorps",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "dosage des auto-anticorps",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BIDIRECTIONAL",
+   "language": "fr",
+   "literal": "biomarqueur",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "recherche de",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "recherche d'",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "test de",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "test pour",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "dépistage de",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "dépistage d'",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "dépistage du",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "analyse de",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "analyse du",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "biopsie de",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "IRM de",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "IRM du",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "scanner de",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "scanner du",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "échographie de",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "imagerie de",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "bilan de",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "bilan pour",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "exploration de",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "séquençage de",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "séquençage du",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "pour éliminer",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "afin d'éliminer",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "à la recherche de",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "à la recherche d'",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "pour exclure",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "dosage de",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "language": "fr",
+   "literal": "dosage du",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "test génétique",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "séquençage du gène",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "analyse du gène",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "test de mutation",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "analyse de variant",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "test de délétion",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "test d'anticorps",
+   "note": "test noun"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "BACKWARD",
+   "language": "fr",
+   "literal": "test de méthylation",
+   "note": "test noun"
+  }
+ ]
+}

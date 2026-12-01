@@ -1,0 +1,16 @@
+{
+ "attribution": "Mondo Disease Ontology (Monarch Initiative), release 2026-11-03, CC BY 4.0",
+ "files": {
+  "mondo/mondo.json": {
+   "bytes": 108100423,
+   "sha256": "bb1c6b4f7210980126f9997daaadcc134d70907fbddbfd49b9a4d5cffba9b304"
+  }
+ },
+ "license": "https://creativecommons.org/licenses/by/4.0/",
+ "retrieved_date": "2026-11-30",
+ "retrieved_from": [
+  "https://purl.obolibrary.org/obo/mondo.json"
+ ],
+ "source": "mondo",
+ "version": "2026-11-03"
+}

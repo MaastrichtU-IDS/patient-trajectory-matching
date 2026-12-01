@@ -1,0 +1,867 @@
+{
+ "about": "WRITTEN AFTER SEEING THE PROBE COHORTS' GOLD SURFACE FORMS; NEVER USED BY THE RULED EXTRACTOR. Lexical terms (synonyms, translations of the catalogue's concepts) and the triggers and headers that equal or sit inside a gold surface form. Used only by the arm `extractor_plus_informed`, reported as an informed upper bound with no bars. Not generated from generate.py (never read), but not blind either. Also here: nine entries moved from the operational file after an independent audit of generate.py found them in its templates.",
+ "schema": "e1b-informed-additions-1",
+ "sections": [
+  {
+   "category": "past_medical_history",
+   "lang": "en",
+   "literal": "Background:",
+   "reason": "section header of a letter in this language; the pinned medspaCy section rules are English only and lack it"
+  }
+ ],
+ "terms": [
+  {
+   "concept": "seizure",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "convulsion"
+  },
+  {
+   "concept": "seizure",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "epileptic seizure"
+  },
+  {
+   "concept": "seizure",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "epileptic seizures"
+  },
+  {
+   "concept": "seizure",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "epileptische aanval"
+  },
+  {
+   "concept": "seizure",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "epileptische aanvallen"
+  },
+  {
+   "concept": "seizure",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "convulsie"
+  },
+  {
+   "concept": "seizure",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "convulsies"
+  },
+  {
+   "concept": "seizure",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "insult"
+  },
+  {
+   "concept": "seizure",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "crise convulsive"
+  },
+  {
+   "concept": "seizure",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "crise épileptique"
+  },
+  {
+   "concept": "seizure",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "crise d'épilepsie"
+  },
+  {
+   "concept": "seizure",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "convulsion"
+  },
+  {
+   "concept": "seizure",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "crise"
+  },
+  {
+   "concept": "febrile_seizure",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "febrile convulsion"
+  },
+  {
+   "concept": "febrile_seizure",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "seizure with fever"
+  },
+  {
+   "concept": "febrile_seizure",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "convulsion with fever"
+  },
+  {
+   "concept": "febrile_seizure",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "seizure associated with fever"
+  },
+  {
+   "concept": "febrile_seizure",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "koortsconvulsie"
+  },
+  {
+   "concept": "febrile_seizure",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "koortsstuip"
+  },
+  {
+   "concept": "febrile_seizure",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "febriele convulsie"
+  },
+  {
+   "concept": "febrile_seizure",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "febriele insult"
+  },
+  {
+   "concept": "febrile_seizure",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "convulsion fébrile"
+  },
+  {
+   "concept": "febrile_seizure",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "crise fébrile"
+  },
+  {
+   "concept": "febrile_seizure",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "convulsion hyperthermique"
+  },
+  {
+   "concept": "status_epilepticus",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "epileptische status"
+  },
+  {
+   "concept": "status_epilepticus",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "status epilepticus"
+  },
+  {
+   "concept": "status_epilepticus",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "état de mal épileptique"
+  },
+  {
+   "concept": "status_epilepticus",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "état de mal convulsif"
+  },
+  {
+   "concept": "status_epilepticus",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "état de mal épileptique fébrile"
+  },
+  {
+   "concept": "myoclonic_seizure",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "myoclonic jerks"
+  },
+  {
+   "concept": "myoclonic_seizure",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "myoclonus"
+  },
+  {
+   "concept": "myoclonic_seizure",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "myoclonic seizures"
+  },
+  {
+   "concept": "myoclonic_seizure",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "myoclonieën"
+  },
+  {
+   "concept": "myoclonic_seizure",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "myoclonische aanval"
+  },
+  {
+   "concept": "myoclonic_seizure",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "crise myoclonique"
+  },
+  {
+   "concept": "myoclonic_seizure",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "myoclonies"
+  },
+  {
+   "concept": "epileptic_spasm",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "infantile spasms"
+  },
+  {
+   "concept": "epileptic_spasm",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "epileptic spasm"
+  },
+  {
+   "concept": "epileptic_spasm",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "infantile spasm"
+  },
+  {
+   "concept": "epileptic_spasm",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "infantiele spasmen"
+  },
+  {
+   "concept": "epileptic_spasm",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "spasmes infantiles"
+  },
+  {
+   "concept": "seizure_cluster",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "cluster of seizures"
+  },
+  {
+   "concept": "seizure_cluster",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "seizure clusters"
+  },
+  {
+   "concept": "seizure_cluster",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "clustered seizures"
+  },
+  {
+   "concept": "seizure_cluster",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "clusters of seizures"
+  },
+  {
+   "concept": "seizure_cluster",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "aanvalscluster"
+  },
+  {
+   "concept": "seizure_cluster",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "salve de crises"
+  },
+  {
+   "concept": "dev_delay",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "developmental delay"
+  },
+  {
+   "concept": "dev_delay",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "delayed milestones"
+  },
+  {
+   "concept": "dev_delay",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "psychomotor delay"
+  },
+  {
+   "concept": "dev_delay",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "delayed development"
+  },
+  {
+   "concept": "dev_delay",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "ontwikkelingsachterstand"
+  },
+  {
+   "concept": "dev_delay",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "psychomotore achterstand"
+  },
+  {
+   "concept": "dev_delay",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "retard de développement"
+  },
+  {
+   "concept": "dev_delay",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "retard psychomoteur"
+  },
+  {
+   "concept": "dev_delay",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "retard des acquisitions"
+  },
+  {
+   "concept": "dev_regression",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "regression"
+  },
+  {
+   "concept": "dev_regression",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "loss of skills"
+  },
+  {
+   "concept": "dev_regression",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "loss of acquired skills"
+  },
+  {
+   "concept": "dev_regression",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "loss of previously acquired skills"
+  },
+  {
+   "concept": "dev_regression",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "regressie"
+  },
+  {
+   "concept": "dev_regression",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "ontwikkelingsregressie"
+  },
+  {
+   "concept": "dev_regression",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "verlies van vaardigheden"
+  },
+  {
+   "concept": "dev_regression",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "régression"
+  },
+  {
+   "concept": "dev_regression",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "perte des acquisitions"
+  },
+  {
+   "concept": "hypotonia",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "low tone"
+  },
+  {
+   "concept": "hypotonia",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "decreased muscle tone"
+  },
+  {
+   "concept": "hypotonia",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "reduced muscle tone"
+  },
+  {
+   "concept": "hypotonia",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "hypotonic"
+  },
+  {
+   "concept": "hypotonia",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "hypotonie"
+  },
+  {
+   "concept": "hypotonia",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "spierslapte"
+  },
+  {
+   "concept": "hypotonia",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "hypotonie"
+  },
+  {
+   "concept": "ataxia",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "ataxic gait"
+  },
+  {
+   "concept": "ataxia",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "unsteady gait"
+  },
+  {
+   "concept": "ataxia",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "ataxie"
+  },
+  {
+   "concept": "ataxia",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "ataxie"
+  },
+  {
+   "concept": "autistic_behavior",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "autism"
+  },
+  {
+   "concept": "autistic_behavior",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "autistic features"
+  },
+  {
+   "concept": "autistic_behavior",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "autistic traits"
+  },
+  {
+   "concept": "autistic_behavior",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "autistische kenmerken"
+  },
+  {
+   "concept": "autistic_behavior",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "autisme"
+  },
+  {
+   "concept": "autistic_behavior",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "traits autistiques"
+  },
+  {
+   "concept": "autistic_behavior",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "autisme"
+  },
+  {
+   "concept": "motor_stereotypy",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "stereotypies"
+  },
+  {
+   "concept": "motor_stereotypy",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "hand stereotypies"
+  },
+  {
+   "concept": "motor_stereotypy",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "hand wringing"
+  },
+  {
+   "concept": "motor_stereotypy",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "hand-wringing"
+  },
+  {
+   "concept": "motor_stereotypy",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "stereotypieën"
+  },
+  {
+   "concept": "motor_stereotypy",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "stéréotypies"
+  },
+  {
+   "concept": "loss_hand_use",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "loss of hand use"
+  },
+  {
+   "concept": "loss_hand_use",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "loss of hand function"
+  },
+  {
+   "concept": "loss_hand_use",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "loss of purposeful hand movements"
+  },
+  {
+   "concept": "loss_hand_use",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "verlies van handfunctie"
+  },
+  {
+   "concept": "loss_hand_use",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "perte de l'usage des mains"
+  },
+  {
+   "concept": "cvi",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "cortical visual impairment"
+  },
+  {
+   "concept": "hypomelanotic_macule",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "hypopigmented macules"
+  },
+  {
+   "concept": "hypomelanotic_macule",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "ash leaf spots"
+  },
+  {
+   "concept": "hypomelanotic_macule",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "ash-leaf macules"
+  },
+  {
+   "concept": "hypomelanotic_macule",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "hypomelanotic macule"
+  },
+  {
+   "concept": "hypomelanotic_macule",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "hypopigmentatievlekken"
+  },
+  {
+   "concept": "hypomelanotic_macule",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "macules hypomélaniques"
+  },
+  {
+   "concept": "cardiac_rhabdomyoma",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "rhabdomyoma"
+  },
+  {
+   "concept": "cardiac_rhabdomyoma",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "cardiac rhabdomyomas"
+  },
+  {
+   "concept": "cardiac_rhabdomyoma",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "rhabdomyome cardiaque"
+  },
+  {
+   "concept": "feeding_difficulty",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "feeding problems"
+  },
+  {
+   "concept": "feeding_difficulty",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "poor feeding"
+  },
+  {
+   "concept": "feeding_difficulty",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "voedingsproblemen"
+  },
+  {
+   "concept": "feeding_difficulty",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "difficultés alimentaires"
+  },
+  {
+   "concept": "resp_insufficiency",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "respiratory failure"
+  },
+  {
+   "concept": "resp_insufficiency",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "respiratory insufficiency"
+  },
+  {
+   "concept": "resp_insufficiency",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "insuffisance respiratoire"
+  },
+  {
+   "concept": "asthma",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "astma"
+  },
+  {
+   "concept": "asthma",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "asthme"
+  },
+  {
+   "concept": "epilepsy",
+   "lang": "nl",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "epilepsie"
+  },
+  {
+   "concept": "epilepsy",
+   "lang": "fr",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "épilepsie"
+  },
+  {
+   "concept": "dravet",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "severe myoclonic epilepsy of infancy"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "tsc",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "TSC"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "sma",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "SMA"
+  },
+  {
+   "concept": "valproate",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "valproate"
+  },
+  {
+   "concept": "valproate",
+   "lang": "en",
+   "reason": "generic clinical synonym or translation of the catalogue concept; not in the pinned releases (HPO excluded)",
+   "surface": "sodium valproate"
+  }
+ ],
+ "triggers": [
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "TERMINATE",
+   "lang": "fr",
+   "literal": ",",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "POSSIBLE_EXISTENCE",
+   "direction": "FORWARD",
+   "lang": "fr",
+   "literal": "possible",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "FAMILY",
+   "direction": "FORWARD",
+   "lang": "en",
+   "literal": "relative had",
+   "pattern": [
+    {
+     "LOWER": {
+      "IN": [
+       "mother",
+       "father",
+       "sibling",
+       "brother",
+       "sister",
+       "cousin",
+       "uncle",
+       "aunt",
+       "grandmother",
+       "grandfather",
+       "parent",
+       "parents"
+      ]
+     }
+    },
+    {
+     "LOWER": {
+      "IN": [
+       "had",
+       "has",
+       "with",
+       "suffered",
+       "developed",
+       "also"
+      ]
+     }
+    }
+   ],
+   "reason": "a named relative as the subject of a finding is family history (medspaCy has only the word \"family\")"
+  },
+  {
+   "category": "HYPOTHETICAL",
+   "direction": "FORWARD",
+   "lang": "en",
+   "literal": "wonder whether",
+   "pattern": [
+    {
+     "LOWER": {
+      "IN": [
+       "wonder",
+       "wonders",
+       "wondered",
+       "wondering"
+      ]
+     }
+    },
+    {
+     "LOWER": {
+      "IN": [
+       "whether",
+       "if"
+      ]
+     }
+    }
+   ],
+   "reason": "a worry whether a finding occurred is an unconfirmed, non-asserted finding"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "FORWARD",
+   "lang": "en",
+   "literal": "seizure-free for",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "BACKWARD",
+   "lang": "fr",
+   "literal": "négatif",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "BACKWARD",
+   "lang": "fr",
+   "literal": "négative",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "BACKWARD",
+   "lang": "fr",
+   "literal": "négatifs",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "BACKWARD",
+   "lang": "fr",
+   "literal": "négatives",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "TERMINATE",
+   "lang": "fr",
+   "literal": "(",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue"
+  },
+  {
+   "category": "NEGATED_EXISTENCE",
+   "direction": "BACKWARD",
+   "lang": "fr",
+   "literal": "absent",
+   "reason": "ConText trigger in the manner of the cited rule set; the pinned medspaCy rule files do not cover this language or cue; moved to informed: the word occurs in a string constant of generate.py (the generator test)"
+  }
+ ]
+}

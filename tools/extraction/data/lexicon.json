@@ -1,0 +1,1775 @@
+{
+ "hpo": "excluded until the owner rules on its licence",
+ "schema": "e1b-lexicon-1",
+ "sources": [
+  {
+   "id": "hgnc",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "pin": "tools/extraction/pins/hgnc.json",
+   "pin_sha256": "304531635fdfa1a261bcccdd0c17fe1bb8175b6838dacf390f703e4a31068d05",
+   "term_count": 42
+  },
+  {
+   "id": "orphadata",
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "pin": "tools/extraction/pins/orphadata.json",
+   "pin_sha256": "3a057b0874adc51fc4224d7a0f2940d07ff9264f3508385a6f851367c9562dd6",
+   "term_count": 27
+  },
+  {
+   "id": "mondo",
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "pin": "tools/extraction/pins/mondo.json",
+   "pin_sha256": "e183a98ee650d92eba33124a24f235f6ac361d509b7db1da8453b20393959405",
+   "term_count": 22
+  },
+  {
+   "id": "wikidata",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "pin": "tools/extraction/pins/wikidata.json",
+   "pin_sha256": "2b5762c678f3171bc9835699bdff12639dc5cf3cb30e41eb83a116e1d3360b93",
+   "term_count": 112
+  },
+  {
+   "catalogue_sha256": "30221d7834c72206c35f71074576c31213f34e4ec1016994e88d3d01d96c15d9",
+   "id": "catalogue",
+   "license": "project (the cohort's own concept catalogue: labels and coding displays)",
+   "term_count": 69
+  }
+ ],
+ "terms": [
+  {
+   "concept": "sma",
+   "lang": "fr",
+   "source": "orphadata",
+   "surface": "Amyotrophie spinale proximale"
+  },
+  {
+   "concept": "asthma",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Asthma"
+  },
+  {
+   "concept": "ataxia",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Ataxia"
+  },
+  {
+   "concept": "autistic_behavior",
+   "lang": "en",
+   "role": "display",
+   "source": "catalogue",
+   "surface": "Autistic behavior"
+  },
+  {
+   "concept": "autistic_behavior",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Autistic behaviour"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:SMN1",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "BCD541"
+  },
+  {
+   "concept": "tsc",
+   "lang": "en",
+   "source": "mondo",
+   "surface": "Bourneville disease"
+  },
+  {
+   "concept": "tsc",
+   "lang": "en",
+   "source": "mondo",
+   "surface": "Bourneville syndrome"
+  },
+  {
+   "concept": "tsc",
+   "lang": "en",
+   "source": "orphadata",
+   "surface": "Bourneville syndrome"
+  },
+  {
+   "concept": "tsc",
+   "lang": "en",
+   "source": "mondo",
+   "surface": "Bourneville's disease"
+  },
+  {
+   "concept": "tsc",
+   "lang": "en",
+   "source": "mondo",
+   "surface": "Bourneville's syndrome"
+  },
+  {
+   "concept": "midazolam",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Buccolam"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:CDKL5",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "CDKL5"
+  },
+  {
+   "concept": "cdkl5",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "CDKL5 deficiency disorder"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:CDKL5",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "CFAP247"
+  },
+  {
+   "concept": "cannabidiol",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Cannabidiol"
+  },
+  {
+   "concept": "carbamazepine",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Carbamazepine"
+  },
+  {
+   "concept": "cardiac_rhabdomyoma",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Cardiac rhabdomyoma"
+  },
+  {
+   "concept": "cvi",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Cerebral visual impairment"
+  },
+  {
+   "concept": "clobazam",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Clobazam"
+  },
+  {
+   "concept": "clobazam",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Clobazam"
+  },
+  {
+   "concept": "clobazam",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Clobazamum"
+  },
+  {
+   "concept": "dee",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Developmental and epileptic encephalopathy"
+  },
+  {
+   "concept": "dev_delay",
+   "lang": "en",
+   "role": "display",
+   "source": "catalogue",
+   "surface": "Developmental delay"
+  },
+  {
+   "concept": "dev_regression",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Developmental regression"
+  },
+  {
+   "concept": "valproate",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Divalproex"
+  },
+  {
+   "concept": "midazolam",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Dormicum"
+  },
+  {
+   "concept": "midazolam",
+   "lang": "fr",
+   "source": "wikidata",
+   "surface": "Dormicum"
+  },
+  {
+   "concept": "midazolam",
+   "lang": "nl",
+   "source": "wikidata",
+   "surface": "Dormicum"
+  },
+  {
+   "concept": "dravet",
+   "lang": "en",
+   "role": "display",
+   "source": "catalogue",
+   "surface": "Dravet"
+  },
+  {
+   "concept": "dravet",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Dravet syndrome"
+  },
+  {
+   "concept": "dravet",
+   "lang": "en",
+   "source": "orphadata",
+   "surface": "Dravet syndrome"
+  },
+  {
+   "concept": "valproate",
+   "lang": "fr",
+   "source": "wikidata",
+   "surface": "Dépakine"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:PCDH19",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "EFMR"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "pcdh19",
+   "lang": "en",
+   "source": "mondo",
+   "surface": "EFMR"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:CDKL5",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "EIEE2"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:PCDH19",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "EIEE9"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "dravet",
+   "lang": "fr",
+   "source": "orphadata",
+   "surface": "EMSN"
+  },
+  {
+   "concept": "echo",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Echocardiogram"
+  },
+  {
+   "concept": "eeg",
+   "lang": "en",
+   "role": "display",
+   "source": "catalogue",
+   "surface": "Electroencephalogram"
+  },
+  {
+   "concept": "dravet",
+   "lang": "fr",
+   "source": "orphadata",
+   "surface": "Epilepsie myoclonique sévère du nourrisson"
+  },
+  {
+   "concept": "epilepsy",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Epilepsy"
+  },
+  {
+   "concept": "epileptic_spasm",
+   "lang": "en",
+   "role": "display",
+   "source": "catalogue",
+   "surface": "Epileptic spasm"
+  },
+  {
+   "concept": "epileptic_spasm",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Epileptic spasms"
+  },
+  {
+   "concept": "dravet",
+   "lang": "nl",
+   "source": "orphadata",
+   "surface": "Ernstige myoclonische epilepsie in de zuigelingentijd"
+  },
+  {
+   "concept": "dravet",
+   "lang": "nl",
+   "source": "orphadata",
+   "surface": "Ernstige myoclonusepilepsie in de zuigelingentijd"
+  },
+  {
+   "concept": "stiripentol",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Estiripentol"
+  },
+  {
+   "concept": "everolimus",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Everolimus"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:SCN1A",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "FEB3"
+  },
+  {
+   "concept": "febrile_seizure",
+   "lang": "en",
+   "role": "display",
+   "source": "catalogue",
+   "surface": "Febrile convulsion"
+  },
+  {
+   "concept": "febrile_seizure",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Febrile seizure"
+  },
+  {
+   "concept": "simple_febrile_seizures",
+   "lang": "en",
+   "role": "display",
+   "source": "catalogue",
+   "surface": "Febrile seizures"
+  },
+  {
+   "concept": "feeding_difficulty",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Feeding difficulties"
+  },
+  {
+   "concept": "fenfluramine",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Fenfluramine"
+  },
+  {
+   "concept": "clobazam",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Frisium"
+  },
+  {
+   "concept": "clobazam",
+   "lang": "nl",
+   "source": "wikidata",
+   "surface": "Frisium"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gefs_plus",
+   "lang": "en",
+   "role": "display",
+   "source": "catalogue",
+   "surface": "GEFS+"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:SCN1A",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "GEFSP2"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:SMN1",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "GEMIN1"
+  },
+  {
+   "concept": "vigabatrin",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Gamma vinyl GABA"
+  },
+  {
+   "concept": "generalized_epilepsy",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Generalised epilepsy syndrome"
+  },
+  {
+   "concept": "myoclonic_seizure",
+   "lang": "en",
+   "role": "display",
+   "source": "catalogue",
+   "surface": "Generalized myoclonic seizure"
+  },
+  {
+   "concept": "gefs_plus",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Genetic epilepsy with febrile seizures plus"
+  },
+  {
+   "concept": "genetic_test",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Genetic test"
+  },
+  {
+   "concept": "lamotrigine",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Gizord"
+  },
+  {
+   "concept": "lamotrigine",
+   "lang": "fr",
+   "source": "wikidata",
+   "surface": "Gizord"
+  },
+  {
+   "concept": "dev_delay",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Global developmental delay"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:SCN1A",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "HBSCI"
+  },
+  {
+   "concept": "motor_stereotypy",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Hand stereotypies"
+  },
+  {
+   "concept": "prednisolone",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Hydroretrocortine"
+  },
+  {
+   "concept": "hypomelanotic_macule",
+   "lang": "en",
+   "role": "display",
+   "source": "catalogue",
+   "surface": "Hypomelanotic macule"
+  },
+  {
+   "concept": "hypomelanotic_macule",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Hypomelanotic macules"
+  },
+  {
+   "concept": "hypotonia",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Hypotonia"
+  },
+  {
+   "concept": "idiopathic_generalized_epilepsy",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Idiopathic generalised epilepsy"
+  },
+  {
+   "concept": "pcdh19",
+   "lang": "en",
+   "source": "mondo",
+   "surface": "Juberg-Hellman syndrome"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:TSC1",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "KIAA0243"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:PCDH19",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "KIAA1313"
+  },
+  {
+   "concept": "lamotrigine",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Lamictal"
+  },
+  {
+   "concept": "lamotrigine",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Lamotrigina"
+  },
+  {
+   "concept": "lamotrigine",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Lamotrigine"
+  },
+  {
+   "concept": "lamotrigine",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Lamotrigine"
+  },
+  {
+   "concept": "lamotrigine",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Lamotriginum"
+  },
+  {
+   "concept": "levetiracetam",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Levetiracetam"
+  },
+  {
+   "concept": "levetiracetam",
+   "lang": "fr",
+   "source": "wikidata",
+   "surface": "Levetiracetam"
+  },
+  {
+   "concept": "levetiracetam",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Levitiracetam"
+  },
+  {
+   "concept": "loss_hand_use",
+   "lang": "en",
+   "role": "display",
+   "source": "catalogue",
+   "surface": "Loss of hand use"
+  },
+  {
+   "concept": "loss_hand_use",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Loss of purposeful hand use"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:MECP2",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "MECP2"
+  },
+  {
+   "concept": "mri_brain",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "MRI brain"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:MECP2",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "MRX16"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:MECP2",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "MRX79"
+  },
+  {
+   "concept": "prednisolone",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Metacortandralone"
+  },
+  {
+   "concept": "midazolam",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Midazolam"
+  },
+  {
+   "concept": "midazolam",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Midazolam"
+  },
+  {
+   "concept": "midazolam",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Midazolam (rescue)"
+  },
+  {
+   "concept": "midazolam",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Midazolamum"
+  },
+  {
+   "concept": "motor_stereotypy",
+   "lang": "en",
+   "role": "display",
+   "source": "catalogue",
+   "surface": "Motor stereotypy"
+  },
+  {
+   "concept": "myoclonic_seizure",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Myoclonic seizure"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:SCN1A",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "NAC1"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:SCN1A",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "Nav1.1"
+  },
+  {
+   "concept": "nusinersen",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Nusinersen"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "oxcarbazepine",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "OCBZ"
+  },
+  {
+   "concept": "onasemnogene",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Onasemnogene abeparvovec"
+  },
+  {
+   "concept": "clobazam",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Onfi"
+  },
+  {
+   "concept": "oxcarbazepine",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Oxcarbazepine"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:PCDH19",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "PCDH19"
+  },
+  {
+   "concept": "pcdh19",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "PCDH19 clustering epilepsy"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:TSC2",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "PPP1R160"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "prednisolone",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "PRDL"
+  },
+  {
+   "concept": "phenytoin",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Phenytoin"
+  },
+  {
+   "concept": "hypotonia",
+   "lang": "en",
+   "role": "display",
+   "source": "catalogue",
+   "surface": "Poor muscle tone"
+  },
+  {
+   "concept": "prednisolone",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Prednisolona"
+  },
+  {
+   "concept": "prednisolone",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Prednisolone"
+  },
+  {
+   "concept": "prednisolone",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Prednisolone"
+  },
+  {
+   "concept": "prednisolone",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Prednisolonum"
+  },
+  {
+   "concept": "sma",
+   "lang": "en",
+   "role": "display",
+   "source": "catalogue",
+   "surface": "Proximal spinal muscular atrophy"
+  },
+  {
+   "concept": "sma",
+   "lang": "en",
+   "source": "orphadata",
+   "surface": "Proximal spinal muscular atrophy"
+  },
+  {
+   "concept": "sma",
+   "lang": "nl",
+   "source": "orphadata",
+   "surface": "Proximale spinale musculaire atrofie"
+  },
+  {
+   "concept": "sma",
+   "lang": "nl",
+   "source": "orphadata",
+   "surface": "Proximale spinale spieratrofie"
+  },
+  {
+   "concept": "resp_insufficiency",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Respiratory insufficiency"
+  },
+  {
+   "concept": "rett",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Rett syndrome"
+  },
+  {
+   "concept": "rett",
+   "lang": "en",
+   "source": "mondo",
+   "surface": "Rett syndrome"
+  },
+  {
+   "concept": "rett",
+   "lang": "en",
+   "source": "orphadata",
+   "surface": "Rett syndrome"
+  },
+  {
+   "concept": "rett",
+   "lang": "en",
+   "source": "mondo",
+   "surface": "Rett’s disease"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:SCN1A",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "SCN1"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:SCN1A",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "SCN1A"
+  },
+  {
+   "concept": "sma",
+   "lang": "en",
+   "source": "mondo",
+   "surface": "SMA type I"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "sma",
+   "lang": "en",
+   "source": "mondo",
+   "surface": "SMA-I"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:SMN1",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "SMA1"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:SMN1",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "SMA2"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:SMN1",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "SMA3"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:SMN1",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "SMA@"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "dravet",
+   "lang": "en",
+   "source": "orphadata",
+   "surface": "SMEI"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "dravet",
+   "lang": "nl",
+   "source": "orphadata",
+   "surface": "SMEI"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:SCN1A",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "SMEI"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:SMN1",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "SMN1"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "sma",
+   "lang": "en",
+   "source": "mondo",
+   "surface": "SMNI"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:SMN1",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "SMNT"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:CDKL5",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "STK9"
+  },
+  {
+   "concept": "salbutamol",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Salbutamol"
+  },
+  {
+   "concept": "tsc",
+   "lang": "fr",
+   "source": "orphadata",
+   "surface": "Sclérose tubéreuse"
+  },
+  {
+   "concept": "tsc",
+   "lang": "fr",
+   "source": "orphadata",
+   "surface": "Sclérose tubéreuse de Bourneville"
+  },
+  {
+   "concept": "seizure",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Seizure"
+  },
+  {
+   "concept": "seizure_cluster",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Seizure cluster"
+  },
+  {
+   "concept": "dravet",
+   "lang": "en",
+   "source": "orphadata",
+   "surface": "Severe myoclonic epilepsy of infancy"
+  },
+  {
+   "concept": "dravet",
+   "lang": "en",
+   "source": "orphadata",
+   "surface": "Severe myoclonus epilepsy of infancy"
+  },
+  {
+   "concept": "simple_febrile_seizures",
+   "lang": "en",
+   "role": "display",
+   "source": "catalogue",
+   "surface": "Simple febrile convulsions"
+  },
+  {
+   "concept": "simple_febrile_seizures",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Simple febrile seizures"
+  },
+  {
+   "concept": "sma",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Spinal muscular atrophy"
+  },
+  {
+   "concept": "status_epilepticus",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Status epilepticus"
+  },
+  {
+   "concept": "stiripentol",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Stiripentol"
+  },
+  {
+   "concept": "stiripentol",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Stiripentol"
+  },
+  {
+   "concept": "stiripentol",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Stiripentolum"
+  },
+  {
+   "concept": "tsc",
+   "lang": "fr",
+   "source": "orphadata",
+   "surface": "Syndrome de Bourneville"
+  },
+  {
+   "concept": "dravet",
+   "lang": "fr",
+   "source": "orphadata",
+   "surface": "Syndrome de Dravet"
+  },
+  {
+   "concept": "rett",
+   "lang": "fr",
+   "source": "orphadata",
+   "surface": "Syndrome de Rett"
+  },
+  {
+   "concept": "tsc",
+   "lang": "nl",
+   "source": "orphadata",
+   "surface": "Syndroom van Bourneville"
+  },
+  {
+   "concept": "dravet",
+   "lang": "nl",
+   "source": "orphadata",
+   "surface": "Syndroom van Dravet"
+  },
+  {
+   "concept": "rett",
+   "lang": "nl",
+   "source": "orphadata",
+   "surface": "Syndroom van Rett"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:SMN1",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "TDRD16A"
+  },
+  {
+   "concept": "gene:TSC1",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "TSC complex subunit 1"
+  },
+  {
+   "concept": "gene:TSC2",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "TSC complex subunit 2"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:TSC1",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "TSC1"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:TSC2",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "TSC2"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:TSC2",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "TSC4"
+  },
+  {
+   "concept": "carbamazepine",
+   "lang": "nl",
+   "source": "wikidata",
+   "surface": "Tegretol"
+  },
+  {
+   "concept": "topiramate",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Topamax"
+  },
+  {
+   "concept": "topiramate",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Topiramate"
+  },
+  {
+   "concept": "tsc",
+   "lang": "nl",
+   "source": "orphadata",
+   "surface": "Tubereuze sclerose"
+  },
+  {
+   "concept": "tsc",
+   "lang": "nl",
+   "source": "orphadata",
+   "surface": "Tubereuze sclerose complex"
+  },
+  {
+   "concept": "tsc",
+   "lang": "en",
+   "source": "orphadata",
+   "surface": "Tuberous sclerosis"
+  },
+  {
+   "concept": "tsc",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Tuberous sclerosis complex"
+  },
+  {
+   "concept": "tsc",
+   "lang": "en",
+   "source": "orphadata",
+   "surface": "Tuberous sclerosis complex"
+  },
+  {
+   "concept": "tsc",
+   "lang": "en",
+   "role": "display",
+   "source": "catalogue",
+   "surface": "Tuberous sclerosis syndrome"
+  },
+  {
+   "concept": "clobazam",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Urbanol"
+  },
+  {
+   "concept": "clobazam",
+   "lang": "fr",
+   "source": "wikidata",
+   "surface": "Urbanyl"
+  },
+  {
+   "concept": "valproate",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Valproic acid"
+  },
+  {
+   "concept": "vigabatrin",
+   "lang": "en",
+   "role": "label",
+   "source": "catalogue",
+   "surface": "Vigabatrin"
+  },
+  {
+   "concept": "vigabatrin",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Vigabatrin"
+  },
+  {
+   "concept": "vigabatrin",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Vigabatrina"
+  },
+  {
+   "concept": "vigabatrin",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Vigabatrine"
+  },
+  {
+   "concept": "vigabatrin",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Vigabatrinum"
+  },
+  {
+   "concept": "vigabatrin",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "Vinyl gamma-aminobutyric acid"
+  },
+  {
+   "concept": "sma",
+   "lang": "en",
+   "source": "mondo",
+   "surface": "Werdnig Hoffmann disease"
+  },
+  {
+   "concept": "sma",
+   "lang": "en",
+   "source": "mondo",
+   "surface": "Werdnig-Hoffman disease"
+  },
+  {
+   "concept": "sma",
+   "lang": "en",
+   "source": "mondo",
+   "surface": "Werdnig-Hoffmann Disease"
+  },
+  {
+   "concept": "sma",
+   "lang": "en",
+   "source": "mondo",
+   "surface": "Werdnig-Hoffmann disease"
+  },
+  {
+   "concept": "valproate",
+   "lang": "fr",
+   "source": "wikidata",
+   "surface": "acide valproïque"
+  },
+  {
+   "concept": "salbutamol",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "albuterol"
+  },
+  {
+   "concept": "salbutamol",
+   "lang": "nl",
+   "source": "wikidata",
+   "surface": "albuterol"
+  },
+  {
+   "concept": "cannabidiol",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "cannabidiol"
+  },
+  {
+   "concept": "cannabidiol",
+   "lang": "fr",
+   "source": "wikidata",
+   "surface": "cannabidiol"
+  },
+  {
+   "concept": "cannabidiol",
+   "lang": "nl",
+   "source": "wikidata",
+   "surface": "cannabidiol"
+  },
+  {
+   "concept": "carbamazepine",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "carbamazepin"
+  },
+  {
+   "concept": "carbamazepine",
+   "lang": "fr",
+   "source": "wikidata",
+   "surface": "carbamazepine"
+  },
+  {
+   "concept": "carbamazepine",
+   "lang": "nl",
+   "source": "wikidata",
+   "surface": "carbamazepine"
+  },
+  {
+   "concept": "carbamazepine",
+   "lang": "fr",
+   "source": "wikidata",
+   "surface": "carbamazépine"
+  },
+  {
+   "concept": "clobazam",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "clobazam"
+  },
+  {
+   "concept": "clobazam",
+   "lang": "fr",
+   "source": "wikidata",
+   "surface": "clobazam"
+  },
+  {
+   "concept": "clobazam",
+   "lang": "nl",
+   "source": "wikidata",
+   "surface": "clobazam"
+  },
+  {
+   "concept": "gene:CDKL5",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "cyclin dependent kinase like 5"
+  },
+  {
+   "concept": "prednisolone",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "delta-dehydrocortisol"
+  },
+  {
+   "concept": "prednisolone",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "delta-dehydrohydrocortisone"
+  },
+  {
+   "concept": "prednisolone",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "delta-hydrocortisone"
+  },
+  {
+   "concept": "valproate",
+   "lang": "nl",
+   "source": "wikidata",
+   "surface": "depakine"
+  },
+  {
+   "concept": "valproate",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "di-n-propylacetic acid"
+  },
+  {
+   "concept": "phenytoin",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "diphenylhydantoin"
+  },
+  {
+   "concept": "phenytoin",
+   "lang": "nl",
+   "source": "wikidata",
+   "surface": "diphenylhydantoine"
+  },
+  {
+   "concept": "valproate",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "dipropylacetic acid"
+  },
+  {
+   "concept": "levetiracetam",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "e Keppra"
+  },
+  {
+   "concept": "levetiracetam",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "elepsia"
+  },
+  {
+   "concept": "tsc",
+   "lang": "en",
+   "source": "mondo",
+   "surface": "epiloia"
+  },
+  {
+   "concept": "phenytoin",
+   "lang": "nl",
+   "source": "wikidata",
+   "surface": "fenytoine"
+  },
+  {
+   "concept": "phenytoin",
+   "lang": "nl",
+   "source": "wikidata",
+   "surface": "fenytoïne"
+  },
+  {
+   "concept": "vigabatrin",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "gamma-Vinyl GABA"
+  },
+  {
+   "concept": "vigabatrin",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "gamma-Vinyl-gamma-aminobutyric acid"
+  },
+  {
+   "concept": "vigabatrin",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "gamma-vinyl GABA"
+  },
+  {
+   "concept": "vigabatrin",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "gamma-vinyl-gamma-aminobutyric acid"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:TSC1",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "hamartin"
+  },
+  {
+   "concept": "prednisolone",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "hydroretrocortine"
+  },
+  {
+   "concept": "lamotrigine",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "lamotrigine"
+  },
+  {
+   "concept": "lamotrigine",
+   "lang": "fr",
+   "source": "wikidata",
+   "surface": "lamotrigine"
+  },
+  {
+   "concept": "lamotrigine",
+   "lang": "nl",
+   "source": "wikidata",
+   "surface": "lamotrigine"
+  },
+  {
+   "concept": "levetiracetam",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "levetiracetam"
+  },
+  {
+   "concept": "levetiracetam",
+   "lang": "nl",
+   "source": "wikidata",
+   "surface": "levetiracetam"
+  },
+  {
+   "concept": "levetiracetam",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "levetiracetame"
+  },
+  {
+   "concept": "levetiracetam",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "levetiracetamum"
+  },
+  {
+   "concept": "levetiracetam",
+   "lang": "fr",
+   "source": "wikidata",
+   "surface": "lévétiracétam"
+  },
+  {
+   "concept": "prednisolone",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "metacortandralone"
+  },
+  {
+   "concept": "gene:MECP2",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "methyl-CpG binding protein 2"
+  },
+  {
+   "concept": "midazolam",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "midazolam"
+  },
+  {
+   "concept": "midazolam",
+   "lang": "fr",
+   "source": "wikidata",
+   "surface": "midazolam"
+  },
+  {
+   "concept": "midazolam",
+   "lang": "nl",
+   "source": "wikidata",
+   "surface": "midazolam"
+  },
+  {
+   "concept": "valproate",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "n-DPA"
+  },
+  {
+   "concept": "nusinersen",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "nusinersen"
+  },
+  {
+   "concept": "nusinersen",
+   "lang": "fr",
+   "source": "wikidata",
+   "surface": "nusinersen"
+  },
+  {
+   "concept": "nusinersen",
+   "lang": "nl",
+   "source": "wikidata",
+   "surface": "nusinersen"
+  },
+  {
+   "concept": "oxcarbazepine",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "oxcarbazepine"
+  },
+  {
+   "concept": "oxcarbazepine",
+   "lang": "nl",
+   "source": "wikidata",
+   "surface": "oxcarbazepine"
+  },
+  {
+   "concept": "oxcarbazepine",
+   "lang": "fr",
+   "source": "wikidata",
+   "surface": "oxcarbazépine"
+  },
+  {
+   "concept": "phenytoin",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "phenytoin"
+  },
+  {
+   "concept": "phenytoin",
+   "lang": "fr",
+   "source": "wikidata",
+   "surface": "phénytoïne"
+  },
+  {
+   "concept": "prednisolone",
+   "lang": "nl",
+   "source": "wikidata",
+   "surface": "prednisolon"
+  },
+  {
+   "concept": "prednisolone",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "prednisolone"
+  },
+  {
+   "concept": "prednisolone",
+   "lang": "fr",
+   "source": "wikidata",
+   "surface": "prednisolone"
+  },
+  {
+   "concept": "valproate",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "propylvaleric acid"
+  },
+  {
+   "concept": "gene:PCDH19",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "protocadherin 19"
+  },
+  {
+   "concept": "sma",
+   "lang": "en",
+   "source": "mondo",
+   "surface": "proximal spinal muscular atrophy"
+  },
+  {
+   "concept": "salbutamol",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "rac-salbutamol"
+  },
+  {
+   "concept": "salbutamol",
+   "lang": "fr",
+   "source": "wikidata",
+   "surface": "salbutamol"
+  },
+  {
+   "concept": "salbutamol",
+   "lang": "nl",
+   "source": "wikidata",
+   "surface": "salbutamol"
+  },
+  {
+   "concept": "valproate",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "sodium valproate"
+  },
+  {
+   "concept": "gene:SCN1A",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "sodium voltage-gated channel alpha subunit 1"
+  },
+  {
+   "concept": "stiripentol",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "stiripentol"
+  },
+  {
+   "concept": "stiripentol",
+   "lang": "fr",
+   "source": "wikidata",
+   "surface": "stiripentol"
+  },
+  {
+   "concept": "stiripentol",
+   "lang": "nl",
+   "source": "wikidata",
+   "surface": "stiripentol"
+  },
+  {
+   "concept": "gene:SMN1",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "survival of motor neuron 1, telomeric"
+  },
+  {
+   "concept": "topiramate",
+   "lang": "nl",
+   "source": "wikidata",
+   "surface": "topiramaat"
+  },
+  {
+   "concept": "topiramate",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "topiramate"
+  },
+  {
+   "concept": "topiramate",
+   "lang": "fr",
+   "source": "wikidata",
+   "surface": "topiramate"
+  },
+  {
+   "case_sensitive": true,
+   "concept": "gene:TSC2",
+   "lang": "en",
+   "source": "hgnc",
+   "surface": "tuberin"
+  },
+  {
+   "concept": "tsc",
+   "lang": "en",
+   "source": "mondo",
+   "surface": "tuberous sclerosis"
+  },
+  {
+   "concept": "tsc",
+   "lang": "en",
+   "source": "mondo",
+   "surface": "tuberous sclerosis complex"
+  },
+  {
+   "concept": "tsc",
+   "lang": "en",
+   "source": "mondo",
+   "surface": "tuberous sclerosis syndrome"
+  },
+  {
+   "concept": "valproate",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "valproate semisodium"
+  },
+  {
+   "concept": "valproate",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "valproic acid"
+  },
+  {
+   "concept": "valproate",
+   "lang": "nl",
+   "source": "wikidata",
+   "surface": "valproïnezuur"
+  },
+  {
+   "concept": "vigabatrin",
+   "lang": "en",
+   "source": "wikidata",
+   "surface": "vigabatrin"
+  },
+  {
+   "concept": "vigabatrin",
+   "lang": "nl",
+   "source": "wikidata",
+   "surface": "vigabatrin"
+  },
+  {
+   "concept": "vigabatrin",
+   "lang": "fr",
+   "source": "wikidata",
+   "surface": "vigabatrine"
+  }
+ ]
+}
