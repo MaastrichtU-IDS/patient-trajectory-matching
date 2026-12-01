@@ -193,6 +193,10 @@ HEX = set('0123456789abcdef')
 # under it stopped looking like a repository path and was skipped again. An unknown
 # external root now fails the gate loudly instead, and belongs on this list.
 EXTERNAL_ROOTS = {'icu', 'hosp'}
+# Repository files whose conventional names carry no suffix. Without this, a map binding one of them (E1c binds
+# `tools/extraction/data/medspacy/LICENSE`) failed the shape test and the WHOLE map was silently skipped, so the
+# report went unchecked (found 2026-12-01).
+SUFFIXLESS_FILES = {'LICENSE', 'NOTICE', 'COPYING', 'Makefile', 'Dockerfile'}
 
 
 def repository_path(key):
@@ -204,7 +208,8 @@ def repository_path(key):
     if not isinstance(key, str) or not key or key.startswith('/') or '://' in key:
         return False
     path = pathlib.PurePosixPath(key)
-    return '..' not in path.parts and bool(path.suffix) and path.parts[0] not in EXTERNAL_ROOTS
+    return ('..' not in path.parts and (bool(path.suffix) or path.name in SUFFIXLESS_FILES)
+            and path.parts[0] not in EXTERNAL_ROOTS)
 
 
 def is_digest(value):
