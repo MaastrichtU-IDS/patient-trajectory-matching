@@ -6895,3 +6895,59 @@ The list removes 344 of the 459 test-order readings (the gene panel, the single-
 
 *What is left, for the owner's choice of next step:* a third blind round would be increasingly informed by the measured failures (diminishing independence); the alternatives are an E1c run that reports the not-shipped extractor as an arm and measures what 1% false readings cost in search results against the truth oracle, or waiting for the human-written letters (E1d), which are the real test of any extractor.
 
+
+
+## E1c End-to-end arms with extracted mentions: what a not-shipped extractor does to patient-matching results, checked against the truth oracle
+
+*Status: rules drafted, awaiting independent review; not measured.* Date: 2026-12-01. Branch `feature/e1c-arms`, from E1b2's branch at 4b33b21 (`origin/main` already contained). The owner chose this increment: E1b and E1b2 built a rule-based extractor and neither shipped (E1b2 missed rule 4 at 1.06% against 1%; recall 0.902, 0 date errors). E1c asks what extracted mentions, with their flaws, do to actual matching results compared with gold mentions, and checked against a truth oracle. **The extractor is a measured arm, explicitly not shipped**, and E1c ships nothing to a page or build: it adds a tool and its tests.
+
+**Scope.** `tools/e1_measure.py` (imports `tools/e0_measure.py`, `tools/e1_gold_layer.py`, `tools/extract_mentions2.py`; edits none of E0b's, E1a's, E1b's or E1b2's files) and `tools/test_e1_measure.py` (CI: `execution-store.yml`). Report: `verification/e1c-arms-report.json`. Study sections 3.2 and 3.3 rule 6, e1-plan row E1c and section 3.5.
+
+**Arms** (per cohort, each built as `store_parity.build` builds the page's store: series emitted by the converter, through D38's gene wrapper; every layer arm through E1a's `mention_layer`, never another route).
+
+| Arm | Mentions | Timing |
+|---|---|---|
+| G | gold, `store_parity.build` itself | D30 |
+| GT | gold (E0b) | `normalised_v1` |
+| T | the oracle (E0b): GT with each mention at its truth event's day; this tool only | |
+| GL, GLT | the gold layer (`e1_gold_layer.gold_layer`) through the layer path | D30, `normalised_v1` |
+| X | extracted by E1b2's ruled extractor (`extract_mentions2.extract_layer`) | D30 |
+| XT | extracted | `normalised_v1` |
+| X1, X1T | stage `concepts`: X's mentions with the assertion and experiencer of the gold mention *of the same concept* whose span overlaps most (an extracted mention with none keeps its own reading; counted as `unmatched`) | D30, `normalised_v1` |
+| C | coded only, the floor: the coded-only templates, under every store above | |
+
+Templates and requests are E0b's (`demos/mockups/e0_requests.cjs`, the page's windows): Sequence, Tree, Graph and Blank under stated findings; event frequency under stated findings is checked only for its refusal (`FREE_TEXT_COUNT_UNSUPPORTED`); the five coded-only templates serve C and the negative control.
+
+**Localisation ladder.** The stages are `concepts` (X1), `assertion_experiencer` (X) and `timing` (XT), applied in that order and cumulatively. An arm's path from G keeps the stages it differs from G in (GT: timing; X1: concepts; X: concepts, assertion_experiencer; X1T: concepts, timing; XT: all three). Every result whose status (`status/certainty`) differs from G's is attributed to the first stage of its arm's path at which it differs from G's. Every contradiction against T is attributed to the first stage at which that stage's result contradicts T. The stages are cumulative, so this localises; it does not prove.
+
+**Contradiction (decided at the checkpoint, 2026-12-01).** An arm's result contradicts T when `e0_measure.transition_ok(arm result, T result)` fails, i.e. a decided claim (`exact`, complete `none`, relaxed) that T does not bear out. For G and GT this is E0b's soundness, ruled at 0. For X, X1, X1T and XT it is **reported and each localised, not ruled**, because the extractor is not shipped (the study's "XT's contradictions at most G's" would be a ruled 0, which one false mention can break; it would rule something that does not ship).
+
+**Seeds.** Ruled: **6501 to 6530**, extended in order through 6570 by E0b's precedent (while any stated template has fewer than 30 GT candidates pooled). Unused: 6501 to 6570 occur nowhere in `verification/` or the log except as plan lines, counts and digests. Development use: the page's cohort, 4601 and 5201 to 5203; E0b's 5201 to 5300 are spent. No ruled seed is generated before the ruled run, and no amendment after its start.
+
+**Draft rules.**
+
+*Ruled* (all must hold; a miss is a record, never tuned away, bars not changed after measuring):
+
+1. **The oracle is sound for gold** (E0b re-checked, end to end): G and GT have **0** contradictions against T in every stated template, and the claims checked number more than 0 for G and for GT. (`ruled.oracle_sound_for_gold`)
+2. **Negative control:** under every coded-only template, the results of every arm (GT, GL, GLT, X1, X1T, X, XT, T) are **byte-identical** to G's (the sha256 of each case's full per-patient results, bindings and witnesses included, and its candidate list), on every seed. (`ruled.coded_only_identical`)
+3. **Gold-layer identity, end to end** (E1a's identity): GL equals G and GLT equals GT in every case (the nine templates) and seed, by the same digests. (`ruled.gold_layer_equals_gold`)
+4. **Localisation:** **100%** of moved results (every stated template, every arm in GT, X1, X, X1T, XT; status differing from G's) are attributed to a stage. (`ruled.moves_localised`: `unlocalised` = 0)
+5. **Reproducibility:** a rerun of the ruled job gives a report with identical `result_sha256` (the report without its timings): `e1_measure.py same A B` exits 0. The extractor's layer rerun is E1b's rule 7 and is not re-ruled.
+6. **Staleness:** `check_report_provenance` gives **0 stale**; the new report's `artifacts` bind the files listed in `ARTIFACTS`.
+7. **Latency, structurally:** relative to the base 4b33b21 the branch changes only the paths in `ALLOWED_CHANGES` (`tools/e1_measure.py`, its test, `execution-store.yml`, this log, the report), and no module outside the E1 tools imports `mention_layer` or `e1_measure` (`e1_measure.py structure` exits 0). So every timed path makes 0 calls into E1c, and no paired run is taken.
+8. **Templates answered:** event frequency under stated findings is refused with `FREE_TEXT_COUNT_UNSUPPORTED` in every cohort, and no other case is refused. (`ruled.templates_answered`)
+9. **Ship rule:** nothing ships: no build, page or benchmark loads E1c, E1b or E1b2. If rules 1 to 8 hold, E1c is *measured, tool only*; a miss is recorded and becomes a retry base.
+
+*Reported, with no bars*, per template under stated findings and per arm in G, GT, X1, X, X1T, XT, T (`reported`, `templates`):
+- **The owner's figures** (D45's counting rule): candidates (a store candidate and an index window); distinct child types unresolved of types (PLAN keys, C001 is `reference`); all candidates unresolved; the count without C001 (candidates and unresolved); `exact` results; status mixes. The C floor (`coded_only_floor`) the same, summed over the coded-only templates.
+- **The status-transition matrix against G** per template and arm (`moves_against_G`: among candidates and over every patient), with the moves by stage and examples.
+- **Contradictions against T** per template and arm (`contradictions_against_T`): the count (all patients, and among candidates), by kind of claim (`exact`, `complete_none`, `relaxed`), by status pair (`exact vs T none`: an `exact` where T says `none`; `none vs T exact`: a `none` where T has a match; a pair with T `possible` is an `exact` the oracle cannot confirm), by stage, the claims checked, and examples with seed and patient id.
+- The concept stage's matching counts (`concepts_stage`: extracted mentions, matched to gold, unmatched), the oracle's refusals, the layers' digests, and the wall time of the matches by arm (outside `result_sha256`; not a latency claim).
+
+**Reading notes.** (a) E1b2's genetic results are under-read ("gene panel result: <variant>" reads the variant as hypothetical) and test orders are read as findings (690 present readings in E1b2's ruled run); contradictions are to be read with both. (b) X1 takes assertion and experiencer from gold only where a gold mention of the *same concept* overlaps, so an extracted mention that has none (invented, or a concept the gold lacks) enters at stage `concepts` with its own reading: invented findings localise to `concepts`, and `assertion_experiencer` counts only the assertion and experiencer errors on concepts gold shares. (c) The extractor's recall and false-reading rates are upper-bound figures from generator letters (E1b's note: every seed uses the same surface forms), so these arms say what the flaws cost on these letters, not on real ones.
+
+**Development probe** (the page's cohort, 4601 and 5201 to 5203; not ruled; commands below). Candidates under stated findings pooled over the 5 cohorts: Sequence 39, Tree 24, Graph 24, Blank 188 (X: 186). **Distinct child types unresolved: 0 in every template and arm** (the stated-findings requests leave nothing unresolved on these cohorts, so the owner's bar of at most 30% holds trivially and carries no signal; the information is in `exact` and the transitions). `exact` results among candidates, Blank: G 0, GT 29, X 6, X1 6 (as X), XT 33, T 50; Sequence, Tree, Graph: 0 for G, GT, X and XT and 7, 7, 0 for T. Moves against G: Sequence, Tree and Graph 0 for every arm; Blank (candidates) GT 29 (all `possible -> exact`, all stage `timing`), X 6 (`concepts` 6; `assertion_experiencer` 0), XT 33 (concepts 6, timing 27). The C floor: 322 candidates, 0 unresolved, 164 exact, identical in every arm. **Contradictions against T: G 0 and GT 0; X, X1, X1T and XT 7 each, all Blank, all localised to `concepts`**: 5 `exact` where T has only `possible` (a finding the truth does not bear out) and 2 `none` where T has an `exact` (a concept the extractor missed). The concept stage matched 11,941 of 13,755 extracted mentions to a gold mention and left 1,814 with their own reading (13.2%; this includes invented, spurious and test-order readings). The ruled checks 1 to 4 and 8 hold on the probe, and its rerun is byte-identical.
+
+*Pre-registered expectation.* Rules 1 to 8 hold: rules 1 and 3 are identities (G and GT are sound by E0b; GL equals G by E1a), rule 2 follows from D39 (mentions excluded), rule 4 holds by construction (an arm's last node is the arm), so it can only miss through a bug. **The reported figures are expected to show** no unresolved child types and movement confined to Blank, where XT gains `exact` results over G (about 33 in 188 candidates on the probe, against GT's 29 and T's 50: more than GT because of false findings, five of the 7 contradictions), and about 1 to 4% of Blank candidates carry an extracted contradiction against T, localised to `concepts`, with `assertion_experiencer` near 0. A contradiction at `assertion_experiencer` or `timing`, or a count well above the probe's, is a finding to record, not a miss.
+
+*Commands (development probe, not ruled):* `node=/Users/dumontier/.venvs/ptm-playwright/lib/python3.12/site-packages/playwright/driver/node; python tools/e1_measure.py arms --seeds page,4601,5201-5203 --extend none --node $node --output /tmp/e1c-probe.json` (about 100 s); the rerun check `tools/e1_measure.py same A B`; `python tools/e1_measure.py structure`. *Ruled (not run here, under the bench lock):* `python tools/e1_measure.py arms --output verification/e1c-arms-report.json`.
