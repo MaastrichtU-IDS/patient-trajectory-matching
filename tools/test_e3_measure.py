@@ -97,6 +97,16 @@ class LadderTests(unittest.TestCase):
         for arm in em.CONTRADICTORS:
             self.assertEqual(em.not_borne_out(runs, NAME, arm)['not_borne_out'], 0)
 
+    def test_a_linked_gold_result_more_decided_than_t_is_world_classified(self):
+        exact, possible = result('exact'), result('possible')
+        runs = fake_runs({'G': possible, 'GT': possible, 'GK': possible, 'GTK': exact, 'T': possible})
+        runs[1]['world'] = {'GTK': {NAME: {'P': 'false_in_world'}}}
+        got = em.not_borne_out(runs, NAME, 'GTK')
+        self.assertEqual((got['against_the_world'], got['against_the_world_by_stage']),
+                         ({'false_in_world': 1}, {'linking: false_in_world': 1}))
+        self.assertEqual(em.not_borne_out(runs, NAME, 'GT')['against_the_world'], {})
+        self.assertEqual(em.LINKED_GOLD, ('GK', 'GTK'))
+
     def test_t_to_arm_directions_use_the_linking_stage(self):
         none, possible = result('none'), result('possible')
         runs = fake_runs({'G': none, 'X1': none, 'X': none, 'XT': none, 'XK': possible, 'XTK': possible, 'T': none})
@@ -243,7 +253,8 @@ class ArmsRunTests(Fixture):
         self.assertEqual(report['result_sha256'], em.result_digest(report))
         self.assertEqual(report['seeds_used'], [e0.COMMITTED])
         shown = report['reported']
-        self.assertEqual(set(shown['not_borne_out_against_the_world']), set(em.EXTRACTED))
+        self.assertEqual(set(shown['not_borne_out_against_the_world']), set(em.WORLD_ARMS))
+        self.assertTrue(report['ruled']['linked_arms_not_false_in_world']['met'])
         self.assertEqual(set(shown['T_to_arm_matrices'][NAME]), set(em.EXTRACTED))
         self.assertIn('page_rule5_against_linked_v1', shown)
         gap = shown['gap_T_exact_GTK_not'][NAME]

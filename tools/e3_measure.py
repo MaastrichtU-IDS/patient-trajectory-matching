@@ -81,6 +81,8 @@ ARMS = tuple(ARM_SPEC)
 SHOWN = ('G', 'GT', 'GK', 'GTK', 'X', 'XT', 'XK', 'XTK', 'T')   # the arms of the usefulness figures
 GOLD_ARMS = ('G', 'GT', 'GK', 'GTK')
 EXTRACTED = ('X', 'XT', 'XK', 'XTK')
+LINKED_GOLD = ('GK', 'GTK')                                      # gold arms whose results more decided than T's are world-classified
+WORLD_ARMS = LINKED_GOLD + EXTRACTED
 AGAINST_G = ('GT', 'GK', 'GTK', 'X', 'XT', 'XK', 'XTK')
 CONTRADICTORS = GOLD_ARMS + EXTRACTED
 RULED_CLEAN = GOLD_ARMS                                          # ruled at 0 results not borne out by T
@@ -228,7 +230,8 @@ def world_classes(cohort, snapshots, cases, layers, arms_run):
     gold_notes = {(e['patient_id'], e['record_id']): e['annotations'] for e in layers['gold']['notes']}
     notes = {(e['patient_id'], e['record_id']): e['annotations'] for e in layers['full']['notes']}
     out = {}
-    for arm in EXTRACTED:
+    for arm in WORLD_ARMS:
+        arm_notes = gold_notes if arm in LINKED_GOLD else notes
         out[arm] = {}
         for case in cases:
             name = case['name']
@@ -242,7 +245,7 @@ def world_classes(cohort, snapshots, cases, layers, arms_run):
             bound = em.exact_bindings(snapshots[arm], cohort, case)
             for pid, r in bad.items():
                 out[arm][name][pid] = em.classify_result(pid, truth[pid], ancestors, e0.claim_type(r), bound.get(pid, {}),
-                                                         theirs[pid]['status'], notes, gold_notes, r['status'])
+                                                         theirs[pid]['status'], arm_notes, gold_notes, r['status'])
     return out
 
 
@@ -479,7 +482,7 @@ def not_borne_out(runs, name, arm):
             stage = 'gold' if arm == 'G' else next(
                 (s for s, node in stage_nodes(arm) if em.unconfirmed(result_in(run, node, name, pid), t)), None)
             stages[stage or 'unlocalised'] += 1
-            if arm in EXTRACTED:
+            if arm in WORLD_ARMS:
                 kind_of_world = run.get('world', {}).get(arm, {}).get(name, {}).get(pid, 'unclassified')
                 world[kind_of_world] += 1
                 world_by_stage[f'{stage}: {kind_of_world}'] += 1
@@ -587,7 +590,7 @@ def build_report(runs, declared, extension, used):
     matrices = {n: {arm: against_T(runs, n, arm) for arm in EXTRACTED} for n in STATED}
     undone = {n: {arm: moves[n][arm]['moves_undone'] for arm in AGAINST_G} for n in STATED}
     world_total = {arm: dict(sum((Counter(contradicted[n][arm]['against_the_world']) for n in STATED), Counter()))
-                   for arm in EXTRACTED}
+                   for arm in WORLD_ARMS}
     cohort_candidates = {str(seed): {'coded_only': sum(len(run['arms']['G'][n]['with_candidate']) for n in CODED),
                                      'stated': sum(len(run['arms']['G'][n]['with_candidate']) for n in STATED)}
                          for seed, run in runs.items()}
@@ -624,6 +627,11 @@ def build_report(runs, declared, extension, used):
             and violations == 0},
         'coded_only_identical': {'identical': control, 'coded_only_candidates_per_cohort_above_0': coded_bound,
                                  'met': all(all(v.values()) for v in control.values()) and coded_bound},
+        'linked_arms_not_false_in_world': {
+            'results_more_decided_than_T': {a: sum(contradicted[n][a]['not_borne_out'] for n in STATED) for a in LINKED_GOLD},
+            'against_the_world': {a: world_total[a] for a in LINKED_GOLD},
+            'false_in_world': {a: world_total[a].get('false_in_world', 0) for a in LINKED_GOLD},
+            'met': all(world_total[a].get('false_in_world', 0) == 0 for a in LINKED_GOLD)},
         'templates_answered': refusal_check(runs),
         'lower_bounds': {'stated_candidates_per_cohort_above_0': stated_bound,
                          'timed_links_per_cohort_above_0': links_every_cohort,
@@ -695,7 +703,7 @@ def summary(report):
             f"{a} {u['usefulness'][n][a]['types_unresolved']}" for a in ('G', 'GTK', 'T')), file=sys.stderr)
     print('results not borne out by T: ' + ', '.join(
         f"{a} {sum(u['not_borne_out_by_T'][n][a]['not_borne_out'] for n in STATED)}" for a in CONTRADICTORS), file=sys.stderr)
-    print('against the world: ' + json.dumps(u['not_borne_out_against_the_world']), file=sys.stderr)
+    print('against the world (GK, GTK and the X arms): ' + json.dumps(u['not_borne_out_against_the_world']), file=sys.stderr)
     print('premise: ' + json.dumps(r['oracle_sound_for_gold_and_linked']['premise']), file=sys.stderr)
     print('gap (T exact, GTK not): ' + json.dumps({n.split(',')[0]: [g['results'], g['by_class'], g['by_combination']] for n, g in u['gap_T_exact_GTK_not'].items()}), file=sys.stderr)
     print('page rule 5 vs linked_v1: ' + json.dumps(u['page_rule5_against_linked_v1']), file=sys.stderr)
