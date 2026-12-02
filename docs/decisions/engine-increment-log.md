@@ -78,6 +78,7 @@ This log records each decision, the alternatives and the reasoning, in the order
 | E1b2 | E1b's retry: a second blind trigger list for test-name noun phrases, pooled rare-defect control, fresh seeds | **Measured; not shipped.** Rule 4 strict 1.06% (bar 1%; E1b 3.75%: test orders read as findings cut 75%, 690 remain). Recall 0.9019, 0 date misses, 0 non-present read as present, controls work. Retry base 4047e84 |
 | E1c | End-to-end arms G, GT, X, XT, C against oracle T, with extracted mentions from the not-shipped E1b2 extractor | **Shipped as a measurement.** Ruled items met; Blank exact G 1, GT 125, X 25, XT 143, T 218. X/XT not borne out by T: 26 (21 false precision from dropped mentions, 5 missed), 0 false in the world; T decided → X undecided 249 (XT 130) |
 | E3a | A truth-free linker: letter mentions linked to the unique coded medication or diagnosis record they restate, and timed from it (`linked_v1`, option) | **Shipped as an option, off by default.** 60 cohorts: 68.7% of mentions timed, 0 wrong timed links, 0 soundness misses (by construction on generator data); median range 1,437 → 1 day; 97.2% of `normalised_v1`'s fallbacks covered |
+| E3b | End-to-end arms with linked timing (GK, GTK) against T, a phenotype counterfactual, and the page's linking compared | **Shipped as a measurement.** Ruled items met; linking lifts Sequence 0 → 7 and Tree 0 → 5 `exact` (with `normalised_v1`), Blank unchanged (154); the phenotype counterfactual closes all 99 remaining gaps (Blank 246 = T) |
 
 ## D1 Package with hatchling, in place
 
@@ -7073,7 +7074,7 @@ Templates and requests are E0b's (`demos/mockups/e0_requests.cjs`, the page's wi
 
 ## E3b End-to-end arms with linked timing: what `linked_v1` does to patient-matching results, checked against the truth oracle, and the page's own linking beside it
 
-*Status:* **rules drafted, amended after the independent review (S1-S3); not measured.** Branch `feature/e3b-linked-arms`, from main at 036079c (E1c and E3a merged). The owner approved E3b; the coordinator, as delegate, fixed the arms below. Nothing ships: E3b adds a measuring tool and its report.
+*Status:* **measured; shipped as a measurement** (no default changes; `linked_v1` stays an option). Every ruled item held on the 30 ruled cohorts (6761-6790; no extension needed) and the rerun is byte-identical. Linking adds `exact` results only where order matters across a medication or diagnosis (Sequence 0 → 7, Tree 0 → 5 with `normalised_v1`); on Blank it adds none (GTK = GT = 154). The counterfactual GTKP closes every remaining gap (99 of 99), so phenotype timing is sufficient to reach T. Rules drafted at d8f75c6, amended after the independent review and its re-check (b04e7f9 → 7844cd8 → 4a1f487); measured once, 2026-12-02, under the bench lock.
 
 **Scope.** `tools/e3_measure.py` (imports `tools/e1_measure.py`, `tools/e3_evaluate.py`, `patterns/mention_link.py` and `tools/e0_measure.py`; edits none of them, so E0b's, E1c's and E3a's reports stay current) and `tools/test_e3_measure.py` (CI: `execution-store.yml`, in E1c's node step). Report: `verification/e3b-arms-report.json`. Study section 6 (E3), e3-plan stage 2.
 
@@ -7135,3 +7136,28 @@ Templates and requests are E0b's (`demos/mockups/e0_requests.cjs`, the page's wi
 *Pre-registered expectation.* Rules 1-7 and 9 hold (1 and 2 empirically; 3-5, 7 and 9 by construction); diagnostic 8 empty. The plan's reported expectation (Blank `exact` GT 125 < GTK <= T 218 on E1c's scale) is **not** supported by the probe: on Blank, linking adds nothing to GT (29 to 29, T 50), and linked timing alone (GK) adds nothing to G; the measurable gain is Sequence and Tree (GTK 2 and 2 of T's 7 and 7, none under GT) and only with `normalised_v1`. Expected on the ruled run: GTK Blank `exact` equal or within a few of GT's; GTK Sequence and Tree above GT's 0 but under T's; X-arm figures as E1c (not borne out at about 4% of Blank candidates, all `dropped_event` or `missed_by_extractor`, `false_in_world` near 0); page agreement 80-85% with the page right on 96-98% of the mentions E3a refuses. Where T's gap persists, the descriptive classes are expected to be phenotype (`medication_diagnosis`, `gene` and `coded_only_evidence` near 0); nothing is pre-registered for `GTKP` beyond 'reported'. A GK or GTK result not borne out by T is a finding to read against the premise note above (T's whole-day granularity), not automatically a linking error.
 
 *Commands (development probe, not ruled):* `node=/Users/dumontier/.venvs/ptm-playwright/lib/python3.12/site-packages/playwright/driver/node; python tools/e3_measure.py arms --seeds page,4601,5201-5203 --extend none --node $node --output /tmp/e3b-probe.json` (about 110 s); `python tools/e3_measure.py same A B`; `python tools/e3_measure.py structure`. *Ruled (not run here, under the bench lock):* `python tools/e3_measure.py arms --output verification/e3b-arms-report.json`.
+
+**The ruled run** (2026-12-02, on 4a1f487, under the bench lock; `~/ptm-local/e3b-job.sh`, log `~/ptm-local/e3b/job.log`; report `verification/e3b-arms-report.json`; about 11 min per run).
+
+*Ruled* (all met): G, GT, GK and GTK have 0 results not borne out by T (claims checked > 0 per arm); the mention-range soundness and nesting of rule 2 hold; C is byte-identical across all arms, GTKP included; every template answered, event frequency refused with `FREE_TEXT_COUNT_UNSUPPORTED` only; lower bounds (candidates, stated candidates and timed links > 0 per cohort); the rerun's `result_sha256` identical (d50d1187…); `structure` met against the merge base; 0 stale; consistency (every move localised). Rule 8's diagnostic: 0 GK/GTK results not borne out, so nothing to world-classify; 0 `false_in_world`.
+
+*Reported* (`exact` among candidates, 30 cohorts):
+
+| Template (stated findings) | Candidates | G | GT | GK | GTK | GTKP | T | X | XT | XK | XTK |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Sequence | 209 | 0 | 0 | 0 | 7 | 11 | 11 | 0 | 0 | 0 | 7 |
+| Tree | 139 | 0 | 0 | 0 | 5 | 8 | 8 | 0 | 0 | 0 | 5 |
+| Graph | 139 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Blank | 1,100 | 1 | 154 | 1 | 154 | 246 | 246 | 36 | 179 | 36 | 179 |
+
+- *The remaining gap* (T `exact`, GTK not): Sequence 4, Tree 3, Graph 0, Blank 92. The class counts (descriptive only) put every one under `phenotype`. **The counterfactual GTKP closes all 99**: phenotype timing is sufficient to reach T on these cohorts (not "the cause alone", and not a claim that a realistic phenotype linker could reach it).
+- *Extracted arms:* not borne out by T 31 in each (27 `dropped_event`, 4 `missed_by_extractor`, 0 `false_in_world`), as E1c's pattern; linking changes them the same way it changes gold.
+- *The page's rule 5 against `linked_v1`* (72,665 mentions joined): both link to the same happening for 57,109, to different happenings for 425; the page links 10,900 mentions E3a leaves ambiguous and 263 it calls NIL. E3a's timed links: 49,963, all pure.
+
+**What it shows, in proportion.**
+- *Linking's gain is real but narrow:* it decides order-dependent steps (Sequence, Tree) once medications and diagnoses are dated, reaching 12 of T's 19 there; it adds nothing on Blank, whose steps are phenotypes.
+- *Phenotypes are the remaining lever:* with phenotype mentions at their true day, every template reaches T exactly. Phenotypes recur, so a sound phenotype timing needs a different method from E3a's unique-record link (an episode model, or the extractor's own time expressions); that is the next design question, not a tuning of `linked_v1`.
+- *Upper bound:* generator letters time every coded record at its truth day; real data is the test (E1d).
+
+**Decision: E3b ships as a measurement** (coordinator, as delegate). Its tool and report enter main; no default changes.
+
