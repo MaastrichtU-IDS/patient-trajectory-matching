@@ -79,6 +79,7 @@ This log records each decision, the alternatives and the reasoning, in the order
 | E1c | End-to-end arms G, GT, X, XT, C against oracle T, with extracted mentions from the not-shipped E1b2 extractor | **Shipped as a measurement.** Ruled items met; Blank exact G 1, GT 125, X 25, XT 143, T 218. X/XT not borne out by T: 26 (21 false precision from dropped mentions, 5 missed), 0 false in the world; T decided → X undecided 249 (XT 130) |
 | E3a | A truth-free linker: letter mentions linked to the unique coded medication or diagnosis record they restate, and timed from it (`linked_v1`, option) | **Shipped as an option, off by default.** 60 cohorts: 68.7% of mentions timed, 0 wrong timed links, 0 soundness misses (by construction on generator data); median range 1,437 → 1 day; 97.2% of `normalised_v1`'s fallbacks covered |
 | E3b | End-to-end arms with linked timing (GK, GTK) against T, a phenotype counterfactual, and the page's linking compared | **Shipped as a measurement.** Ruled items met; linking lifts Sequence 0 → 7 and Tree 0 → 5 `exact` (with `normalised_v1`), Blank unchanged (154); the phenotype counterfactual closes all 99 remaining gaps (Blank 246 = T) |
+| E5a | E3b's arms in the page's own anchored form (D52d), with fidelity to the server and a pre-registered decision on building a phenotype timer | **Shipped as a measurement.** Anchored: Blank GTK 1,109 / T 1,110; Sequence 51 / 54; Tree 37 / 40. Decision: g = 6 > 5 (0.36%), so E5b proceeds, marginally (exact-only g would be 1) |
 
 ## D1 Package with hatchling, in place
 
@@ -7164,7 +7165,7 @@ Templates and requests are E0b's (`demos/mockups/e0_requests.cjs`, the page's wi
 
 ## E5a E3b's arms in the page's own request form: does a phenotype timer need building at all?
 
-*Status:* **rules drafted, awaiting independent review; not measured.** Development probe only (page, 4601, 5201-5203); no ruled seed generated. Design source: the E5 study (`~/ptm-local/design/extraction/e5-study.md`, 2026-12-02); this entry is its §4 made operational. Measurement only; nothing ships as a default.
+*Status:* **measured; shipped as a measurement.** Every ruled item held on the 30 ruled cohorts (6901-6930), rule 5 by a completion run (below; independent ruling under D48b). The rerun is byte-identical. **Decision rule outcome: `phenotype_timer_needed_E5b_proceeds`, marginally:** g = 6 (g_exact 1, g_none 5, g_relaxed 0) against the count bar of 5; the share bar is far from binding (0.36% of 1,667 against 1%). Rules drafted at 00f12f5, amended after the independent review (4c07584 → 2fb03c3); measured once, 2026-12-02, under the bench lock.
 
 **Why.** E0b, E1c and E3b send the page's templates through `demos/mockups/e0_requests.cjs`, which pins D49's point windows (`indexAnchor: false`). The page's default since D52d is the index anchor (`STORE_INDEX_ANCHOR = true`): the request carries a hidden step that places the index period and a constant base window, the server narrows the windows (`index_hull.py`, `index_hull_v1`) and simplifies the query (`index_simplify.py`, `index_simplify_v1`), then matches. In that form the development cohorts show no phenotype gap (study §0). **E3b's finding "phenotype timing is sufficient to reach T" therefore holds for the pinned D49 form only**; E5a measures the form the page actually sends, on fresh seeds, and applies a decision rule fixed here before measuring.
 
@@ -7203,3 +7204,25 @@ Templates and requests are E0b's (`demos/mockups/e0_requests.cjs`, the page's wi
 *Pre-registered expectation.* Rules 1-9 hold (1 and 2 empirically; 3, 4, 6-8 by construction; 5 and 9 as measured on development). **Expected on the ruled run: *g* small, a few results at most, so the decision outcome is "not needed"** (on development *g* = 2 of 291 stated candidates, both `none` components; the pinned control has 31). Anchored GTK `exact` within a few of T's (development: 186 vs 186 Blank, 13 vs 14 Sequence, 10 vs 11 Tree). The anchored residuals, if any, are expected to be medication or diagnosis mentions the linker leaves unlinked (as C001), none phenotype. **What would overturn the expectation:** *g* above 5 or above 1% of the stated candidates on the 30 fresh cohorts, in which case E5b is designed next. The generator writes every coded record at its truth day and the page's templates all anchor on the first seizure, a shape the anchor implies; the result is for the page's templates in the generator's data, not for constant-window or point-fallback queries (E5b's scope) nor for real letters (E1d).
 
 *Commands (development probe, not ruled):* `node=/Users/dumontier/.venvs/ptm-playwright/lib/python3.12/site-packages/playwright/driver/node; python tools/e5_measure.py arms --seeds page,4601,5201-5203 --extend none --node $node --output /tmp/e5a-probe.json` (about 4 min); `python tools/e5_measure.py same A B`; `python tools/e5_measure.py structure`. *Ruled (not run here, under the bench lock):* `python tools/e5_measure.py arms --output verification/e5a-anchored-arms-report.json`.
+
+**The ruled run** (2026-12-02, on 2fb03c3, under the bench lock; `~/ptm-local/e5a-job.sh`, log `~/ptm-local/e5a/job.log`; report `verification/e5a-anchored-arms-report.json`, sha256 2c5061b68f4f…; about 12 min per run).
+
+*Ruled:* oracle soundness and nesting (G, GT, GK, GTK 0 not borne out by T), coded-only identity (GTKP included), templates answered, every stated template sent anchored, lower bounds, the pinned negative control (> 0), consistency: all met. Rerun identical (36c2df1e…); `structure` met against the merge base; 0 stale.
+- **Rule 5 (fidelity), met by completion.** The ruled report records `fidelity_to_the_server: compared false, "the page's cohort was not among the seeds"`. This is a conflict of provisions (D48b): rule 5 requires the page's cohort, while the entry's ruled command with its default seeds (6901-6930) excludes it, and adding it would pool development data into the ruled figures and g. On the same commit 2fb03c3 (identical `artifacts` map), under the bench lock, `arms --seeds page --extend none` gives fidelity **met**: all 9 cases, 48 patients each, 0 results and 0 windows differing (union comparison). Committed beside the ruled report as `verification/e5a-fidelity-page-report.json` (sha256 6d3214657aca…). The ruled report is kept as produced. The independent reviewer ruled it met, no retry, following D60's gates-resume precedent. *Lesson:* give fidelity its own command or report, not a seed-list condition.
+
+*Reported* (`exact` among GTK's candidates, anchored form, 30 cohorts):
+
+| Template (stated findings) | Candidates (GTK) | G | GT | GK | GTK | GTKP | T |
+|---|---|---|---|---|---|---|---|
+| Sequence | 217 | 0 | 0 | 21 | 51 | 51 | 54 |
+| Tree | 127 | 0 | 0 | 15 | 37 | 37 | 40 |
+| Graph | 127 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Blank | 1,196 | 1,033 | 1,109 | 1,033 | 1,109 | 1,110 | 1,110 |
+
+- **The decision rule:** g = 6 (exact 1, none 5, relaxed 0) of 1,667 stated candidates (0.36%). The count bar (≤ 5) decides by a single result, and the share bar (≤ 1%) is far from binding. **5 of the 6 are `g_none`, a component added at review (S1) before measuring; under the original exact-only g (= 1) the outcome would have been "not needed".** It was pre-registered, so the outcome stands; it is marginal. The six gains: Blank on seeds 6905 (none), 6907 (none), 6912 (exact), 6920 (none), 6922 (none), 6923 (none). The report keeps them by seed, template and component, not patient ids; E5b's design recomputes the cases.
+- **Linking's contribution dwarfs any phenotype timer's:** g against GT is 141 (Sequence and Tree go from 0 to 51 and 37 `exact`), against g = 6 for a perfect phenotype timer.
+- **Residual gaps not closable by GTKP:** 6, all patient C001 (Sequence and Tree on seeds 6902, 6905 and 6912). T is `exact`, GTK and GTKP are `possible`. Unlinked (NIL) carbamazepine mentions bear on each: a medication-linking gap, not a phenotype one.
+- **Pinned form (negative control):** the phenotype-closable gap there is > 0, as in E3b.
+
+**Decision (coordinator, as delegate):** E5a ships as a measurement, and its pre-registered rule sends E5 to E5b (designing a phenotype timer), marginally. E5b's design rests on the owner's answer to the coding-completeness question (every record-anchored phenotype timing assumes that a mention near a coded episode restates it; the E5 study found no sound timing without that premise).
+
