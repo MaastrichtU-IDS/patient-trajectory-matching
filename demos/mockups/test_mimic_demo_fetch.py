@@ -325,12 +325,18 @@ class PersistedStoreTests(unittest.TestCase):
     def test_nothing_on_the_volume_is_trusted_without_the_checks(self):
         cases = {}
         cases['another snapshot id pinned'] = (self.copy(), '0' * 64, self.pins)
-        tampered = self.copy()
-        parquet = next(tampered.glob('build/store/*/**/*.parquet'))
-        data = bytearray(parquet.read_bytes())
-        data[len(data) // 2] ^= 0xFF
-        parquet.write_bytes(bytes(data))
-        cases['a data file edited'] = (tampered, self.snapshot_id, self.pins)
+        # Every Parquet file, at several offsets (footer and statistics included): with the file check, any
+        # changed byte is refused. The old single case (the first file the glob returned, its middle byte) passed
+        # or failed with the filesystem's listing order (CI, 2026-12-02).
+        reference = self.copy()
+        for parquet in sorted(reference.glob('build/store/*/**/*.parquet')):
+            for frac in (0.0, 0.25, 0.5, 0.75, 0.97):
+                tampered = self.copy()
+                target = tampered / parquet.relative_to(reference)
+                data = bytearray(target.read_bytes())
+                data[min(int(len(data) * frac), len(data) - 1)] ^= 0xFF
+                target.write_bytes(bytes(data))
+                cases[f'{parquet.relative_to(reference)} edited at {frac}'] = (tampered, self.snapshot_id, self.pins)
         no_items = self.copy()
         (no_items / 'd_items.csv.gz').unlink()
         cases['d_items missing'] = (no_items, self.snapshot_id, self.pins)

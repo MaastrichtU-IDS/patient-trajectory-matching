@@ -205,8 +205,11 @@ def build_child(icu_dir, output, memory_limit):
 
 def reusable(dest, snapshot_id=SNAPSHOT_ID, pins=PINS):
     """`dest`'s store if it may be served without rebuilding, else None. Nothing on the volume is trusted on its
-    word: the snapshot must open with every table's content re-derived from its files (`verify='content'`) and
-    match the pinned snapshot id, and `d_items` must match its pinned sha256. (The store service's content gate,
+    word: every Parquet file must match the sha256 its manifest records (`verify='files'`), the snapshot must
+    open with every table's content re-derived from its files (`verify='content'`) and match the pinned snapshot
+    id, and `d_items` must match its pinned sha256. Both levels: `content` alone does not check file bytes, so a
+    damaged footer or statistics block passed it, and the store service (which opens with `files`) then refused
+    the store, leaving the dataset unavailable instead of rebuilt (found 2026-12-02). (The store service's content gate,
     the demo's 100 subjects, applies again when it opens the store.)"""
     dest = Path(dest)
     store, items = dest / 'build' / 'store', dest / 'd_items.csv.gz'
@@ -218,6 +221,7 @@ def reusable(dest, snapshot_id=SNAPSHOT_ID, pins=PINS):
             return None
         sys.path.insert(0, str(ROOT))
         from patterns import execution_store as es
+        es.open_store(snapshots[0], verify='files', expected_snapshot_id=snapshot_id).close()
         es.open_store(snapshots[0], verify='content', expected_snapshot_id=snapshot_id).close()
         return store
     except Exception:  # noqa: BLE001 - anything unexpected about the volume's contents means: build again
