@@ -186,7 +186,8 @@ class GapTests(unittest.TestCase):
 
 class StructureTests(unittest.TestCase):
     def test_no_module_outside_the_e3_tools_imports_the_linker_or_these_tools(self):
-        self.assertEqual(em.importers(), [])
+        # E5a's tool imports E3b's by design (decision log, E5a); no other module does.
+        self.assertEqual(sorted(set(em.importers()) - {'tools/e5_measure.py'}), [])
 
     def test_artifacts_exist_and_bind_the_linker_the_extractor_and_the_page_script(self):
         for f in em.ARTIFACTS:
@@ -207,6 +208,13 @@ class StructureTests(unittest.TestCase):
         base, reason = em.merge_base()
         if base is None:
             self.skipTest(reason)
+        # A branch-scope check describes its own increment's branch: once the increment's report is in the merge base's tree it is
+        # merged and the check skips (the convention for every later increment; decision log, E5a).
+        # Both the tool and the report must be there: a record-only merge (the report without the tool, as with E1b) must not silence it.
+        merged = all(subprocess.run(['git', 'cat-file', '-e', f'{base}:{f}'], cwd=ROOT, capture_output=True).returncode == 0
+                     for f in ('tools/e3_measure.py', 'verification/e3b-arms-report.json'))
+        if merged:
+            self.skipTest('E3b is merged: its tool and its report are in the merge base')
         stray = [f for f in em.changed_since(base) if f not in em.ALLOWED_CHANGES]
         self.assertEqual(stray, [])
 

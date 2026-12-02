@@ -36,6 +36,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - run: python -m unittest -v tools.test_extraction tools.test_e1_evaluate tools.test_e1_measure tools.test_e3_measure
+      - run: python -m unittest -v tools.test_extraction tools.test_e1_evaluate tools.test_e1_measure tools.test_e3_measure tools.test_e5_measure
       - run: python -m unittest -v tools.test_d52_tools
       - run: python -m unittest -v tools.test_d54_census
