@@ -31839,7 +31839,7 @@
   "tools/e1_measure.py": "db7e93378f9f3fb5949e3007e18aa70a92269849e21be0691c5b2644b6674ed6",
   "tools/e3_evaluate.py": "570e54274b88b8468b9244b59b48b6b6c7a5eb98633c1abe73f293c2b869f414",
   "tools/e3_measure.py": "f7bdbc31b593f4454aec29bab54a6eaa73615b94ca224bd42ee9fd4af0f8e0d0",
-  "tools/e5_measure.py": "3b984a1f62c26885fef92f726a6bb52577099f46cf61a9424ab68e6054777792",
+  "tools/e5_measure.py": "af1feedf6be54098629672db8290792cea17548467293d39946fdd892e54fdef",
   "tools/extract_mentions2.py": "433e2893a92800776ca6b3990b7b31cb8861457066209eb17c21e89256f568d7",
   "tools/extraction/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "tools/extraction/context.py": "1de22fbd1ee683faed3b6dc56584436f729aef685b2833e8f497f3be36270d32",
@@ -31866,21 +31866,21 @@
  },
  "contains_patient_level_data": false,
  "met_ruled_items": false,
- "result_sha256": "36c2df1e3c3458f9c06dfabf0d1a1bd048b235d5c99d2003f50de2bfaf7c87ae",
+ "result_sha256": "4f6a5d279ac1a92b65d710bc16f1a1c0e649f6656f6819fc5fe8b3bcb9eb7a0a",
  "timings_seconds": {
   "note": "wall time of the matches, summed over seeds and templates; not part of result_sha256",
   "by_arm": {
-   "G": 20.344,
-   "GT": 20.128,
-   "T": 20.126,
-   "GK": 20.337,
-   "GTK": 20.384,
-   "X1": 20.515,
-   "X": 20.485,
-   "XT": 20.212,
-   "XK": 20.427,
-   "XTK": 20.35,
-   "GTKP": 20.386
+   "G": 20.469,
+   "GT": 20.303,
+   "T": 20.263,
+   "GK": 20.556,
+   "GTK": 20.457,
+   "X1": 20.587,
+   "X": 20.694,
+   "XT": 20.394,
+   "XK": 20.707,
+   "XTK": 20.629,
+   "GTKP": 20.555
   }
  },
  "per_seed_e5a": {
