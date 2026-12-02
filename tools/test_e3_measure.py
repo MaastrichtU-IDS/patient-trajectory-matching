@@ -210,9 +210,11 @@ class StructureTests(unittest.TestCase):
             self.skipTest(reason)
         # A branch-scope check describes its own increment's branch: once the increment's report is in the merge base's tree it is
         # merged and the check skips (the convention for every later increment; decision log, E5a).
-        merged = subprocess.run(['git', 'cat-file', '-e', f'{base}:verification/e3b-arms-report.json'], cwd=ROOT, capture_output=True)
-        if merged.returncode == 0:
-            self.skipTest('E3b is merged: its report is in the merge base')
+        # Both the tool and the report must be there: a record-only merge (the report without the tool, as with E1b) must not silence it.
+        merged = all(subprocess.run(['git', 'cat-file', '-e', f'{base}:{f}'], cwd=ROOT, capture_output=True).returncode == 0
+                     for f in ('tools/e3_measure.py', 'verification/e3b-arms-report.json'))
+        if merged:
+            self.skipTest('E3b is merged: its tool and its report are in the merge base')
         stray = [f for f in em.changed_since(base) if f not in em.ALLOWED_CHANGES]
         self.assertEqual(stray, [])
 

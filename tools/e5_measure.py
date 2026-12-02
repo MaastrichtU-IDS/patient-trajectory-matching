@@ -171,9 +171,10 @@ def fidelity(cohort_path, cohort, snapshot, cases, tmp):
                 differ = sorted(pid for pid in set(mine) | set(theirs) if canon(mine).get(pid) != canon(theirs).get(pid))
                 mine_windows = {pid: None if w is None else [service._minutes(pid, w['start']), service._minutes(pid, w['end'])]
                                 for pid, w in windows.items()}
+                served_windows = (served.get('index') or {}).get('windows', {})   # the union of patients: a window only one side has counts
                 out[case['name']] = {'patients': len(theirs), 'results_differ': len(differ), 'examples': differ[:3],
-                                     'windows_differ': sum(mine_windows.get(pid) != w
-                                                           for pid, w in (served.get('index') or {}).get('windows', {}).items())}
+                                     'windows_differ': sum(mine_windows.get(pid) != served_windows.get(pid)
+                                                           for pid in set(mine_windows) | set(served_windows))}
     finally:
         service.close()
     ok = bool(out) and all(v['results_differ'] == 0 and v['windows_differ'] == 0 and v['patients'] > 0 for v in out.values())
@@ -205,6 +206,23 @@ def world_classes(cohort, cases, layers, arms_run, bound):
     return out
 
 
+def components(arms_run, name, base):
+    """The decision gains over `base` (GTK for the rule, GT as a reported figure), per kind of decision, as patient lists:
+    `exact` (T `exact`, `base` not `exact`, GTKP `exact`), `none` (T a complete `none`, `base` undecided, GTKP a complete `none`),
+    `relaxed` (T a decided relaxed result `base` leaves undecided, GTKP decides the same)."""
+    t, b, p = (arms_run[a][name]['results'] for a in ('T', base, e3.COUNTERFACTUAL))
+    out = {'exact': [], 'none': [], 'relaxed': []}
+    for pid, r in t.items():
+        dt, db, dp = e0.decided(r), e0.decided(b[pid]), e0.decided(p[pid])
+        if r['status'] == 'exact' and b[pid]['status'] != 'exact' and p[pid]['status'] == 'exact':
+            out['exact'].append(pid)
+        elif dt == ('none',) and db is None and dp == ('none',):
+            out['none'].append(pid)
+        elif dt is not None and dt[0] == 'relaxed' and db is None and dp == dt:
+            out['relaxed'].append(pid)
+    return out
+
+
 def gap_decomposition(cohort, cases, arms_run, bound_t):
     """E3b's `gap_decomposition` over the anchored results (T `exact`, GTK not), plus, per gap result, whether the
     counterfactual GTKP is `exact` (it closes the gap) and, for the ones it does not close, the cause: the bearing mentions with
@@ -231,8 +249,13 @@ def gap_decomposition(cohort, cases, arms_run, bound_t):
         candidates = set(arms_run['GTK'][name]['with_candidate'])
         gap = [pid for pid, r in t.items() if r['status'] == 'exact' and k[pid]['status'] != 'exact']
         closed = [pid for pid in gap if p[pid]['status'] == 'exact']
-        found = {'results': len(gap), 'among_candidates': len(set(gap) & candidates), 'g': len(closed),
-                 'g_among_candidates': len(set(closed) & candidates), 'by_class': {c: 0 for c in e3.GAP_CLASSES},
+        comp, comp_gt = components(arms_run, name, 'GTK'), components(arms_run, name, 'GT')
+        every = lambda c: sum(len(v) for v in c.values())  # noqa: E731
+        within = lambda c: sum(len(set(v) & candidates) for v in c.values())  # noqa: E731
+        found = {'results': len(gap), 'among_candidates': len(set(gap) & candidates), 'g': every(comp),
+                 'g_exact': len(comp['exact']), 'g_none': len(comp['none']), 'g_relaxed': len(comp['relaxed']),
+                 'g_among_candidates': within(comp), 'g_vs_GT': every(comp_gt),
+                 'g_vs_GT_components': {k: len(v) for k, v in comp_gt.items()}, 'by_class': {c: 0 for c in e3.GAP_CLASSES},
                  'by_combination': {}, 'examples': [], 'residual': [],
                  'closed_by_phenotype_counterfactual': len(closed)}
         for pid in gap:
@@ -333,19 +356,22 @@ def arms_seed(seed, node, tmp):
 # The decision rule (pre-registered; recorded, not ruled) and the ruled items E5a adds to E3b's four.
 
 def decision_rule(runs):
-    """Pooled over the four stated templates, anchored form: g = results where T is `exact`, GTK is not and GTKP is `exact`
-    (every patient with a result, and among the candidates, both reported); the stated candidates are GTK's. The outcome follows
+    """Pooled over the four stated templates, anchored form: g = g_exact + g_none + g_relaxed, the decision gains over GTK that GTKP
+    closes (`components`; every patient with a result, and among the candidates, both reported); the stated candidates are GTK's. The outcome follows
     the rule as written: g <= 5 and g <= 1% of the stated candidates -> no phenotype timer for the page's templates."""
-    g = sum(run['gap'][n]['g'] for run in runs.values() for n in STATED)
-    g_cand = sum(run['gap'][n]['g_among_candidates'] for run in runs.values() for n in STATED)
+    pooled = lambda k: sum(run['gap'][n][k] for run in runs.values() for n in STATED)  # noqa: E731
+    g, g_cand = pooled('g'), pooled('g_among_candidates')
+    parts = {k: pooled(k) for k in ('g_exact', 'g_none', 'g_relaxed')}
     candidates = sum(len(run['arms']['GTK'][n]['with_candidate']) for run in runs.values() for n in STATED)
     gap = sum(run['gap'][n]['results'] for run in runs.values() for n in STATED)
     share = g / candidates if candidates else None
     needed = not (g <= MAX_G and candidates > 0 and g <= MAX_SHARE * candidates)
     return {'rule': f'g <= {MAX_G} and g <= {int(MAX_SHARE * 100)}% of stated candidates: no phenotype timer is built for the '
                     "page's templates (E5b waits for E1d); otherwise E5b is designed next",
-            'g': g, 'g_among_candidates': g_cand, 'stated_candidates': candidates, 'share_of_stated_candidates': share,
-            'gap_T_exact_GTK_not': gap, 'gap_not_closable_by_GTKP': gap - g,
+            'g': g, **parts, 'g_vs_GT': pooled('g_vs_GT'),
+            'base': 'GTK = gold + normalised_v1 + linked_v1, both options off by default; the page default store is G',
+            'g_among_candidates': g_cand, 'stated_candidates': candidates, 'share_of_stated_candidates': share,
+            'gap_T_exact_GTK_not': gap, 'gap_not_closable_by_GTKP': gap - parts['g_exact'],
             'outcome': 'phenotype_timer_needed_E5b_proceeds' if needed else 'phenotype_timer_not_needed_for_the_pages_templates'}
 
 
@@ -400,7 +426,7 @@ def build_report(runs, declared, extension, used):
     control = negative_control(runs)
     fid = fidelity_check(runs)
     per_run = {str(s): {'anchor_modes': r['anchor_modes'], 'pinned': r['pinned'],
-                        'gap_g': {n: {k: r['gap'][n][k] for k in ('results', 'g', 'g_among_candidates')} for n in STATED},
+                        'gap_g': {n: {k: r['gap'][n][k] for k in ('results', 'g', 'g_exact', 'g_none', 'g_relaxed', 'g_among_candidates', 'g_vs_GT')} for n in STATED},
                         **({'fidelity': r['fidelity']} if 'fidelity' in r else {})} for s, r in runs.items()}
     report = e3.build_report(runs, declared, extension, used)   # E3b's four ruled items and figures, over the anchored arms
     for key, value in (('anchored_requests', anchored), ('fidelity_to_the_server', fid), ('negative_control_pinned', control)):

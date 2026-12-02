@@ -27,9 +27,9 @@ NODE = os.environ.get('NODE', 'node')
 def gap_run(g, candidates, gap=None, templates=1):
     """A fake cohort whose stated templates carry `g` closable gap results in all and `candidates` GTK candidates in all."""
     names = list(em.STATED)[:templates]
-    run = {'gap': {n: {'g': 0, 'g_among_candidates': 0, 'results': 0} for n in em.STATED},
+    run = {'gap': {n: {'g': 0, 'g_exact': 0, 'g_none': 0, 'g_relaxed': 0, 'g_among_candidates': 0, 'g_vs_GT': 0, 'results': 0} for n in em.STATED},
            'arms': {'GTK': {n: {'with_candidate': []} for n in em.STATED}}}
-    run['gap'][names[0]] = {'g': g, 'g_among_candidates': g, 'results': g if gap is None else gap}
+    run['gap'][names[0]] = {'g': g, 'g_exact': g, 'g_none': 0, 'g_relaxed': 0, 'g_among_candidates': g, 'g_vs_GT': g, 'results': g if gap is None else gap}
     run['arms']['GTK'][names[0]]['with_candidate'] = [f'P{i}' for i in range(candidates)]
     return {1: run}
 
@@ -76,6 +76,29 @@ class DecisionRuleTests(unittest.TestCase):
         self.assertEqual(got['outcome'], 'phenotype_timer_needed_E5b_proceeds')
         got = em.decision_rule(gap_run(4, 600, gap=9))
         self.assertEqual((got['g'], got['gap_T_exact_GTK_not'], got['gap_not_closable_by_GTKP']), (4, 9, 5))
+
+    def test_g_counts_every_kind_of_decision_gain(self):
+        run = gap_run(2, 1000)
+        run[1]['gap'][em.STATED[0]].update({'g': 5, 'g_none': 2, 'g_relaxed': 1})      # 2 exact + 2 none + 1 relaxed
+        got = em.decision_rule(run)
+        self.assertEqual((got['g'], got['g_exact'], got['g_none'], got['g_relaxed']), (5, 2, 2, 1))
+        self.assertEqual(got['outcome'], 'phenotype_timer_not_needed_for_the_pages_templates')
+        run[1]['gap'][em.STATED[0]].update({'g': 6, 'g_none': 3})                       # one more none tips it over 5
+        self.assertEqual(em.decision_rule(run)['outcome'], 'phenotype_timer_needed_E5b_proceeds')
+
+    def test_components_separate_exact_none_and_relaxed_gains(self):
+        def r(status, **kw):
+            return {'status': status, 'complete': True, **kw}
+        relaxed = r('relaxed', certainty='exact', relaxations=['x'])
+        arms = {'T': {NAME: {'results': {'E': r('exact'), 'N': r('none'), 'R': relaxed, 'S': r('exact')}}},
+                'GTK': {NAME: {'results': {'E': r('possible'), 'N': r('possible'), 'R': r('possible'), 'S': r('exact')}}},
+                'GT': {NAME: {'results': {p: r('possible') for p in 'ENRS'}}},
+                'GTKP': {NAME: {'results': {'E': r('exact'), 'N': r('none'), 'R': relaxed, 'S': r('exact')}}}}
+        got = em.components(arms, NAME, 'GTK')
+        self.assertEqual({k: v for k, v in got.items()}, {'exact': ['E'], 'none': ['N'], 'relaxed': ['R']})
+        self.assertEqual(sorted(sum(em.components(arms, NAME, 'GT').values(), [])), ['E', 'N', 'R', 'S'])
+        arms['GTKP'][NAME]['results']['N'] = r('possible')                                # GTKP does not decide it: not a gain
+        self.assertEqual(em.components(arms, NAME, 'GTK')['none'], [])
 
 
 class RuledCheckTests(unittest.TestCase):
@@ -175,9 +198,11 @@ class StructureTests(unittest.TestCase):
             self.skipTest(reason)
         # A branch-scope check describes its own increment's branch: once the increment's report is in the merge base's tree it is
         # merged and the check skips (the convention for every later increment; decision log, E5a).
-        merged = subprocess.run(['git', 'cat-file', '-e', f'{base}:verification/e5a-anchored-arms-report.json'], cwd=ROOT, capture_output=True)
-        if merged.returncode == 0:
-            self.skipTest('E5a is merged: its report is in the merge base')
+        # Both the tool and the report must be there: a record-only merge (the report without the tool, as with E1b) must not silence it.
+        merged = all(subprocess.run(['git', 'cat-file', '-e', f'{base}:{f}'], cwd=ROOT, capture_output=True).returncode == 0
+                     for f in ('tools/e5_measure.py', 'verification/e5a-anchored-arms-report.json'))
+        if merged:
+            self.skipTest('E5a is merged: its tool and its report are in the merge base')
         stray = [f for f in e3.changed_since(base) if f not in em.ALLOWED_CHANGES]
         self.assertEqual(stray, [])
 
@@ -247,9 +272,13 @@ class ArmsRunTests(unittest.TestCase):
             for arm in e3.RULED_CLEAN:
                 self.assertEqual(u['not_borne_out_by_T'][n][arm]['not_borne_out'], 0)
         d = u['decision_rule']
-        self.assertEqual(d['g'], 0)
-        self.assertEqual(d['outcome'], 'phenotype_timer_not_needed_for_the_pages_templates')
+        self.assertEqual(d['g'], d['g_exact'] + d['g_none'] + d['g_relaxed'])
+        self.assertEqual(d['g_exact'], 0)
+        self.assertLessEqual(d['g'], em.MAX_G)
+        # One small cohort can sit over the 1% share (here 1 of 57); the outcome must simply follow the rule as written.
         self.assertGreater(d['stated_candidates'], 0)
+        self.assertEqual(d['outcome'] == 'phenotype_timer_not_needed_for_the_pages_templates',
+                         d['g'] <= em.MAX_G and d['g'] <= em.MAX_SHARE * d['stated_candidates'])
         self.assertEqual(set(u['residual_gaps_not_closable_by_GTKP']), set(em.STATED))
         self.assertGreater(u['pinned_form_comparison'][NAME]['closable_by_GTKP'], 0)   # E3b's pinned gap is still there
         self.assertEqual(set(self.report['ruled']['fidelity_to_the_server']['cases']), {
@@ -282,6 +311,19 @@ class ArmsRunTests(unittest.TestCase):
             em.match_case = real
         self.assertFalse(got['identical'])
         self.assertGreater(got['cases'][NAME]['results_differ'], 0)
+
+        def shifted(store, births, case):
+            result, windows, found = real(store, births, case)
+            pid = next(p for p, w in windows.items() if w is not None)
+            windows[pid] = {**windows[pid], 'start': windows[pid]['start'] + e0.MINUTE}
+            return result, windows, found
+        em.match_case = shifted
+        try:
+            got = em.fidelity(cohort_path, cohort, snapshot, cases, self.tmp.name)
+        finally:
+            em.match_case = real
+        self.assertFalse(got['identical'])
+        self.assertEqual((got['cases'][NAME]['results_differ'], got['cases'][NAME]['windows_differ']), (0, 1))
 
     def test_a_rerun_is_identical(self):
         again = Path(self.tmp.name) / 'again.json'
