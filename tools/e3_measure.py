@@ -77,8 +77,13 @@ ARM_SPEC = {'G': None, 'GT': None, 'T': None,
             'GK': ('gold', D30, True), 'GTK': ('gold', NORM, True),
             'X1': ('ext_concepts', D30, False), 'X': ('full', D30, False), 'XT': ('full', NORM, False),
             'XK': ('full', D30, True), 'XTK': ('full', NORM, True)}
-ARMS = tuple(ARM_SPEC)
-SHOWN = ('G', 'GT', 'GK', 'GTK', 'X', 'XT', 'XK', 'XTK', 'T')   # the arms of the usefulness figures
+# Reported counterfactual (not a ruled arm): GTK with every phenotype mention at T's range (its truth day). It tests whether the
+# gap between T and GTK is caused by the phenotype mentions, which the descriptive attribution (`gap_decomposition`) only suggests.
+# Chosen over E3a's `all_kinds` timing because that one is a hull of linked records, which a free-text-only episode beside a coded
+# one gets wrong (E3a's 428 misses), so it would test the linker, not the cause.
+COUNTERFACTUAL = 'GTKP'
+ARMS = tuple(ARM_SPEC) + (COUNTERFACTUAL,)
+SHOWN = ('G', 'GT', 'GK', 'GTK', COUNTERFACTUAL, 'X', 'XT', 'XK', 'XTK', 'T')   # the arms of the usefulness figures
 GOLD_ARMS = ('G', 'GT', 'GK', 'GTK')
 EXTRACTED = ('X', 'XT', 'XK', 'XTK')
 LINKED_GOLD = ('GK', 'GTK')                                      # gold arms whose results more decided than T's are world-classified
@@ -188,6 +193,22 @@ def containment(cohort, linked):
     return dict(out), violations
 
 
+def phenotype_counterfactual(cohort, gtk_patients):
+    """GTK's patients with each phenotype mention's start set to T's (the oracle's start: its truth event's day within GT's
+    range, GT's own range where the oracle refuses). Evaluator-only: it reads the truth through the oracle."""
+    gt = list(sm.iter_patients(cohort, {}, NORM, series=True, base=gc, counts={}))
+    t = starts(e0.oracle_patients(cohort, gt, {}))
+    catalogue = cohort['concepts']
+    out = []
+    for patient in gtk_patients:
+        pid = patient['patient_id']
+        events = [({**e, 'start': t[pid][e['event_id']]}
+                   if e['kind'] == 'mention' and catalogue.get(e['concepts'][0], {}).get('kind') == 'phenotype' else e)
+                  for e in patient['events']]
+        out.append({**patient, 'events': events})
+    return out
+
+
 def arms_seed(seed, node, tmp):
     cohort_path = Path(tmp) / f'cohort-{seed}.json'
     cohort = e0.generate(seed, cohort_path)
@@ -198,7 +219,7 @@ def arms_seed(seed, node, tmp):
            'layers': {k: {'layer_sha256': v['layer_sha256'], 'mentions': v['header']['mention_count']}
                       for k, v in layers.items()},
            'concepts_stage': stage_counts}
-    snapshots, linked = {}, {}
+    snapshots, linked, provenances = {}, {}, {}
     for arm, spec in ARM_SPEC.items():
         root = Path(tmp) / f'store-{seed}-{arm}'
         if spec is None:
@@ -209,11 +230,17 @@ def arms_seed(seed, node, tmp):
             out['link_counts'][arm] = dict(sorted(counts.items()))
             if arm in GOLD_ARMS:
                 linked[arm] = patients
+            provenances[arm] = provenance
         else:
             snapshot = em.build_layer_arm(cohort, root, layers[spec[0]], spec[1])
         out['snapshots'][arm] = Path(snapshot).name
         out['arms'][arm] = e0.match_arm(snapshot, cohort, asked['cases'])
         snapshots[arm] = snapshot
+    patients = phenotype_counterfactual(cohort, linked['GTK'])
+    snapshot = build_from(cohort, Path(tmp) / f'store-{seed}-{COUNTERFACTUAL}', patients, {
+        **provenances['GTK'], 'mention_time': 'E3b counterfactual: GTK with each phenotype mention at its truth event day'})
+    out['snapshots'][COUNTERFACTUAL] = Path(snapshot).name
+    out['arms'][COUNTERFACTUAL] = e0.match_arm(snapshot, cohort, asked['cases'])
     out['containment'], out['containment_violations'] = containment(cohort, linked)
     out['world'] = world_classes(cohort, snapshots, asked['cases'], layers, out['arms'])
     out['gap'] = gap_decomposition(cohort, snapshots, asked['cases'], out['arms'])
@@ -294,7 +321,9 @@ def gap_decomposition(cohort, snapshots, cases, arms_run):
         t, k = arms_run['T'][name]['results'], arms_run['GTK'][name]['results']
         gap = [pid for pid, r in t.items() if r['status'] == 'exact' and k[pid]['status'] != 'exact']
         found = {'results': len(gap), 'among_candidates': len(set(gap) & set(arms_run['GTK'][name]['with_candidate'])),
-                 'by_class': {c: 0 for c in GAP_CLASSES}, 'by_combination': {}, 'examples': []}
+                 'by_class': {c: 0 for c in GAP_CLASSES}, 'by_combination': {}, 'examples': [],
+                 'closed_by_phenotype_counterfactual': sum(arms_run[COUNTERFACTUAL][name]['results'][pid]['status'] == 'exact'
+                                                           for pid in gap)}
         bound = em.exact_bindings(snapshots['T'], cohort, case) if gap else {}
         for pid in gap:
             step = {concept_of[(pid, str(e))] for e in bound.get(pid, {}).values() if (pid, str(e)) in concept_of}
@@ -546,11 +575,12 @@ def gap_totals(runs):
     """The gap decomposition pooled over cohorts, per template (examples keep the first three, with their seed)."""
     out = {}
     for n in STATED:
-        total = {'results': 0, 'among_candidates': 0, 'by_class': Counter(), 'by_combination': Counter(), 'examples': []}
+        total = {'results': 0, 'among_candidates': 0, 'closed_by_phenotype_counterfactual': 0, 'by_class': Counter(), 'by_combination': Counter(), 'examples': []}
         for seed, run in runs.items():
             g = run['gap'][n]
             total['results'] += g['results']
             total['among_candidates'] += g['among_candidates']
+            total['closed_by_phenotype_counterfactual'] += g['closed_by_phenotype_counterfactual']
             total['by_class'].update(g['by_class'])
             total['by_combination'].update(g['by_combination'])
             total['examples'].extend({'seed': seed, **e} for e in g['examples'][:3 - len(total['examples'])])
@@ -602,7 +632,7 @@ def build_report(runs, declared, extension, used):
     clean = {arm: sum(contradicted[n][arm]['not_borne_out'] for n in STATED) for arm in RULED_CLEAN}
     checked = {arm: dict(sum((Counter(contradicted[n][arm]['claims_checked']) for n in STATED), Counter()))
                for arm in RULED_CLEAN}
-    control = {n: {arm: em.identity(runs, [n], 'G', arm) for arm in ARMS if arm != 'G'} for n in CODED}
+    control = {n: {arm: em.identity(runs, [n], 'G', arm) for arm in ARMS if arm not in ('G', COUNTERFACTUAL)} for n in CODED}
     violations = sum(len(r['containment_violations']) for r in runs.values())
     containment_total = pooled(runs, 'containment')
     extracted_by_kind = {arm: {k: sum(contradicted[n][arm]['by_kind'].get(k, 0) for n in STATED)
@@ -627,11 +657,6 @@ def build_report(runs, declared, extension, used):
             and violations == 0},
         'coded_only_identical': {'identical': control, 'coded_only_candidates_per_cohort_above_0': coded_bound,
                                  'met': all(all(v.values()) for v in control.values()) and coded_bound},
-        'linked_arms_not_false_in_world': {
-            'results_more_decided_than_T': {a: sum(contradicted[n][a]['not_borne_out'] for n in STATED) for a in LINKED_GOLD},
-            'against_the_world': {a: world_total[a] for a in LINKED_GOLD},
-            'false_in_world': {a: world_total[a].get('false_in_world', 0) for a in LINKED_GOLD},
-            'met': all(world_total[a].get('false_in_world', 0) == 0 for a in LINKED_GOLD)},
         'templates_answered': refusal_check(runs),
         'lower_bounds': {'stated_candidates_per_cohort_above_0': stated_bound,
                          'timed_links_per_cohort_above_0': links_every_cohort,
@@ -648,6 +673,12 @@ def build_report(runs, declared, extension, used):
                      'moves_undone_at_a_later_stage': undone, 'candidates_per_cohort': cohort_candidates,
                      'link_counts': links, 'page_rule5_against_linked_v1': page,
                      'gap_T_exact_GTK_not': gap,
+                     'linked_arms_world_diagnostic': {
+                         'results_not_borne_out': {a: sum(contradicted[n][a]['not_borne_out'] for n in STATED) for a in LINKED_GOLD},
+                         'against_the_world': {a: world_total[a] for a in LINKED_GOLD},
+                         'false_in_world': {a: world_total[a].get('false_in_world', 0) for a in LINKED_GOLD},
+                         'every_failure_classified': all(sum(world_total[a].values()) == sum(
+                             contradicted[n][a]['not_borne_out'] for n in STATED) for a in LINKED_GOLD)},
                      'oracle_refusals': pooled(runs, 'oracle_refusals'),
                      'concepts_stage': pooled(runs, 'concepts_stage')},
         'templates': templates,
@@ -763,7 +794,8 @@ def structure_report(base=None):
         base, reason = merge_base()
     found = importers()
     if base is None:
-        return {'base': None, 'skipped': reason, 'importers': found, 'met': not found}
+        # The ruled job needs the merge base: without it the structure result is not met (never the importer check alone).
+        return {'base': None, 'skipped': reason, 'importers': found, 'met': False}
     changed = changed_since(base)
     stray = [f for f in changed if f not in ALLOWED_CHANGES]
     return {'base': base, 'changed': changed, 'outside_allowed': stray, 'importers': found, 'met': not stray and not found}

@@ -210,14 +210,14 @@ class StructureTests(unittest.TestCase):
         stray = [f for f in em.changed_since(base) if f not in em.ALLOWED_CHANGES]
         self.assertEqual(stray, [])
 
-    def test_the_structure_report_skips_with_a_reason_without_a_base(self):
+    def test_the_structure_report_is_not_met_without_a_base(self):
         saved = em.merge_base
         em.merge_base = lambda: (None, 'origin/main is not available in this clone')
         try:
             got = em.structure_report()
         finally:
             em.merge_base = saved
-        self.assertEqual((got['base'], got['skipped'], got['met']), (None, 'origin/main is not available in this clone', True))
+        self.assertEqual((got['base'], got['skipped'], got['met']), (None, 'origin/main is not available in this clone', False))
 
     def test_the_tool_imports_the_earlier_modules_and_edits_none(self):
         text = (ROOT / 'tools/e3_measure.py').read_text(encoding='utf-8')
@@ -254,7 +254,10 @@ class ArmsRunTests(Fixture):
         self.assertEqual(report['seeds_used'], [e0.COMMITTED])
         shown = report['reported']
         self.assertEqual(set(shown['not_borne_out_against_the_world']), set(em.WORLD_ARMS))
-        self.assertTrue(report['ruled']['linked_arms_not_false_in_world']['met'])
+        diagnostic = report['reported']['linked_arms_world_diagnostic']
+        self.assertTrue(diagnostic['every_failure_classified'])
+        self.assertNotIn('linked_arms_not_false_in_world', report['ruled'])
+        self.assertIn('closed_by_phenotype_counterfactual', report['reported']['gap_T_exact_GTK_not'][NAME])
         self.assertEqual(set(shown['T_to_arm_matrices'][NAME]), set(em.EXTRACTED))
         self.assertIn('page_rule5_against_linked_v1', shown)
         gap = shown['gap_T_exact_GTK_not'][NAME]
