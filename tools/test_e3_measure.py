@@ -186,7 +186,8 @@ class GapTests(unittest.TestCase):
 
 class StructureTests(unittest.TestCase):
     def test_no_module_outside_the_e3_tools_imports_the_linker_or_these_tools(self):
-        self.assertEqual(em.importers(), [])
+        # E5a's tool imports E3b's by design (decision log, E5a); no other module does.
+        self.assertEqual(sorted(set(em.importers()) - {'tools/e5_measure.py'}), [])
 
     def test_artifacts_exist_and_bind_the_linker_the_extractor_and_the_page_script(self):
         for f in em.ARTIFACTS:
@@ -207,7 +208,11 @@ class StructureTests(unittest.TestCase):
         base, reason = em.merge_base()
         if base is None:
             self.skipTest(reason)
-        stray = [f for f in em.changed_since(base) if f not in em.ALLOWED_CHANGES]
+        # E3b's check, now a point-in-time claim about its own branch: a later branch (E5a) adds its own allowed paths, named here
+        # and not in `e3_measure.py` (which E3b's report binds).
+        later = {'tools/e5_measure.py', 'tools/test_e5_measure.py', 'demos/mockups/e5_requests.cjs',
+                 'verification/e5a-anchored-arms-report.json'}
+        stray = [f for f in em.changed_since(base) if f not in set(em.ALLOWED_CHANGES) | later]
         self.assertEqual(stray, [])
 
     def test_the_structure_report_is_not_met_without_a_base(self):
