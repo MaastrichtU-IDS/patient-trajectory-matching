@@ -79,7 +79,9 @@ ALLOWED_CHANGES = ('tools/e5_measure.py', 'tools/test_e5_measure.py', REQUESTS,
                    # import allow-lists and importer checks of earlier increments (bound by no report)
                    'patterns/test_synthetic_mentions.py', 'patterns/test_mention_layer.py', 'tools/test_e1_measure.py',
                    'patterns/test_mention_link.py', 'tools/test_e3_evaluate.py', 'tools/test_e3_measure.py',
-                   '.github/workflows/execution-store.yml', 'docs/decisions/engine-increment-log.md', REPORT)
+                   '.github/workflows/execution-store.yml', 'docs/decisions/engine-increment-log.md', REPORT,
+                   # rule 5's completion run, committed beside the ruled report (D48b ruling, 2026-12-02)
+                   'verification/e5a-fidelity-page-report.json')
 
 
 def artifacts():
