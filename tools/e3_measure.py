@@ -632,7 +632,7 @@ def build_report(runs, declared, extension, used):
     clean = {arm: sum(contradicted[n][arm]['not_borne_out'] for n in STATED) for arm in RULED_CLEAN}
     checked = {arm: dict(sum((Counter(contradicted[n][arm]['claims_checked']) for n in STATED), Counter()))
                for arm in RULED_CLEAN}
-    control = {n: {arm: em.identity(runs, [n], 'G', arm) for arm in ARMS if arm not in ('G', COUNTERFACTUAL)} for n in CODED}
+    control = {n: {arm: em.identity(runs, [n], 'G', arm) for arm in ARMS if arm != 'G'} for n in CODED}  # GTKP included: it changes mentions only (review re-check)
     violations = sum(len(r['containment_violations']) for r in runs.values())
     containment_total = pooled(runs, 'containment')
     extracted_by_kind = {arm: {k: sum(contradicted[n][arm]['by_kind'].get(k, 0) for n in STATED)
