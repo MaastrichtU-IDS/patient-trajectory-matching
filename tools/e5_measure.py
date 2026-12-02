@@ -255,10 +255,15 @@ def gap_decomposition(cohort, cases, arms_run, bound_t):
                 found['residual'].append({'patient_id': pid, 'classes': classes, 'candidate': pid in candidates,
                                           'step_concepts': sorted(step), 'T': t[pid]['status'], 'GTK': k[pid]['status'],
                                           'GTKP': p[pid]['status'], 'mentions': mentions[:6],
+                                          'reading': READING if any(m['status'] in ('nil', 'ambiguous') for m in mentions) else None,
                                           'unlinked_bearing': sorted({f"{m['status']} {m['kind']}" for m in mentions
                                                                       if m['status'] in ('nil', 'ambiguous')})})
         out[name] = found
     return out
+
+
+READING = ('GTKP does not close this gap: unlinked (nil or ambiguous) mentions bear on it (see unlinked_bearing). It is not a '
+           'phenotype gap even where the class label says phenotype (linked but untimed phenotype mentions are also counted there).')
 
 
 def pinned_control(cohort, snapshots, pinned_cases):

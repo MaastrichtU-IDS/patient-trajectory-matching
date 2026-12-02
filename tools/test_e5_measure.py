@@ -173,6 +173,11 @@ class StructureTests(unittest.TestCase):
         base, reason = e3.merge_base()
         if base is None:
             self.skipTest(reason)
+        # A branch-scope check describes its own increment's branch: once the increment's report is in the merge base's tree it is
+        # merged and the check skips (the convention for every later increment; decision log, E5a).
+        merged = subprocess.run(['git', 'cat-file', '-e', f'{base}:verification/e5a-anchored-arms-report.json'], cwd=ROOT, capture_output=True)
+        if merged.returncode == 0:
+            self.skipTest('E5a is merged: its report is in the merge base')
         stray = [f for f in e3.changed_since(base) if f not in em.ALLOWED_CHANGES]
         self.assertEqual(stray, [])
 

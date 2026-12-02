@@ -208,11 +208,12 @@ class StructureTests(unittest.TestCase):
         base, reason = em.merge_base()
         if base is None:
             self.skipTest(reason)
-        # E3b's check, now a point-in-time claim about its own branch: a later branch (E5a) adds its own allowed paths, named here
-        # and not in `e3_measure.py` (which E3b's report binds).
-        later = {'tools/e5_measure.py', 'tools/test_e5_measure.py', 'demos/mockups/e5_requests.cjs',
-                 'verification/e5a-anchored-arms-report.json'}
-        stray = [f for f in em.changed_since(base) if f not in set(em.ALLOWED_CHANGES) | later]
+        # A branch-scope check describes its own increment's branch: once the increment's report is in the merge base's tree it is
+        # merged and the check skips (the convention for every later increment; decision log, E5a).
+        merged = subprocess.run(['git', 'cat-file', '-e', f'{base}:verification/e3b-arms-report.json'], cwd=ROOT, capture_output=True)
+        if merged.returncode == 0:
+            self.skipTest('E3b is merged: its report is in the merge base')
+        stray = [f for f in em.changed_since(base) if f not in em.ALLOWED_CHANGES]
         self.assertEqual(stray, [])
 
     def test_the_structure_report_is_not_met_without_a_base(self):
