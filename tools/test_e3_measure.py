@@ -165,6 +165,15 @@ class PageLinkingTests(Fixture):
         self.assertGreater(got['e3a_timed_pure'], 0)
 
 
+class GapTests(unittest.TestCase):
+    def test_a_mention_class_follows_the_linker_decision(self):
+        self.assertEqual(em.gap_class({'status': 'nil', 'kind': 'phenotype'}), 'nil_or_ambiguous')
+        self.assertEqual(em.gap_class({'status': 'ambiguous', 'kind': 'medication'}), 'nil_or_ambiguous')
+        self.assertEqual(em.gap_class({'status': 'linked', 'kind': 'phenotype'}), 'phenotype')
+        self.assertEqual(em.gap_class({'status': 'linked', 'kind': 'gene'}), 'gene')
+        self.assertEqual(em.gap_class({'status': 'linked', 'kind': 'medication'}), 'medication_diagnosis')
+
+
 class StructureTests(unittest.TestCase):
     def test_no_module_outside_the_e3_tools_imports_the_linker_or_these_tools(self):
         self.assertEqual(em.importers(), [])
@@ -237,6 +246,9 @@ class ArmsRunTests(Fixture):
         self.assertEqual(set(shown['not_borne_out_against_the_world']), set(em.EXTRACTED))
         self.assertEqual(set(shown['T_to_arm_matrices'][NAME]), set(em.EXTRACTED))
         self.assertIn('page_rule5_against_linked_v1', shown)
+        gap = shown['gap_T_exact_GTK_not'][NAME]
+        self.assertEqual(sum(gap['by_combination'].values()), gap['results'])
+        self.assertEqual(set(gap['by_class']), set(em.GAP_CLASSES))
         self.assertGreater(shown['page_rule5_against_linked_v1']['agreement_share'], 0.5)
         self.assertEqual(set(shown['usefulness']), set(em.STATED))
         for n in em.STATED:

@@ -214,6 +214,7 @@ def arms_seed(seed, node, tmp):
         snapshots[arm] = snapshot
     out['containment'], out['containment_violations'] = containment(cohort, linked)
     out['world'] = world_classes(cohort, snapshots, asked['cases'], layers, out['arms'])
+    out['gap'] = gap_decomposition(cohort, snapshots, asked['cases'], out['arms'])
     out['page_linking'] = page_linking(cohort, cohort_path, node)
     out['cohort_sha256'] = hashlib.sha256(cohort_path.read_bytes()).hexdigest()
     return out
@@ -242,6 +243,73 @@ def world_classes(cohort, snapshots, cases, layers, arms_run):
             for pid, r in bad.items():
                 out[arm][name][pid] = em.classify_result(pid, truth[pid], ancestors, e0.claim_type(r), bound.get(pid, {}),
                                                          theirs[pid]['status'], notes, gold_notes, r['status'])
+    return out
+
+
+# The remaining gap: where T is `exact` and GTK is not (an evaluator: it reads the truth through T).
+
+GAP_CLASSES = ('phenotype', 'gene', 'medication_diagnosis', 'nil_or_ambiguous', 'coded_only_evidence')
+
+
+def gap_class(decision):
+    """The class of a mention GTK leaves wider than T: `nil_or_ambiguous` (the linker did not link it), else by the kind of
+    its concept: `phenotype` or `gene` (linked or not, recorded and never timed by design), else `medication_diagnosis`
+    (linkable: timed, yet still wider than the truth day)."""
+    if decision['status'] in ('nil', 'ambiguous'):
+        return 'nil_or_ambiguous'
+    if decision['kind'] in ('phenotype', 'gene'):
+        return decision['kind']
+    return 'medication_diagnosis'
+
+
+def gap_decomposition(cohort, snapshots, cases, arms_run):
+    """For each stated template, every result where T is `exact` and GTK is not, attributed to the classes of the letter
+    mentions that GTK leaves strictly wider than T (T inside GTK's range, not equal; GTK's range is the linker's decision on the
+    `normalised_v1` conversion) and that bear on the step: a mention of the patient whose concept equals, or is an ancestor
+    or a descendant of, the concept of any event T's `exact` binds (a bound mention, which GTK may leave wide, or a rival
+    mention that could be the step's earlier occurrence and so keeps GTK from `exact`). A result with no such mention rests
+    on `coded_only_evidence`. A result may have several classes (counted in each, and as a combination). Deterministic: the
+    classes come from the linker's decisions and the bound events' concepts, nothing else."""
+    catalogue, ancestors = cohort['concepts'], si.ancestor_closure(cohort['concepts'])
+    raw = {p['patient_id']: p for p in cohort['patients']}
+    gt = list(sm.iter_patients(cohort, {}, NORM, series=True, base=gc, counts={}))
+    t_start = starts(e0.oracle_patients(cohort, gt, {}))
+    decided, concept_of, mentions_of = {}, {}, {}
+    for converted in gt:
+        pid = converted['patient_id']
+        for e in converted['events']:
+            concept_of[(pid, e['event_id'])] = e['concepts'][0]
+        for d in lk.decisions(raw[pid], converted, catalogue, ancestors):
+            decided[(pid, d['event_id'])] = d
+            mentions_of.setdefault(pid, []).append(d['event_id'])
+    related = lambda a, b: a == b or a in ancestors.get(b, ()) or b in ancestors.get(a, ())  # noqa: E731
+    out = {}
+    for case in cases:
+        name = case['name']
+        if name not in STATED:
+            continue
+        t, k = arms_run['T'][name]['results'], arms_run['GTK'][name]['results']
+        gap = [pid for pid, r in t.items() if r['status'] == 'exact' and k[pid]['status'] != 'exact']
+        found = {'results': len(gap), 'among_candidates': len(set(gap) & set(arms_run['GTK'][name]['with_candidate'])),
+                 'by_class': {c: 0 for c in GAP_CLASSES}, 'by_combination': {}, 'examples': []}
+        bound = em.exact_bindings(snapshots['T'], cohort, case) if gap else {}
+        for pid in gap:
+            step = {concept_of[(pid, str(e))] for e in bound.get(pid, {}).values() if (pid, str(e)) in concept_of}
+            classes, mentions = set(), []
+            for event_id in mentions_of.get(pid, ()):
+                d, mine = decided[(pid, event_id)], t_start[pid][event_id]
+                if inside(mine, d['start']) and mine != d['start'] and any(
+                        related(concept_of[(pid, event_id)], c) for c in step):
+                    classes.add(gap_class(d))
+                    mentions.append({'event_id': event_id, 'kind': d['kind'], 'status': d['status'], 'timed': d['timed']})
+            classes = sorted(classes) or ['coded_only_evidence']
+            for c in classes:
+                found['by_class'][c] += 1
+            key = ' + '.join(classes)
+            found['by_combination'][key] = found['by_combination'].get(key, 0) + 1
+            if len(found['examples']) < 3:
+                found['examples'].append({'patient_id': pid, 'classes': classes, 'mentions': mentions[:4]})
+        out[name] = found
     return out
 
 
@@ -471,6 +539,23 @@ def link_totals(runs):
     return out, every
 
 
+def gap_totals(runs):
+    """The gap decomposition pooled over cohorts, per template (examples keep the first three, with their seed)."""
+    out = {}
+    for n in STATED:
+        total = {'results': 0, 'among_candidates': 0, 'by_class': Counter(), 'by_combination': Counter(), 'examples': []}
+        for seed, run in runs.items():
+            g = run['gap'][n]
+            total['results'] += g['results']
+            total['among_candidates'] += g['among_candidates']
+            total['by_class'].update(g['by_class'])
+            total['by_combination'].update(g['by_combination'])
+            total['examples'].extend({'seed': seed, **e} for e in g['examples'][:3 - len(total['examples'])])
+        out[n] = {**total, 'by_class': {c: total['by_class'].get(c, 0) for c in GAP_CLASSES},
+                  'by_combination': dict(sorted(total['by_combination'].items()))}
+    return out
+
+
 def page_totals(runs):
     total = pooled(runs, 'page_linking')
     joined = total.get('joined', 0) - total.get('refused', 0)
@@ -520,6 +605,7 @@ def build_report(runs, declared, extension, used):
     extracted_by_kind = {arm: {k: sum(contradicted[n][arm]['by_kind'].get(k, 0) for n in STATED)
                                for k in ('exact', 'complete_none', 'relaxed', 'other')} for arm in EXTRACTED}
     page = page_totals(runs)
+    gap = gap_totals(runs)
     for run in runs.values():  # the per-patient results served the figures above; the report keeps the digests
         for arm in ARMS:
             for n in names:
@@ -553,11 +639,12 @@ def build_report(runs, declared, extension, used):
                      'not_borne_out_against_the_world': world_total, 'T_to_arm_matrices': matrices,
                      'moves_undone_at_a_later_stage': undone, 'candidates_per_cohort': cohort_candidates,
                      'link_counts': links, 'page_rule5_against_linked_v1': page,
+                     'gap_T_exact_GTK_not': gap,
                      'oracle_refusals': pooled(runs, 'oracle_refusals'),
                      'concepts_stage': pooled(runs, 'concepts_stage')},
         'templates': templates,
         'per_seed': {str(s): {k: r[k] for k in ('cohort_sha256', 'snapshots', 'layers', 'concepts_stage', 'link_counts',
-                                                'containment', 'containment_violations', 'page_linking', 'arms')}
+                                                'containment', 'containment_violations', 'page_linking', 'gap', 'arms')}
                      for s, r in runs.items()},
         'artifacts': artifacts(), 'contains_patient_level_data': False,
     }
@@ -610,6 +697,7 @@ def summary(report):
         f"{a} {sum(u['not_borne_out_by_T'][n][a]['not_borne_out'] for n in STATED)}" for a in CONTRADICTORS), file=sys.stderr)
     print('against the world: ' + json.dumps(u['not_borne_out_against_the_world']), file=sys.stderr)
     print('premise: ' + json.dumps(r['oracle_sound_for_gold_and_linked']['premise']), file=sys.stderr)
+    print('gap (T exact, GTK not): ' + json.dumps({n.split(',')[0]: [g['results'], g['by_class'], g['by_combination']] for n, g in u['gap_T_exact_GTK_not'].items()}), file=sys.stderr)
     print('page rule 5 vs linked_v1: ' + json.dumps(u['page_rule5_against_linked_v1']), file=sys.stderr)
 
 
