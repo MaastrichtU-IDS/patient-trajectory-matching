@@ -144,7 +144,8 @@ class DefaultTests(unittest.TestCase):
 
     def test_no_build_benchmark_or_page_module_imports_it(self):
         import e3_evaluate as ev
-        self.assertEqual(ev.importers(), [])
+        # E3b's measuring tool builds on the linker by design (decision log, E3b); no build, benchmark or page module does.
+        self.assertEqual(sorted(set(ev.importers()) - {'tools/e3_measure.py'}), [])
         for text in ((ROOT / 'tools/scaling_build_worker.py').read_text(), (ROOT / 'patterns/build_record.py').read_text()):
             self.assertNotIn('mention_link', text)
 
