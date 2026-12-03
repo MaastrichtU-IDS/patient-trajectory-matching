@@ -45,8 +45,12 @@ COPY patterns/ ./patterns/
 COPY schemas/ ./schemas/
 COPY ontology/ ./ontology/
 # server.py serves its own directory as static files, so only the pages and the server's modules go there.
-COPY demos/mockups/server.py demos/mockups/access.py demos/mockups/datasets.py demos/mockups/match_worker.py demos/mockups/mimic_demo_fetch.py demos/mockups/store_query.py \
-     demos/mockups/store_trajectory.py demos/mockups/store_parity.py demos/mockups/index.html ./demos/mockups/
+# store_*.py: the store modules the server imports (store_query, store_trajectory, store_parity, and E3d's store_served).
+COPY demos/mockups/server.py demos/mockups/access.py demos/mockups/datasets.py demos/mockups/match_worker.py demos/mockups/mimic_demo_fetch.py \
+     demos/mockups/store_*.py demos/mockups/index.html ./demos/mockups/
+# The linker (patterns/mention_link.py, E3a) reads medspaCy's pinned section patterns for current-medication lists; the
+# licence travels with the file.
+COPY tools/extraction/data/medspacy/en_section_patterns.json tools/extraction/data/medspacy/LICENSE ./tools/extraction/data/medspacy/
 COPY demos/mockups/shared/ ./demos/mockups/shared/
 COPY demos/mockups/patient-first/ ./demos/mockups/patient-first/
 COPY demos/mockups/trajectory/ ./demos/mockups/trajectory/
