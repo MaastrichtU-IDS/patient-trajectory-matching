@@ -5,7 +5,7 @@
     python tools/e3d_measure.py census   [--output FILE] [--node NODE]                                                # rule 3
     python tools/e3d_measure.py fidelity [--output FILE] [--node NODE]                                                # rule 5
     python tools/e3d_measure.py worlds   [--cases 20000] [--seed e3d-rule] [--output FILE]                            # rule 2
-    python tools/e3d_measure.py defects  [--cases 12000] [--seed e3d-defects-rule] [--output FILE]                    # rule 2
+    python tools/e3d_measure.py defects  [--cases 24000] [--seed e3d-defects-rule] [--output FILE]                    # rule 2
     python tools/e3d_measure.py latency  [--pairs 20] [--runs 5] [--output FILE] [--node NODE]                        # rules 6, 7
     python tools/e3d_measure.py ruled    [--node NODE]                  # every command above, to each one's default report
     python tools/e3d_measure.py same A.json B.json                      # two reports' results are byte-identical (rule 8)
@@ -67,6 +67,7 @@ SERVED = ROOT / 'demos/mockups/data/synthetic-paediatric-rare.json'
 MINUTE = e0.MINUTE
 STATED, CODED = e0.STATED, e0.CODED
 SEQUENCE, TREE = STATED[0], STATED[1]
+DEFECT_CASES = 24000   # rule 2: cases per planted defect (12,000 left exist_with_lower_bound at ~6% chance of no failure)
 LIFT = 10                      # rule 4a: K's exact in Sequence + Tree at least P's + 10 (a quarter of E5a's GK lift of 36 on 30 cohorts)
 BUILD_RATIO, BUILD_ADDED_S, PREFILL_RATIO, LINK_SHARE = 1.30, 0.5, 1.30, 0.20   # rule 6
 MATCH_RATIO, MATCH_SECONDS = 1.25, 1.0                                          # rule 7
@@ -84,7 +85,7 @@ ARTIFACTS = tuple(sorted(set(e5.ARTIFACTS) | set(d52.artifacts()) | {
 ALLOWED_CHANGES = ('demos/mockups/store_served.py', 'demos/mockups/store_trajectory.py', 'demos/mockups/test_store_served.py',
                    'demos/mockups/test_store_trajectory.py', REQUESTS, 'tools/e3d_measure.py', 'tools/test_e3d_measure.py',
                    # importer checks and import allow-lists of earlier increments (bound by no report)
-                   'patterns/test_synthetic_mentions.py', 'patterns/test_mention_layer.py', 'tools/test_e1_measure.py',
+                   'tools/test_e1_measure.py',
                    'patterns/test_mention_link.py', 'tools/test_e3_evaluate.py', 'tools/test_e3_measure.py',
                    'tools/test_e5_measure.py', 'tools/test_e1d_evaluate.py',
                    # E5a's two reports go to HISTORICAL (coordinator's decision (a))
@@ -431,7 +432,7 @@ def census(args):
     refusal_codes = Counter(asked['refusals'].values())
     uncertain = {n: c for n, c in asked['refusals'].items() if n.endswith('| uncertain findings')}
     coded = Counter()
-    stated = {'classes': Counter(), 'by_group': {}, 'by_template': {}, 'by_step_kind': {}, 'examples': {}, 'binding_ids_changed': 0,
+    stated = {'classes': Counter(), 'by_group': {}, 'by_template': {}, 'by_step_kind': {}, 'examples': {}, 'binding_ids_changed': 0, 'same_status_note_reason_cost_only_complete_none': 0,
               'changed_results': 0, 'requests_that_change': 0, 'compared_results': 0, 'newly_excluded_patients': [],
               'not_borne_out_by_T': 0, 'checked_against_T': 0, 'store_refusals': Counter(), 'not_borne_out_examples': []}
     for name, case in cases.items():
@@ -467,6 +468,11 @@ def census(args):
                 stated['by_step_kind'].setdefault(kind, Counter())[cls] += 1
             if cls == 'newly_excluded':
                 stated['newly_excluded_patients'].append(f'{name}: {pid}')
+            kv = k['results'][pid]['view']
+            if (cls in ('window_only', 'binding_only') and pr['view'] != kv and pr['view']['status'] == kv['status'] == 'none'
+                    and pr['view'].get('complete', True) and kv.get('complete', True)
+                    and {x for x in set(pr['view']) | set(kv) if pr['view'].get(x) != kv.get(x)} <= {'note', 'reason', 'cost'}):
+                stated['same_status_note_reason_cost_only_complete_none'] += 1   # reported, not ruled
             if cls == 'binding_only' and set(pr['binding'].values()) != set(k['results'][pid]['binding'].values()):
                 stated['binding_ids_changed'] += 1
             stated['checked_against_T'] += 1
@@ -517,7 +523,8 @@ def census(args):
     write(args.output or REPORTS['census'], report)
     print('ruled: ' + ', '.join(f"{k} {'met' if v['met'] else 'MISSED'}" for k, v in ruled.items()), file=sys.stderr)
     print('stated findings: ' + json.dumps({k: stated[k] for k in ('classes', 'changed_results', 'compared_results',
-                                                                  'requests_that_change', 'binding_ids_changed')}), file=sys.stderr)
+                                                                  'requests_that_change', 'binding_ids_changed',
+                                                                  'same_status_note_reason_cost_only_complete_none')}), file=sys.stderr)
     print('by group: ' + json.dumps(stated['by_group']), file=sys.stderr)
     print('coded only: ' + json.dumps(dict(coded)), file=sys.stderr)
 
@@ -868,10 +875,10 @@ def latency(args):
                         sensitive[side] |= {(case['name'], pid) for pid in set(answers[0]) | set(answers[1])
                                             if answers[0].get(pid) != answers[1].get(pid)}
             template_sensitive = sorted(n for n, _ in sensitive['K'] if n in STATED)
-            differing = len(sensitive['K'] ^ sensitive['P'])
+            differing = len(sensitive['K'] - sensitive['P'])    # K's set must be a subset of P's: narrowing only removes worlds
             match = {'budgets': {'hosted': hosted_budget, 'local': local_budget}, 'requests_compared': len(census_cases),
                      'budget_sensitive_answers': {'K': len(sensitive['K']), 'P': len(sensitive['P'])},
-                     'budget_sensitive_answers_only_on_one_side': differing,
+                     'budget_sensitive_answers_only_on_K': differing, 'budget_sensitive_answers_only_on_P': len(sensitive['P'] - sensitive['K']),
                      'budget_sensitive_page_templates': template_sensitive,
                      'seconds_per_request_median': {n: {s: round(t, 4) for s, t in v.items()} for n, v in seconds.items()},
                      'stated_ratio_K_over_P': round(ratio(stated), 3), 'coded_only_control_ratio': round(ratio(coded), 3),
@@ -901,7 +908,7 @@ def ruled(args):
     """Every command to its default report, in order. Under the bench lock (`mkdir ~/ptm-local/bench.lock`) for the timings."""
     codes = []
     for name in ('arms', 'census', 'fidelity', 'worlds', 'defects', 'latency'):
-        sub = argparse.Namespace(**{'seeds': None, 'extend': None, 'output': None, 'node': args.node, 'cases': 20000 if name == 'worlds' else 12000,
+        sub = argparse.Namespace(**{'seeds': None, 'extend': None, 'output': None, 'node': args.node, 'cases': 20000 if name == 'worlds' else DEFECT_CASES,
                                     'seed': 'e3d-rule' if name == 'worlds' else 'e3d-defects-rule', 'pairs': 20, 'runs': 5})
         codes.append(COMMANDS[name](sub) or 0)
     return max(codes)
@@ -985,7 +992,7 @@ def main(argv=None):
             p.add_argument('--seeds')
             p.add_argument('--extend')
         if name in ('worlds', 'defects'):
-            p.add_argument('--cases', type=int, default=20000 if name == 'worlds' else 12000)
+            p.add_argument('--cases', type=int, default=20000 if name == 'worlds' else DEFECT_CASES)
             p.add_argument('--seed', default='e3d-rule' if name == 'worlds' else 'e3d-defects-rule')
         if name == 'latency':
             p.add_argument('--pairs', type=int, default=20)

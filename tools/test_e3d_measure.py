@@ -49,6 +49,14 @@ class SeedTests(unittest.TestCase):
         for block in spent:
             self.assertFalse(mine & block)
 
+    def test_the_defects_run_is_24000_cases_by_default(self):
+        self.assertEqual(em.DEFECT_CASES, 24000)
+        import argparse
+        seen = {}
+        with mock.patch.dict(em.COMMANDS, {'defects': lambda a: seen.setdefault('cases', a.cases) and 0}):
+            em.main(['defects'])
+        self.assertEqual(seen['cases'], 24000)
+
     def test_development_seeds_are_the_spent_ones(self):
         self.assertEqual(em.seeds_of(em.DEV_SEEDS), (4601, 5201, 5202, 5203))
 
