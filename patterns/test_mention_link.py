@@ -146,7 +146,7 @@ class DefaultTests(unittest.TestCase):
         import e3_evaluate as ev
         # E3b's measuring tool builds on the linker by design (decision log, E3b); no build, benchmark or page module does.
         # E5a's tool builds on E3b's and so imports the linker's tools too.
-        self.assertEqual(sorted(set(ev.importers()) - {'tools/e3_measure.py', 'tools/e5_measure.py'}), [])
+        self.assertEqual(sorted(set(ev.importers()) - {'tools/e3_measure.py', 'tools/e5_measure.py', 'tools/e1d_evaluate.py'}), [])
         for text in ((ROOT / 'tools/scaling_build_worker.py').read_text(), (ROOT / 'patterns/build_record.py').read_text()):
             self.assertNotIn('mention_link', text)
 

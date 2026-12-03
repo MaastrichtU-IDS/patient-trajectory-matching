@@ -113,7 +113,9 @@ class DefaultTests(unittest.TestCase):
                    'patterns/mention_link.py', 'patterns/test_mention_link.py', 'tools/e3_evaluate.py',
                    'tools/test_e3_evaluate.py', 'tools/e3_measure.py', 'tools/test_e3_measure.py',
                    # E5a: the anchored arms' tool and its tests
-                   'tools/e5_measure.py', 'tools/test_e5_measure.py'}
+                   'tools/e5_measure.py', 'tools/test_e5_measure.py',
+                   # E1d: the challenge-set evaluator and its tests read the layer path and the generator's wrapper
+                   'tools/e1d_evaluate.py', 'tools/test_e1d_evaluate.py'}
         seen = 0
         for path in sorted(ROOT.rglob('*.py')):
             rel = path.relative_to(ROOT)

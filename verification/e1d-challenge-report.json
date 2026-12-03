@@ -1,0 +1,7001 @@
+{
+ "artifacts": {
+  "demos/mockups/synthetic/generate.py": "4a26cfa1f3f7fc17a1c58f8d1ea527a3e306ef11d26b4f1239da4cb11b8d3804",
+  "patterns/mention_layer.py": "34c1b463e1145db107533fa7bcfe9d3ef19597e12cf25b38c3349408d3f7fdb2",
+  "patterns/mention_link.py": "703fdb8d7d7756e75f22086c8698b3875a9c3ed63a95a1347a8e9d746f9760b7",
+  "patterns/mention_time.py": "bb779fdf0559560fed0fd33113fada4bdb52d495520c011986b2c3932cc9c982",
+  "patterns/store_conditions_gene.py": "35da9259b7d2a0f93dcd1ffd255e3fe6eb8d6a9ac7ed4e753434f1caedb689c6",
+  "patterns/synthetic_ingest.py": "d378756c60efcac713b3ad7283511f7f7bdb63c797e225aa1b364279dc015108",
+  "patterns/synthetic_mentions.py": "6231d82f9992367b1846b0a17ce81330cc6b3f2a7272fbeb78319a8b9c4f844e",
+  "schemas/mention-layer-1.0.schema.json": "44880f3105c38cf6149255b2aaf3aaac87ed67aae77832a0d4fdbafa189648e5",
+  "tools/build_lexicon.py": "58bdc3752ab408720136459a2587ee53ad98edb007f98bccf23dc60a7d612232",
+  "tools/e0_measure.py": "9986b0f31d78a605dd45bc5eba7cf198e874fb7bbf302c440fa3820ed6f67300",
+  "tools/e1_evaluate.py": "067c81e31130f862aa5b643e61b639eb62f22d22066112ef8e410c16621b5f4a",
+  "tools/e1_truth_strip.py": "f009e41f2526e17af35332af4094c06d6c8585eaa0a7cd656b15a5d85f48025e",
+  "tools/e1_unannotated_by_design.json": "b30829eba5598ca20e96e5ef5824f7ff56e7d1cb8b2ee275d8a61f918f7be802",
+  "tools/e1b2_evaluate.py": "2a784ed56db3b13edbd598de1a2d9cf459ad7eced107d88fa05361c773682650",
+  "tools/e1d_evaluate.py": "d3624d5c0fd366c0429c0eea92508a8a9c337ed6f925553f140bd1e06ba4341a",
+  "tools/e3_evaluate.py": "570e54274b88b8468b9244b59b48b6b6c7a5eb98633c1abe73f293c2b869f414",
+  "tools/extract_mentions.py": "870670610f3289529dad243db1151ef40c02bf38b3288982016b1568bfc7df57",
+  "tools/extract_mentions2.py": "433e2893a92800776ca6b3990b7b31cb8861457066209eb17c21e89256f568d7",
+  "tools/extraction/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tools/extraction/context.py": "1de22fbd1ee683faed3b6dc56584436f729aef685b2833e8f497f3be36270d32",
+  "tools/extraction/data/NOTICE.md": "6dfbb21d6da6dd6b223d787c59301f9c763f27e77cdb9f34091cdd1dffb1b3f7",
+  "tools/extraction/data/blind_additions.json": "42fa21b896b47192c96d7f300c766040830397f710b9581fa9374d5bb88449ab",
+  "tools/extraction/data/informed_additions.json": "488b01afb432c148ccd24f545844358be15755aba50fd2f309f65bd64581afd3",
+  "tools/extraction/data/lexicon.json": "72baa8e3ee9ed8821a4d3cf6d709dd56bf19b8e52fcea891a888c8ea0ba10bb5",
+  "tools/extraction/data/medspacy/LICENSE": "80b1290359b935266e8bd343b2ed2eefc0d1996ed927811bc0972a32276c9a56",
+  "tools/extraction/data/medspacy/en_context_rules.json": "5a0096af3761232288475a2b1f8cfbcc1aa2b3eb50c92b8bd12f8032cafec7c2",
+  "tools/extraction/data/medspacy/en_section_patterns.json": "20b0997d6c5ce2fdaca8889a71e9a10d44887f737853b4dace47d141168667e1",
+  "tools/extraction/data/medspacy/nl_context_rules.json": "ad214c65e718cf6b789f1344960ed9c2310f462ac225a1f677c445e30e0210e2",
+  "tools/extraction/data/operational_additions.json": "8b34e32117c74d96bf109bb5fcda976e4e3045d3229389486238ef357e5d4bb6",
+  "tools/extraction/engine.py": "711a1f852e4b24153457c457255d2e286d8a0b2dbd81f95497c8b081cb4216d6",
+  "tools/extraction/lexicon.py": "b4efbdcaa3a81a8d750e54fcdaf20d86bf99bea83c4ffb71fb94a3cf700251df",
+  "tools/extraction/pins/hgnc.json": "304531635fdfa1a261bcccdd0c17fe1bb8175b6838dacf390f703e4a31068d05",
+  "tools/extraction/pins/medspacy.json": "eee341e2be7b9b58183374ef0c64d13f7fbd3b266e9f809e9faabe03ef109c1c",
+  "tools/extraction/pins/mondo.json": "e183a98ee650d92eba33124a24f235f6ac361d509b7db1da8453b20393959405",
+  "tools/extraction/pins/orphadata.json": "3a057b0874adc51fc4224d7a0f2940d07ff9264f3508385a6f851367c9562dd6",
+  "tools/extraction/pins/wikidata.json": "2b5762c678f3171bc9835699bdff12639dc5cf3cb30e41eb83a116e1d3360b93",
+  "tools/extraction/textproc.py": "6c8762706db1d752806fea8f7dd8440f5829e27388b4e9eb02aa33b22eba7667",
+  "tools/extraction2/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tools/extraction2/data/blind_additions_2.json": "04b015864989aee0350bd0f9b59f048e3db54a3b7f83bfde824c5190a51bc917",
+  "tools/extraction2/engine2.py": "2da914d84f3b2993af9538849c9e7833819e84ce5796d7d460ab462cce8b0bd1"
+ },
+ "bars_fixed_in_advance": {
+  "d_link_min_accuracy": 0.99,
+  "extractor": {
+   "rule3_xt_misses_max": 0,
+   "rule4_class_read_as_present_max": 0.01,
+   "rule4_false_present_patient_share_max": 0.01,
+   "rule5_present_patient_recall_min": 0.9
+  }
+ },
+ "base": "3cd022ffa446e1a39bbd22ea40325c5679fc2027",
+ "caveat": "Challenge letters are AI-written (GPT: the primary set, whose writer is independent of the tools; Claude: reported only, development data) and cross-reviewed; recall and precision on them test the tools on text they were not built from, but the gold is another model's annotation, not a clinician's.",
+ "contains_patient_level_data": false,
+ "development_patients": {
+  "claude": "all",
+  "gpt": [
+   "G01",
+   "G04"
+  ]
+ },
+ "disclosure": "The report holds no letter text beyond, for each miss, the annotation's time phrase and its span shortened to 60 characters, which attribute it; the letters, the annotations and the keys stay outside the repository and are recorded here by sha256.",
+ "extractor": {
+  "code_sha256": "d9649560b4e649fa362ba51e1c76f639a9a84bb8ac2e8df1cfe4786ff1bdfbc3",
+  "lexicon_sha256": "626739a8ba605152eb1a28414a978fa78905d0c392b0a13ae9d4c2a3153ac4ad",
+  "name": "ptm-rule-extractor-2",
+  "version": "2.0"
+ },
+ "letter_sets": {
+  "claude": {
+   "frozen_list_sha256": "2b318d239b80662e59c2dab5c27b1b61db826cd7c14b622bd85ce14957fa25c0",
+   "key_sha256": "f202a88192dc9b4e3a5ed9e2393ba4d3e28a9ab6aa9630c3f886a741d4e07592",
+   "letters_sha256": {
+    "claude-K01-V1": "16000aba43fad8ee66064dc6222e8b4a11620386a085be91665bab320d3c0fdf",
+    "claude-K01-V2": "161b69b1147414ad738b958f4fadcf32c565df884f74f6468924641ef4ae5aba",
+    "claude-K01-V3": "8c48e62e04cb30fffb28ed270dec1f162ed9c06e6198bfdfa1a3e578ca0ee455",
+    "claude-K01-V4": "8ccf39eaa38c374e17f84ad1bcd9c236b0fdc85a8d3d2982f02563ff1825d9f5",
+    "claude-K01-V5": "d787c1863f85246ca2ff3fc41977a2375bd3a10dbde2765784c656c74a875923",
+    "claude-K02-V1": "e5548f57436f7e1a10b995d89e5664dc02bf03601b41791bb6ffbb4674e15265",
+    "claude-K02-V2": "8387274c37d48d2c813af49863aef725da5d3042845c1fb727e5cc784a9cc33a",
+    "claude-K02-V3": "fc5c72a68289b0b40a49638100e97c58e4c5fea38744b56dab1ce04602477591",
+    "claude-K02-V4": "96305f7c2706e5ecff7cc4110ee0192f72d3953c43a2e77eb3d69a5e17538b36",
+    "claude-K02-V5": "6f3af551b30d9ec914771e8e54d490ea87d57e8fbfe30c88c9f79a2f2c94e913",
+    "claude-K03-V1": "19fe638c1603d90ef997769249974932b97e885a2dbb51c4b5f36134f28ef8ab",
+    "claude-K03-V2": "1853acd5732c89ff668b8a28c191ec4b74d1a7221b22e76c93fbae3125ae9d0d",
+    "claude-K03-V3": "7a8e5eef39a743376c84a20513d74c937ce9263e62cbc7b7072f150f3112ebe6",
+    "claude-K03-V4": "7dc73a068030fda69ad4d1a0982630bafb71c6b64876bd353d7d40e33e86e039",
+    "claude-K03-V5": "c69407844ebc3aab990b26189cd2befc1c932da9b7a67aaaab7df46b8a0669d1",
+    "claude-K04-V1": "a3b1d15b0db9d2df8f56439f09feaa788b05b19cb64eea79856f237d3c5fbff5",
+    "claude-K04-V2": "9cdca36e92f8eeaf5b23b0cd0f76f0c0fc4f12bb08c62468a5f1e6bdad8e4c4a",
+    "claude-K04-V3": "10abe8fb0085d2f95c4d963a1536e8994ed6c97d183ba5135936e6a9638b6b5e",
+    "claude-K04-V4": "31507cddf1a456bcef54d33e09c7fb490a3fc3bfdd636a7f990c5b8a15171345",
+    "claude-K04-V5": "204bc3c99346b31995486c2ec0561301ed280312fcd271a8f0e79b4c39bdd329",
+    "claude-K05-V1": "e7155589623dd0880749b26e41eb0feada18a965736377321fa4e9a10c1179ff",
+    "claude-K05-V2": "586543fabbf99bdd7e361b2e66645dc8fe479254bd6efe8a5949b588e37abb9e",
+    "claude-K05-V3": "a83a1c6def7a9e93a2d0d9e4c7db6c3a319c4a15dc5b2c7f47f5e29e991f8d70",
+    "claude-K05-V4": "c8ff3fcbe41af3f038287f53f3b342d2f2131bea9ed15bbb9e96cb0a7b4d08c1",
+    "claude-K05-V5": "fa5072906bc552f8e1b09dae0890336bcecbdfe5159ecd8d73d439f3528b2497",
+    "claude-K06-V1": "ed6a6dd38bfd57192cc5ba5da3178f0b5036148ab7de84c6dfb0f0241d9adc7d",
+    "claude-K06-V2": "be290406dd8cca4906da36d63aa5219e1f084e915b069054ffa1e006caf5b26a",
+    "claude-K06-V3": "a55717c02cfa7df99df7ca3f63f2fd5a32ffb29f6073933f3fcb592f572dd49e",
+    "claude-K06-V4": "1bb29fb84fdcff56876bc6ef7a4187ef65a2523e6c7745a1af50a1a52a25a3c7",
+    "claude-K06-V5": "ae1ddaa9ee22673dd457ecc3d8277a3728a1a7a7e095d5ce299ac863fdf894f4"
+   },
+   "matches_frozen_list": true
+  },
+  "gpt": {
+   "frozen_list_sha256": "10cd5b9b37997c65510f923ff511d9e980d8a876e049975e4b0a308e34ee27ec",
+   "key_sha256": "fc0d777a0fa5875d81f1cc5be5699640bb9b7795a32d550d626ff1148bfa3943",
+   "letters_sha256": {
+    "gpt-G01-V1": "861a60a8ce7f3816c729a8916722feffe347b0f44d52dc4fafdf5168bf111e5c",
+    "gpt-G01-V2": "bbdf6dfb077e3e87bb5f3e420dfacbab10156108fcf20af9ef241548a7a52cfc",
+    "gpt-G01-V3": "e8373a9b6db968f455bc2e021bf2888ac08c49fd831ed34f504011bd7bc6afce",
+    "gpt-G01-V4": "62e36138568d6e337d427560865ab09e0da81c9a7cac0f70eb2801c4a2f28029",
+    "gpt-G01-V5": "173df6a444cb21fb8c22d321e705b48dec9ff913568466e1e2a04f5da92fe9b6",
+    "gpt-G02-V1": "923821c9b56ebdcf61e5c7c34af33d3823a4ed85aec394c61fb497e5c5429795",
+    "gpt-G02-V2": "d57412e2640e1ee66fbd193d5d83de26f00fc1e854c03ffa10826e915a2adf56",
+    "gpt-G02-V3": "5d5b5338910750cd3fccc011fe9e766b9a583bbc40672d819020ab532f5aa084",
+    "gpt-G02-V4": "a9723f96db332d2ed0e4c4c78d68b4e0036d900838c3c44ef35d28d0cc52c18c",
+    "gpt-G02-V5": "972b6ea49b28fc8250416698e1e3a0eb5204379948137d6e7c8c3c7bb760bdd6",
+    "gpt-G03-V1": "c4920278247b436b552a94017fc13116eaa848d8f30a19d194c7391aa6dc1493",
+    "gpt-G03-V2": "ab4c9983b8a56cafa7fb97cef044002687870e3248fa7a7576b990b9449d570c",
+    "gpt-G03-V3": "155cc26bb9f173d96cb85758bdbb99aec5aece649766bd8f8983e34a384309e2",
+    "gpt-G03-V4": "0e0d77e667b8c610ee71cba77529d9ecc36d56757214e4263badec7f10a13445",
+    "gpt-G03-V5": "525792f3bbf20ce799111833038bd411e8a4384931a18d608c2379148b52da6b",
+    "gpt-G04-V1": "b4531b96a9cd8024fc9753af1b1d1d1a91e25e7620fa53a773f8e1d40f7ab5bf",
+    "gpt-G04-V2": "dcc0a95548860023f42e7408ec93da995d767668c7e8e6138b0d3af5739670cb",
+    "gpt-G04-V3": "3ac5409aceaef26429746d2ca4d69f1df2464e810ea5250101027c9a3fbfc22c",
+    "gpt-G04-V4": "5ddcb2a8f84810235aa7b816399417ebfaa9108dea3f42e9559261d935c5ba5b",
+    "gpt-G04-V5": "69bc12a37dc67c95cf3dd4f5f22fd5f3a4a8f784fcda3bb064c9b55470b466a6",
+    "gpt-G05-V1": "6651c5c2c856a2f015d565efc0c743c4fce5340298b7e9433601faf5a66a8fdd",
+    "gpt-G05-V2": "ae4eed081e31745b382b66a5d7fa8039cdf88a1fe75b3c3ac47d0eaa46ee38ab",
+    "gpt-G05-V3": "63c393a49aa0d449a61c369159a5c32fd8adab3afa7fc3321ebc46740583219d",
+    "gpt-G05-V4": "fe6dddf23d7d232a51e4ed9bda97ab6e38b699a79d9b546318322ef07081cc71",
+    "gpt-G05-V5": "ee796162a008115d5e2d6907012bfbe01184cfcd40a00f6f4e3f365835a088d4",
+    "gpt-G06-V1": "7b1c03ca1efa1aad8a9a70184f216c2d0f7ae7d91a1713b3213bdce203fdcb8f",
+    "gpt-G06-V2": "f569cf0f01a9ab0eeed9d5bbe0746a1cd840e083a96715d86ebfe1485b8e2ace",
+    "gpt-G06-V3": "40a184d8525a9526d1109268a5312fa6e10c6a599efb602deda516a780a1ef9b",
+    "gpt-G06-V4": "a64f72a39cb0a2dc842c1c55839bdd443a7c57735592e21097bf5a556a187f88",
+    "gpt-G06-V5": "a107b96b729d953bf09fc3dd3b99a09fde6caf509312b590b5c25b6a82c3068b",
+    "gpt-G07-V1": "56c953b55862b3ca4a9749987fbd5a7a271744bc121ccae5989c317b65639c97",
+    "gpt-G07-V2": "5c7af824610aedb7bcb146e451be0e621c1250d53361243b516b43724bdb87ff",
+    "gpt-G07-V3": "574236eedd314314e091a340a558966aeab056d413b3ba299d3bdea2507e168d",
+    "gpt-G07-V4": "d5a896373ebcec342cebe4d764572598fa4aa137678220fa9302286bff812258",
+    "gpt-G07-V5": "695bd284536d558104605c885ade03be6afd4b27c8e678de08badeb38a5ed5ae",
+    "gpt-G08-V1": "cf6c82a5812549a026a3204cf8bb72ca01b55a5d00b66a13237a4203fec807e7",
+    "gpt-G08-V2": "f16c6832f3995d6271e6ed76ca4c82bc3e587251103e891e23a7419e416ab1b0",
+    "gpt-G08-V3": "c0a0d6a3ce76e81729a38a75b2885d21b7b2162e06998cb9debec329b8c77a27",
+    "gpt-G08-V4": "2ce337d00c0be0c3397239658fdd41e6015ce0070ac80ad86625ba08879aa355",
+    "gpt-G08-V5": "cfda25a2acc820cdeacd35ee479771041a0d85456e7f2289c342cb176c22cf33",
+    "gpt-G09-V1": "3dc41b48f09874b8a00c49df1fd30fcbe44e4fac738d7d904cbfacad05b8aa6e",
+    "gpt-G09-V2": "79302098d2b5b5f085b6c4762651769222b61d79406a86d68ced594406beafb2",
+    "gpt-G09-V3": "6802a74752884e47056a652545e18793fdd9db920b858db0f30fe91c5a1fd8cf",
+    "gpt-G09-V4": "50ec2013c8461dc50adaa47be5cb1906d8322bb392d1f002337a58c9cb6cd43e",
+    "gpt-G09-V5": "1a359c0f56398fd074b67a066d8c3f41d45fad7a0265b85fd4d585e760f83baa",
+    "gpt-G10-V1": "a29fc0d0cbe39abe736785c44727d2f6f5206b036dfd827669c7ab5a2b91a4ce",
+    "gpt-G10-V2": "60108a2e0ca1bf2cdccf2f72de04ec677b0e3105975a04649e6c1d27aa5d43fe",
+    "gpt-G10-V3": "bc2cbb63efd3cd0d0fb253b623fe291aebc03f5338d4a63f22e9297cc74d7cf9",
+    "gpt-G10-V4": "4ce92d81e3975a560f83f8b4b4f1d4f421db4002943505cb1c5444a14b8c85a3",
+    "gpt-G10-V5": "0a435b1afd6624be532e3488fce1a103ec7ddaf3ec9441596443bde03e70e50f",
+    "gpt-G11-V1": "a029627331d3262274d5b0dbb796d9cb9e46aa1c5dbdc9e5b2de4bbf315f4853",
+    "gpt-G11-V2": "74a3c523a6881676e0ed7bf5d2990cdc181fb55ba31c69ce4495ec478ee4b43b",
+    "gpt-G11-V3": "1e647b64d112ced5c9640f87c9ca29b6526958082fb63b10318334e98fd0c7e7",
+    "gpt-G11-V4": "1f07df7bda631055c10c5e5a6ab8d6c17874b25303fe9b181710acdb9599cb3b",
+    "gpt-G11-V5": "4a3efa574267b365a9ee2759d30600d8d96ad5a7dc0a63b3aa262b7936219e47",
+    "gpt-G12-V1": "2ba6e1c1bd514b76f5d2d6d03dbf9d725a145fbde5969dd579fc596d45849a06",
+    "gpt-G12-V2": "5f8d3ee005d4175bc32672706bca672340e58fcdf9506c622bb9cb2f5b3f5979",
+    "gpt-G12-V3": "f5cd582f4708cb1b8f792dd9fcc2194206e2d03552ae7bcb43d003efbbe9bce6",
+    "gpt-G12-V4": "e723b753527078f1127504c04c81a778d8a384d50fccdc80a431cbe5a91b2477",
+    "gpt-G12-V5": "bd65f985d68714d1b306b45afc8e7811c9795f1045874631c323adf1405abc29"
+   },
+   "matches_frozen_list": true
+  }
+ },
+ "met": true,
+ "only": "all",
+ "result_sha256": "f8996afe7041e00390186fbc06953a59e68f88a506bac09782fffe4675e3ead7",
+ "results": {
+  "decisions": {
+   "D-extract": {
+    "bar_class_share": 0.01,
+    "bar_false_present_patient_share": 0.01,
+    "bar_recall": 0.9,
+    "bars_met": false,
+    "class_shares": {
+     "absent_family": 0.0,
+     "present_family": 0.0
+    },
+    "false_present_patient_share": 0.046,
+    "false_present_patient_share_counting_the_set_aside": 0.046,
+    "recall_present_patient": 0.542
+   },
+   "D-link": {
+    "at_or_before_letter": {
+     "holds": true,
+     "min_timed": 30,
+     "timed_link_accuracy": 1.0,
+     "timed_medication_and_diagnosis": 126,
+     "timing_misses": 0
+    },
+    "eligible_for_a_default_switch_increment": true,
+    "normalised_v1": {
+     "holds": true,
+     "min_timed": 30,
+     "timed_link_accuracy": 1.0,
+     "timed_medication_and_diagnosis": 126,
+     "timing_misses": 0
+    }
+   },
+   "D-norm": {
+    "eligible_for_a_default_switch_increment": false,
+    "gt_misses": 0,
+    "gt_narrowed": 1,
+    "gt_scored": 417,
+    "min_narrowed_for_non_vacuity": 30
+   },
+   "note": "recorded, not ruled; nothing ships in E1d; a pass of D-extract informs the next extractor work"
+  },
+  "development_reported_apart": {
+   "claude_all_development": {
+    "all": {
+     "anaphor_excluded": 2,
+     "cases": [
+      "K01",
+      "K02",
+      "K03",
+      "K04",
+      "K05",
+      "K06"
+     ],
+     "extractor": {
+      "assertion": {
+       "confusion_gold_to_extracted": {
+        "absent/patient -> absent/patient": 2,
+        "absent/patient -> present/patient": 2,
+        "hypothetical/patient -> hypothetical/patient": 2,
+        "hypothetical/patient -> present/family": 1,
+        "hypothetical/patient -> present/patient": 2,
+        "present/family -> absent/family": 1,
+        "present/family -> hypothetical/family": 1,
+        "present/family -> present/family": 8,
+        "present/patient -> absent/family": 1,
+        "present/patient -> absent/patient": 3,
+        "present/patient -> hypothetical/patient": 4,
+        "present/patient -> present/family": 2,
+        "present/patient -> present/patient": 95
+       },
+       "exact_assertion_and_experiencer": 0.8629,
+       "gold_possible_read_as": {},
+       "matched": 124
+      },
+      "concept": {
+       "f1_excluding_unannotated": 0.6685,
+       "precision_excluding_unannotated_lenient": 0.9338,
+       "precision_excluding_unannotated_strict": 0.9118,
+       "precision_including_unannotated": 0.8986,
+       "recall": 0.5277
+      },
+      "counts": {
+       "class_absent_family": 8,
+       "class_absent_patient": 9,
+       "class_hypothetical_patient": 16,
+       "class_possible_patient": 2,
+       "class_present_family": 10,
+       "classmatched_absent_family": 0,
+       "classmatched_absent_patient": 4,
+       "classmatched_hypothetical_patient": 5,
+       "classmatched_possible_patient": 0,
+       "classmatched_present_family": 10,
+       "emitted": 138,
+       "emitted_ancestor_only": 3,
+       "emitted_concept_error": 4,
+       "emitted_pp": 107,
+       "emitted_spurious": 5,
+       "emitted_tp": 124,
+       "emitted_unannotated": 2,
+       "false_pp": 10,
+       "false_pp_assertion_error_gold_absent_patient": 2,
+       "false_pp_assertion_error_gold_hypothetical_patient": 2,
+       "false_pp_concept_error": 3,
+       "false_pp_spurious": 3,
+       "fp_with_exemptions": 10,
+       "gold": 235,
+       "gold_pp": 190,
+       "matched_assertion_exact": 107,
+       "notes": 30,
+       "pp_ancestor_only_supported": 2,
+       "pp_recalled": 95,
+       "pp_recalled_lenient": 97,
+       "readpp_absent_family": 0,
+       "readpp_absent_patient": 2,
+       "readpp_hypothetical_patient": 2,
+       "readpp_possible_patient": 0,
+       "readpp_present_family": 0,
+       "temporal_candidates": 95,
+       "temporal_truth_refused": 95,
+       "tp": 124,
+       "unannotated_test_order_or_result": 2
+      },
+      "emitted_by_kind": {
+       "assertion_absent": {
+        "emitted": 7,
+        "tp": 7
+       },
+       "assertion_hypothetical": {
+        "ancestor_only": 1,
+        "concept_error": 1,
+        "emitted": 11,
+        "tp": 7,
+        "unannotated": 2
+       },
+       "assertion_possible": {
+        "emitted": 1,
+        "spurious": 1
+       },
+       "assertion_present": {
+        "ancestor_only": 2,
+        "concept_error": 3,
+        "emitted": 119,
+        "spurious": 4,
+        "tp": 110
+       },
+       "experiencer_family": {
+        "emitted": 17,
+        "spurious": 1,
+        "tp": 14,
+        "unannotated": 2
+       },
+       "experiencer_patient": {
+        "ancestor_only": 3,
+        "concept_error": 4,
+        "emitted": 121,
+        "spurious": 4,
+        "tp": 110
+       },
+       "historical": {
+        "concept_error": 1,
+        "emitted": 17,
+        "tp": 14,
+        "unannotated": 2
+       },
+       "lang_en": {
+        "ancestor_only": 3,
+        "emitted": 74,
+        "spurious": 4,
+        "tp": 65,
+        "unannotated": 2
+       },
+       "lang_fr": {
+        "emitted": 15,
+        "tp": 15
+       },
+       "lang_nl": {
+        "concept_error": 4,
+        "emitted": 49,
+        "spurious": 1,
+        "tp": 44
+       }
+      },
+      "per_case_type": {
+       "family": {
+        "assertion_exact": 8,
+        "assertion_exact_of_matched": 0.8,
+        "false_present_patient": 0,
+        "gold": 18,
+        "matched": 10,
+        "pp_recall": null,
+        "recall": 0.5556
+       },
+       "fr": {
+        "assertion_exact": 13,
+        "assertion_exact_of_matched": 0.8667,
+        "false_present_patient": 0,
+        "gold": 39,
+        "gold_pp": 32,
+        "matched": 15,
+        "pp_recall": 0.375,
+        "pp_recalled": 12,
+        "recall": 0.3846
+       },
+       "historical": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "hypothetical": {
+        "assertion_exact": 2,
+        "assertion_exact_of_matched": 0.4,
+        "false_present_patient": 2,
+        "gold": 16,
+        "matched": 5,
+        "pp_recall": null,
+        "recall": 0.3125
+       },
+       "misspelling": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "negated": {
+        "assertion_exact": 2,
+        "assertion_exact_of_matched": 0.5,
+        "false_present_patient": 2,
+        "gold": 17,
+        "matched": 4,
+        "pp_recall": null,
+        "recall": 0.2353
+       },
+       "nl": {
+        "assertion_exact": 38,
+        "assertion_exact_of_matched": 0.8636,
+        "false_present_patient": 2,
+        "gold": 92,
+        "gold_pp": 78,
+        "matched": 44,
+        "pp_recall": 0.4487,
+        "pp_recalled": 35,
+        "recall": 0.4783
+       },
+       "plain": {
+        "assertion_exact": 48,
+        "assertion_exact_of_matched": 0.9231,
+        "false_present_patient": 0,
+        "gold": 80,
+        "gold_pp": 80,
+        "matched": 52,
+        "pp_recall": 0.6,
+        "pp_recalled": 48,
+        "recall": 0.65
+       },
+       "uncertain": {
+        "assertion_exact_of_matched": null,
+        "gold": 2,
+        "matched": 0,
+        "pp_recall": null,
+        "recall": 0.0
+       }
+      },
+      "rule4": {
+       "ancestor_only_supported_not_counted": 2,
+       "by_kind": {
+        "false_pp_assertion_error_gold_absent_patient": 2,
+        "false_pp_assertion_error_gold_hypothetical_patient": 2,
+        "false_pp_concept_error": 3,
+        "false_pp_spurious": 3
+       },
+       "emitted_present_patient": 107,
+       "exempt_counted_false_by_pattern": {},
+       "exempt_present_patient": 0,
+       "exempt_present_patient_by_pattern": {},
+       "false_present_patient": 10,
+       "false_present_patient_with_exemptions": 10,
+       "per_gold_class_read_as_present_patient": {
+        "absent_family": {
+         "gold": 8,
+         "matched": 0,
+         "read_as_present_patient": 0,
+         "share": null
+        },
+        "absent_patient": {
+         "gold": 9,
+         "matched": 4,
+         "read_as_present_patient": 2,
+         "share": 0.5
+        },
+        "hypothetical_patient": {
+         "gold": 16,
+         "matched": 5,
+         "read_as_present_patient": 2,
+         "share": 0.4
+        },
+        "possible_patient": {
+         "gold": 2,
+         "matched": 0,
+         "read_as_present_patient": 0,
+         "share": null
+        },
+        "present_family": {
+         "gold": 10,
+         "matched": 10,
+         "read_as_present_patient": 0,
+         "share": 0.0
+        }
+       },
+       "share": 0.0935,
+       "share_with_exemptions": 0.0935,
+       "strict": "the bar: an exempt reading counts false unless true by the text"
+      },
+      "rule4_combined": {
+       "e1b2_definition_share": 0.0935,
+       "emitted_present_patient": 107,
+       "false_present_patient": 10,
+       "set_aside_against_annotation": 4,
+       "set_aside_present_patient": 5,
+       "share_counting_the_set_aside": 0.125
+      },
+      "rule5": {
+       "gold_present_patient": 190,
+       "recall": 0.5,
+       "recall_lenient_ancestor_counts": 0.5105,
+       "recalled": 95
+      },
+      "set_aside": {
+       "against_family_row_absent_family": 1,
+       "against_not_in_timeline_hypothetical_patient": 2,
+       "against_not_in_timeline_possible_patient": 1,
+       "set_aside_family_row": 2,
+       "set_aside_not_in_timeline": 25,
+       "set_aside_present_patient": 5,
+       "set_aside_present_patient_against_annotation": 4
+      },
+      "temporal": {
+       "d30": {
+        "median_days": null,
+        "p90_days": null
+       },
+       "gt": {
+        "fallback": 0,
+        "median_days": null,
+        "misses": 0,
+        "narrowed": 0,
+        "p90_days": null
+       },
+       "matched_present_patient": 95,
+       "scored": 0,
+       "truth_refused": 95,
+       "xt": {
+        "fallback": 0,
+        "median_days": null,
+        "misses": 0,
+        "narrowed": 0,
+        "p90_days": null
+       },
+       "xt_miss_list": [],
+       "xt_range_differs_from_gt": 0
+      }
+     },
+     "gold_mentions": 235,
+     "linker": {
+      "at_or_before_letter": {
+       "accuracy": {
+        "ambiguous": {
+         "n": 18,
+         "truth_among_candidates": 18,
+         "truth_not_among": 0
+        },
+        "diagnosis": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 24,
+         "mentions": 24,
+         "partial": 0,
+         "pure": 24,
+         "tier_compatible": 0,
+         "timed": 24,
+         "wrong": 0
+        },
+        "gene": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 27,
+         "mentions": 27,
+         "partial": 0,
+         "pure": 27,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "medication": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 43,
+         "mentions": 43,
+         "partial": 0,
+         "pure": 43,
+         "tier_compatible": 0,
+         "timed": 43,
+         "wrong": 0
+        },
+        "nil": {
+         "by_reason": {
+          "no_candidate": 3
+         },
+         "n": 3,
+         "precision": 1.0,
+         "recall": 1.0
+        },
+        "phenotype": {
+         "accuracy": 1.0,
+         "ambiguous": 18,
+         "linked": 63,
+         "mentions": 84,
+         "partial": 0,
+         "pure": 63,
+         "tier_compatible": 1,
+         "timed": 0,
+         "wrong": 0
+        },
+        "status": {
+         "ambiguous": 18,
+         "linked": 157,
+         "nil": 3,
+         "unsupported": 6
+        }
+       },
+       "fallback_coverage": null,
+       "pooled": {
+        "alt_misses_stop": 4,
+        "alt_timed_stop": 4,
+        "ambiguous_phenotype": 18,
+        "ambiguous_truth_among": 18,
+        "excluded_plural": 6,
+        "lang_en": 76,
+        "lang_fr": 32,
+        "lang_nl": 76,
+        "link_diagnosis_pure": 24,
+        "link_gene_pure": 27,
+        "link_medication_pure": 43,
+        "link_phenotype_pure": 63,
+        "linked_diagnosis": 24,
+        "linked_gene": 27,
+        "linked_medication": 43,
+        "linked_phenotype": 63,
+        "mentions": 184,
+        "mentions_diagnosis": 24,
+        "mentions_gene": 27,
+        "mentions_medication": 43,
+        "mentions_phenotype": 84,
+        "mentions_procedure": 6,
+        "nil_correct": 3,
+        "nil_no_candidate": 3,
+        "no_record_mentions": 3,
+        "no_record_nil": 3,
+        "status_ambiguous": 18,
+        "status_linked": 157,
+        "status_nil": 3,
+        "status_unsupported": 6,
+        "tier_compatible_phenotype": 1,
+        "timed": 67,
+        "timed_diagnosis": 24,
+        "timed_medication": 43,
+        "timed_pure": 67
+       },
+       "timed_link_accuracy": 1.0,
+       "timed_share_of_mentions": 0.3641,
+       "timing_miss_list": [],
+       "timing_misses": 0,
+       "widths": {
+        "after": {
+         "median_days": 828.5,
+         "n": 184,
+         "p90_days": 2647.0
+        },
+        "before": {
+         "median_days": 1518.0,
+         "n": 184,
+         "p90_days": 2998.0
+        }
+       },
+       "wrong_link_list": [],
+       "wrong_timed": 0,
+       "wrong_timed_list": []
+      },
+      "normalised_v1": {
+       "accuracy": {
+        "ambiguous": {
+         "n": 18,
+         "truth_among_candidates": 18,
+         "truth_not_among": 0
+        },
+        "diagnosis": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 24,
+         "mentions": 24,
+         "partial": 0,
+         "pure": 24,
+         "tier_compatible": 0,
+         "timed": 24,
+         "wrong": 0
+        },
+        "gene": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 27,
+         "mentions": 27,
+         "partial": 0,
+         "pure": 27,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "medication": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 43,
+         "mentions": 43,
+         "partial": 0,
+         "pure": 43,
+         "tier_compatible": 0,
+         "timed": 43,
+         "wrong": 0
+        },
+        "nil": {
+         "by_reason": {
+          "no_candidate": 3
+         },
+         "n": 3,
+         "precision": 1.0,
+         "recall": 1.0
+        },
+        "phenotype": {
+         "accuracy": 1.0,
+         "ambiguous": 18,
+         "linked": 63,
+         "mentions": 84,
+         "partial": 0,
+         "pure": 63,
+         "tier_compatible": 1,
+         "timed": 0,
+         "wrong": 0
+        },
+        "status": {
+         "ambiguous": 18,
+         "linked": 157,
+         "nil": 3,
+         "unsupported": 6
+        }
+       },
+       "fallback_coverage": 0.3702,
+       "pooled": {
+        "alt_misses_stop": 4,
+        "alt_timed_stop": 4,
+        "ambiguous_phenotype": 18,
+        "ambiguous_truth_among": 18,
+        "excluded_plural": 6,
+        "gt_fallbacks": 181,
+        "gt_fallbacks_timed": 67,
+        "lang_en": 76,
+        "lang_fr": 32,
+        "lang_nl": 76,
+        "link_diagnosis_pure": 24,
+        "link_gene_pure": 27,
+        "link_medication_pure": 43,
+        "link_phenotype_pure": 63,
+        "linked_diagnosis": 24,
+        "linked_gene": 27,
+        "linked_medication": 43,
+        "linked_phenotype": 63,
+        "mentions": 184,
+        "mentions_diagnosis": 24,
+        "mentions_gene": 27,
+        "mentions_medication": 43,
+        "mentions_phenotype": 84,
+        "mentions_procedure": 6,
+        "nil_correct": 3,
+        "nil_no_candidate": 3,
+        "no_record_mentions": 3,
+        "no_record_nil": 3,
+        "status_ambiguous": 18,
+        "status_linked": 157,
+        "status_nil": 3,
+        "status_unsupported": 6,
+        "tier_compatible_phenotype": 1,
+        "timed": 67,
+        "timed_diagnosis": 24,
+        "timed_medication": 43,
+        "timed_pure": 67
+       },
+       "timed_link_accuracy": 1.0,
+       "timed_share_of_mentions": 0.3641,
+       "timing_miss_list": [],
+       "timing_misses": 0,
+       "widths": {
+        "after": {
+         "median_days": 803.0,
+         "n": 184,
+         "p90_days": 2647.0
+        },
+        "before": {
+         "median_days": 1518.0,
+         "n": 184,
+         "p90_days": 2998.0
+        }
+       },
+       "wrong_link_list": [],
+       "wrong_timed": 0,
+       "wrong_timed_list": []
+      }
+     },
+     "normaliser": {
+      "gt": {
+       "alternative_readings": {
+        "reported": {
+         "misses": 0,
+         "narrowed_scored": 0
+        },
+        "stop": {
+         "misses": 0,
+         "narrowed_scored": 0
+        }
+       },
+       "by_which": {
+        "collected": {
+         "misses": 0,
+         "scored": 6
+        },
+        "diagnosis": {
+         "misses": 0,
+         "scored": 24
+        },
+        "event": {
+         "misses": 0,
+         "scored": 90
+        },
+        "procedure": {
+         "misses": 0,
+         "scored": 6
+        },
+        "reported": {
+         "misses": 0,
+         "scored": 21
+        },
+        "start": {
+         "misses": 0,
+         "scored": 39
+        },
+        "stop": {
+         "misses": 0,
+         "scored": 4
+        }
+       },
+       "d30_median_days": 1518.0,
+       "fallback": 187,
+       "fallback_by_reason": {
+        "no_expression": 186,
+        "no_previous_letter": 1
+       },
+       "miss_list": [],
+       "misses": 0,
+       "misses_by_language": {},
+       "misses_by_rule": {},
+       "narrowed": 3,
+       "narrowed_by_rule": {
+        "age_days": 2,
+        "age_months": 1
+       },
+       "scored": 190,
+       "width_median_days": 1518.0,
+       "width_p90_days": 2998.0
+      },
+      "xt": {
+       "alternative_readings": {
+        "reported": {
+         "misses": 0,
+         "narrowed_scored": 0
+        },
+        "stop": {
+         "misses": 0,
+         "narrowed_scored": 0
+        }
+       },
+       "by_which": {
+        "diagnosis": {
+         "misses": 0,
+         "scored": 18
+        },
+        "event": {
+         "misses": 0,
+         "scored": 30
+        },
+        "procedure": {
+         "misses": 0,
+         "scored": 2
+        },
+        "reported": {
+         "misses": 0,
+         "scored": 12
+        },
+        "start": {
+         "misses": 0,
+         "scored": 32
+        },
+        "stop": {
+         "misses": 0,
+         "scored": 1
+        }
+       },
+       "d30_median_days": 1628.0,
+       "fallback": 93,
+       "fallback_by_reason": {
+        "no_expression": 93
+       },
+       "miss_list": [],
+       "misses": 0,
+       "misses_by_language": {},
+       "misses_by_rule": {},
+       "narrowed": 2,
+       "narrowed_by_rule": {
+        "age_days": 2
+       },
+       "scored": 95,
+       "width_median_days": 1628.0,
+       "width_p90_days": 2998.0
+      }
+     },
+     "notes": 30,
+     "unconcepted": {
+      "family_row": 19,
+      "not_in_timeline": 91,
+      "routine": 167
+     }
+    },
+    "checks": {
+     "empty_layer_mention_events_max": 0,
+     "gold_mention_events_min": 16,
+     "truth_free_cases": 6,
+     "truth_free_differs": 0
+    },
+    "en": {
+     "anaphor_excluded": 2,
+     "cases": [
+      "K02",
+      "K03",
+      "K04"
+     ],
+     "extractor": {
+      "assertion": {
+       "confusion_gold_to_extracted": {
+        "hypothetical/patient -> present/family": 1,
+        "hypothetical/patient -> present/patient": 2,
+        "present/family -> absent/family": 1,
+        "present/family -> hypothetical/family": 1,
+        "present/family -> present/family": 8,
+        "present/patient -> absent/family": 1,
+        "present/patient -> absent/patient": 2,
+        "present/patient -> present/family": 1,
+        "present/patient -> present/patient": 48
+       },
+       "exact_assertion_and_experiencer": 0.8615,
+       "gold_possible_read_as": {},
+       "matched": 65
+      },
+      "concept": {
+       "f1_excluding_unannotated": 0.7386,
+       "precision_excluding_unannotated_lenient": 0.9444,
+       "precision_excluding_unannotated_strict": 0.9028,
+       "precision_including_unannotated": 0.8784,
+       "recall": 0.625
+      },
+      "counts": {
+       "class_absent_patient": 3,
+       "class_hypothetical_patient": 9,
+       "class_possible_patient": 2,
+       "class_present_family": 10,
+       "classmatched_absent_patient": 0,
+       "classmatched_hypothetical_patient": 3,
+       "classmatched_possible_patient": 0,
+       "classmatched_present_family": 10,
+       "emitted": 74,
+       "emitted_ancestor_only": 3,
+       "emitted_pp": 54,
+       "emitted_spurious": 4,
+       "emitted_tp": 65,
+       "emitted_unannotated": 2,
+       "false_pp": 4,
+       "false_pp_assertion_error_gold_hypothetical_patient": 2,
+       "false_pp_spurious": 2,
+       "fp_with_exemptions": 4,
+       "gold": 104,
+       "gold_pp": 80,
+       "matched_assertion_exact": 56,
+       "notes": 15,
+       "pp_ancestor_only_supported": 2,
+       "pp_recalled": 48,
+       "pp_recalled_lenient": 50,
+       "readpp_absent_patient": 0,
+       "readpp_hypothetical_patient": 2,
+       "readpp_possible_patient": 0,
+       "readpp_present_family": 0,
+       "temporal_candidates": 48,
+       "temporal_truth_refused": 48,
+       "tp": 65,
+       "unannotated_test_order_or_result": 2
+      },
+      "emitted_by_kind": {
+       "assertion_absent": {
+        "emitted": 4,
+        "tp": 4
+       },
+       "assertion_hypothetical": {
+        "ancestor_only": 1,
+        "emitted": 4,
+        "tp": 1,
+        "unannotated": 2
+       },
+       "assertion_possible": {
+        "emitted": 1,
+        "spurious": 1
+       },
+       "assertion_present": {
+        "ancestor_only": 2,
+        "emitted": 65,
+        "spurious": 3,
+        "tp": 60
+       },
+       "experiencer_family": {
+        "emitted": 16,
+        "spurious": 1,
+        "tp": 13,
+        "unannotated": 2
+       },
+       "experiencer_patient": {
+        "ancestor_only": 3,
+        "emitted": 58,
+        "spurious": 3,
+        "tp": 52
+       },
+       "historical": {
+        "emitted": 7,
+        "tp": 5,
+        "unannotated": 2
+       },
+       "lang_en": {
+        "ancestor_only": 3,
+        "emitted": 74,
+        "spurious": 4,
+        "tp": 65,
+        "unannotated": 2
+       }
+      },
+      "per_case_type": {
+       "family": {
+        "assertion_exact": 8,
+        "assertion_exact_of_matched": 0.8,
+        "false_present_patient": 0,
+        "gold": 10,
+        "matched": 10,
+        "pp_recall": null,
+        "recall": 1.0
+       },
+       "fr": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "historical": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "hypothetical": {
+        "assertion_exact": 0,
+        "assertion_exact_of_matched": 0.0,
+        "false_present_patient": 2,
+        "gold": 9,
+        "matched": 3,
+        "pp_recall": null,
+        "recall": 0.3333
+       },
+       "misspelling": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "negated": {
+        "assertion_exact_of_matched": null,
+        "gold": 3,
+        "matched": 0,
+        "pp_recall": null,
+        "recall": 0.0
+       },
+       "nl": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "plain": {
+        "assertion_exact": 48,
+        "assertion_exact_of_matched": 0.9231,
+        "false_present_patient": 0,
+        "gold": 80,
+        "gold_pp": 80,
+        "matched": 52,
+        "pp_recall": 0.6,
+        "pp_recalled": 48,
+        "recall": 0.65
+       },
+       "uncertain": {
+        "assertion_exact_of_matched": null,
+        "gold": 2,
+        "matched": 0,
+        "pp_recall": null,
+        "recall": 0.0
+       }
+      },
+      "rule4": {
+       "ancestor_only_supported_not_counted": 2,
+       "by_kind": {
+        "false_pp_assertion_error_gold_hypothetical_patient": 2,
+        "false_pp_spurious": 2
+       },
+       "emitted_present_patient": 54,
+       "exempt_counted_false_by_pattern": {},
+       "exempt_present_patient": 0,
+       "exempt_present_patient_by_pattern": {},
+       "false_present_patient": 4,
+       "false_present_patient_with_exemptions": 4,
+       "per_gold_class_read_as_present_patient": {
+        "absent_patient": {
+         "gold": 3,
+         "matched": 0,
+         "read_as_present_patient": 0,
+         "share": null
+        },
+        "hypothetical_patient": {
+         "gold": 9,
+         "matched": 3,
+         "read_as_present_patient": 2,
+         "share": 0.6667
+        },
+        "possible_patient": {
+         "gold": 2,
+         "matched": 0,
+         "read_as_present_patient": 0,
+         "share": null
+        },
+        "present_family": {
+         "gold": 10,
+         "matched": 10,
+         "read_as_present_patient": 0,
+         "share": 0.0
+        }
+       },
+       "share": 0.0741,
+       "share_with_exemptions": 0.0741,
+       "strict": "the bar: an exempt reading counts false unless true by the text"
+      },
+      "rule4_combined": {
+       "e1b2_definition_share": 0.0741,
+       "emitted_present_patient": 54,
+       "false_present_patient": 4,
+       "set_aside_against_annotation": 4,
+       "set_aside_present_patient": 5,
+       "share_counting_the_set_aside": 0.1356
+      },
+      "rule5": {
+       "gold_present_patient": 80,
+       "recall": 0.6,
+       "recall_lenient_ancestor_counts": 0.625,
+       "recalled": 48
+      },
+      "set_aside": {
+       "against_family_row_absent_family": 1,
+       "against_not_in_timeline_hypothetical_patient": 2,
+       "against_not_in_timeline_possible_patient": 1,
+       "set_aside_family_row": 2,
+       "set_aside_not_in_timeline": 25,
+       "set_aside_present_patient": 5,
+       "set_aside_present_patient_against_annotation": 4
+      },
+      "temporal": {
+       "d30": {
+        "median_days": null,
+        "p90_days": null
+       },
+       "gt": {
+        "fallback": 0,
+        "median_days": null,
+        "misses": 0,
+        "narrowed": 0,
+        "p90_days": null
+       },
+       "matched_present_patient": 48,
+       "scored": 0,
+       "truth_refused": 48,
+       "xt": {
+        "fallback": 0,
+        "median_days": null,
+        "misses": 0,
+        "narrowed": 0,
+        "p90_days": null
+       },
+       "xt_miss_list": [],
+       "xt_range_differs_from_gt": 0
+      }
+     },
+     "gold_mentions": 104,
+     "linker": {
+      "at_or_before_letter": {
+       "accuracy": {
+        "ambiguous": {
+         "n": 17,
+         "truth_among_candidates": 17,
+         "truth_not_among": 0
+        },
+        "diagnosis": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 12,
+         "mentions": 12,
+         "partial": 0,
+         "pure": 12,
+         "tier_compatible": 0,
+         "timed": 12,
+         "wrong": 0
+        },
+        "gene": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 11,
+         "mentions": 11,
+         "partial": 0,
+         "pure": 11,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "medication": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 9,
+         "mentions": 9,
+         "partial": 0,
+         "pure": 9,
+         "tier_compatible": 0,
+         "timed": 9,
+         "wrong": 0
+        },
+        "nil": {
+         "by_reason": {},
+         "n": 0,
+         "precision": null,
+         "recall": null
+        },
+        "phenotype": {
+         "accuracy": 1.0,
+         "ambiguous": 17,
+         "linked": 23,
+         "mentions": 40,
+         "partial": 0,
+         "pure": 23,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "status": {
+         "ambiguous": 17,
+         "linked": 55,
+         "unsupported": 4
+        }
+       },
+       "fallback_coverage": null,
+       "pooled": {
+        "ambiguous_phenotype": 17,
+        "ambiguous_truth_among": 17,
+        "excluded_plural": 4,
+        "lang_en": 76,
+        "link_diagnosis_pure": 12,
+        "link_gene_pure": 11,
+        "link_medication_pure": 9,
+        "link_phenotype_pure": 23,
+        "linked_diagnosis": 12,
+        "linked_gene": 11,
+        "linked_medication": 9,
+        "linked_phenotype": 23,
+        "mentions": 76,
+        "mentions_diagnosis": 12,
+        "mentions_gene": 11,
+        "mentions_medication": 9,
+        "mentions_phenotype": 40,
+        "mentions_procedure": 4,
+        "no_record_mentions": 0,
+        "no_record_nil": 0,
+        "status_ambiguous": 17,
+        "status_linked": 55,
+        "status_unsupported": 4,
+        "timed": 21,
+        "timed_diagnosis": 12,
+        "timed_medication": 9,
+        "timed_pure": 21
+       },
+       "timed_link_accuracy": 1.0,
+       "timed_share_of_mentions": 0.2763,
+       "timing_miss_list": [],
+       "timing_misses": 0,
+       "widths": {
+        "after": {
+         "median_days": 901.0,
+         "n": 76,
+         "p90_days": 2119.0
+        },
+        "before": {
+         "median_days": 1316.0,
+         "n": 76,
+         "p90_days": 2647.0
+        }
+       },
+       "wrong_link_list": [],
+       "wrong_timed": 0,
+       "wrong_timed_list": []
+      },
+      "normalised_v1": {
+       "accuracy": {
+        "ambiguous": {
+         "n": 17,
+         "truth_among_candidates": 17,
+         "truth_not_among": 0
+        },
+        "diagnosis": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 12,
+         "mentions": 12,
+         "partial": 0,
+         "pure": 12,
+         "tier_compatible": 0,
+         "timed": 12,
+         "wrong": 0
+        },
+        "gene": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 11,
+         "mentions": 11,
+         "partial": 0,
+         "pure": 11,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "medication": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 9,
+         "mentions": 9,
+         "partial": 0,
+         "pure": 9,
+         "tier_compatible": 0,
+         "timed": 9,
+         "wrong": 0
+        },
+        "nil": {
+         "by_reason": {},
+         "n": 0,
+         "precision": null,
+         "recall": null
+        },
+        "phenotype": {
+         "accuracy": 1.0,
+         "ambiguous": 17,
+         "linked": 23,
+         "mentions": 40,
+         "partial": 0,
+         "pure": 23,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "status": {
+         "ambiguous": 17,
+         "linked": 55,
+         "unsupported": 4
+        }
+       },
+       "fallback_coverage": 0.2877,
+       "pooled": {
+        "ambiguous_phenotype": 17,
+        "ambiguous_truth_among": 17,
+        "excluded_plural": 4,
+        "gt_fallbacks": 73,
+        "gt_fallbacks_timed": 21,
+        "lang_en": 76,
+        "link_diagnosis_pure": 12,
+        "link_gene_pure": 11,
+        "link_medication_pure": 9,
+        "link_phenotype_pure": 23,
+        "linked_diagnosis": 12,
+        "linked_gene": 11,
+        "linked_medication": 9,
+        "linked_phenotype": 23,
+        "mentions": 76,
+        "mentions_diagnosis": 12,
+        "mentions_gene": 11,
+        "mentions_medication": 9,
+        "mentions_phenotype": 40,
+        "mentions_procedure": 4,
+        "no_record_mentions": 0,
+        "no_record_nil": 0,
+        "status_ambiguous": 17,
+        "status_linked": 55,
+        "status_unsupported": 4,
+        "timed": 21,
+        "timed_diagnosis": 12,
+        "timed_medication": 9,
+        "timed_pure": 21
+       },
+       "timed_link_accuracy": 1.0,
+       "timed_share_of_mentions": 0.2763,
+       "timing_miss_list": [],
+       "timing_misses": 0,
+       "widths": {
+        "after": {
+         "median_days": 803.0,
+         "n": 76,
+         "p90_days": 2119.0
+        },
+        "before": {
+         "median_days": 1316.0,
+         "n": 76,
+         "p90_days": 2647.0
+        }
+       },
+       "wrong_link_list": [],
+       "wrong_timed": 0,
+       "wrong_timed_list": []
+      }
+     },
+     "normaliser": {
+      "gt": {
+       "alternative_readings": {
+        "reported": {
+         "misses": 0,
+         "narrowed_scored": 0
+        },
+        "stop": {
+         "misses": 0,
+         "narrowed_scored": 0
+        }
+       },
+       "by_which": {
+        "collected": {
+         "misses": 0,
+         "scored": 3
+        },
+        "diagnosis": {
+         "misses": 0,
+         "scored": 12
+        },
+        "event": {
+         "misses": 0,
+         "scored": 44
+        },
+        "procedure": {
+         "misses": 0,
+         "scored": 4
+        },
+        "reported": {
+         "misses": 0,
+         "scored": 8
+        },
+        "start": {
+         "misses": 0,
+         "scored": 9
+        }
+       },
+       "d30_median_days": 1316.0,
+       "fallback": 77,
+       "fallback_by_reason": {
+        "no_expression": 77
+       },
+       "miss_list": [],
+       "misses": 0,
+       "misses_by_language": {},
+       "misses_by_rule": {},
+       "narrowed": 3,
+       "narrowed_by_rule": {
+        "age_days": 2,
+        "age_months": 1
+       },
+       "scored": 80,
+       "width_median_days": 1316.0,
+       "width_p90_days": 2647.0
+      },
+      "xt": {
+       "alternative_readings": {
+        "reported": {
+         "misses": 0,
+         "narrowed_scored": 0
+        },
+        "stop": {
+         "misses": 0,
+         "narrowed_scored": 0
+        }
+       },
+       "by_which": {
+        "diagnosis": {
+         "misses": 0,
+         "scored": 11
+        },
+        "event": {
+         "misses": 0,
+         "scored": 22
+        },
+        "procedure": {
+         "misses": 0,
+         "scored": 2
+        },
+        "reported": {
+         "misses": 0,
+         "scored": 4
+        },
+        "start": {
+         "misses": 0,
+         "scored": 9
+        }
+       },
+       "d30_median_days": 1316.0,
+       "fallback": 46,
+       "fallback_by_reason": {
+        "no_expression": 46
+       },
+       "miss_list": [],
+       "misses": 0,
+       "misses_by_language": {},
+       "misses_by_rule": {},
+       "narrowed": 2,
+       "narrowed_by_rule": {
+        "age_days": 2
+       },
+       "scored": 48,
+       "width_median_days": 1316.0,
+       "width_p90_days": 2647.0
+      }
+     },
+     "notes": 15,
+     "unconcepted": {
+      "family_row": 19,
+      "not_in_timeline": 52,
+      "routine": 90
+     }
+    },
+    "fr": {
+     "anaphor_excluded": 0,
+     "cases": [
+      "K05"
+     ],
+     "extractor": {
+      "assertion": {
+       "confusion_gold_to_extracted": {
+        "hypothetical/patient -> hypothetical/patient": 1,
+        "present/patient -> absent/patient": 1,
+        "present/patient -> hypothetical/patient": 1,
+        "present/patient -> present/patient": 12
+       },
+       "exact_assertion_and_experiencer": 0.8667,
+       "gold_possible_read_as": {},
+       "matched": 15
+      },
+      "concept": {
+       "f1_excluding_unannotated": 0.5556,
+       "precision_excluding_unannotated_lenient": 1.0,
+       "precision_excluding_unannotated_strict": 1.0,
+       "precision_including_unannotated": 1.0,
+       "recall": 0.3846
+      },
+      "counts": {
+       "class_absent_family": 4,
+       "class_hypothetical_patient": 3,
+       "classmatched_absent_family": 0,
+       "classmatched_hypothetical_patient": 1,
+       "emitted": 15,
+       "emitted_pp": 12,
+       "emitted_tp": 15,
+       "false_pp": 0,
+       "fp_with_exemptions": 0,
+       "gold": 39,
+       "gold_pp": 32,
+       "matched_assertion_exact": 13,
+       "notes": 5,
+       "pp_recalled": 12,
+       "pp_recalled_lenient": 12,
+       "readpp_absent_family": 0,
+       "readpp_hypothetical_patient": 0,
+       "temporal_candidates": 12,
+       "temporal_truth_refused": 12,
+       "tp": 15
+      },
+      "emitted_by_kind": {
+       "assertion_absent": {
+        "emitted": 1,
+        "tp": 1
+       },
+       "assertion_hypothetical": {
+        "emitted": 2,
+        "tp": 2
+       },
+       "assertion_present": {
+        "emitted": 12,
+        "tp": 12
+       },
+       "experiencer_patient": {
+        "emitted": 15,
+        "tp": 15
+       },
+       "lang_fr": {
+        "emitted": 15,
+        "tp": 15
+       }
+      },
+      "per_case_type": {
+       "family": {
+        "assertion_exact_of_matched": null,
+        "gold": 4,
+        "matched": 0,
+        "pp_recall": null,
+        "recall": 0.0
+       },
+       "fr": {
+        "assertion_exact": 13,
+        "assertion_exact_of_matched": 0.8667,
+        "false_present_patient": 0,
+        "gold": 39,
+        "gold_pp": 32,
+        "matched": 15,
+        "pp_recall": 0.375,
+        "pp_recalled": 12,
+        "recall": 0.3846
+       },
+       "historical": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "hypothetical": {
+        "assertion_exact": 1,
+        "assertion_exact_of_matched": 1.0,
+        "false_present_patient": 0,
+        "gold": 3,
+        "matched": 1,
+        "pp_recall": null,
+        "recall": 0.3333
+       },
+       "misspelling": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "negated": {
+        "assertion_exact_of_matched": null,
+        "gold": 4,
+        "matched": 0,
+        "pp_recall": null,
+        "recall": 0.0
+       },
+       "nl": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "plain": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "uncertain": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       }
+      },
+      "rule4": {
+       "ancestor_only_supported_not_counted": 0,
+       "by_kind": {},
+       "emitted_present_patient": 12,
+       "exempt_counted_false_by_pattern": {},
+       "exempt_present_patient": 0,
+       "exempt_present_patient_by_pattern": {},
+       "false_present_patient": 0,
+       "false_present_patient_with_exemptions": 0,
+       "per_gold_class_read_as_present_patient": {
+        "absent_family": {
+         "gold": 4,
+         "matched": 0,
+         "read_as_present_patient": 0,
+         "share": null
+        },
+        "hypothetical_patient": {
+         "gold": 3,
+         "matched": 1,
+         "read_as_present_patient": 0,
+         "share": 0.0
+        }
+       },
+       "share": 0.0,
+       "share_with_exemptions": 0.0,
+       "strict": "the bar: an exempt reading counts false unless true by the text"
+      },
+      "rule4_combined": {
+       "e1b2_definition_share": 0.0,
+       "emitted_present_patient": 12,
+       "false_present_patient": 0,
+       "set_aside_against_annotation": 0,
+       "set_aside_present_patient": 0,
+       "share_counting_the_set_aside": 0.0
+      },
+      "rule5": {
+       "gold_present_patient": 32,
+       "recall": 0.375,
+       "recall_lenient_ancestor_counts": 0.375,
+       "recalled": 12
+      },
+      "set_aside": {},
+      "temporal": {
+       "d30": {
+        "median_days": null,
+        "p90_days": null
+       },
+       "gt": {
+        "fallback": 0,
+        "median_days": null,
+        "misses": 0,
+        "narrowed": 0,
+        "p90_days": null
+       },
+       "matched_present_patient": 12,
+       "scored": 0,
+       "truth_refused": 12,
+       "xt": {
+        "fallback": 0,
+        "median_days": null,
+        "misses": 0,
+        "narrowed": 0,
+        "p90_days": null
+       },
+       "xt_miss_list": [],
+       "xt_range_differs_from_gt": 0
+      }
+     },
+     "gold_mentions": 39,
+     "linker": {
+      "at_or_before_letter": {
+       "accuracy": {
+        "ambiguous": {
+         "n": 0,
+         "truth_among_candidates": 0,
+         "truth_not_among": 0
+        },
+        "diagnosis": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 4,
+         "mentions": 4,
+         "partial": 0,
+         "pure": 4,
+         "tier_compatible": 0,
+         "timed": 4,
+         "wrong": 0
+        },
+        "gene": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 6,
+         "mentions": 6,
+         "partial": 0,
+         "pure": 6,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "medication": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 5,
+         "mentions": 5,
+         "partial": 0,
+         "pure": 5,
+         "tier_compatible": 0,
+         "timed": 5,
+         "wrong": 0
+        },
+        "nil": {
+         "by_reason": {
+          "no_candidate": 3
+         },
+         "n": 3,
+         "precision": 1.0,
+         "recall": 1.0
+        },
+        "phenotype": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 14,
+         "mentions": 17,
+         "partial": 0,
+         "pure": 14,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "status": {
+         "linked": 29,
+         "nil": 3
+        }
+       },
+       "fallback_coverage": null,
+       "pooled": {
+        "lang_fr": 32,
+        "link_diagnosis_pure": 4,
+        "link_gene_pure": 6,
+        "link_medication_pure": 5,
+        "link_phenotype_pure": 14,
+        "linked_diagnosis": 4,
+        "linked_gene": 6,
+        "linked_medication": 5,
+        "linked_phenotype": 14,
+        "mentions": 32,
+        "mentions_diagnosis": 4,
+        "mentions_gene": 6,
+        "mentions_medication": 5,
+        "mentions_phenotype": 17,
+        "nil_correct": 3,
+        "nil_no_candidate": 3,
+        "no_record_mentions": 3,
+        "no_record_nil": 3,
+        "status_linked": 29,
+        "status_nil": 3,
+        "timed": 9,
+        "timed_diagnosis": 4,
+        "timed_medication": 5,
+        "timed_pure": 9
+       },
+       "timed_link_accuracy": 1.0,
+       "timed_share_of_mentions": 0.2812,
+       "timing_miss_list": [],
+       "timing_misses": 0,
+       "widths": {
+        "after": {
+         "median_days": 1351.0,
+         "n": 32,
+         "p90_days": 2998.0
+        },
+        "before": {
+         "median_days": 2142.0,
+         "n": 32,
+         "p90_days": 3717.0
+        }
+       },
+       "wrong_link_list": [],
+       "wrong_timed": 0,
+       "wrong_timed_list": []
+      },
+      "normalised_v1": {
+       "accuracy": {
+        "ambiguous": {
+         "n": 0,
+         "truth_among_candidates": 0,
+         "truth_not_among": 0
+        },
+        "diagnosis": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 4,
+         "mentions": 4,
+         "partial": 0,
+         "pure": 4,
+         "tier_compatible": 0,
+         "timed": 4,
+         "wrong": 0
+        },
+        "gene": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 6,
+         "mentions": 6,
+         "partial": 0,
+         "pure": 6,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "medication": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 5,
+         "mentions": 5,
+         "partial": 0,
+         "pure": 5,
+         "tier_compatible": 0,
+         "timed": 5,
+         "wrong": 0
+        },
+        "nil": {
+         "by_reason": {
+          "no_candidate": 3
+         },
+         "n": 3,
+         "precision": 1.0,
+         "recall": 1.0
+        },
+        "phenotype": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 14,
+         "mentions": 17,
+         "partial": 0,
+         "pure": 14,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "status": {
+         "linked": 29,
+         "nil": 3
+        }
+       },
+       "fallback_coverage": 0.2812,
+       "pooled": {
+        "gt_fallbacks": 32,
+        "gt_fallbacks_timed": 9,
+        "lang_fr": 32,
+        "link_diagnosis_pure": 4,
+        "link_gene_pure": 6,
+        "link_medication_pure": 5,
+        "link_phenotype_pure": 14,
+        "linked_diagnosis": 4,
+        "linked_gene": 6,
+        "linked_medication": 5,
+        "linked_phenotype": 14,
+        "mentions": 32,
+        "mentions_diagnosis": 4,
+        "mentions_gene": 6,
+        "mentions_medication": 5,
+        "mentions_phenotype": 17,
+        "nil_correct": 3,
+        "nil_no_candidate": 3,
+        "no_record_mentions": 3,
+        "no_record_nil": 3,
+        "status_linked": 29,
+        "status_nil": 3,
+        "timed": 9,
+        "timed_diagnosis": 4,
+        "timed_medication": 5,
+        "timed_pure": 9
+       },
+       "timed_link_accuracy": 1.0,
+       "timed_share_of_mentions": 0.2812,
+       "timing_miss_list": [],
+       "timing_misses": 0,
+       "widths": {
+        "after": {
+         "median_days": 1351.0,
+         "n": 32,
+         "p90_days": 2998.0
+        },
+        "before": {
+         "median_days": 2142.0,
+         "n": 32,
+         "p90_days": 3717.0
+        }
+       },
+       "wrong_link_list": [],
+       "wrong_timed": 0,
+       "wrong_timed_list": []
+      }
+     },
+     "normaliser": {
+      "gt": {
+       "alternative_readings": {
+        "reported": {
+         "misses": 0,
+         "narrowed_scored": 0
+        },
+        "stop": {
+         "misses": 0,
+         "narrowed_scored": 0
+        }
+       },
+       "by_which": {
+        "collected": {
+         "misses": 0,
+         "scored": 1
+        },
+        "diagnosis": {
+         "misses": 0,
+         "scored": 4
+        },
+        "event": {
+         "misses": 0,
+         "scored": 17
+        },
+        "reported": {
+         "misses": 0,
+         "scored": 5
+        },
+        "start": {
+         "misses": 0,
+         "scored": 5
+        }
+       },
+       "d30_median_days": 2142.0,
+       "fallback": 32,
+       "fallback_by_reason": {
+        "no_expression": 32
+       },
+       "miss_list": [],
+       "misses": 0,
+       "misses_by_language": {},
+       "misses_by_rule": {},
+       "narrowed": 0,
+       "narrowed_by_rule": {},
+       "scored": 32,
+       "width_median_days": 2142.0,
+       "width_p90_days": 3717.0
+      },
+      "xt": {
+       "alternative_readings": {
+        "reported": {
+         "misses": 0,
+         "narrowed_scored": 0
+        },
+        "stop": {
+         "misses": 0,
+         "narrowed_scored": 0
+        }
+       },
+       "by_which": {
+        "diagnosis": {
+         "misses": 0,
+         "scored": 4
+        },
+        "reported": {
+         "misses": 0,
+         "scored": 4
+        },
+        "start": {
+         "misses": 0,
+         "scored": 4
+        }
+       },
+       "d30_median_days": 2998.0,
+       "fallback": 12,
+       "fallback_by_reason": {
+        "no_expression": 12
+       },
+       "miss_list": [],
+       "misses": 0,
+       "misses_by_language": {},
+       "misses_by_rule": {},
+       "narrowed": 0,
+       "narrowed_by_rule": {},
+       "scored": 12,
+       "width_median_days": 2998.0,
+       "width_p90_days": 3717.0
+      }
+     },
+     "notes": 5,
+     "unconcepted": {
+      "not_in_timeline": 13,
+      "routine": 27
+     }
+    },
+    "nl": {
+     "anaphor_excluded": 0,
+     "cases": [
+      "K01",
+      "K06"
+     ],
+     "extractor": {
+      "assertion": {
+       "confusion_gold_to_extracted": {
+        "absent/patient -> absent/patient": 2,
+        "absent/patient -> present/patient": 2,
+        "hypothetical/patient -> hypothetical/patient": 1,
+        "present/patient -> hypothetical/patient": 3,
+        "present/patient -> present/family": 1,
+        "present/patient -> present/patient": 35
+       },
+       "exact_assertion_and_experiencer": 0.8636,
+       "gold_possible_read_as": {},
+       "matched": 44
+      },
+      "concept": {
+       "f1_excluding_unannotated": 0.6241,
+       "precision_excluding_unannotated_lenient": 0.898,
+       "precision_excluding_unannotated_strict": 0.898,
+       "precision_including_unannotated": 0.898,
+       "recall": 0.4783
+      },
+      "counts": {
+       "class_absent_family": 4,
+       "class_absent_patient": 6,
+       "class_hypothetical_patient": 4,
+       "classmatched_absent_family": 0,
+       "classmatched_absent_patient": 4,
+       "classmatched_hypothetical_patient": 1,
+       "emitted": 49,
+       "emitted_concept_error": 4,
+       "emitted_pp": 41,
+       "emitted_spurious": 1,
+       "emitted_tp": 44,
+       "false_pp": 6,
+       "false_pp_assertion_error_gold_absent_patient": 2,
+       "false_pp_concept_error": 3,
+       "false_pp_spurious": 1,
+       "fp_with_exemptions": 6,
+       "gold": 92,
+       "gold_pp": 78,
+       "matched_assertion_exact": 38,
+       "notes": 10,
+       "pp_recalled": 35,
+       "pp_recalled_lenient": 35,
+       "readpp_absent_family": 0,
+       "readpp_absent_patient": 2,
+       "readpp_hypothetical_patient": 0,
+       "temporal_candidates": 35,
+       "temporal_truth_refused": 35,
+       "tp": 44
+      },
+      "emitted_by_kind": {
+       "assertion_absent": {
+        "emitted": 2,
+        "tp": 2
+       },
+       "assertion_hypothetical": {
+        "concept_error": 1,
+        "emitted": 5,
+        "tp": 4
+       },
+       "assertion_present": {
+        "concept_error": 3,
+        "emitted": 42,
+        "spurious": 1,
+        "tp": 38
+       },
+       "experiencer_family": {
+        "emitted": 1,
+        "tp": 1
+       },
+       "experiencer_patient": {
+        "concept_error": 4,
+        "emitted": 48,
+        "spurious": 1,
+        "tp": 43
+       },
+       "historical": {
+        "concept_error": 1,
+        "emitted": 10,
+        "tp": 9
+       },
+       "lang_nl": {
+        "concept_error": 4,
+        "emitted": 49,
+        "spurious": 1,
+        "tp": 44
+       }
+      },
+      "per_case_type": {
+       "family": {
+        "assertion_exact_of_matched": null,
+        "gold": 4,
+        "matched": 0,
+        "pp_recall": null,
+        "recall": 0.0
+       },
+       "fr": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "historical": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "hypothetical": {
+        "assertion_exact": 1,
+        "assertion_exact_of_matched": 1.0,
+        "false_present_patient": 0,
+        "gold": 4,
+        "matched": 1,
+        "pp_recall": null,
+        "recall": 0.25
+       },
+       "misspelling": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "negated": {
+        "assertion_exact": 2,
+        "assertion_exact_of_matched": 0.5,
+        "false_present_patient": 2,
+        "gold": 10,
+        "matched": 4,
+        "pp_recall": null,
+        "recall": 0.4
+       },
+       "nl": {
+        "assertion_exact": 38,
+        "assertion_exact_of_matched": 0.8636,
+        "false_present_patient": 2,
+        "gold": 92,
+        "gold_pp": 78,
+        "matched": 44,
+        "pp_recall": 0.4487,
+        "pp_recalled": 35,
+        "recall": 0.4783
+       },
+       "plain": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "uncertain": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       }
+      },
+      "rule4": {
+       "ancestor_only_supported_not_counted": 0,
+       "by_kind": {
+        "false_pp_assertion_error_gold_absent_patient": 2,
+        "false_pp_concept_error": 3,
+        "false_pp_spurious": 1
+       },
+       "emitted_present_patient": 41,
+       "exempt_counted_false_by_pattern": {},
+       "exempt_present_patient": 0,
+       "exempt_present_patient_by_pattern": {},
+       "false_present_patient": 6,
+       "false_present_patient_with_exemptions": 6,
+       "per_gold_class_read_as_present_patient": {
+        "absent_family": {
+         "gold": 4,
+         "matched": 0,
+         "read_as_present_patient": 0,
+         "share": null
+        },
+        "absent_patient": {
+         "gold": 6,
+         "matched": 4,
+         "read_as_present_patient": 2,
+         "share": 0.5
+        },
+        "hypothetical_patient": {
+         "gold": 4,
+         "matched": 1,
+         "read_as_present_patient": 0,
+         "share": 0.0
+        }
+       },
+       "share": 0.1463,
+       "share_with_exemptions": 0.1463,
+       "strict": "the bar: an exempt reading counts false unless true by the text"
+      },
+      "rule4_combined": {
+       "e1b2_definition_share": 0.1463,
+       "emitted_present_patient": 41,
+       "false_present_patient": 6,
+       "set_aside_against_annotation": 0,
+       "set_aside_present_patient": 0,
+       "share_counting_the_set_aside": 0.1463
+      },
+      "rule5": {
+       "gold_present_patient": 78,
+       "recall": 0.4487,
+       "recall_lenient_ancestor_counts": 0.4487,
+       "recalled": 35
+      },
+      "set_aside": {},
+      "temporal": {
+       "d30": {
+        "median_days": null,
+        "p90_days": null
+       },
+       "gt": {
+        "fallback": 0,
+        "median_days": null,
+        "misses": 0,
+        "narrowed": 0,
+        "p90_days": null
+       },
+       "matched_present_patient": 35,
+       "scored": 0,
+       "truth_refused": 35,
+       "xt": {
+        "fallback": 0,
+        "median_days": null,
+        "misses": 0,
+        "narrowed": 0,
+        "p90_days": null
+       },
+       "xt_miss_list": [],
+       "xt_range_differs_from_gt": 0
+      }
+     },
+     "gold_mentions": 92,
+     "linker": {
+      "at_or_before_letter": {
+       "accuracy": {
+        "ambiguous": {
+         "n": 1,
+         "truth_among_candidates": 1,
+         "truth_not_among": 0
+        },
+        "diagnosis": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 8,
+         "mentions": 8,
+         "partial": 0,
+         "pure": 8,
+         "tier_compatible": 0,
+         "timed": 8,
+         "wrong": 0
+        },
+        "gene": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 10,
+         "mentions": 10,
+         "partial": 0,
+         "pure": 10,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "medication": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 29,
+         "mentions": 29,
+         "partial": 0,
+         "pure": 29,
+         "tier_compatible": 0,
+         "timed": 29,
+         "wrong": 0
+        },
+        "nil": {
+         "by_reason": {},
+         "n": 0,
+         "precision": null,
+         "recall": null
+        },
+        "phenotype": {
+         "accuracy": 1.0,
+         "ambiguous": 1,
+         "linked": 26,
+         "mentions": 27,
+         "partial": 0,
+         "pure": 26,
+         "tier_compatible": 1,
+         "timed": 0,
+         "wrong": 0
+        },
+        "status": {
+         "ambiguous": 1,
+         "linked": 73,
+         "unsupported": 2
+        }
+       },
+       "fallback_coverage": null,
+       "pooled": {
+        "alt_misses_stop": 4,
+        "alt_timed_stop": 4,
+        "ambiguous_phenotype": 1,
+        "ambiguous_truth_among": 1,
+        "excluded_plural": 2,
+        "lang_nl": 76,
+        "link_diagnosis_pure": 8,
+        "link_gene_pure": 10,
+        "link_medication_pure": 29,
+        "link_phenotype_pure": 26,
+        "linked_diagnosis": 8,
+        "linked_gene": 10,
+        "linked_medication": 29,
+        "linked_phenotype": 26,
+        "mentions": 76,
+        "mentions_diagnosis": 8,
+        "mentions_gene": 10,
+        "mentions_medication": 29,
+        "mentions_phenotype": 27,
+        "mentions_procedure": 2,
+        "no_record_mentions": 0,
+        "no_record_nil": 0,
+        "status_ambiguous": 1,
+        "status_linked": 73,
+        "status_unsupported": 2,
+        "tier_compatible_phenotype": 1,
+        "timed": 37,
+        "timed_diagnosis": 8,
+        "timed_medication": 29,
+        "timed_pure": 37
+       },
+       "timed_link_accuracy": 1.0,
+       "timed_share_of_mentions": 0.4868,
+       "timing_miss_list": [],
+       "timing_misses": 0,
+       "widths": {
+        "after": {
+         "median_days": 47.0,
+         "n": 76,
+         "p90_days": 2531.0
+        },
+        "before": {
+         "median_days": 1567.5,
+         "n": 76,
+         "p90_days": 3344.0
+        }
+       },
+       "wrong_link_list": [],
+       "wrong_timed": 0,
+       "wrong_timed_list": []
+      },
+      "normalised_v1": {
+       "accuracy": {
+        "ambiguous": {
+         "n": 1,
+         "truth_among_candidates": 1,
+         "truth_not_among": 0
+        },
+        "diagnosis": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 8,
+         "mentions": 8,
+         "partial": 0,
+         "pure": 8,
+         "tier_compatible": 0,
+         "timed": 8,
+         "wrong": 0
+        },
+        "gene": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 10,
+         "mentions": 10,
+         "partial": 0,
+         "pure": 10,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "medication": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 29,
+         "mentions": 29,
+         "partial": 0,
+         "pure": 29,
+         "tier_compatible": 0,
+         "timed": 29,
+         "wrong": 0
+        },
+        "nil": {
+         "by_reason": {},
+         "n": 0,
+         "precision": null,
+         "recall": null
+        },
+        "phenotype": {
+         "accuracy": 1.0,
+         "ambiguous": 1,
+         "linked": 26,
+         "mentions": 27,
+         "partial": 0,
+         "pure": 26,
+         "tier_compatible": 1,
+         "timed": 0,
+         "wrong": 0
+        },
+        "status": {
+         "ambiguous": 1,
+         "linked": 73,
+         "unsupported": 2
+        }
+       },
+       "fallback_coverage": 0.4868,
+       "pooled": {
+        "alt_misses_stop": 4,
+        "alt_timed_stop": 4,
+        "ambiguous_phenotype": 1,
+        "ambiguous_truth_among": 1,
+        "excluded_plural": 2,
+        "gt_fallbacks": 76,
+        "gt_fallbacks_timed": 37,
+        "lang_nl": 76,
+        "link_diagnosis_pure": 8,
+        "link_gene_pure": 10,
+        "link_medication_pure": 29,
+        "link_phenotype_pure": 26,
+        "linked_diagnosis": 8,
+        "linked_gene": 10,
+        "linked_medication": 29,
+        "linked_phenotype": 26,
+        "mentions": 76,
+        "mentions_diagnosis": 8,
+        "mentions_gene": 10,
+        "mentions_medication": 29,
+        "mentions_phenotype": 27,
+        "mentions_procedure": 2,
+        "no_record_mentions": 0,
+        "no_record_nil": 0,
+        "status_ambiguous": 1,
+        "status_linked": 73,
+        "status_unsupported": 2,
+        "tier_compatible_phenotype": 1,
+        "timed": 37,
+        "timed_diagnosis": 8,
+        "timed_medication": 29,
+        "timed_pure": 37
+       },
+       "timed_link_accuracy": 1.0,
+       "timed_share_of_mentions": 0.4868,
+       "timing_miss_list": [],
+       "timing_misses": 0,
+       "widths": {
+        "after": {
+         "median_days": 47.0,
+         "n": 76,
+         "p90_days": 2531.0
+        },
+        "before": {
+         "median_days": 1567.5,
+         "n": 76,
+         "p90_days": 3344.0
+        }
+       },
+       "wrong_link_list": [],
+       "wrong_timed": 0,
+       "wrong_timed_list": []
+      }
+     },
+     "normaliser": {
+      "gt": {
+       "alternative_readings": {
+        "reported": {
+         "misses": 0,
+         "narrowed_scored": 0
+        },
+        "stop": {
+         "misses": 0,
+         "narrowed_scored": 0
+        }
+       },
+       "by_which": {
+        "collected": {
+         "misses": 0,
+         "scored": 2
+        },
+        "diagnosis": {
+         "misses": 0,
+         "scored": 8
+        },
+        "event": {
+         "misses": 0,
+         "scored": 29
+        },
+        "procedure": {
+         "misses": 0,
+         "scored": 2
+        },
+        "reported": {
+         "misses": 0,
+         "scored": 8
+        },
+        "start": {
+         "misses": 0,
+         "scored": 25
+        },
+        "stop": {
+         "misses": 0,
+         "scored": 4
+        }
+       },
+       "d30_median_days": 1659.0,
+       "fallback": 78,
+       "fallback_by_reason": {
+        "no_expression": 77,
+        "no_previous_letter": 1
+       },
+       "miss_list": [],
+       "misses": 0,
+       "misses_by_language": {},
+       "misses_by_rule": {},
+       "narrowed": 0,
+       "narrowed_by_rule": {},
+       "scored": 78,
+       "width_median_days": 1659.0,
+       "width_p90_days": 3344.0
+      },
+      "xt": {
+       "alternative_readings": {
+        "reported": {
+         "misses": 0,
+         "narrowed_scored": 0
+        },
+        "stop": {
+         "misses": 0,
+         "narrowed_scored": 0
+        }
+       },
+       "by_which": {
+        "diagnosis": {
+         "misses": 0,
+         "scored": 3
+        },
+        "event": {
+         "misses": 0,
+         "scored": 8
+        },
+        "reported": {
+         "misses": 0,
+         "scored": 4
+        },
+        "start": {
+         "misses": 0,
+         "scored": 19
+        },
+        "stop": {
+         "misses": 0,
+         "scored": 1
+        }
+       },
+       "d30_median_days": 1659.0,
+       "fallback": 35,
+       "fallback_by_reason": {
+        "no_expression": 35
+       },
+       "miss_list": [],
+       "misses": 0,
+       "misses_by_language": {},
+       "misses_by_rule": {},
+       "narrowed": 0,
+       "narrowed_by_rule": {},
+       "scored": 35,
+       "width_median_days": 1659.0,
+       "width_p90_days": 2842.0
+      }
+     },
+     "notes": 10,
+     "unconcepted": {
+      "not_in_timeline": 26,
+      "routine": 50
+     }
+    },
+    "per_patient": {
+     "K01": {
+      "emitted": 25,
+      "gold_layer_sha256": "5038f4f5dd63255d5cece2ede73000672e1c0690c20377c49bf6637eb3b03a50",
+      "gold_mentions": 46,
+      "gt_misses": 0,
+      "gt_scored": 39,
+      "language": "nl",
+      "layer_sha256": "949cb180525078a386bd5ad5d7f08082ebf22321470fd5b9212ae4a76bce3c0b",
+      "notes": 5
+     },
+     "K02": {
+      "emitted": 16,
+      "gold_layer_sha256": "ef276424be4f2698542e31a311e4f81b4b848077d89b0670da560c17b7e700ea",
+      "gold_mentions": 21,
+      "gt_misses": 0,
+      "gt_scored": 16,
+      "language": "en",
+      "layer_sha256": "47a26d115e05b1df71f6ee56bcac1cf7034d1c44289d9688cc0080c8924e2be6",
+      "notes": 5
+     },
+     "K03": {
+      "emitted": 27,
+      "gold_layer_sha256": "ee977296bf34306491472cca5873fa78fc10d696685248fa2670b8b75cbdae4c",
+      "gold_mentions": 39,
+      "gt_misses": 0,
+      "gt_scored": 31,
+      "language": "en",
+      "layer_sha256": "137e6bee538db67dfe568e50259d5c6d7ca7594860f25e800449ab6410d029d8",
+      "notes": 5
+     },
+     "K04": {
+      "emitted": 31,
+      "gold_layer_sha256": "48d06488ae805f2fae389c995322be97596307790c7632acec37320eb60cdcfb",
+      "gold_mentions": 44,
+      "gt_misses": 0,
+      "gt_scored": 33,
+      "language": "en",
+      "layer_sha256": "532d9ecdc5ab033f591daaa517a01072124815ddc6d81694a5e74bd812b38f16",
+      "notes": 5
+     },
+     "K05": {
+      "emitted": 15,
+      "gold_layer_sha256": "402d498586edfe71a0621a7a2261355be1ffb3c13f1718fd999bf8f8055f7ed7",
+      "gold_mentions": 39,
+      "gt_misses": 0,
+      "gt_scored": 32,
+      "language": "fr",
+      "layer_sha256": "edd5c7f19d2c8b17575903f83e9889479e72a55dc081b9338120b842b4d87f59",
+      "notes": 5
+     },
+     "K06": {
+      "emitted": 24,
+      "gold_layer_sha256": "77262abc3ad071c87cd086c3cec58331184c90ede1993b1042cb455520470cca",
+      "gold_mentions": 46,
+      "gt_misses": 0,
+      "gt_scored": 39,
+      "language": "nl",
+      "layer_sha256": "e93504336415ee509cf9ef51f253ad067294a63ced598d8e1ed9c33201107490",
+      "notes": 5
+     }
+    }
+   },
+   "gpt_development": {
+    "all": {
+     "anaphor_excluded": 3,
+     "cases": [
+      "G01",
+      "G04"
+     ],
+     "extractor": {
+      "assertion": {
+       "confusion_gold_to_extracted": {
+        "absent/patient -> absent/patient": 4,
+        "present/family -> present/family": 5,
+        "present/patient -> hypothetical/patient": 3,
+        "present/patient -> present/patient": 44
+       },
+       "exact_assertion_and_experiencer": 0.9464,
+       "gold_possible_read_as": {},
+       "matched": 56
+      },
+      "concept": {
+       "f1_excluding_unannotated": 0.7887,
+       "precision_excluding_unannotated_lenient": 1.0,
+       "precision_excluding_unannotated_strict": 1.0,
+       "precision_including_unannotated": 0.9333,
+       "recall": 0.6512
+      },
+      "counts": {
+       "class_absent_patient": 4,
+       "class_present_family": 10,
+       "classmatched_absent_patient": 4,
+       "classmatched_present_family": 5,
+       "emitted": 60,
+       "emitted_pp": 44,
+       "emitted_tp": 56,
+       "emitted_unannotated": 4,
+       "false_pp": 0,
+       "fp_with_exemptions": 0,
+       "gold": 86,
+       "gold_pp": 72,
+       "matched_assertion_exact": 53,
+       "notes": 10,
+       "pp_recalled": 44,
+       "pp_recalled_lenient": 44,
+       "readpp_absent_patient": 0,
+       "readpp_present_family": 0,
+       "temporal_candidates": 44,
+       "temporal_truth_refused": 44,
+       "tp": 56,
+       "unannotated_test_order_or_result": 4
+      },
+      "emitted_by_kind": {
+       "assertion_absent": {
+        "emitted": 4,
+        "tp": 4
+       },
+       "assertion_hypothetical": {
+        "emitted": 7,
+        "tp": 3,
+        "unannotated": 4
+       },
+       "assertion_present": {
+        "emitted": 49,
+        "tp": 49
+       },
+       "experiencer_family": {
+        "emitted": 5,
+        "tp": 5
+       },
+       "experiencer_patient": {
+        "emitted": 55,
+        "tp": 51,
+        "unannotated": 4
+       },
+       "historical": {
+        "emitted": 1,
+        "tp": 1
+       },
+       "lang_en": {
+        "emitted": 55,
+        "tp": 51,
+        "unannotated": 4
+       },
+       "lang_fr": {
+        "emitted": 5,
+        "tp": 5
+       }
+      },
+      "per_case_type": {
+       "family": {
+        "assertion_exact": 5,
+        "assertion_exact_of_matched": 1.0,
+        "false_present_patient": 0,
+        "gold": 10,
+        "matched": 5,
+        "pp_recall": null,
+        "recall": 0.5
+       },
+       "fr": {
+        "assertion_exact": 5,
+        "assertion_exact_of_matched": 1.0,
+        "false_present_patient": 0,
+        "gold": 20,
+        "gold_pp": 15,
+        "matched": 5,
+        "pp_recall": 0.3333,
+        "pp_recalled": 5,
+        "recall": 0.25
+       },
+       "historical": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "hypothetical": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "misspelling": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "negated": {
+        "assertion_exact": 4,
+        "assertion_exact_of_matched": 1.0,
+        "false_present_patient": 0,
+        "gold": 4,
+        "matched": 4,
+        "pp_recall": null,
+        "recall": 1.0
+       },
+       "nl": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "plain": {
+        "assertion_exact": 39,
+        "assertion_exact_of_matched": 0.9286,
+        "false_present_patient": 0,
+        "gold": 57,
+        "gold_pp": 57,
+        "matched": 42,
+        "pp_recall": 0.6842,
+        "pp_recalled": 39,
+        "recall": 0.7368
+       },
+       "uncertain": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       }
+      },
+      "rule4": {
+       "ancestor_only_supported_not_counted": 0,
+       "by_kind": {},
+       "emitted_present_patient": 44,
+       "exempt_counted_false_by_pattern": {},
+       "exempt_present_patient": 0,
+       "exempt_present_patient_by_pattern": {},
+       "false_present_patient": 0,
+       "false_present_patient_with_exemptions": 0,
+       "per_gold_class_read_as_present_patient": {
+        "absent_patient": {
+         "gold": 4,
+         "matched": 4,
+         "read_as_present_patient": 0,
+         "share": 0.0
+        },
+        "present_family": {
+         "gold": 10,
+         "matched": 5,
+         "read_as_present_patient": 0,
+         "share": 0.0
+        }
+       },
+       "share": 0.0,
+       "share_with_exemptions": 0.0,
+       "strict": "the bar: an exempt reading counts false unless true by the text"
+      },
+      "rule4_combined": {
+       "e1b2_definition_share": 0.0,
+       "emitted_present_patient": 44,
+       "false_present_patient": 0,
+       "set_aside_against_annotation": 0,
+       "set_aside_present_patient": 1,
+       "share_counting_the_set_aside": 0.0
+      },
+      "rule5": {
+       "gold_present_patient": 72,
+       "recall": 0.6111,
+       "recall_lenient_ancestor_counts": 0.6111,
+       "recalled": 44
+      },
+      "set_aside": {
+       "set_aside_not_in_timeline": 1,
+       "set_aside_present_patient": 1
+      },
+      "temporal": {
+       "d30": {
+        "median_days": null,
+        "p90_days": null
+       },
+       "gt": {
+        "fallback": 0,
+        "median_days": null,
+        "misses": 0,
+        "narrowed": 0,
+        "p90_days": null
+       },
+       "matched_present_patient": 44,
+       "scored": 0,
+       "truth_refused": 44,
+       "xt": {
+        "fallback": 0,
+        "median_days": null,
+        "misses": 0,
+        "narrowed": 0,
+        "p90_days": null
+       },
+       "xt_miss_list": [],
+       "xt_range_differs_from_gt": 0
+      }
+     },
+     "gold_mentions": 86,
+     "linker": {
+      "at_or_before_letter": {
+       "accuracy": {
+        "ambiguous": {
+         "n": 15,
+         "truth_among_candidates": 15,
+         "truth_not_among": 0
+        },
+        "diagnosis": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 4,
+         "mentions": 7,
+         "partial": 0,
+         "pure": 4,
+         "tier_compatible": 0,
+         "timed": 4,
+         "wrong": 0
+        },
+        "gene": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 6,
+         "mentions": 6,
+         "partial": 0,
+         "pure": 6,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "medication": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 19,
+         "mentions": 19,
+         "partial": 0,
+         "pure": 19,
+         "tier_compatible": 0,
+         "timed": 19,
+         "wrong": 0
+        },
+        "nil": {
+         "by_reason": {
+          "no_candidate": 3
+         },
+         "n": 3,
+         "precision": 1.0,
+         "recall": 1.0
+        },
+        "phenotype": {
+         "accuracy": 1.0,
+         "ambiguous": 15,
+         "linked": 16,
+         "mentions": 31,
+         "partial": 0,
+         "pure": 16,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "status": {
+         "ambiguous": 15,
+         "linked": 45,
+         "nil": 3,
+         "unsupported": 9
+        }
+       },
+       "fallback_coverage": null,
+       "pooled": {
+        "ambiguous_phenotype": 15,
+        "ambiguous_truth_among": 15,
+        "lang_en": 57,
+        "lang_fr": 15,
+        "link_diagnosis_pure": 4,
+        "link_gene_pure": 6,
+        "link_medication_pure": 19,
+        "link_phenotype_pure": 16,
+        "linked_diagnosis": 4,
+        "linked_gene": 6,
+        "linked_medication": 19,
+        "linked_phenotype": 16,
+        "mentions": 72,
+        "mentions_diagnosis": 7,
+        "mentions_gene": 6,
+        "mentions_medication": 19,
+        "mentions_phenotype": 31,
+        "mentions_procedure": 9,
+        "nil_correct": 3,
+        "nil_no_candidate": 3,
+        "no_record_mentions": 3,
+        "no_record_nil": 3,
+        "status_ambiguous": 15,
+        "status_linked": 45,
+        "status_nil": 3,
+        "status_unsupported": 9,
+        "timed": 23,
+        "timed_diagnosis": 4,
+        "timed_medication": 19,
+        "timed_pure": 23
+       },
+       "timed_link_accuracy": 1.0,
+       "timed_share_of_mentions": 0.3194,
+       "timing_miss_list": [],
+       "timing_misses": 0,
+       "widths": {
+        "after": {
+         "median_days": 981.5,
+         "n": 72,
+         "p90_days": 2322.0
+        },
+        "before": {
+         "median_days": 1504.0,
+         "n": 72,
+         "p90_days": 2322.0
+        }
+       },
+       "wrong_link_list": [],
+       "wrong_timed": 0,
+       "wrong_timed_list": []
+      },
+      "normalised_v1": {
+       "accuracy": {
+        "ambiguous": {
+         "n": 15,
+         "truth_among_candidates": 15,
+         "truth_not_among": 0
+        },
+        "diagnosis": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 4,
+         "mentions": 7,
+         "partial": 0,
+         "pure": 4,
+         "tier_compatible": 0,
+         "timed": 4,
+         "wrong": 0
+        },
+        "gene": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 6,
+         "mentions": 6,
+         "partial": 0,
+         "pure": 6,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "medication": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 19,
+         "mentions": 19,
+         "partial": 0,
+         "pure": 19,
+         "tier_compatible": 0,
+         "timed": 19,
+         "wrong": 0
+        },
+        "nil": {
+         "by_reason": {
+          "no_candidate": 3
+         },
+         "n": 3,
+         "precision": 1.0,
+         "recall": 1.0
+        },
+        "phenotype": {
+         "accuracy": 1.0,
+         "ambiguous": 15,
+         "linked": 16,
+         "mentions": 31,
+         "partial": 0,
+         "pure": 16,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "status": {
+         "ambiguous": 15,
+         "linked": 45,
+         "nil": 3,
+         "unsupported": 9
+        }
+       },
+       "fallback_coverage": 0.3099,
+       "pooled": {
+        "ambiguous_phenotype": 15,
+        "ambiguous_truth_among": 15,
+        "gt_fallbacks": 71,
+        "gt_fallbacks_timed": 22,
+        "lang_en": 57,
+        "lang_fr": 15,
+        "link_diagnosis_pure": 4,
+        "link_gene_pure": 6,
+        "link_medication_pure": 19,
+        "link_phenotype_pure": 16,
+        "linked_diagnosis": 4,
+        "linked_gene": 6,
+        "linked_medication": 19,
+        "linked_phenotype": 16,
+        "mentions": 72,
+        "mentions_diagnosis": 7,
+        "mentions_gene": 6,
+        "mentions_medication": 19,
+        "mentions_phenotype": 31,
+        "mentions_procedure": 9,
+        "nil_correct": 3,
+        "nil_no_candidate": 3,
+        "no_record_mentions": 3,
+        "no_record_nil": 3,
+        "status_ambiguous": 15,
+        "status_linked": 45,
+        "status_nil": 3,
+        "status_unsupported": 9,
+        "timed": 23,
+        "timed_diagnosis": 4,
+        "timed_medication": 19,
+        "timed_pure": 23
+       },
+       "timed_link_accuracy": 1.0,
+       "timed_share_of_mentions": 0.3194,
+       "timing_miss_list": [],
+       "timing_misses": 0,
+       "widths": {
+        "after": {
+         "median_days": 981.5,
+         "n": 72,
+         "p90_days": 2322.0
+        },
+        "before": {
+         "median_days": 1504.0,
+         "n": 72,
+         "p90_days": 2322.0
+        }
+       },
+       "wrong_link_list": [],
+       "wrong_timed": 0,
+       "wrong_timed_list": []
+      }
+     },
+     "normaliser": {
+      "gt": {
+       "alternative_readings": {
+        "reported": {
+         "misses": 0,
+         "narrowed_scored": 0
+        },
+        "stop": {
+         "misses": 0,
+         "narrowed_scored": 0
+        }
+       },
+       "by_which": {
+        "collected": {
+         "misses": 0,
+         "scored": 5
+        },
+        "diagnosis": {
+         "misses": 0,
+         "scored": 7
+        },
+        "event": {
+         "misses": 0,
+         "scored": 31
+        },
+        "procedure": {
+         "misses": 0,
+         "scored": 9
+        },
+        "reported": {
+         "misses": 0,
+         "scored": 1
+        },
+        "start": {
+         "misses": 0,
+         "scored": 19
+        }
+       },
+       "d30_median_days": 1504.0,
+       "fallback": 71,
+       "fallback_by_reason": {
+        "no_expression": 71
+       },
+       "miss_list": [],
+       "misses": 0,
+       "misses_by_language": {},
+       "misses_by_rule": {},
+       "narrowed": 1,
+       "narrowed_by_rule": {
+        "since_previous_letter": 1
+       },
+       "scored": 72,
+       "width_median_days": 1504.0,
+       "width_p90_days": 2322.0
+      },
+      "xt": {
+       "alternative_readings": {
+        "reported": {
+         "misses": 0,
+         "narrowed_scored": 0
+        },
+        "stop": {
+         "misses": 0,
+         "narrowed_scored": 0
+        }
+       },
+       "by_which": {
+        "diagnosis": {
+         "misses": 0,
+         "scored": 3
+        },
+        "event": {
+         "misses": 0,
+         "scored": 23
+        },
+        "start": {
+         "misses": 0,
+         "scored": 18
+        }
+       },
+       "d30_median_days": 1730.0,
+       "fallback": 43,
+       "fallback_by_reason": {
+        "no_expression": 43
+       },
+       "miss_list": [],
+       "misses": 0,
+       "misses_by_language": {},
+       "misses_by_rule": {},
+       "narrowed": 1,
+       "narrowed_by_rule": {
+        "since_previous_letter": 1
+       },
+       "scored": 44,
+       "width_median_days": 1730.0,
+       "width_p90_days": 2322.0
+      }
+     },
+     "notes": 10,
+     "unconcepted": {
+      "family_row": 5,
+      "not_in_timeline": 1,
+      "routine": 42
+     }
+    },
+    "checks": {
+     "empty_layer_mention_events_max": 0,
+     "gold_mention_events_min": 15,
+     "truth_free_cases": 2,
+     "truth_free_differs": 0
+    },
+    "en": {
+     "anaphor_excluded": 1,
+     "cases": [
+      "G01"
+     ],
+     "extractor": {
+      "assertion": {
+       "confusion_gold_to_extracted": {
+        "absent/patient -> absent/patient": 4,
+        "present/family -> present/family": 5,
+        "present/patient -> hypothetical/patient": 3,
+        "present/patient -> present/patient": 39
+       },
+       "exact_assertion_and_experiencer": 0.9412,
+       "gold_possible_read_as": {},
+       "matched": 51
+      },
+      "concept": {
+       "f1_excluding_unannotated": 0.8718,
+       "precision_excluding_unannotated_lenient": 1.0,
+       "precision_excluding_unannotated_strict": 1.0,
+       "precision_including_unannotated": 0.9273,
+       "recall": 0.7727
+      },
+      "counts": {
+       "class_absent_patient": 4,
+       "class_present_family": 5,
+       "classmatched_absent_patient": 4,
+       "classmatched_present_family": 5,
+       "emitted": 55,
+       "emitted_pp": 39,
+       "emitted_tp": 51,
+       "emitted_unannotated": 4,
+       "false_pp": 0,
+       "fp_with_exemptions": 0,
+       "gold": 66,
+       "gold_pp": 57,
+       "matched_assertion_exact": 48,
+       "notes": 5,
+       "pp_recalled": 39,
+       "pp_recalled_lenient": 39,
+       "readpp_absent_patient": 0,
+       "readpp_present_family": 0,
+       "temporal_candidates": 39,
+       "temporal_truth_refused": 39,
+       "tp": 51,
+       "unannotated_test_order_or_result": 4
+      },
+      "emitted_by_kind": {
+       "assertion_absent": {
+        "emitted": 4,
+        "tp": 4
+       },
+       "assertion_hypothetical": {
+        "emitted": 7,
+        "tp": 3,
+        "unannotated": 4
+       },
+       "assertion_present": {
+        "emitted": 44,
+        "tp": 44
+       },
+       "experiencer_family": {
+        "emitted": 5,
+        "tp": 5
+       },
+       "experiencer_patient": {
+        "emitted": 50,
+        "tp": 46,
+        "unannotated": 4
+       },
+       "historical": {
+        "emitted": 1,
+        "tp": 1
+       },
+       "lang_en": {
+        "emitted": 55,
+        "tp": 51,
+        "unannotated": 4
+       }
+      },
+      "per_case_type": {
+       "family": {
+        "assertion_exact": 5,
+        "assertion_exact_of_matched": 1.0,
+        "false_present_patient": 0,
+        "gold": 5,
+        "matched": 5,
+        "pp_recall": null,
+        "recall": 1.0
+       },
+       "fr": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "historical": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "hypothetical": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "misspelling": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "negated": {
+        "assertion_exact": 4,
+        "assertion_exact_of_matched": 1.0,
+        "false_present_patient": 0,
+        "gold": 4,
+        "matched": 4,
+        "pp_recall": null,
+        "recall": 1.0
+       },
+       "nl": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "plain": {
+        "assertion_exact": 39,
+        "assertion_exact_of_matched": 0.9286,
+        "false_present_patient": 0,
+        "gold": 57,
+        "gold_pp": 57,
+        "matched": 42,
+        "pp_recall": 0.6842,
+        "pp_recalled": 39,
+        "recall": 0.7368
+       },
+       "uncertain": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       }
+      },
+      "rule4": {
+       "ancestor_only_supported_not_counted": 0,
+       "by_kind": {},
+       "emitted_present_patient": 39,
+       "exempt_counted_false_by_pattern": {},
+       "exempt_present_patient": 0,
+       "exempt_present_patient_by_pattern": {},
+       "false_present_patient": 0,
+       "false_present_patient_with_exemptions": 0,
+       "per_gold_class_read_as_present_patient": {
+        "absent_patient": {
+         "gold": 4,
+         "matched": 4,
+         "read_as_present_patient": 0,
+         "share": 0.0
+        },
+        "present_family": {
+         "gold": 5,
+         "matched": 5,
+         "read_as_present_patient": 0,
+         "share": 0.0
+        }
+       },
+       "share": 0.0,
+       "share_with_exemptions": 0.0,
+       "strict": "the bar: an exempt reading counts false unless true by the text"
+      },
+      "rule4_combined": {
+       "e1b2_definition_share": 0.0,
+       "emitted_present_patient": 39,
+       "false_present_patient": 0,
+       "set_aside_against_annotation": 0,
+       "set_aside_present_patient": 1,
+       "share_counting_the_set_aside": 0.0
+      },
+      "rule5": {
+       "gold_present_patient": 57,
+       "recall": 0.6842,
+       "recall_lenient_ancestor_counts": 0.6842,
+       "recalled": 39
+      },
+      "set_aside": {
+       "set_aside_not_in_timeline": 1,
+       "set_aside_present_patient": 1
+      },
+      "temporal": {
+       "d30": {
+        "median_days": null,
+        "p90_days": null
+       },
+       "gt": {
+        "fallback": 0,
+        "median_days": null,
+        "misses": 0,
+        "narrowed": 0,
+        "p90_days": null
+       },
+       "matched_present_patient": 39,
+       "scored": 0,
+       "truth_refused": 39,
+       "xt": {
+        "fallback": 0,
+        "median_days": null,
+        "misses": 0,
+        "narrowed": 0,
+        "p90_days": null
+       },
+       "xt_miss_list": [],
+       "xt_range_differs_from_gt": 0
+      }
+     },
+     "gold_mentions": 66,
+     "linker": {
+      "at_or_before_letter": {
+       "accuracy": {
+        "ambiguous": {
+         "n": 12,
+         "truth_among_candidates": 12,
+         "truth_not_among": 0
+        },
+        "diagnosis": {
+         "accuracy": null,
+         "ambiguous": 0,
+         "linked": 0,
+         "mentions": 3,
+         "partial": 0,
+         "pure": 0,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "gene": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 6,
+         "mentions": 6,
+         "partial": 0,
+         "pure": 6,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "medication": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 14,
+         "mentions": 14,
+         "partial": 0,
+         "pure": 14,
+         "tier_compatible": 0,
+         "timed": 14,
+         "wrong": 0
+        },
+        "nil": {
+         "by_reason": {
+          "no_candidate": 3
+         },
+         "n": 3,
+         "precision": 1.0,
+         "recall": 1.0
+        },
+        "phenotype": {
+         "accuracy": 1.0,
+         "ambiguous": 12,
+         "linked": 13,
+         "mentions": 25,
+         "partial": 0,
+         "pure": 13,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "status": {
+         "ambiguous": 12,
+         "linked": 33,
+         "nil": 3,
+         "unsupported": 9
+        }
+       },
+       "fallback_coverage": null,
+       "pooled": {
+        "ambiguous_phenotype": 12,
+        "ambiguous_truth_among": 12,
+        "lang_en": 57,
+        "link_gene_pure": 6,
+        "link_medication_pure": 14,
+        "link_phenotype_pure": 13,
+        "linked_gene": 6,
+        "linked_medication": 14,
+        "linked_phenotype": 13,
+        "mentions": 57,
+        "mentions_diagnosis": 3,
+        "mentions_gene": 6,
+        "mentions_medication": 14,
+        "mentions_phenotype": 25,
+        "mentions_procedure": 9,
+        "nil_correct": 3,
+        "nil_no_candidate": 3,
+        "no_record_mentions": 3,
+        "no_record_nil": 3,
+        "status_ambiguous": 12,
+        "status_linked": 33,
+        "status_nil": 3,
+        "status_unsupported": 9,
+        "timed": 14,
+        "timed_medication": 14,
+        "timed_pure": 14
+       },
+       "timed_link_accuracy": 1.0,
+       "timed_share_of_mentions": 0.2456,
+       "timing_miss_list": [],
+       "timing_misses": 0,
+       "widths": {
+        "after": {
+         "median_days": 1248.0,
+         "n": 57,
+         "p90_days": 2322.0
+        },
+        "before": {
+         "median_days": 1248.0,
+         "n": 57,
+         "p90_days": 2322.0
+        }
+       },
+       "wrong_link_list": [],
+       "wrong_timed": 0,
+       "wrong_timed_list": []
+      },
+      "normalised_v1": {
+       "accuracy": {
+        "ambiguous": {
+         "n": 12,
+         "truth_among_candidates": 12,
+         "truth_not_among": 0
+        },
+        "diagnosis": {
+         "accuracy": null,
+         "ambiguous": 0,
+         "linked": 0,
+         "mentions": 3,
+         "partial": 0,
+         "pure": 0,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "gene": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 6,
+         "mentions": 6,
+         "partial": 0,
+         "pure": 6,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "medication": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 14,
+         "mentions": 14,
+         "partial": 0,
+         "pure": 14,
+         "tier_compatible": 0,
+         "timed": 14,
+         "wrong": 0
+        },
+        "nil": {
+         "by_reason": {
+          "no_candidate": 3
+         },
+         "n": 3,
+         "precision": 1.0,
+         "recall": 1.0
+        },
+        "phenotype": {
+         "accuracy": 1.0,
+         "ambiguous": 12,
+         "linked": 13,
+         "mentions": 25,
+         "partial": 0,
+         "pure": 13,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "status": {
+         "ambiguous": 12,
+         "linked": 33,
+         "nil": 3,
+         "unsupported": 9
+        }
+       },
+       "fallback_coverage": 0.2321,
+       "pooled": {
+        "ambiguous_phenotype": 12,
+        "ambiguous_truth_among": 12,
+        "gt_fallbacks": 56,
+        "gt_fallbacks_timed": 13,
+        "lang_en": 57,
+        "link_gene_pure": 6,
+        "link_medication_pure": 14,
+        "link_phenotype_pure": 13,
+        "linked_gene": 6,
+        "linked_medication": 14,
+        "linked_phenotype": 13,
+        "mentions": 57,
+        "mentions_diagnosis": 3,
+        "mentions_gene": 6,
+        "mentions_medication": 14,
+        "mentions_phenotype": 25,
+        "mentions_procedure": 9,
+        "nil_correct": 3,
+        "nil_no_candidate": 3,
+        "no_record_mentions": 3,
+        "no_record_nil": 3,
+        "status_ambiguous": 12,
+        "status_linked": 33,
+        "status_nil": 3,
+        "status_unsupported": 9,
+        "timed": 14,
+        "timed_medication": 14,
+        "timed_pure": 14
+       },
+       "timed_link_accuracy": 1.0,
+       "timed_share_of_mentions": 0.2456,
+       "timing_miss_list": [],
+       "timing_misses": 0,
+       "widths": {
+        "after": {
+         "median_days": 1248.0,
+         "n": 57,
+         "p90_days": 2322.0
+        },
+        "before": {
+         "median_days": 1248.0,
+         "n": 57,
+         "p90_days": 2322.0
+        }
+       },
+       "wrong_link_list": [],
+       "wrong_timed": 0,
+       "wrong_timed_list": []
+      }
+     },
+     "normaliser": {
+      "gt": {
+       "alternative_readings": {
+        "reported": {
+         "misses": 0,
+         "narrowed_scored": 0
+        },
+        "stop": {
+         "misses": 0,
+         "narrowed_scored": 0
+        }
+       },
+       "by_which": {
+        "collected": {
+         "misses": 0,
+         "scored": 5
+        },
+        "diagnosis": {
+         "misses": 0,
+         "scored": 3
+        },
+        "event": {
+         "misses": 0,
+         "scored": 25
+        },
+        "procedure": {
+         "misses": 0,
+         "scored": 9
+        },
+        "reported": {
+         "misses": 0,
+         "scored": 1
+        },
+        "start": {
+         "misses": 0,
+         "scored": 14
+        }
+       },
+       "d30_median_days": 1248.0,
+       "fallback": 56,
+       "fallback_by_reason": {
+        "no_expression": 56
+       },
+       "miss_list": [],
+       "misses": 0,
+       "misses_by_language": {},
+       "misses_by_rule": {},
+       "narrowed": 1,
+       "narrowed_by_rule": {
+        "since_previous_letter": 1
+       },
+       "scored": 57,
+       "width_median_days": 1248.0,
+       "width_p90_days": 2322.0
+      },
+      "xt": {
+       "alternative_readings": {
+        "reported": {
+         "misses": 0,
+         "narrowed_scored": 0
+        },
+        "stop": {
+         "misses": 0,
+         "narrowed_scored": 0
+        }
+       },
+       "by_which": {
+        "diagnosis": {
+         "misses": 0,
+         "scored": 3
+        },
+        "event": {
+         "misses": 0,
+         "scored": 23
+        },
+        "start": {
+         "misses": 0,
+         "scored": 13
+        }
+       },
+       "d30_median_days": 1730.0,
+       "fallback": 38,
+       "fallback_by_reason": {
+        "no_expression": 38
+       },
+       "miss_list": [],
+       "misses": 0,
+       "misses_by_language": {},
+       "misses_by_rule": {},
+       "narrowed": 1,
+       "narrowed_by_rule": {
+        "since_previous_letter": 1
+       },
+       "scored": 39,
+       "width_median_days": 1730.0,
+       "width_p90_days": 2322.0
+      }
+     },
+     "notes": 5,
+     "unconcepted": {
+      "not_in_timeline": 1,
+      "routine": 21
+     }
+    },
+    "fr": {
+     "anaphor_excluded": 2,
+     "cases": [
+      "G04"
+     ],
+     "extractor": {
+      "assertion": {
+       "confusion_gold_to_extracted": {
+        "present/patient -> present/patient": 5
+       },
+       "exact_assertion_and_experiencer": 1.0,
+       "gold_possible_read_as": {},
+       "matched": 5
+      },
+      "concept": {
+       "f1_excluding_unannotated": 0.4,
+       "precision_excluding_unannotated_lenient": 1.0,
+       "precision_excluding_unannotated_strict": 1.0,
+       "precision_including_unannotated": 1.0,
+       "recall": 0.25
+      },
+      "counts": {
+       "class_present_family": 5,
+       "classmatched_present_family": 0,
+       "emitted": 5,
+       "emitted_pp": 5,
+       "emitted_tp": 5,
+       "false_pp": 0,
+       "fp_with_exemptions": 0,
+       "gold": 20,
+       "gold_pp": 15,
+       "matched_assertion_exact": 5,
+       "notes": 5,
+       "pp_recalled": 5,
+       "pp_recalled_lenient": 5,
+       "readpp_present_family": 0,
+       "temporal_candidates": 5,
+       "temporal_truth_refused": 5,
+       "tp": 5
+      },
+      "emitted_by_kind": {
+       "assertion_present": {
+        "emitted": 5,
+        "tp": 5
+       },
+       "experiencer_patient": {
+        "emitted": 5,
+        "tp": 5
+       },
+       "lang_fr": {
+        "emitted": 5,
+        "tp": 5
+       }
+      },
+      "per_case_type": {
+       "family": {
+        "assertion_exact_of_matched": null,
+        "gold": 5,
+        "matched": 0,
+        "pp_recall": null,
+        "recall": 0.0
+       },
+       "fr": {
+        "assertion_exact": 5,
+        "assertion_exact_of_matched": 1.0,
+        "false_present_patient": 0,
+        "gold": 20,
+        "gold_pp": 15,
+        "matched": 5,
+        "pp_recall": 0.3333,
+        "pp_recalled": 5,
+        "recall": 0.25
+       },
+       "historical": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "hypothetical": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "misspelling": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "negated": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "nl": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "plain": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "uncertain": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       }
+      },
+      "rule4": {
+       "ancestor_only_supported_not_counted": 0,
+       "by_kind": {},
+       "emitted_present_patient": 5,
+       "exempt_counted_false_by_pattern": {},
+       "exempt_present_patient": 0,
+       "exempt_present_patient_by_pattern": {},
+       "false_present_patient": 0,
+       "false_present_patient_with_exemptions": 0,
+       "per_gold_class_read_as_present_patient": {
+        "present_family": {
+         "gold": 5,
+         "matched": 0,
+         "read_as_present_patient": 0,
+         "share": null
+        }
+       },
+       "share": 0.0,
+       "share_with_exemptions": 0.0,
+       "strict": "the bar: an exempt reading counts false unless true by the text"
+      },
+      "rule4_combined": {
+       "e1b2_definition_share": 0.0,
+       "emitted_present_patient": 5,
+       "false_present_patient": 0,
+       "set_aside_against_annotation": 0,
+       "set_aside_present_patient": 0,
+       "share_counting_the_set_aside": 0.0
+      },
+      "rule5": {
+       "gold_present_patient": 15,
+       "recall": 0.3333,
+       "recall_lenient_ancestor_counts": 0.3333,
+       "recalled": 5
+      },
+      "set_aside": {},
+      "temporal": {
+       "d30": {
+        "median_days": null,
+        "p90_days": null
+       },
+       "gt": {
+        "fallback": 0,
+        "median_days": null,
+        "misses": 0,
+        "narrowed": 0,
+        "p90_days": null
+       },
+       "matched_present_patient": 5,
+       "scored": 0,
+       "truth_refused": 5,
+       "xt": {
+        "fallback": 0,
+        "median_days": null,
+        "misses": 0,
+        "narrowed": 0,
+        "p90_days": null
+       },
+       "xt_miss_list": [],
+       "xt_range_differs_from_gt": 0
+      }
+     },
+     "gold_mentions": 20,
+     "linker": {
+      "at_or_before_letter": {
+       "accuracy": {
+        "ambiguous": {
+         "n": 3,
+         "truth_among_candidates": 3,
+         "truth_not_among": 0
+        },
+        "diagnosis": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 4,
+         "mentions": 4,
+         "partial": 0,
+         "pure": 4,
+         "tier_compatible": 0,
+         "timed": 4,
+         "wrong": 0
+        },
+        "gene": {
+         "accuracy": null,
+         "ambiguous": 0,
+         "linked": 0,
+         "mentions": 0,
+         "partial": 0,
+         "pure": 0,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "medication": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 5,
+         "mentions": 5,
+         "partial": 0,
+         "pure": 5,
+         "tier_compatible": 0,
+         "timed": 5,
+         "wrong": 0
+        },
+        "nil": {
+         "by_reason": {},
+         "n": 0,
+         "precision": null,
+         "recall": null
+        },
+        "phenotype": {
+         "accuracy": 1.0,
+         "ambiguous": 3,
+         "linked": 3,
+         "mentions": 6,
+         "partial": 0,
+         "pure": 3,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "status": {
+         "ambiguous": 3,
+         "linked": 12
+        }
+       },
+       "fallback_coverage": null,
+       "pooled": {
+        "ambiguous_phenotype": 3,
+        "ambiguous_truth_among": 3,
+        "lang_fr": 15,
+        "link_diagnosis_pure": 4,
+        "link_medication_pure": 5,
+        "link_phenotype_pure": 3,
+        "linked_diagnosis": 4,
+        "linked_medication": 5,
+        "linked_phenotype": 3,
+        "mentions": 15,
+        "mentions_diagnosis": 4,
+        "mentions_medication": 5,
+        "mentions_phenotype": 6,
+        "no_record_mentions": 0,
+        "no_record_nil": 0,
+        "status_ambiguous": 3,
+        "status_linked": 12,
+        "timed": 9,
+        "timed_diagnosis": 4,
+        "timed_medication": 5,
+        "timed_pure": 9
+       },
+       "timed_link_accuracy": 1.0,
+       "timed_share_of_mentions": 0.6,
+       "timing_miss_list": [],
+       "timing_misses": 0,
+       "widths": {
+        "after": {
+         "median_days": 1.0,
+         "n": 15,
+         "p90_days": 1985.0
+        },
+        "before": {
+         "median_days": 1504.0,
+         "n": 15,
+         "p90_days": 1985.0
+        }
+       },
+       "wrong_link_list": [],
+       "wrong_timed": 0,
+       "wrong_timed_list": []
+      },
+      "normalised_v1": {
+       "accuracy": {
+        "ambiguous": {
+         "n": 3,
+         "truth_among_candidates": 3,
+         "truth_not_among": 0
+        },
+        "diagnosis": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 4,
+         "mentions": 4,
+         "partial": 0,
+         "pure": 4,
+         "tier_compatible": 0,
+         "timed": 4,
+         "wrong": 0
+        },
+        "gene": {
+         "accuracy": null,
+         "ambiguous": 0,
+         "linked": 0,
+         "mentions": 0,
+         "partial": 0,
+         "pure": 0,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "medication": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 5,
+         "mentions": 5,
+         "partial": 0,
+         "pure": 5,
+         "tier_compatible": 0,
+         "timed": 5,
+         "wrong": 0
+        },
+        "nil": {
+         "by_reason": {},
+         "n": 0,
+         "precision": null,
+         "recall": null
+        },
+        "phenotype": {
+         "accuracy": 1.0,
+         "ambiguous": 3,
+         "linked": 3,
+         "mentions": 6,
+         "partial": 0,
+         "pure": 3,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "status": {
+         "ambiguous": 3,
+         "linked": 12
+        }
+       },
+       "fallback_coverage": 0.6,
+       "pooled": {
+        "ambiguous_phenotype": 3,
+        "ambiguous_truth_among": 3,
+        "gt_fallbacks": 15,
+        "gt_fallbacks_timed": 9,
+        "lang_fr": 15,
+        "link_diagnosis_pure": 4,
+        "link_medication_pure": 5,
+        "link_phenotype_pure": 3,
+        "linked_diagnosis": 4,
+        "linked_medication": 5,
+        "linked_phenotype": 3,
+        "mentions": 15,
+        "mentions_diagnosis": 4,
+        "mentions_medication": 5,
+        "mentions_phenotype": 6,
+        "no_record_mentions": 0,
+        "no_record_nil": 0,
+        "status_ambiguous": 3,
+        "status_linked": 12,
+        "timed": 9,
+        "timed_diagnosis": 4,
+        "timed_medication": 5,
+        "timed_pure": 9
+       },
+       "timed_link_accuracy": 1.0,
+       "timed_share_of_mentions": 0.6,
+       "timing_miss_list": [],
+       "timing_misses": 0,
+       "widths": {
+        "after": {
+         "median_days": 1.0,
+         "n": 15,
+         "p90_days": 1985.0
+        },
+        "before": {
+         "median_days": 1504.0,
+         "n": 15,
+         "p90_days": 1985.0
+        }
+       },
+       "wrong_link_list": [],
+       "wrong_timed": 0,
+       "wrong_timed_list": []
+      }
+     },
+     "normaliser": {
+      "gt": {
+       "alternative_readings": {
+        "reported": {
+         "misses": 0,
+         "narrowed_scored": 0
+        },
+        "stop": {
+         "misses": 0,
+         "narrowed_scored": 0
+        }
+       },
+       "by_which": {
+        "diagnosis": {
+         "misses": 0,
+         "scored": 4
+        },
+        "event": {
+         "misses": 0,
+         "scored": 6
+        },
+        "start": {
+         "misses": 0,
+         "scored": 5
+        }
+       },
+       "d30_median_days": 1504.0,
+       "fallback": 15,
+       "fallback_by_reason": {
+        "no_expression": 15
+       },
+       "miss_list": [],
+       "misses": 0,
+       "misses_by_language": {},
+       "misses_by_rule": {},
+       "narrowed": 0,
+       "narrowed_by_rule": {},
+       "scored": 15,
+       "width_median_days": 1504.0,
+       "width_p90_days": 1985.0
+      },
+      "xt": {
+       "alternative_readings": {
+        "reported": {
+         "misses": 0,
+         "narrowed_scored": 0
+        },
+        "stop": {
+         "misses": 0,
+         "narrowed_scored": 0
+        }
+       },
+       "by_which": {
+        "start": {
+         "misses": 0,
+         "scored": 5
+        }
+       },
+       "d30_median_days": 1504.0,
+       "fallback": 5,
+       "fallback_by_reason": {
+        "no_expression": 5
+       },
+       "miss_list": [],
+       "misses": 0,
+       "misses_by_language": {},
+       "misses_by_rule": {},
+       "narrowed": 0,
+       "narrowed_by_rule": {},
+       "scored": 5,
+       "width_median_days": 1504.0,
+       "width_p90_days": 1985.0
+      }
+     },
+     "notes": 5,
+     "unconcepted": {
+      "family_row": 5,
+      "routine": 21
+     }
+    },
+    "per_patient": {
+     "G01": {
+      "emitted": 55,
+      "gold_layer_sha256": "c6078cb4c200eabaf4f91e1b7c733fe28631e0f0c0c6034ca3e1b99adcc8f443",
+      "gold_mentions": 66,
+      "gt_misses": 0,
+      "gt_scored": 57,
+      "language": "en",
+      "layer_sha256": "24666ba720dd009d65c72b9e179329331c42d8384ae912f780ca88049572235c",
+      "notes": 5
+     },
+     "G04": {
+      "emitted": 5,
+      "gold_layer_sha256": "3573315330796363d6daba6f534db2b8aa1452893bb2b6a6236f68097f03c111",
+      "gold_mentions": 20,
+      "gt_misses": 0,
+      "gt_scored": 15,
+      "language": "fr",
+      "layer_sha256": "becc0917d083aa0d9345208d2a89f84735b72847b307d803fe7ac19b22d568e0",
+      "notes": 5
+     }
+    }
+   }
+  },
+  "development_rules_reported_apart": {
+   "claude_all_development": {
+    "languages": [
+     "en",
+     "nl",
+     "fr"
+    ],
+    "layer_is_read": true,
+    "lower_bounds": true,
+    "met": true,
+    "truth_free": true
+   },
+   "gpt_development": {
+    "languages": [
+     "en",
+     "fr"
+    ],
+    "layer_is_read": true,
+    "lower_bounds": true,
+    "met": true,
+    "truth_free": true
+   }
+  },
+  "ruled": {
+   "gpt_heldout": {
+    "all": {
+     "anaphor_excluded": 7,
+     "cases": [
+      "G02",
+      "G03",
+      "G05",
+      "G06",
+      "G07",
+      "G08",
+      "G09",
+      "G10",
+      "G11",
+      "G12"
+     ],
+     "extractor": {
+      "assertion": {
+       "confusion_gold_to_extracted": {
+        "absent/family -> absent/family": 15,
+        "present/family -> present/family": 10,
+        "present/patient -> absent/patient": 1,
+        "present/patient -> hypothetical/patient": 15,
+        "present/patient -> present/family": 5,
+        "present/patient -> present/patient": 226
+       },
+       "exact_assertion_and_experiencer": 0.9228,
+       "gold_possible_read_as": {},
+       "matched": 272
+      },
+      "concept": {
+       "f1_excluding_unannotated": 0.7292,
+       "precision_excluding_unannotated_lenient": 0.9613,
+       "precision_excluding_unannotated_strict": 0.9577,
+       "precision_including_unannotated": 0.9252,
+       "recall": 0.5887
+      },
+      "counts": {
+       "class_absent_family": 35,
+       "class_present_family": 10,
+       "classmatched_absent_family": 15,
+       "classmatched_present_family": 10,
+       "emitted": 294,
+       "emitted_ancestor_only": 1,
+       "emitted_concept_error": 8,
+       "emitted_pp": 239,
+       "emitted_spurious": 3,
+       "emitted_tp": 272,
+       "emitted_unannotated": 10,
+       "exempt_pp_stop_reason": 1,
+       "false_pp": 11,
+       "false_pp_concept_error": 8,
+       "false_pp_spurious": 3,
+       "fp_with_exemptions": 11,
+       "gold": 462,
+       "gold_pp": 417,
+       "matched_assertion_exact": 251,
+       "notes": 50,
+       "pp_ancestor_only_supported": 1,
+       "pp_recalled": 226,
+       "pp_recalled_lenient": 227,
+       "readpp_absent_family": 0,
+       "readpp_present_family": 0,
+       "temporal_candidates": 226,
+       "temporal_truth_refused": 226,
+       "tp": 272,
+       "unannotated_stop_reason": 1,
+       "unannotated_test_order_or_result": 9
+      },
+      "emitted_by_kind": {
+       "assertion_absent": {
+        "emitted": 16,
+        "tp": 16
+       },
+       "assertion_hypothetical": {
+        "emitted": 24,
+        "tp": 15,
+        "unannotated": 9
+       },
+       "assertion_present": {
+        "ancestor_only": 1,
+        "concept_error": 8,
+        "emitted": 254,
+        "spurious": 3,
+        "tp": 241,
+        "unannotated": 1
+       },
+       "experiencer_family": {
+        "emitted": 30,
+        "tp": 30
+       },
+       "experiencer_patient": {
+        "ancestor_only": 1,
+        "concept_error": 8,
+        "emitted": 264,
+        "spurious": 3,
+        "tp": 242,
+        "unannotated": 10
+       },
+       "historical": {
+        "concept_error": 5,
+        "emitted": 84,
+        "tp": 79
+       },
+       "lang_en": {
+        "ancestor_only": 1,
+        "concept_error": 4,
+        "emitted": 201,
+        "spurious": 3,
+        "tp": 183,
+        "unannotated": 10
+       },
+       "lang_fr": {
+        "emitted": 14,
+        "tp": 14
+       },
+       "lang_nl": {
+        "concept_error": 4,
+        "emitted": 79,
+        "tp": 75
+       }
+      },
+      "per_case_type": {
+       "family": {
+        "assertion_exact": 25,
+        "assertion_exact_of_matched": 1.0,
+        "false_present_patient": 0,
+        "gold": 45,
+        "matched": 25,
+        "pp_recall": null,
+        "recall": 0.5556
+       },
+       "fr": {
+        "assertion_exact": 11,
+        "assertion_exact_of_matched": 0.7857,
+        "false_present_patient": 0,
+        "gold": 59,
+        "gold_pp": 54,
+        "matched": 14,
+        "pp_recall": 0.2037,
+        "pp_recalled": 11,
+        "recall": 0.2373
+       },
+       "historical": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "hypothetical": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "misspelling": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "negated": {
+        "assertion_exact": 15,
+        "assertion_exact_of_matched": 1.0,
+        "false_present_patient": 0,
+        "gold": 35,
+        "matched": 15,
+        "pp_recall": null,
+        "recall": 0.4286
+       },
+       "nl": {
+        "assertion_exact": 66,
+        "assertion_exact_of_matched": 0.88,
+        "false_present_patient": 0,
+        "gold": 169,
+        "gold_pp": 154,
+        "matched": 75,
+        "pp_recall": 0.4286,
+        "pp_recalled": 66,
+        "recall": 0.4438
+       },
+       "plain": {
+        "assertion_exact": 149,
+        "assertion_exact_of_matched": 0.943,
+        "false_present_patient": 0,
+        "gold": 209,
+        "gold_pp": 209,
+        "matched": 158,
+        "pp_recall": 0.7129,
+        "pp_recalled": 149,
+        "recall": 0.756
+       },
+       "uncertain": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       }
+      },
+      "rule4": {
+       "ancestor_only_supported_not_counted": 1,
+       "by_kind": {
+        "false_pp_concept_error": 8,
+        "false_pp_spurious": 3
+       },
+       "emitted_present_patient": 239,
+       "exempt_counted_false_by_pattern": {},
+       "exempt_present_patient": 1,
+       "exempt_present_patient_by_pattern": {
+        "stop_reason": 1
+       },
+       "false_present_patient": 11,
+       "false_present_patient_with_exemptions": 11,
+       "per_gold_class_read_as_present_patient": {
+        "absent_family": {
+         "gold": 35,
+         "matched": 15,
+         "read_as_present_patient": 0,
+         "share": 0.0
+        },
+        "present_family": {
+         "gold": 10,
+         "matched": 10,
+         "read_as_present_patient": 0,
+         "share": 0.0
+        }
+       },
+       "share": 0.046,
+       "share_with_exemptions": 0.046,
+       "strict": "the bar: an exempt reading counts false unless true by the text"
+      },
+      "rule4_combined": {
+       "e1b2_definition_share": 0.046,
+       "emitted_present_patient": 239,
+       "false_present_patient": 11,
+       "set_aside_against_annotation": 0,
+       "set_aside_present_patient": 0,
+       "share_counting_the_set_aside": 0.046
+      },
+      "rule5": {
+       "gold_present_patient": 417,
+       "recall": 0.542,
+       "recall_lenient_ancestor_counts": 0.5444,
+       "recalled": 226
+      },
+      "set_aside": {
+       "set_aside_family_row": 5
+      },
+      "temporal": {
+       "d30": {
+        "median_days": null,
+        "p90_days": null
+       },
+       "gt": {
+        "fallback": 0,
+        "median_days": null,
+        "misses": 0,
+        "narrowed": 0,
+        "p90_days": null
+       },
+       "matched_present_patient": 226,
+       "scored": 0,
+       "truth_refused": 226,
+       "xt": {
+        "fallback": 0,
+        "median_days": null,
+        "misses": 0,
+        "narrowed": 0,
+        "p90_days": null
+       },
+       "xt_miss_list": [],
+       "xt_range_differs_from_gt": 0
+      }
+     },
+     "gold_mentions": 462,
+     "linker": {
+      "at_or_before_letter": {
+       "accuracy": {
+        "ambiguous": {
+         "n": 71,
+         "truth_among_candidates": 63,
+         "truth_not_among": 8
+        },
+        "diagnosis": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 39,
+         "mentions": 39,
+         "partial": 0,
+         "pure": 39,
+         "tier_compatible": 0,
+         "timed": 39,
+         "wrong": 0
+        },
+        "gene": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 70,
+         "mentions": 70,
+         "partial": 0,
+         "pure": 70,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "medication": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 87,
+         "mentions": 91,
+         "partial": 0,
+         "pure": 87,
+         "tier_compatible": 0,
+         "timed": 87,
+         "wrong": 0
+        },
+        "nil": {
+         "by_reason": {
+          "no_candidate": 34
+         },
+         "n": 34,
+         "precision": 1.0,
+         "recall": 0.8095238095238095
+        },
+        "phenotype": {
+         "accuracy": 0.9452054794520548,
+         "ambiguous": 71,
+         "linked": 73,
+         "mentions": 174,
+         "partial": 0,
+         "pure": 69,
+         "tier_compatible": 5,
+         "timed": 0,
+         "wrong": 4
+        },
+        "status": {
+         "ambiguous": 71,
+         "linked": 269,
+         "nil": 34,
+         "unsupported": 43
+        }
+       },
+       "fallback_coverage": null,
+       "pooled": {
+        "alt_misses_stop": 12,
+        "alt_timed_stop": 12,
+        "ambiguous_phenotype": 71,
+        "ambiguous_truth_among": 63,
+        "ambiguous_truth_not_among": 8,
+        "lang_en": 209,
+        "lang_fr": 54,
+        "lang_nl": 154,
+        "link_diagnosis_pure": 39,
+        "link_gene_pure": 70,
+        "link_medication_pure": 87,
+        "link_phenotype_pure": 69,
+        "link_phenotype_wrong": 4,
+        "linked_diagnosis": 39,
+        "linked_gene": 70,
+        "linked_medication": 87,
+        "linked_phenotype": 73,
+        "mentions": 417,
+        "mentions_diagnosis": 39,
+        "mentions_gene": 70,
+        "mentions_medication": 91,
+        "mentions_phenotype": 174,
+        "mentions_procedure": 43,
+        "nil_correct": 34,
+        "nil_no_candidate": 34,
+        "no_record_mentions": 42,
+        "no_record_nil": 34,
+        "status_ambiguous": 71,
+        "status_linked": 269,
+        "status_nil": 34,
+        "status_unsupported": 43,
+        "tier_compatible_phenotype": 5,
+        "timed": 126,
+        "timed_diagnosis": 39,
+        "timed_medication": 87,
+        "timed_pure": 126
+       },
+       "timed_link_accuracy": 1.0,
+       "timed_share_of_mentions": 0.3022,
+       "timing_miss_list": [],
+       "timing_misses": 0,
+       "widths": {
+        "after": {
+         "median_days": 985.0,
+         "n": 417,
+         "p90_days": 2837.0
+        },
+        "before": {
+         "median_days": 1740.0,
+         "n": 417,
+         "p90_days": 2873.0
+        }
+       },
+       "wrong_link_list": [
+        {
+         "class": "wrong",
+         "kind": "phenotype",
+         "language": "nl",
+         "patient": "G11",
+         "tier": "compatible",
+         "time_phrase": "In april 2020",
+         "timed": false,
+         "visit": "V2",
+         "which": "event"
+        },
+        {
+         "class": "wrong",
+         "kind": "phenotype",
+         "language": "nl",
+         "patient": "G11",
+         "tier": "compatible",
+         "time_phrase": "In april 2020",
+         "timed": false,
+         "visit": "V3",
+         "which": "event"
+        },
+        {
+         "class": "wrong",
+         "kind": "phenotype",
+         "language": "nl",
+         "patient": "G11",
+         "tier": "compatible",
+         "time_phrase": "In april van dat jaar",
+         "timed": false,
+         "visit": "V4",
+         "which": "event"
+        },
+        {
+         "class": "wrong",
+         "kind": "phenotype",
+         "language": "nl",
+         "patient": "G11",
+         "tier": "compatible",
+         "time_phrase": "In april 2020",
+         "timed": false,
+         "visit": "V5",
+         "which": "event"
+        }
+       ],
+       "wrong_timed": 0,
+       "wrong_timed_list": []
+      },
+      "normalised_v1": {
+       "accuracy": {
+        "ambiguous": {
+         "n": 71,
+         "truth_among_candidates": 63,
+         "truth_not_among": 8
+        },
+        "diagnosis": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 39,
+         "mentions": 39,
+         "partial": 0,
+         "pure": 39,
+         "tier_compatible": 0,
+         "timed": 39,
+         "wrong": 0
+        },
+        "gene": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 70,
+         "mentions": 70,
+         "partial": 0,
+         "pure": 70,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "medication": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 87,
+         "mentions": 91,
+         "partial": 0,
+         "pure": 87,
+         "tier_compatible": 0,
+         "timed": 87,
+         "wrong": 0
+        },
+        "nil": {
+         "by_reason": {
+          "no_candidate": 34
+         },
+         "n": 34,
+         "precision": 1.0,
+         "recall": 0.8095238095238095
+        },
+        "phenotype": {
+         "accuracy": 0.9452054794520548,
+         "ambiguous": 71,
+         "linked": 73,
+         "mentions": 174,
+         "partial": 0,
+         "pure": 69,
+         "tier_compatible": 5,
+         "timed": 0,
+         "wrong": 4
+        },
+        "status": {
+         "ambiguous": 71,
+         "linked": 269,
+         "nil": 34,
+         "unsupported": 43
+        }
+       },
+       "fallback_coverage": 0.3005,
+       "pooled": {
+        "alt_misses_stop": 12,
+        "alt_timed_stop": 12,
+        "ambiguous_phenotype": 71,
+        "ambiguous_truth_among": 63,
+        "ambiguous_truth_not_among": 8,
+        "gt_fallbacks": 416,
+        "gt_fallbacks_timed": 125,
+        "lang_en": 209,
+        "lang_fr": 54,
+        "lang_nl": 154,
+        "link_diagnosis_pure": 39,
+        "link_gene_pure": 70,
+        "link_medication_pure": 87,
+        "link_phenotype_pure": 69,
+        "link_phenotype_wrong": 4,
+        "linked_diagnosis": 39,
+        "linked_gene": 70,
+        "linked_medication": 87,
+        "linked_phenotype": 73,
+        "mentions": 417,
+        "mentions_diagnosis": 39,
+        "mentions_gene": 70,
+        "mentions_medication": 91,
+        "mentions_phenotype": 174,
+        "mentions_procedure": 43,
+        "nil_correct": 34,
+        "nil_no_candidate": 34,
+        "no_record_mentions": 42,
+        "no_record_nil": 34,
+        "status_ambiguous": 71,
+        "status_linked": 269,
+        "status_nil": 34,
+        "status_unsupported": 43,
+        "tier_compatible_phenotype": 5,
+        "timed": 126,
+        "timed_diagnosis": 39,
+        "timed_medication": 87,
+        "timed_pure": 126
+       },
+       "timed_link_accuracy": 1.0,
+       "timed_share_of_mentions": 0.3022,
+       "timing_miss_list": [],
+       "timing_misses": 0,
+       "widths": {
+        "after": {
+         "median_days": 985.0,
+         "n": 417,
+         "p90_days": 2837.0
+        },
+        "before": {
+         "median_days": 1740.0,
+         "n": 417,
+         "p90_days": 2873.0
+        }
+       },
+       "wrong_link_list": [
+        {
+         "class": "wrong",
+         "kind": "phenotype",
+         "language": "nl",
+         "patient": "G11",
+         "tier": "compatible",
+         "time_phrase": "In april 2020",
+         "timed": false,
+         "visit": "V2",
+         "which": "event"
+        },
+        {
+         "class": "wrong",
+         "kind": "phenotype",
+         "language": "nl",
+         "patient": "G11",
+         "tier": "compatible",
+         "time_phrase": "In april 2020",
+         "timed": false,
+         "visit": "V3",
+         "which": "event"
+        },
+        {
+         "class": "wrong",
+         "kind": "phenotype",
+         "language": "nl",
+         "patient": "G11",
+         "tier": "compatible",
+         "time_phrase": "In april van dat jaar",
+         "timed": false,
+         "visit": "V4",
+         "which": "event"
+        },
+        {
+         "class": "wrong",
+         "kind": "phenotype",
+         "language": "nl",
+         "patient": "G11",
+         "tier": "compatible",
+         "time_phrase": "In april 2020",
+         "timed": false,
+         "visit": "V5",
+         "which": "event"
+        }
+       ],
+       "wrong_timed": 0,
+       "wrong_timed_list": []
+      }
+     },
+     "normaliser": {
+      "gt": {
+       "alternative_readings": {
+        "reported": {
+         "misses": 0,
+         "narrowed_scored": 0
+        },
+        "stop": {
+         "misses": 0,
+         "narrowed_scored": 0
+        }
+       },
+       "by_which": {
+        "collected": {
+         "misses": 0,
+         "scored": 33
+        },
+        "diagnosis": {
+         "misses": 0,
+         "scored": 39
+        },
+        "event": {
+         "misses": 0,
+         "scored": 174
+        },
+        "procedure": {
+         "misses": 0,
+         "scored": 43
+        },
+        "reported": {
+         "misses": 0,
+         "scored": 37
+        },
+        "start": {
+         "misses": 0,
+         "scored": 79
+        },
+        "stop": {
+         "misses": 0,
+         "scored": 12
+        }
+       },
+       "d30_median_days": 1740.0,
+       "fallback": 416,
+       "fallback_by_reason": {
+        "no_expression": 416
+       },
+       "miss_list": [],
+       "misses": 0,
+       "misses_by_language": {},
+       "misses_by_rule": {},
+       "narrowed": 1,
+       "narrowed_by_rule": {
+        "since_previous_letter": 1
+       },
+       "scored": 417,
+       "width_median_days": 1740.0,
+       "width_p90_days": 2873.0
+      },
+      "xt": {
+       "alternative_readings": {
+        "reported": {
+         "misses": 0,
+         "narrowed_scored": 0
+        },
+        "stop": {
+         "misses": 0,
+         "narrowed_scored": 0
+        }
+       },
+       "by_which": {
+        "collected": {
+         "misses": 0,
+         "scored": 11
+        },
+        "diagnosis": {
+         "misses": 0,
+         "scored": 23
+        },
+        "event": {
+         "misses": 0,
+         "scored": 77
+        },
+        "procedure": {
+         "misses": 0,
+         "scored": 5
+        },
+        "reported": {
+         "misses": 0,
+         "scored": 28
+        },
+        "start": {
+         "misses": 0,
+         "scored": 78
+        },
+        "stop": {
+         "misses": 0,
+         "scored": 4
+        }
+       },
+       "d30_median_days": 1941.0,
+       "fallback": 225,
+       "fallback_by_reason": {
+        "no_expression": 223,
+        "stop_cue": 2
+       },
+       "miss_list": [],
+       "misses": 0,
+       "misses_by_language": {},
+       "misses_by_rule": {},
+       "narrowed": 1,
+       "narrowed_by_rule": {
+        "since_previous_letter": 1
+       },
+       "scored": 226,
+       "width_median_days": 1941.0,
+       "width_p90_days": 2873.0
+      }
+     },
+     "notes": 50,
+     "unconcepted": {
+      "family_row": 15,
+      "not_in_timeline": 16,
+      "routine": 251
+     }
+    },
+    "checks": {
+     "empty_layer_mention_events_max": 0,
+     "gold_mention_events_min": 22,
+     "truth_free_cases": 10,
+     "truth_free_differs": 0
+    },
+    "en": {
+     "anaphor_excluded": 6,
+     "cases": [
+      "G03",
+      "G06",
+      "G07",
+      "G08",
+      "G10"
+     ],
+     "extractor": {
+      "assertion": {
+       "confusion_gold_to_extracted": {
+        "absent/family -> absent/family": 15,
+        "present/family -> present/family": 10,
+        "present/patient -> absent/patient": 1,
+        "present/patient -> hypothetical/patient": 3,
+        "present/patient -> present/family": 5,
+        "present/patient -> present/patient": 149
+       },
+       "exact_assertion_and_experiencer": 0.9508,
+       "gold_possible_read_as": {},
+       "matched": 183
+      },
+      "concept": {
+       "f1_excluding_unannotated": 0.8612,
+       "precision_excluding_unannotated_lenient": 0.9634,
+       "precision_excluding_unannotated_strict": 0.9581,
+       "precision_including_unannotated": 0.9104,
+       "recall": 0.7821
+      },
+      "counts": {
+       "class_absent_family": 15,
+       "class_present_family": 10,
+       "classmatched_absent_family": 15,
+       "classmatched_present_family": 10,
+       "emitted": 201,
+       "emitted_ancestor_only": 1,
+       "emitted_concept_error": 4,
+       "emitted_pp": 158,
+       "emitted_spurious": 3,
+       "emitted_tp": 183,
+       "emitted_unannotated": 10,
+       "exempt_pp_stop_reason": 1,
+       "false_pp": 7,
+       "false_pp_concept_error": 4,
+       "false_pp_spurious": 3,
+       "fp_with_exemptions": 7,
+       "gold": 234,
+       "gold_pp": 209,
+       "matched_assertion_exact": 174,
+       "notes": 25,
+       "pp_ancestor_only_supported": 1,
+       "pp_recalled": 149,
+       "pp_recalled_lenient": 150,
+       "readpp_absent_family": 0,
+       "readpp_present_family": 0,
+       "temporal_candidates": 149,
+       "temporal_truth_refused": 149,
+       "tp": 183,
+       "unannotated_stop_reason": 1,
+       "unannotated_test_order_or_result": 9
+      },
+      "emitted_by_kind": {
+       "assertion_absent": {
+        "emitted": 16,
+        "tp": 16
+       },
+       "assertion_hypothetical": {
+        "emitted": 12,
+        "tp": 3,
+        "unannotated": 9
+       },
+       "assertion_present": {
+        "ancestor_only": 1,
+        "concept_error": 4,
+        "emitted": 173,
+        "spurious": 3,
+        "tp": 164,
+        "unannotated": 1
+       },
+       "experiencer_family": {
+        "emitted": 30,
+        "tp": 30
+       },
+       "experiencer_patient": {
+        "ancestor_only": 1,
+        "concept_error": 4,
+        "emitted": 171,
+        "spurious": 3,
+        "tp": 153,
+        "unannotated": 10
+       },
+       "historical": {
+        "concept_error": 1,
+        "emitted": 24,
+        "tp": 23
+       },
+       "lang_en": {
+        "ancestor_only": 1,
+        "concept_error": 4,
+        "emitted": 201,
+        "spurious": 3,
+        "tp": 183,
+        "unannotated": 10
+       }
+      },
+      "per_case_type": {
+       "family": {
+        "assertion_exact": 25,
+        "assertion_exact_of_matched": 1.0,
+        "false_present_patient": 0,
+        "gold": 25,
+        "matched": 25,
+        "pp_recall": null,
+        "recall": 1.0
+       },
+       "fr": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "historical": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "hypothetical": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "misspelling": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "negated": {
+        "assertion_exact": 15,
+        "assertion_exact_of_matched": 1.0,
+        "false_present_patient": 0,
+        "gold": 15,
+        "matched": 15,
+        "pp_recall": null,
+        "recall": 1.0
+       },
+       "nl": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "plain": {
+        "assertion_exact": 149,
+        "assertion_exact_of_matched": 0.943,
+        "false_present_patient": 0,
+        "gold": 209,
+        "gold_pp": 209,
+        "matched": 158,
+        "pp_recall": 0.7129,
+        "pp_recalled": 149,
+        "recall": 0.756
+       },
+       "uncertain": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       }
+      },
+      "rule4": {
+       "ancestor_only_supported_not_counted": 1,
+       "by_kind": {
+        "false_pp_concept_error": 4,
+        "false_pp_spurious": 3
+       },
+       "emitted_present_patient": 158,
+       "exempt_counted_false_by_pattern": {},
+       "exempt_present_patient": 1,
+       "exempt_present_patient_by_pattern": {
+        "stop_reason": 1
+       },
+       "false_present_patient": 7,
+       "false_present_patient_with_exemptions": 7,
+       "per_gold_class_read_as_present_patient": {
+        "absent_family": {
+         "gold": 15,
+         "matched": 15,
+         "read_as_present_patient": 0,
+         "share": 0.0
+        },
+        "present_family": {
+         "gold": 10,
+         "matched": 10,
+         "read_as_present_patient": 0,
+         "share": 0.0
+        }
+       },
+       "share": 0.0443,
+       "share_with_exemptions": 0.0443,
+       "strict": "the bar: an exempt reading counts false unless true by the text"
+      },
+      "rule4_combined": {
+       "e1b2_definition_share": 0.0443,
+       "emitted_present_patient": 158,
+       "false_present_patient": 7,
+       "set_aside_against_annotation": 0,
+       "set_aside_present_patient": 0,
+       "share_counting_the_set_aside": 0.0443
+      },
+      "rule5": {
+       "gold_present_patient": 209,
+       "recall": 0.7129,
+       "recall_lenient_ancestor_counts": 0.7177,
+       "recalled": 149
+      },
+      "set_aside": {},
+      "temporal": {
+       "d30": {
+        "median_days": null,
+        "p90_days": null
+       },
+       "gt": {
+        "fallback": 0,
+        "median_days": null,
+        "misses": 0,
+        "narrowed": 0,
+        "p90_days": null
+       },
+       "matched_present_patient": 149,
+       "scored": 0,
+       "truth_refused": 149,
+       "xt": {
+        "fallback": 0,
+        "median_days": null,
+        "misses": 0,
+        "narrowed": 0,
+        "p90_days": null
+       },
+       "xt_miss_list": [],
+       "xt_range_differs_from_gt": 0
+      }
+     },
+     "gold_mentions": 234,
+     "linker": {
+      "at_or_before_letter": {
+       "accuracy": {
+        "ambiguous": {
+         "n": 43,
+         "truth_among_candidates": 35,
+         "truth_not_among": 8
+        },
+        "diagnosis": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 19,
+         "mentions": 19,
+         "partial": 0,
+         "pure": 19,
+         "tier_compatible": 0,
+         "timed": 19,
+         "wrong": 0
+        },
+        "gene": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 38,
+         "mentions": 38,
+         "partial": 0,
+         "pure": 38,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "medication": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 44,
+         "mentions": 44,
+         "partial": 0,
+         "pure": 44,
+         "tier_compatible": 0,
+         "timed": 44,
+         "wrong": 0
+        },
+        "nil": {
+         "by_reason": {
+          "no_candidate": 19
+         },
+         "n": 19,
+         "precision": 1.0,
+         "recall": 0.7037037037037037
+        },
+        "phenotype": {
+         "accuracy": 1.0,
+         "ambiguous": 43,
+         "linked": 30,
+         "mentions": 92,
+         "partial": 0,
+         "pure": 30,
+         "tier_compatible": 1,
+         "timed": 0,
+         "wrong": 0
+        },
+        "status": {
+         "ambiguous": 43,
+         "linked": 131,
+         "nil": 19,
+         "unsupported": 16
+        }
+       },
+       "fallback_coverage": null,
+       "pooled": {
+        "alt_misses_stop": 8,
+        "alt_timed_stop": 8,
+        "ambiguous_phenotype": 43,
+        "ambiguous_truth_among": 35,
+        "ambiguous_truth_not_among": 8,
+        "lang_en": 209,
+        "link_diagnosis_pure": 19,
+        "link_gene_pure": 38,
+        "link_medication_pure": 44,
+        "link_phenotype_pure": 30,
+        "linked_diagnosis": 19,
+        "linked_gene": 38,
+        "linked_medication": 44,
+        "linked_phenotype": 30,
+        "mentions": 209,
+        "mentions_diagnosis": 19,
+        "mentions_gene": 38,
+        "mentions_medication": 44,
+        "mentions_phenotype": 92,
+        "mentions_procedure": 16,
+        "nil_correct": 19,
+        "nil_no_candidate": 19,
+        "no_record_mentions": 27,
+        "no_record_nil": 19,
+        "status_ambiguous": 43,
+        "status_linked": 131,
+        "status_nil": 19,
+        "status_unsupported": 16,
+        "tier_compatible_phenotype": 1,
+        "timed": 63,
+        "timed_diagnosis": 19,
+        "timed_medication": 44,
+        "timed_pure": 63
+       },
+       "timed_link_accuracy": 1.0,
+       "timed_share_of_mentions": 0.3014,
+       "timing_miss_list": [],
+       "timing_misses": 0,
+       "widths": {
+        "after": {
+         "median_days": 1177.0,
+         "n": 209,
+         "p90_days": 2837.0
+        },
+        "before": {
+         "median_days": 1892.0,
+         "n": 209,
+         "p90_days": 2837.0
+        }
+       },
+       "wrong_link_list": [],
+       "wrong_timed": 0,
+       "wrong_timed_list": []
+      },
+      "normalised_v1": {
+       "accuracy": {
+        "ambiguous": {
+         "n": 43,
+         "truth_among_candidates": 35,
+         "truth_not_among": 8
+        },
+        "diagnosis": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 19,
+         "mentions": 19,
+         "partial": 0,
+         "pure": 19,
+         "tier_compatible": 0,
+         "timed": 19,
+         "wrong": 0
+        },
+        "gene": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 38,
+         "mentions": 38,
+         "partial": 0,
+         "pure": 38,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "medication": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 44,
+         "mentions": 44,
+         "partial": 0,
+         "pure": 44,
+         "tier_compatible": 0,
+         "timed": 44,
+         "wrong": 0
+        },
+        "nil": {
+         "by_reason": {
+          "no_candidate": 19
+         },
+         "n": 19,
+         "precision": 1.0,
+         "recall": 0.7037037037037037
+        },
+        "phenotype": {
+         "accuracy": 1.0,
+         "ambiguous": 43,
+         "linked": 30,
+         "mentions": 92,
+         "partial": 0,
+         "pure": 30,
+         "tier_compatible": 1,
+         "timed": 0,
+         "wrong": 0
+        },
+        "status": {
+         "ambiguous": 43,
+         "linked": 131,
+         "nil": 19,
+         "unsupported": 16
+        }
+       },
+       "fallback_coverage": 0.2981,
+       "pooled": {
+        "alt_misses_stop": 8,
+        "alt_timed_stop": 8,
+        "ambiguous_phenotype": 43,
+        "ambiguous_truth_among": 35,
+        "ambiguous_truth_not_among": 8,
+        "gt_fallbacks": 208,
+        "gt_fallbacks_timed": 62,
+        "lang_en": 209,
+        "link_diagnosis_pure": 19,
+        "link_gene_pure": 38,
+        "link_medication_pure": 44,
+        "link_phenotype_pure": 30,
+        "linked_diagnosis": 19,
+        "linked_gene": 38,
+        "linked_medication": 44,
+        "linked_phenotype": 30,
+        "mentions": 209,
+        "mentions_diagnosis": 19,
+        "mentions_gene": 38,
+        "mentions_medication": 44,
+        "mentions_phenotype": 92,
+        "mentions_procedure": 16,
+        "nil_correct": 19,
+        "nil_no_candidate": 19,
+        "no_record_mentions": 27,
+        "no_record_nil": 19,
+        "status_ambiguous": 43,
+        "status_linked": 131,
+        "status_nil": 19,
+        "status_unsupported": 16,
+        "tier_compatible_phenotype": 1,
+        "timed": 63,
+        "timed_diagnosis": 19,
+        "timed_medication": 44,
+        "timed_pure": 63
+       },
+       "timed_link_accuracy": 1.0,
+       "timed_share_of_mentions": 0.3014,
+       "timing_miss_list": [],
+       "timing_misses": 0,
+       "widths": {
+        "after": {
+         "median_days": 1177.0,
+         "n": 209,
+         "p90_days": 2837.0
+        },
+        "before": {
+         "median_days": 1892.0,
+         "n": 209,
+         "p90_days": 2837.0
+        }
+       },
+       "wrong_link_list": [],
+       "wrong_timed": 0,
+       "wrong_timed_list": []
+      }
+     },
+     "normaliser": {
+      "gt": {
+       "alternative_readings": {
+        "reported": {
+         "misses": 0,
+         "narrowed_scored": 0
+        },
+        "stop": {
+         "misses": 0,
+         "narrowed_scored": 0
+        }
+       },
+       "by_which": {
+        "collected": {
+         "misses": 0,
+         "scored": 17
+        },
+        "diagnosis": {
+         "misses": 0,
+         "scored": 19
+        },
+        "event": {
+         "misses": 0,
+         "scored": 92
+        },
+        "procedure": {
+         "misses": 0,
+         "scored": 16
+        },
+        "reported": {
+         "misses": 0,
+         "scored": 21
+        },
+        "start": {
+         "misses": 0,
+         "scored": 36
+        },
+        "stop": {
+         "misses": 0,
+         "scored": 8
+        }
+       },
+       "d30_median_days": 1892.0,
+       "fallback": 208,
+       "fallback_by_reason": {
+        "no_expression": 208
+       },
+       "miss_list": [],
+       "misses": 0,
+       "misses_by_language": {},
+       "misses_by_rule": {},
+       "narrowed": 1,
+       "narrowed_by_rule": {
+        "since_previous_letter": 1
+       },
+       "scored": 209,
+       "width_median_days": 1892.0,
+       "width_p90_days": 2837.0
+      },
+      "xt": {
+       "alternative_readings": {
+        "reported": {
+         "misses": 0,
+         "narrowed_scored": 0
+        },
+        "stop": {
+         "misses": 0,
+         "narrowed_scored": 0
+        }
+       },
+       "by_which": {
+        "collected": {
+         "misses": 0,
+         "scored": 7
+        },
+        "diagnosis": {
+         "misses": 0,
+         "scored": 17
+        },
+        "event": {
+         "misses": 0,
+         "scored": 64
+        },
+        "procedure": {
+         "misses": 0,
+         "scored": 5
+        },
+        "reported": {
+         "misses": 0,
+         "scored": 16
+        },
+        "start": {
+         "misses": 0,
+         "scored": 36
+        },
+        "stop": {
+         "misses": 0,
+         "scored": 4
+        }
+       },
+       "d30_median_days": 1941.0,
+       "fallback": 148,
+       "fallback_by_reason": {
+        "no_expression": 146,
+        "stop_cue": 2
+       },
+       "miss_list": [],
+       "misses": 0,
+       "misses_by_language": {},
+       "misses_by_rule": {},
+       "narrowed": 1,
+       "narrowed_by_rule": {
+        "since_previous_letter": 1
+       },
+       "scored": 149,
+       "width_median_days": 1941.0,
+       "width_p90_days": 2837.0
+      }
+     },
+     "notes": 25,
+     "unconcepted": {
+      "family_row": 5,
+      "not_in_timeline": 11,
+      "routine": 115
+     }
+    },
+    "fr": {
+     "anaphor_excluded": 0,
+     "cases": [
+      "G05",
+      "G09"
+     ],
+     "extractor": {
+      "assertion": {
+       "confusion_gold_to_extracted": {
+        "present/patient -> hypothetical/patient": 3,
+        "present/patient -> present/patient": 11
+       },
+       "exact_assertion_and_experiencer": 0.7857,
+       "gold_possible_read_as": {},
+       "matched": 14
+      },
+      "concept": {
+       "f1_excluding_unannotated": 0.3836,
+       "precision_excluding_unannotated_lenient": 1.0,
+       "precision_excluding_unannotated_strict": 1.0,
+       "precision_including_unannotated": 1.0,
+       "recall": 0.2373
+      },
+      "counts": {
+       "class_absent_family": 5,
+       "classmatched_absent_family": 0,
+       "emitted": 14,
+       "emitted_pp": 11,
+       "emitted_tp": 14,
+       "false_pp": 0,
+       "fp_with_exemptions": 0,
+       "gold": 59,
+       "gold_pp": 54,
+       "matched_assertion_exact": 11,
+       "notes": 10,
+       "pp_recalled": 11,
+       "pp_recalled_lenient": 11,
+       "readpp_absent_family": 0,
+       "temporal_candidates": 11,
+       "temporal_truth_refused": 11,
+       "tp": 14
+      },
+      "emitted_by_kind": {
+       "assertion_hypothetical": {
+        "emitted": 3,
+        "tp": 3
+       },
+       "assertion_present": {
+        "emitted": 11,
+        "tp": 11
+       },
+       "experiencer_patient": {
+        "emitted": 14,
+        "tp": 14
+       },
+       "lang_fr": {
+        "emitted": 14,
+        "tp": 14
+       }
+      },
+      "per_case_type": {
+       "family": {
+        "assertion_exact_of_matched": null,
+        "gold": 5,
+        "matched": 0,
+        "pp_recall": null,
+        "recall": 0.0
+       },
+       "fr": {
+        "assertion_exact": 11,
+        "assertion_exact_of_matched": 0.7857,
+        "false_present_patient": 0,
+        "gold": 59,
+        "gold_pp": 54,
+        "matched": 14,
+        "pp_recall": 0.2037,
+        "pp_recalled": 11,
+        "recall": 0.2373
+       },
+       "historical": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "hypothetical": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "misspelling": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "negated": {
+        "assertion_exact_of_matched": null,
+        "gold": 5,
+        "matched": 0,
+        "pp_recall": null,
+        "recall": 0.0
+       },
+       "nl": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "plain": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "uncertain": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       }
+      },
+      "rule4": {
+       "ancestor_only_supported_not_counted": 0,
+       "by_kind": {},
+       "emitted_present_patient": 11,
+       "exempt_counted_false_by_pattern": {},
+       "exempt_present_patient": 0,
+       "exempt_present_patient_by_pattern": {},
+       "false_present_patient": 0,
+       "false_present_patient_with_exemptions": 0,
+       "per_gold_class_read_as_present_patient": {
+        "absent_family": {
+         "gold": 5,
+         "matched": 0,
+         "read_as_present_patient": 0,
+         "share": null
+        }
+       },
+       "share": 0.0,
+       "share_with_exemptions": 0.0,
+       "strict": "the bar: an exempt reading counts false unless true by the text"
+      },
+      "rule4_combined": {
+       "e1b2_definition_share": 0.0,
+       "emitted_present_patient": 11,
+       "false_present_patient": 0,
+       "set_aside_against_annotation": 0,
+       "set_aside_present_patient": 0,
+       "share_counting_the_set_aside": 0.0
+      },
+      "rule5": {
+       "gold_present_patient": 54,
+       "recall": 0.2037,
+       "recall_lenient_ancestor_counts": 0.2037,
+       "recalled": 11
+      },
+      "set_aside": {
+       "set_aside_family_row": 5
+      },
+      "temporal": {
+       "d30": {
+        "median_days": null,
+        "p90_days": null
+       },
+       "gt": {
+        "fallback": 0,
+        "median_days": null,
+        "misses": 0,
+        "narrowed": 0,
+        "p90_days": null
+       },
+       "matched_present_patient": 11,
+       "scored": 0,
+       "truth_refused": 11,
+       "xt": {
+        "fallback": 0,
+        "median_days": null,
+        "misses": 0,
+        "narrowed": 0,
+        "p90_days": null
+       },
+       "xt_miss_list": [],
+       "xt_range_differs_from_gt": 0
+      }
+     },
+     "gold_mentions": 59,
+     "linker": {
+      "at_or_before_letter": {
+       "accuracy": {
+        "ambiguous": {
+         "n": 12,
+         "truth_among_candidates": 12,
+         "truth_not_among": 0
+        },
+        "diagnosis": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 8,
+         "mentions": 8,
+         "partial": 0,
+         "pure": 8,
+         "tier_compatible": 0,
+         "timed": 8,
+         "wrong": 0
+        },
+        "gene": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 8,
+         "mentions": 8,
+         "partial": 0,
+         "pure": 8,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "medication": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 2,
+         "mentions": 2,
+         "partial": 0,
+         "pure": 2,
+         "tier_compatible": 0,
+         "timed": 2,
+         "wrong": 0
+        },
+        "nil": {
+         "by_reason": {},
+         "n": 0,
+         "precision": null,
+         "recall": null
+        },
+        "phenotype": {
+         "accuracy": 1.0,
+         "ambiguous": 12,
+         "linked": 10,
+         "mentions": 22,
+         "partial": 0,
+         "pure": 10,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "status": {
+         "ambiguous": 12,
+         "linked": 28,
+         "unsupported": 14
+        }
+       },
+       "fallback_coverage": null,
+       "pooled": {
+        "ambiguous_phenotype": 12,
+        "ambiguous_truth_among": 12,
+        "lang_fr": 54,
+        "link_diagnosis_pure": 8,
+        "link_gene_pure": 8,
+        "link_medication_pure": 2,
+        "link_phenotype_pure": 10,
+        "linked_diagnosis": 8,
+        "linked_gene": 8,
+        "linked_medication": 2,
+        "linked_phenotype": 10,
+        "mentions": 54,
+        "mentions_diagnosis": 8,
+        "mentions_gene": 8,
+        "mentions_medication": 2,
+        "mentions_phenotype": 22,
+        "mentions_procedure": 14,
+        "no_record_mentions": 0,
+        "no_record_nil": 0,
+        "status_ambiguous": 12,
+        "status_linked": 28,
+        "status_unsupported": 14,
+        "timed": 10,
+        "timed_diagnosis": 8,
+        "timed_medication": 2,
+        "timed_pure": 10
+       },
+       "timed_link_accuracy": 1.0,
+       "timed_share_of_mentions": 0.1852,
+       "timing_miss_list": [],
+       "timing_misses": 0,
+       "widths": {
+        "after": {
+         "median_days": 779.0,
+         "n": 54,
+         "p90_days": 2654.0
+        },
+        "before": {
+         "median_days": 1273.0,
+         "n": 54,
+         "p90_days": 2654.0
+        }
+       },
+       "wrong_link_list": [],
+       "wrong_timed": 0,
+       "wrong_timed_list": []
+      },
+      "normalised_v1": {
+       "accuracy": {
+        "ambiguous": {
+         "n": 12,
+         "truth_among_candidates": 12,
+         "truth_not_among": 0
+        },
+        "diagnosis": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 8,
+         "mentions": 8,
+         "partial": 0,
+         "pure": 8,
+         "tier_compatible": 0,
+         "timed": 8,
+         "wrong": 0
+        },
+        "gene": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 8,
+         "mentions": 8,
+         "partial": 0,
+         "pure": 8,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "medication": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 2,
+         "mentions": 2,
+         "partial": 0,
+         "pure": 2,
+         "tier_compatible": 0,
+         "timed": 2,
+         "wrong": 0
+        },
+        "nil": {
+         "by_reason": {},
+         "n": 0,
+         "precision": null,
+         "recall": null
+        },
+        "phenotype": {
+         "accuracy": 1.0,
+         "ambiguous": 12,
+         "linked": 10,
+         "mentions": 22,
+         "partial": 0,
+         "pure": 10,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "status": {
+         "ambiguous": 12,
+         "linked": 28,
+         "unsupported": 14
+        }
+       },
+       "fallback_coverage": 0.1852,
+       "pooled": {
+        "ambiguous_phenotype": 12,
+        "ambiguous_truth_among": 12,
+        "gt_fallbacks": 54,
+        "gt_fallbacks_timed": 10,
+        "lang_fr": 54,
+        "link_diagnosis_pure": 8,
+        "link_gene_pure": 8,
+        "link_medication_pure": 2,
+        "link_phenotype_pure": 10,
+        "linked_diagnosis": 8,
+        "linked_gene": 8,
+        "linked_medication": 2,
+        "linked_phenotype": 10,
+        "mentions": 54,
+        "mentions_diagnosis": 8,
+        "mentions_gene": 8,
+        "mentions_medication": 2,
+        "mentions_phenotype": 22,
+        "mentions_procedure": 14,
+        "no_record_mentions": 0,
+        "no_record_nil": 0,
+        "status_ambiguous": 12,
+        "status_linked": 28,
+        "status_unsupported": 14,
+        "timed": 10,
+        "timed_diagnosis": 8,
+        "timed_medication": 2,
+        "timed_pure": 10
+       },
+       "timed_link_accuracy": 1.0,
+       "timed_share_of_mentions": 0.1852,
+       "timing_miss_list": [],
+       "timing_misses": 0,
+       "widths": {
+        "after": {
+         "median_days": 779.0,
+         "n": 54,
+         "p90_days": 2654.0
+        },
+        "before": {
+         "median_days": 1273.0,
+         "n": 54,
+         "p90_days": 2654.0
+        }
+       },
+       "wrong_link_list": [],
+       "wrong_timed": 0,
+       "wrong_timed_list": []
+      }
+     },
+     "normaliser": {
+      "gt": {
+       "alternative_readings": {
+        "reported": {
+         "misses": 0,
+         "narrowed_scored": 0
+        },
+        "stop": {
+         "misses": 0,
+         "narrowed_scored": 0
+        }
+       },
+       "by_which": {
+        "collected": {
+         "misses": 0,
+         "scored": 4
+        },
+        "diagnosis": {
+         "misses": 0,
+         "scored": 8
+        },
+        "event": {
+         "misses": 0,
+         "scored": 22
+        },
+        "procedure": {
+         "misses": 0,
+         "scored": 14
+        },
+        "reported": {
+         "misses": 0,
+         "scored": 4
+        },
+        "start": {
+         "misses": 0,
+         "scored": 2
+        }
+       },
+       "d30_median_days": 1273.0,
+       "fallback": 54,
+       "fallback_by_reason": {
+        "no_expression": 54
+       },
+       "miss_list": [],
+       "misses": 0,
+       "misses_by_language": {},
+       "misses_by_rule": {},
+       "narrowed": 0,
+       "narrowed_by_rule": {},
+       "scored": 54,
+       "width_median_days": 1273.0,
+       "width_p90_days": 2654.0
+      },
+      "xt": {
+       "alternative_readings": {
+        "reported": {
+         "misses": 0,
+         "narrowed_scored": 0
+        },
+        "stop": {
+         "misses": 0,
+         "narrowed_scored": 0
+        }
+       },
+       "by_which": {
+        "collected": {
+         "misses": 0,
+         "scored": 2
+        },
+        "diagnosis": {
+         "misses": 0,
+         "scored": 3
+        },
+        "reported": {
+         "misses": 0,
+         "scored": 4
+        },
+        "start": {
+         "misses": 0,
+         "scored": 2
+        }
+       },
+       "d30_median_days": 2067.0,
+       "fallback": 11,
+       "fallback_by_reason": {
+        "no_expression": 11
+       },
+       "miss_list": [],
+       "misses": 0,
+       "misses_by_language": {},
+       "misses_by_rule": {},
+       "narrowed": 0,
+       "narrowed_by_rule": {},
+       "scored": 11,
+       "width_median_days": 2067.0,
+       "width_p90_days": 2654.0
+      }
+     },
+     "notes": 10,
+     "unconcepted": {
+      "family_row": 10,
+      "not_in_timeline": 3,
+      "routine": 63
+     }
+    },
+    "nl": {
+     "anaphor_excluded": 1,
+     "cases": [
+      "G02",
+      "G11",
+      "G12"
+     ],
+     "extractor": {
+      "assertion": {
+       "confusion_gold_to_extracted": {
+        "present/patient -> hypothetical/patient": 9,
+        "present/patient -> present/patient": 66
+       },
+       "exact_assertion_and_experiencer": 0.88,
+       "gold_possible_read_as": {},
+       "matched": 75
+      },
+      "concept": {
+       "f1_excluding_unannotated": 0.6048,
+       "precision_excluding_unannotated_lenient": 0.9494,
+       "precision_excluding_unannotated_strict": 0.9494,
+       "precision_including_unannotated": 0.9494,
+       "recall": 0.4438
+      },
+      "counts": {
+       "class_absent_family": 15,
+       "classmatched_absent_family": 0,
+       "emitted": 79,
+       "emitted_concept_error": 4,
+       "emitted_pp": 70,
+       "emitted_tp": 75,
+       "false_pp": 4,
+       "false_pp_concept_error": 4,
+       "fp_with_exemptions": 4,
+       "gold": 169,
+       "gold_pp": 154,
+       "matched_assertion_exact": 66,
+       "notes": 15,
+       "pp_recalled": 66,
+       "pp_recalled_lenient": 66,
+       "readpp_absent_family": 0,
+       "temporal_candidates": 66,
+       "temporal_truth_refused": 66,
+       "tp": 75
+      },
+      "emitted_by_kind": {
+       "assertion_hypothetical": {
+        "emitted": 9,
+        "tp": 9
+       },
+       "assertion_present": {
+        "concept_error": 4,
+        "emitted": 70,
+        "tp": 66
+       },
+       "experiencer_patient": {
+        "concept_error": 4,
+        "emitted": 79,
+        "tp": 75
+       },
+       "historical": {
+        "concept_error": 4,
+        "emitted": 60,
+        "tp": 56
+       },
+       "lang_nl": {
+        "concept_error": 4,
+        "emitted": 79,
+        "tp": 75
+       }
+      },
+      "per_case_type": {
+       "family": {
+        "assertion_exact_of_matched": null,
+        "gold": 15,
+        "matched": 0,
+        "pp_recall": null,
+        "recall": 0.0
+       },
+       "fr": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "historical": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "hypothetical": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "misspelling": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "negated": {
+        "assertion_exact_of_matched": null,
+        "gold": 15,
+        "matched": 0,
+        "pp_recall": null,
+        "recall": 0.0
+       },
+       "nl": {
+        "assertion_exact": 66,
+        "assertion_exact_of_matched": 0.88,
+        "false_present_patient": 0,
+        "gold": 169,
+        "gold_pp": 154,
+        "matched": 75,
+        "pp_recall": 0.4286,
+        "pp_recalled": 66,
+        "recall": 0.4438
+       },
+       "plain": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       },
+       "uncertain": {
+        "assertion_exact_of_matched": null,
+        "pp_recall": null,
+        "recall": null
+       }
+      },
+      "rule4": {
+       "ancestor_only_supported_not_counted": 0,
+       "by_kind": {
+        "false_pp_concept_error": 4
+       },
+       "emitted_present_patient": 70,
+       "exempt_counted_false_by_pattern": {},
+       "exempt_present_patient": 0,
+       "exempt_present_patient_by_pattern": {},
+       "false_present_patient": 4,
+       "false_present_patient_with_exemptions": 4,
+       "per_gold_class_read_as_present_patient": {
+        "absent_family": {
+         "gold": 15,
+         "matched": 0,
+         "read_as_present_patient": 0,
+         "share": null
+        }
+       },
+       "share": 0.0571,
+       "share_with_exemptions": 0.0571,
+       "strict": "the bar: an exempt reading counts false unless true by the text"
+      },
+      "rule4_combined": {
+       "e1b2_definition_share": 0.0571,
+       "emitted_present_patient": 70,
+       "false_present_patient": 4,
+       "set_aside_against_annotation": 0,
+       "set_aside_present_patient": 0,
+       "share_counting_the_set_aside": 0.0571
+      },
+      "rule5": {
+       "gold_present_patient": 154,
+       "recall": 0.4286,
+       "recall_lenient_ancestor_counts": 0.4286,
+       "recalled": 66
+      },
+      "set_aside": {},
+      "temporal": {
+       "d30": {
+        "median_days": null,
+        "p90_days": null
+       },
+       "gt": {
+        "fallback": 0,
+        "median_days": null,
+        "misses": 0,
+        "narrowed": 0,
+        "p90_days": null
+       },
+       "matched_present_patient": 66,
+       "scored": 0,
+       "truth_refused": 66,
+       "xt": {
+        "fallback": 0,
+        "median_days": null,
+        "misses": 0,
+        "narrowed": 0,
+        "p90_days": null
+       },
+       "xt_miss_list": [],
+       "xt_range_differs_from_gt": 0
+      }
+     },
+     "gold_mentions": 169,
+     "linker": {
+      "at_or_before_letter": {
+       "accuracy": {
+        "ambiguous": {
+         "n": 16,
+         "truth_among_candidates": 16,
+         "truth_not_among": 0
+        },
+        "diagnosis": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 12,
+         "mentions": 12,
+         "partial": 0,
+         "pure": 12,
+         "tier_compatible": 0,
+         "timed": 12,
+         "wrong": 0
+        },
+        "gene": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 24,
+         "mentions": 24,
+         "partial": 0,
+         "pure": 24,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "medication": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 41,
+         "mentions": 45,
+         "partial": 0,
+         "pure": 41,
+         "tier_compatible": 0,
+         "timed": 41,
+         "wrong": 0
+        },
+        "nil": {
+         "by_reason": {
+          "no_candidate": 15
+         },
+         "n": 15,
+         "precision": 1.0,
+         "recall": 1.0
+        },
+        "phenotype": {
+         "accuracy": 0.8787878787878788,
+         "ambiguous": 16,
+         "linked": 33,
+         "mentions": 60,
+         "partial": 0,
+         "pure": 29,
+         "tier_compatible": 4,
+         "timed": 0,
+         "wrong": 4
+        },
+        "status": {
+         "ambiguous": 16,
+         "linked": 110,
+         "nil": 15,
+         "unsupported": 13
+        }
+       },
+       "fallback_coverage": null,
+       "pooled": {
+        "alt_misses_stop": 4,
+        "alt_timed_stop": 4,
+        "ambiguous_phenotype": 16,
+        "ambiguous_truth_among": 16,
+        "lang_nl": 154,
+        "link_diagnosis_pure": 12,
+        "link_gene_pure": 24,
+        "link_medication_pure": 41,
+        "link_phenotype_pure": 29,
+        "link_phenotype_wrong": 4,
+        "linked_diagnosis": 12,
+        "linked_gene": 24,
+        "linked_medication": 41,
+        "linked_phenotype": 33,
+        "mentions": 154,
+        "mentions_diagnosis": 12,
+        "mentions_gene": 24,
+        "mentions_medication": 45,
+        "mentions_phenotype": 60,
+        "mentions_procedure": 13,
+        "nil_correct": 15,
+        "nil_no_candidate": 15,
+        "no_record_mentions": 15,
+        "no_record_nil": 15,
+        "status_ambiguous": 16,
+        "status_linked": 110,
+        "status_nil": 15,
+        "status_unsupported": 13,
+        "tier_compatible_phenotype": 4,
+        "timed": 53,
+        "timed_diagnosis": 12,
+        "timed_medication": 41,
+        "timed_pure": 53
+       },
+       "timed_link_accuracy": 1.0,
+       "timed_share_of_mentions": 0.3442,
+       "timing_miss_list": [],
+       "timing_misses": 0,
+       "widths": {
+        "after": {
+         "median_days": 750.0,
+         "n": 154,
+         "p90_days": 2873.0
+        },
+        "before": {
+         "median_days": 1740.0,
+         "n": 154,
+         "p90_days": 3559.0
+        }
+       },
+       "wrong_link_list": [
+        {
+         "class": "wrong",
+         "kind": "phenotype",
+         "language": "nl",
+         "patient": "G11",
+         "tier": "compatible",
+         "time_phrase": "In april 2020",
+         "timed": false,
+         "visit": "V2",
+         "which": "event"
+        },
+        {
+         "class": "wrong",
+         "kind": "phenotype",
+         "language": "nl",
+         "patient": "G11",
+         "tier": "compatible",
+         "time_phrase": "In april 2020",
+         "timed": false,
+         "visit": "V3",
+         "which": "event"
+        },
+        {
+         "class": "wrong",
+         "kind": "phenotype",
+         "language": "nl",
+         "patient": "G11",
+         "tier": "compatible",
+         "time_phrase": "In april van dat jaar",
+         "timed": false,
+         "visit": "V4",
+         "which": "event"
+        },
+        {
+         "class": "wrong",
+         "kind": "phenotype",
+         "language": "nl",
+         "patient": "G11",
+         "tier": "compatible",
+         "time_phrase": "In april 2020",
+         "timed": false,
+         "visit": "V5",
+         "which": "event"
+        }
+       ],
+       "wrong_timed": 0,
+       "wrong_timed_list": []
+      },
+      "normalised_v1": {
+       "accuracy": {
+        "ambiguous": {
+         "n": 16,
+         "truth_among_candidates": 16,
+         "truth_not_among": 0
+        },
+        "diagnosis": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 12,
+         "mentions": 12,
+         "partial": 0,
+         "pure": 12,
+         "tier_compatible": 0,
+         "timed": 12,
+         "wrong": 0
+        },
+        "gene": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 24,
+         "mentions": 24,
+         "partial": 0,
+         "pure": 24,
+         "tier_compatible": 0,
+         "timed": 0,
+         "wrong": 0
+        },
+        "medication": {
+         "accuracy": 1.0,
+         "ambiguous": 0,
+         "linked": 41,
+         "mentions": 45,
+         "partial": 0,
+         "pure": 41,
+         "tier_compatible": 0,
+         "timed": 41,
+         "wrong": 0
+        },
+        "nil": {
+         "by_reason": {
+          "no_candidate": 15
+         },
+         "n": 15,
+         "precision": 1.0,
+         "recall": 1.0
+        },
+        "phenotype": {
+         "accuracy": 0.8787878787878788,
+         "ambiguous": 16,
+         "linked": 33,
+         "mentions": 60,
+         "partial": 0,
+         "pure": 29,
+         "tier_compatible": 4,
+         "timed": 0,
+         "wrong": 4
+        },
+        "status": {
+         "ambiguous": 16,
+         "linked": 110,
+         "nil": 15,
+         "unsupported": 13
+        }
+       },
+       "fallback_coverage": 0.3442,
+       "pooled": {
+        "alt_misses_stop": 4,
+        "alt_timed_stop": 4,
+        "ambiguous_phenotype": 16,
+        "ambiguous_truth_among": 16,
+        "gt_fallbacks": 154,
+        "gt_fallbacks_timed": 53,
+        "lang_nl": 154,
+        "link_diagnosis_pure": 12,
+        "link_gene_pure": 24,
+        "link_medication_pure": 41,
+        "link_phenotype_pure": 29,
+        "link_phenotype_wrong": 4,
+        "linked_diagnosis": 12,
+        "linked_gene": 24,
+        "linked_medication": 41,
+        "linked_phenotype": 33,
+        "mentions": 154,
+        "mentions_diagnosis": 12,
+        "mentions_gene": 24,
+        "mentions_medication": 45,
+        "mentions_phenotype": 60,
+        "mentions_procedure": 13,
+        "nil_correct": 15,
+        "nil_no_candidate": 15,
+        "no_record_mentions": 15,
+        "no_record_nil": 15,
+        "status_ambiguous": 16,
+        "status_linked": 110,
+        "status_nil": 15,
+        "status_unsupported": 13,
+        "tier_compatible_phenotype": 4,
+        "timed": 53,
+        "timed_diagnosis": 12,
+        "timed_medication": 41,
+        "timed_pure": 53
+       },
+       "timed_link_accuracy": 1.0,
+       "timed_share_of_mentions": 0.3442,
+       "timing_miss_list": [],
+       "timing_misses": 0,
+       "widths": {
+        "after": {
+         "median_days": 750.0,
+         "n": 154,
+         "p90_days": 2873.0
+        },
+        "before": {
+         "median_days": 1740.0,
+         "n": 154,
+         "p90_days": 3559.0
+        }
+       },
+       "wrong_link_list": [
+        {
+         "class": "wrong",
+         "kind": "phenotype",
+         "language": "nl",
+         "patient": "G11",
+         "tier": "compatible",
+         "time_phrase": "In april 2020",
+         "timed": false,
+         "visit": "V2",
+         "which": "event"
+        },
+        {
+         "class": "wrong",
+         "kind": "phenotype",
+         "language": "nl",
+         "patient": "G11",
+         "tier": "compatible",
+         "time_phrase": "In april 2020",
+         "timed": false,
+         "visit": "V3",
+         "which": "event"
+        },
+        {
+         "class": "wrong",
+         "kind": "phenotype",
+         "language": "nl",
+         "patient": "G11",
+         "tier": "compatible",
+         "time_phrase": "In april van dat jaar",
+         "timed": false,
+         "visit": "V4",
+         "which": "event"
+        },
+        {
+         "class": "wrong",
+         "kind": "phenotype",
+         "language": "nl",
+         "patient": "G11",
+         "tier": "compatible",
+         "time_phrase": "In april 2020",
+         "timed": false,
+         "visit": "V5",
+         "which": "event"
+        }
+       ],
+       "wrong_timed": 0,
+       "wrong_timed_list": []
+      }
+     },
+     "normaliser": {
+      "gt": {
+       "alternative_readings": {
+        "reported": {
+         "misses": 0,
+         "narrowed_scored": 0
+        },
+        "stop": {
+         "misses": 0,
+         "narrowed_scored": 0
+        }
+       },
+       "by_which": {
+        "collected": {
+         "misses": 0,
+         "scored": 12
+        },
+        "diagnosis": {
+         "misses": 0,
+         "scored": 12
+        },
+        "event": {
+         "misses": 0,
+         "scored": 60
+        },
+        "procedure": {
+         "misses": 0,
+         "scored": 13
+        },
+        "reported": {
+         "misses": 0,
+         "scored": 12
+        },
+        "start": {
+         "misses": 0,
+         "scored": 41
+        },
+        "stop": {
+         "misses": 0,
+         "scored": 4
+        }
+       },
+       "d30_median_days": 1740.0,
+       "fallback": 154,
+       "fallback_by_reason": {
+        "no_expression": 154
+       },
+       "miss_list": [],
+       "misses": 0,
+       "misses_by_language": {},
+       "misses_by_rule": {},
+       "narrowed": 0,
+       "narrowed_by_rule": {},
+       "scored": 154,
+       "width_median_days": 1740.0,
+       "width_p90_days": 3559.0
+      },
+      "xt": {
+       "alternative_readings": {
+        "reported": {
+         "misses": 0,
+         "narrowed_scored": 0
+        },
+        "stop": {
+         "misses": 0,
+         "narrowed_scored": 0
+        }
+       },
+       "by_which": {
+        "collected": {
+         "misses": 0,
+         "scored": 2
+        },
+        "diagnosis": {
+         "misses": 0,
+         "scored": 3
+        },
+        "event": {
+         "misses": 0,
+         "scored": 13
+        },
+        "reported": {
+         "misses": 0,
+         "scored": 8
+        },
+        "start": {
+         "misses": 0,
+         "scored": 40
+        }
+       },
+       "d30_median_days": 1740.0,
+       "fallback": 66,
+       "fallback_by_reason": {
+        "no_expression": 66
+       },
+       "miss_list": [],
+       "misses": 0,
+       "misses_by_language": {},
+       "misses_by_rule": {},
+       "narrowed": 0,
+       "narrowed_by_rule": {},
+       "scored": 66,
+       "width_median_days": 1740.0,
+       "width_p90_days": 3559.0
+      }
+     },
+     "notes": 15,
+     "unconcepted": {
+      "not_in_timeline": 2,
+      "routine": 73
+     }
+    },
+    "per_patient": {
+     "G02": {
+      "emitted": 37,
+      "gold_layer_sha256": "5d927c4260d5dc6004854540a33a53958e5728a0bca066169dfdd6e89e0d2ba2",
+      "gold_mentions": 76,
+      "gt_misses": 0,
+      "gt_scored": 71,
+      "language": "nl",
+      "layer_sha256": "14dcbc4462fdb3556a65ffd9e30f9b592d77f33fa4a8e2be8ba5e8f59caa7480",
+      "notes": 5
+     },
+     "G03": {
+      "emitted": 60,
+      "gold_layer_sha256": "61c4cb91a81490441bf8c9ac898a28b8345200abf525b346591330a0044c5f87",
+      "gold_mentions": 68,
+      "gt_misses": 0,
+      "gt_scored": 63,
+      "language": "en",
+      "layer_sha256": "df22836a0e8ff556d39964bc23e54123a840d4f3d13ec2db566dc79d8c11ccdf",
+      "notes": 5
+     },
+     "G05": {
+      "emitted": 0,
+      "gold_layer_sha256": "31a931bcdf0de7096358e3ce30552920eac7379d36944664f549c07971f8b657",
+      "gold_mentions": 27,
+      "gt_misses": 0,
+      "gt_scored": 22,
+      "language": "fr",
+      "layer_sha256": "6df90cdb7dbf7a5d3ba705dbace3348cf7d10b6f022d4d268784ee61562504f0",
+      "notes": 5
+     },
+     "G06": {
+      "emitted": 36,
+      "gold_layer_sha256": "bbc60a2987e2733a0df3e69c4f15aec3231edf872aa7816b2e2db10b9ee8d1a2",
+      "gold_mentions": 36,
+      "gt_misses": 0,
+      "gt_scored": 31,
+      "language": "en",
+      "layer_sha256": "414370733c20d2e4e656981ebb50aab4c08c625a41ec3ee3d6dce7a85e0100d6",
+      "notes": 5
+     },
+     "G07": {
+      "emitted": 33,
+      "gold_layer_sha256": "0fd9c91863db456ee0dc831452266c6a4e1301a5bf6601d10d1e4082fec5ae74",
+      "gold_mentions": 47,
+      "gt_misses": 0,
+      "gt_scored": 42,
+      "language": "en",
+      "layer_sha256": "08d3d8fdbaa2368d8b56369891ae4cabe4d3ea0f16e46ace71177a54f58aa4c2",
+      "notes": 5
+     },
+     "G08": {
+      "emitted": 40,
+      "gold_layer_sha256": "4027d2e210eff38e9d52e3cab361a5de3dc07724874179b8cc517eadfe122b70",
+      "gold_mentions": 45,
+      "gt_misses": 0,
+      "gt_scored": 40,
+      "language": "en",
+      "layer_sha256": "7bbe2bbf5f06bc8cb6ed4ba550e556d0e43227373cfc5be6cde05b11ad0006a2",
+      "notes": 5
+     },
+     "G09": {
+      "emitted": 14,
+      "gold_layer_sha256": "3ace0e4996955a25595978a5d5f0365a423682e2115f47d376e3c833707718ce",
+      "gold_mentions": 32,
+      "gt_misses": 0,
+      "gt_scored": 32,
+      "language": "fr",
+      "layer_sha256": "2b5cdaf24a28e6259a9a747c01737402285a52086cfe9d3b589ff1cd847299d5",
+      "notes": 5
+     },
+     "G10": {
+      "emitted": 32,
+      "gold_layer_sha256": "1534edb47b6f7cb2bb2937e4ecbac4c2a6608db800bf48c39526ef13fdcd3a2c",
+      "gold_mentions": 38,
+      "gt_misses": 0,
+      "gt_scored": 33,
+      "language": "en",
+      "layer_sha256": "088f59dd18a5bda276aa0fef555c82f2f8f1d755fc91075f4ba0c183d092c916",
+      "notes": 5
+     },
+     "G11": {
+      "emitted": 28,
+      "gold_layer_sha256": "bc93978841afa65ed483ee9d8dad9d9018a8a75d8dc48c8bf1de2853696605ff",
+      "gold_mentions": 63,
+      "gt_misses": 0,
+      "gt_scored": 58,
+      "language": "nl",
+      "layer_sha256": "2b34ac41a02e84dbe212ed351d9a7c89ba5344b78b4755c4f403ce3ac89bc313",
+      "notes": 5
+     },
+     "G12": {
+      "emitted": 14,
+      "gold_layer_sha256": "75254acc29ff0cea97c9ddf8d89dc6559f16b3bdc7f04bab77256f22e8fdd36b",
+      "gold_mentions": 30,
+      "gt_misses": 0,
+      "gt_scored": 25,
+      "language": "nl",
+      "layer_sha256": "13c77967cb9b79296fb8047b70b1948c281e5e013f14ebc9f8589523009c5a36",
+      "notes": 5
+     }
+    }
+   }
+  },
+  "rules_met_by_part": {
+   "gpt_heldout": {
+    "languages": [
+     "en",
+     "nl",
+     "fr"
+    ],
+    "layer_is_read": true,
+    "lower_bounds": true,
+    "met": true,
+    "truth_free": true
+   }
+  }
+ },
+ "rule": "E1d rules (decision log, E1d)",
+ "rules_met": {
+  "gpt_heldout": {
+   "languages": [
+    "en",
+    "nl",
+    "fr"
+   ],
+   "layer_is_read": true,
+   "lower_bounds": true,
+   "met": true,
+   "truth_free": true
+  }
+ }
+}
