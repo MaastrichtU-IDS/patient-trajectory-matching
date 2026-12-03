@@ -5,6 +5,7 @@ on:
       - 'docs/temporal-kg/specification/**'
       - '.github/workflows/temporal-semantics.yml'
   push:
+    branches: [main]   # branch pushes are covered by their pull request (no duplicate runs)
     paths:
       - 'docs/temporal-kg/specification/**'
       - '.github/workflows/temporal-semantics.yml'

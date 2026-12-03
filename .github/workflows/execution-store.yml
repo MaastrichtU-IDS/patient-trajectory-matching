@@ -1,5 +1,10 @@
 name: execution store
-on: [push, pull_request, workflow_dispatch]
+# Branch pushes are covered by their pull request; a push runs only on main (no duplicate runs).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

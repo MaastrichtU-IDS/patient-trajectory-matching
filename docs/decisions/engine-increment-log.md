@@ -5947,6 +5947,7 @@ The largest transitions: exact → possible 1,319; excluded → none 894; possib
 - **Under stated findings the trade-off is material** (reported, Q6; for the owner):
   - Sequence has 7 of 16 child types unresolved, and Tree and Graph 7 of 7. A first seizure that letter mentions date from birth leaves its order uncertain.
   - Blank is 1,021 exact of 1,200 candidates, against 0 with D49's point windows.
+  - **Owner decision (2026-12-02): keep it.** Stated findings stay on the index-anchored request (D52's rewrite, shipped by D52d), with its trade-off as reported; they do not go back to D49's point windows. Since then, E3a's linking (an option) and E5a's anchored measurement show the trade-off narrowing: in the anchored form with `normalised_v1` and `linked_v1`, Sequence reaches 51 and Tree 37 `exact` against the oracle's 54 and 40 (E5a).
 
 *Follow-up: D52b,* the same code plus the narrowing cache, with fresh rules.
 
