@@ -12,9 +12,9 @@
 !demos/mockups/datasets.py
 !demos/mockups/match_worker.py
 !demos/mockups/mimic_demo_fetch.py
-!demos/mockups/store_query.py
-!demos/mockups/store_trajectory.py
-!demos/mockups/store_parity.py
+!demos/mockups/store_*.py
+!tools/extraction/data/medspacy/en_section_patterns.json
+!tools/extraction/data/medspacy/LICENSE
 !demos/mockups/index.html
 !demos/mockups/shared/
 !demos/mockups/patient-first/
