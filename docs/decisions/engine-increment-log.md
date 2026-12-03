@@ -7237,7 +7237,7 @@ Templates and requests are E0b's (`demos/mockups/e0_requests.cjs`, the page's wi
 
 ## E1d The letter-reading tools on letters they were not built from: an AI-written, cross-reviewed challenge set, scored against its gold annotations and its hidden keys, under rules fixed before measuring
 
-*Status:* **rules fixed (independent review: approvable with amendments on 67e8667; the amendments in 4ed1be9 confirmed "approvable as fixed"); not yet measured.** Only the tool (`tools/e1d_evaluate.py`), its tests (`tools/test_e1d_evaluate.py`, 43, on invented fixtures) and a development probe exist. The ruled run has not been made: no evaluation has been run on the ten held-out GPT patients (see "Development data" for the one exposure there was). Queued by the coordinator, as the owner's delegate (the owner approved E1d), as the fourth stage of E1 (plan: `~/ptm-local/design/extraction/e1-plan.md`, section 2). "Main" is the commit E1d branches from, 3cd022f.
+*Status:* **met (rules 1 to 7 hold on the GPT held-out part; fidelity met, 18 cases). Decisions: D-link eligible for a separate default-switch increment; D-norm not eligible (vacuous: 1 narrowed of 417); D-extract bars not met (present-patient recall 0.542, strict false present-patient 4.6%).** Rules fixed before measuring (independent review: approvable with amendments on 67e8667; the amendments in 4ed1be9 confirmed "approvable as fixed"; fixed in 2c211c3). The single ruled run was made on 2c211c3; results below. The paragraphs further down written before measuring ("What is built", the rules, the probe, the expectations) are kept as written. Queued by the coordinator, as the owner's delegate (the owner approved E1d), as the fourth stage of E1 (plan: `~/ptm-local/design/extraction/e1-plan.md`, section 2). "Main" is the commit E1d branches from, 3cd022f.
 
 **Scope.** E0b's `normalised_v1`, E1b2's extractor and E3a's `linked_v1` were built and tuned on the generator's letters, whose 74 surface forms every seed reuses (E1b's caveat: recall there is an upper bound). E0b's ruling kept "the held-out wording test" as a precondition for any default. E1d is that test, once, on text from writers who did not see the repository. It changes no default, ships nothing and edits no module of an earlier increment; its figures decide, by rules fixed here, which later increments are worth doing.
 
@@ -7301,6 +7301,57 @@ Templates and requests are E0b's (`demos/mockups/e0_requests.cjs`, the page's wi
 2. **D-link is not expected to fail on stops, but its floor may.** Under the reference (the truth event's `day`) a stop mention timed to its order's start is sound: on the development data `linked_v1` has 0 timing misses in both compositions (GPT dev 23 timed links, Claude 67) and 100% accuracy. Against the stop's `end_day` the 4 Claude stops are misses (38, 38, 38, 27 days outside): that is the diagnostic reading, reported and not ruled. The expected risk is the floor: 50 held-out letters give about 100 timed links at the development rate (23 per 10 letters), above 30, so D-link is expected to be eligible if no timing miss or wrong link appears; the unknowns are a phrase that disjoints a link from its range (kept, not timed) and a wrong target.
 3. **D-extract will fail on recall and on the non-present classes.** Present-patient recall on the development data is 0.50 (Claude) to 0.61 (GPT dev), against the generator's 0.90; French and Dutch letters 0.33 to 0.45. Strict false present-patient: 0 of 44 on the two GPT patients, 9.3% on the Claude set (negations and hypotheticals read as present). Expected held-out: recall 0.50 to 0.65 (lower in nl and fr), strict false present-patient above 1%.
 4. **Rules 1 to 7 hold.** The extractor and the linker read no truth by construction, the layer path is the only path, and the lower bounds hold on every language of the held-out part (en: 5 patients, nl: 3, fr: 2 held out).
+
+**Results** (the single ruled run, on 2c211c3, under the bench lock; `verification/e1d-challenge-report.json`, `result_sha256` f8996afe…; fidelity `verification/e1d-fidelity-report.json`, 18 cases met). GPT held-out part: 10 patients, 50 letters, 462 gold mentions (7 anaphor excluded), 417 present-patient gold mentions scored.
+
+*Ruled.*
+- Rule 1 (truth-free): 10 of 10 patients, 0 differ.
+- Rule 2 (layer only): an empty layer gives 0 mention events, the gold layer at least 22 per patient. Fidelity met on all 18 cases.
+- Rule 3: a rerun gives an identical `result_sha256`.
+- Rule 4: 67 reports, 0 stale.
+- Rule 5: `structure` met.
+- Rule 6: lower bounds met in en, nl and fr.
+- Rule 7: letters read under their frozen digests.
+
+*Decisions.*
+
+| | all | en (5) | nl (3) | fr (2) |
+|---|---|---|---|---|
+| extractor present-patient recall (bar 0.90) | **0.542** (226 of 417) | 0.713 | 0.429 | 0.204 |
+| strict false present-patient (bar 1%) | **4.6%** (11 of 239: 8 concept errors, 3 spurious) | 4.4% | 5.7% | 0 of 11 |
+| concept precision including unannotated | 0.925 | | | |
+| linker timed medication and diagnosis links (floor 30), both compositions | **126** (87 medication, 39 diagnosis) | | | |
+| linker timing misses / timed accuracy, both compositions | **0 / 100%** | | | |
+| `normalised_v1` GT: scored / narrowed (floor 30) / misses | 417 / **1** / 0 | | | |
+
+- **D-link: eligible** for a separate default-switch increment for `linked_v1`. The floor of 30 is met with 126 timed links, with 0 timing misses and 100% accuracy under both compositions.
+  - Untimed links (outside D-link): gene 70 of 70 correct; phenotype 69 pure and 4 wrong of 73 linked (94.5%). All 4 wrong ones are one Dutch patient, `compatible` tier, "In april 2020" and "In april van dat jaar".
+  - 71 phenotype mentions are ambiguous; the truth is among the candidates in 63. NIL: 34, all correct.
+  - The timed share of mentions is 0.30, the same as development (0.31 and 0.37).
+  - Diagnostic only: the 12 timed stop mentions all miss against `end_day`, which confirms that the stop contract matters, as development showed.
+- **D-norm: not eligible.** It is vacuous rather than unsound: 1 narrowed of 417, against the floor of 30, with 0 misses.
+  - The narrowing rate (0.2%) is below the expected 1 to 3%.
+  - No stop mention was narrowed, so the stated stop-wording unsoundness did not show up here.
+  - No `since_previous_letter` miss occurred.
+  - The finding is coverage: the normaliser's cues are tied to the generator's wording.
+- **D-extract: bars not met.**
+  - Recall 0.542 sits in the expected 0.50 to 0.65. French is the weakest (0.20; one French patient got 0 emissions) and Dutch next (0.43).
+  - The strict false present-patient rate (4.6%) is above 1%.
+  - No non-present class was read as present: 15 absent-family and 10 present-family mentions all classed correctly.
+  - The commonest assertion error runs the other way: 15 present-patient mentions were read as hypothetical (9 nl, 3 fr) and 5 as family.
+
+*Expectations against results.* Expectations 1, 2 and 4 held. Expectation 3 held on recall and false present-patient, but not on "non-present classes read as present" (0 here).
+
+*Consequences* (coordinator, as the owner's delegate):
+1. A `linked_v1` default-switch increment becomes possible. It needs its own rules and its own measurement on fresh seeds, and it does not touch the page until that increment rules.
+2. Any `normalised_v1` work starts with wording coverage (dates written out, months in nl and fr, relative phrases), not soundness.
+3. The extractor is not a candidate for anything until multilingual recall improves. E5b's premise-labelled opt-in may proceed on the linker alone (E5a's anchored-form lift came from linking).
+
+*After measuring, before merging* (D48b, conflicting provisions):
+- **The conflict:** the rules name `--output verification/e1d-fidelity-report.json` for the fidelity command, but `ALLOWED_CHANGES` (rule 5) did not list that path, so `structure` reported it as outside the allowed changes.
+- **Ruling:** the specific provision (the named output path) governs. `FIDELITY_REPORT` is added to `ALLOWED_CHANGES`, with a test that pins both report paths.
+- **Effect:** both reports were regenerated. They are identical except the tool's digest in `artifacts`, and `result_sha256` is unchanged. No measured figure changed.
+- **Follow-up:** the reviewer's non-blocking note (`reclassified_day` and `provisional_day` alternative-day diagnostics).
 
 **Disclosed and open.**
 - The gold is another model's annotation, cross-reviewed and spot-checked by the owner (9 of 10 letters' annotations "right", 1 "mostly"); a disagreement between the tools and the annotation can be the annotation's. Misses are listed, not trusted blindly.

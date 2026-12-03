@@ -1,0 +1,228 @@
+{
+ "artifacts": {
+  "demos/mockups/synthetic/generate.py": "4a26cfa1f3f7fc17a1c58f8d1ea527a3e306ef11d26b4f1239da4cb11b8d3804",
+  "patterns/mention_layer.py": "34c1b463e1145db107533fa7bcfe9d3ef19597e12cf25b38c3349408d3f7fdb2",
+  "patterns/mention_link.py": "703fdb8d7d7756e75f22086c8698b3875a9c3ed63a95a1347a8e9d746f9760b7",
+  "patterns/mention_time.py": "bb779fdf0559560fed0fd33113fada4bdb52d495520c011986b2c3932cc9c982",
+  "patterns/store_conditions_gene.py": "35da9259b7d2a0f93dcd1ffd255e3fe6eb8d6a9ac7ed4e753434f1caedb689c6",
+  "patterns/synthetic_ingest.py": "d378756c60efcac713b3ad7283511f7f7bdb63c797e225aa1b364279dc015108",
+  "patterns/synthetic_mentions.py": "6231d82f9992367b1846b0a17ce81330cc6b3f2a7272fbeb78319a8b9c4f844e",
+  "schemas/mention-layer-1.0.schema.json": "44880f3105c38cf6149255b2aaf3aaac87ed67aae77832a0d4fdbafa189648e5",
+  "tools/build_lexicon.py": "58bdc3752ab408720136459a2587ee53ad98edb007f98bccf23dc60a7d612232",
+  "tools/e0_measure.py": "9986b0f31d78a605dd45bc5eba7cf198e874fb7bbf302c440fa3820ed6f67300",
+  "tools/e1_evaluate.py": "067c81e31130f862aa5b643e61b639eb62f22d22066112ef8e410c16621b5f4a",
+  "tools/e1_truth_strip.py": "f009e41f2526e17af35332af4094c06d6c8585eaa0a7cd656b15a5d85f48025e",
+  "tools/e1_unannotated_by_design.json": "b30829eba5598ca20e96e5ef5824f7ff56e7d1cb8b2ee275d8a61f918f7be802",
+  "tools/e1b2_evaluate.py": "2a784ed56db3b13edbd598de1a2d9cf459ad7eced107d88fa05361c773682650",
+  "tools/e1d_evaluate.py": "735ffd027ead102bb34c6f2f690e3e1b0bba2ec7c48dd9749eb707cd68429548",
+  "tools/e3_evaluate.py": "570e54274b88b8468b9244b59b48b6b6c7a5eb98633c1abe73f293c2b869f414",
+  "tools/extract_mentions.py": "870670610f3289529dad243db1151ef40c02bf38b3288982016b1568bfc7df57",
+  "tools/extract_mentions2.py": "433e2893a92800776ca6b3990b7b31cb8861457066209eb17c21e89256f568d7",
+  "tools/extraction/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tools/extraction/context.py": "1de22fbd1ee683faed3b6dc56584436f729aef685b2833e8f497f3be36270d32",
+  "tools/extraction/data/NOTICE.md": "6dfbb21d6da6dd6b223d787c59301f9c763f27e77cdb9f34091cdd1dffb1b3f7",
+  "tools/extraction/data/blind_additions.json": "42fa21b896b47192c96d7f300c766040830397f710b9581fa9374d5bb88449ab",
+  "tools/extraction/data/informed_additions.json": "488b01afb432c148ccd24f545844358be15755aba50fd2f309f65bd64581afd3",
+  "tools/extraction/data/lexicon.json": "72baa8e3ee9ed8821a4d3cf6d709dd56bf19b8e52fcea891a888c8ea0ba10bb5",
+  "tools/extraction/data/medspacy/LICENSE": "80b1290359b935266e8bd343b2ed2eefc0d1996ed927811bc0972a32276c9a56",
+  "tools/extraction/data/medspacy/en_context_rules.json": "5a0096af3761232288475a2b1f8cfbcc1aa2b3eb50c92b8bd12f8032cafec7c2",
+  "tools/extraction/data/medspacy/en_section_patterns.json": "20b0997d6c5ce2fdaca8889a71e9a10d44887f737853b4dace47d141168667e1",
+  "tools/extraction/data/medspacy/nl_context_rules.json": "ad214c65e718cf6b789f1344960ed9c2310f462ac225a1f677c445e30e0210e2",
+  "tools/extraction/data/operational_additions.json": "8b34e32117c74d96bf109bb5fcda976e4e3045d3229389486238ef357e5d4bb6",
+  "tools/extraction/engine.py": "711a1f852e4b24153457c457255d2e286d8a0b2dbd81f95497c8b081cb4216d6",
+  "tools/extraction/lexicon.py": "b4efbdcaa3a81a8d750e54fcdaf20d86bf99bea83c4ffb71fb94a3cf700251df",
+  "tools/extraction/pins/hgnc.json": "304531635fdfa1a261bcccdd0c17fe1bb8175b6838dacf390f703e4a31068d05",
+  "tools/extraction/pins/medspacy.json": "eee341e2be7b9b58183374ef0c64d13f7fbd3b266e9f809e9faabe03ef109c1c",
+  "tools/extraction/pins/mondo.json": "e183a98ee650d92eba33124a24f235f6ac361d509b7db1da8453b20393959405",
+  "tools/extraction/pins/orphadata.json": "3a057b0874adc51fc4224d7a0f2940d07ff9264f3508385a6f851367c9562dd6",
+  "tools/extraction/pins/wikidata.json": "2b5762c678f3171bc9835699bdff12639dc5cf3cb30e41eb83a116e1d3360b93",
+  "tools/extraction/textproc.py": "6c8762706db1d752806fea8f7dd8440f5829e27388b4e9eb02aa33b22eba7667",
+  "tools/extraction2/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tools/extraction2/data/blind_additions_2.json": "04b015864989aee0350bd0f9b59f048e3db54a3b7f83bfde824c5190a51bc917",
+  "tools/extraction2/engine2.py": "2da914d84f3b2993af9538849c9e7833819e84ce5796d7d460ab462cce8b0bd1"
+ },
+ "cases": [
+  {
+   "gold_layer_identity_by_timing": {
+    "at_or_before_letter": true,
+    "normalised_v1": true
+   },
+   "label": "G01",
+   "other_records_unchanged": true,
+   "replaced_notes": 5,
+   "set": "gpt"
+  },
+  {
+   "gold_layer_identity_by_timing": {
+    "at_or_before_letter": true,
+    "normalised_v1": true
+   },
+   "label": "G02",
+   "other_records_unchanged": true,
+   "replaced_notes": 5,
+   "set": "gpt"
+  },
+  {
+   "gold_layer_identity_by_timing": {
+    "at_or_before_letter": true,
+    "normalised_v1": true
+   },
+   "label": "G03",
+   "other_records_unchanged": true,
+   "replaced_notes": 5,
+   "set": "gpt"
+  },
+  {
+   "gold_layer_identity_by_timing": {
+    "at_or_before_letter": true,
+    "normalised_v1": true
+   },
+   "label": "G04",
+   "other_records_unchanged": true,
+   "replaced_notes": 5,
+   "set": "gpt"
+  },
+  {
+   "gold_layer_identity_by_timing": {
+    "at_or_before_letter": true,
+    "normalised_v1": true
+   },
+   "label": "G05",
+   "other_records_unchanged": true,
+   "replaced_notes": 5,
+   "set": "gpt"
+  },
+  {
+   "gold_layer_identity_by_timing": {
+    "at_or_before_letter": true,
+    "normalised_v1": true
+   },
+   "label": "G06",
+   "other_records_unchanged": true,
+   "replaced_notes": 5,
+   "set": "gpt"
+  },
+  {
+   "gold_layer_identity_by_timing": {
+    "at_or_before_letter": true,
+    "normalised_v1": true
+   },
+   "label": "G07",
+   "other_records_unchanged": true,
+   "replaced_notes": 5,
+   "set": "gpt"
+  },
+  {
+   "gold_layer_identity_by_timing": {
+    "at_or_before_letter": true,
+    "normalised_v1": true
+   },
+   "label": "G08",
+   "other_records_unchanged": true,
+   "replaced_notes": 5,
+   "set": "gpt"
+  },
+  {
+   "gold_layer_identity_by_timing": {
+    "at_or_before_letter": true,
+    "normalised_v1": true
+   },
+   "label": "G09",
+   "other_records_unchanged": true,
+   "replaced_notes": 5,
+   "set": "gpt"
+  },
+  {
+   "gold_layer_identity_by_timing": {
+    "at_or_before_letter": true,
+    "normalised_v1": true
+   },
+   "label": "G10",
+   "other_records_unchanged": true,
+   "replaced_notes": 5,
+   "set": "gpt"
+  },
+  {
+   "gold_layer_identity_by_timing": {
+    "at_or_before_letter": true,
+    "normalised_v1": true
+   },
+   "label": "G11",
+   "other_records_unchanged": true,
+   "replaced_notes": 5,
+   "set": "gpt"
+  },
+  {
+   "gold_layer_identity_by_timing": {
+    "at_or_before_letter": true,
+    "normalised_v1": true
+   },
+   "label": "G12",
+   "other_records_unchanged": true,
+   "replaced_notes": 5,
+   "set": "gpt"
+  },
+  {
+   "gold_layer_identity_by_timing": {
+    "at_or_before_letter": true,
+    "normalised_v1": true
+   },
+   "label": "K01",
+   "other_records_unchanged": true,
+   "replaced_notes": 5,
+   "set": "claude"
+  },
+  {
+   "gold_layer_identity_by_timing": {
+    "at_or_before_letter": true,
+    "normalised_v1": true
+   },
+   "label": "K02",
+   "other_records_unchanged": true,
+   "replaced_notes": 5,
+   "set": "claude"
+  },
+  {
+   "gold_layer_identity_by_timing": {
+    "at_or_before_letter": true,
+    "normalised_v1": true
+   },
+   "label": "K03",
+   "other_records_unchanged": true,
+   "replaced_notes": 5,
+   "set": "claude"
+  },
+  {
+   "gold_layer_identity_by_timing": {
+    "at_or_before_letter": true,
+    "normalised_v1": true
+   },
+   "label": "K04",
+   "other_records_unchanged": true,
+   "replaced_notes": 5,
+   "set": "claude"
+  },
+  {
+   "gold_layer_identity_by_timing": {
+    "at_or_before_letter": true,
+    "normalised_v1": true
+   },
+   "label": "K05",
+   "other_records_unchanged": true,
+   "replaced_notes": 5,
+   "set": "claude"
+  },
+  {
+   "gold_layer_identity_by_timing": {
+    "at_or_before_letter": true,
+    "normalised_v1": true
+   },
+   "label": "K06",
+   "other_records_unchanged": true,
+   "replaced_notes": 5,
+   "set": "claude"
+  }
+ ],
+ "met": true,
+ "rule": "E1d fidelity of the substitution"
+}

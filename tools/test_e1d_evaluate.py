@@ -598,6 +598,9 @@ class StructureTests(unittest.TestCase):
                   'patterns/test_mention_link.py', 'tools/test_e3_evaluate.py', 'tools/test_e3_measure.py',
                   'tools/test_e5_measure.py', 'tools/test_extraction.py'):
             self.assertIn(f, d.ALLOWED_CHANGES)
+        # both reports the rules name (the ruled report and the fidelity command's) are allowed changes
+        self.assertIn('verification/e1d-challenge-report.json', d.ALLOWED_CHANGES)
+        self.assertIn('verification/e1d-fidelity-report.json', d.ALLOWED_CHANGES)
 
     def test_the_letters_are_not_in_the_repository(self):
         listing = subprocess.run(['git', 'ls-files'], cwd=ROOT, capture_output=True, text=True).stdout.split()

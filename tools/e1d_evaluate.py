@@ -67,6 +67,7 @@ DEVELOPMENT_GPT = ('G01', 'G04')
 TIMINGS = (sm.NORMALISED, 'at_or_before_letter')
 LANGUAGES = ('en', 'nl', 'fr')
 REPORT = 'verification/e1d-challenge-report.json'
+FIDELITY_REPORT = 'verification/e1d-fidelity-report.json'  # the fidelity command's output named by the rules (rule 2)
 BASE = None   # the merge base with origin/main is computed (`structure`)
 # Bars of the decision rules (recorded, not ruled): D-link's accuracy, and E1b's and E1b2's extractor bars.
 D_LINK_MIN_ACCURACY = 0.99
@@ -123,7 +124,7 @@ ARTIFACTS = tuple(sorted(set(ev2.ARTIFACTS) | set(e3.ARTIFACTS) | EXTRACTOR_FILE
     'tools/extract_mentions2.py', 'patterns/mention_link.py', 'patterns/mention_layer.py', 'patterns/mention_time.py',
     'patterns/synthetic_mentions.py', 'patterns/synthetic_ingest.py', 'schemas/mention-layer-1.0.schema.json'}))
 # Latency is structural: from the merge base with origin/main this branch may change only these paths.
-ALLOWED_CHANGES = ('tools/e1d_evaluate.py', 'tools/test_e1d_evaluate.py', REPORT,
+ALLOWED_CHANGES = ('tools/e1d_evaluate.py', 'tools/test_e1d_evaluate.py', REPORT, FIDELITY_REPORT,
                    # import allow-lists and importer checks of earlier increments (bound by no report; additions only)
                    'patterns/test_synthetic_mentions.py', 'patterns/test_mention_layer.py', 'tools/test_e1_measure.py',
                    'patterns/test_mention_link.py', 'tools/test_e3_evaluate.py', 'tools/test_e3_measure.py',
