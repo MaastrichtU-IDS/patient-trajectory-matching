@@ -180,7 +180,7 @@ class RequestTests(unittest.TestCase):
 class StructureTests(unittest.TestCase):
     def test_no_module_imports_this_tool_and_no_earlier_importer_check_is_tripped(self):
         self.assertEqual(em.importers(), [])
-        self.assertEqual(sorted((set(em1.importers()) | set(e3.importers())) - em.IMPORTERS_OF_EARLIER - {'tools/e1d_evaluate.py'}), [])
+        self.assertEqual(sorted((set(em1.importers()) | set(e3.importers())) - em.IMPORTERS_OF_EARLIER - {'tools/e1d_evaluate.py', 'demos/mockups/store_served.py'}), [])
 
     def test_artifacts_exist_and_bind_the_anchored_path(self):
         for f in em.ARTIFACTS:
@@ -255,9 +255,12 @@ class ArmsRunTests(unittest.TestCase):
         self.assertEqual(set(r['ruled']), {'oracle_sound_for_gold_and_linked', 'coded_only_identical', 'templates_answered',
                                            'lower_bounds', 'anchored_requests', 'fidelity_to_the_server',
                                            'negative_control_pinned'})
+        # E3d: the server now serves GK (`store_trajectory.STORE_LINK`), so E5a's fidelity rule, which compares its G arm with the
+        # server, no longer holds on this tree; `verification/e3d-fidelity-report.json` supersedes it, and the two E5a reports
+        # are HISTORICAL. Every other ruled item is as before.
         for key, value in r['ruled'].items():
-            self.assertTrue(value['met'], key)
-        self.assertTrue(r['met_ruled_items'])
+            self.assertEqual(value['met'], key != 'fidelity_to_the_server', key)
+        self.assertFalse(r['met_ruled_items'])
         self.assertTrue(r['consistency']['met'])
         self.assertEqual(r['result_sha256'], em.result_digest(r))
         self.assertEqual(r['seeds_used'], [e0.COMMITTED])
