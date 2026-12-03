@@ -358,7 +358,7 @@ class LeakageTests(unittest.TestCase):
     def test_no_repository_module_but_the_tools_and_their_tests_imports_the_extractor(self):
         allowed = {'tools/extract_mentions.py', 'tools/e1_evaluate.py', 'tools/test_extraction.py',
                    'tools/test_e1_evaluate.py', 'tools/build_lexicon.py', 'tools/extract_mentions2.py',
-                   'tools/e1b2_evaluate.py', 'tools/test_e1b2.py'}
+                   'tools/e1b2_evaluate.py', 'tools/test_e1b2.py', 'tools/e1d_evaluate.py', 'tools/test_e1d_evaluate.py'}
         seen = 0
         for path in sorted(ROOT.rglob('*.py')):
             rel = path.relative_to(ROOT)

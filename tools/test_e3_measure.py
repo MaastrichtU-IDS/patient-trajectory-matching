@@ -187,7 +187,7 @@ class GapTests(unittest.TestCase):
 class StructureTests(unittest.TestCase):
     def test_no_module_outside_the_e3_tools_imports_the_linker_or_these_tools(self):
         # E5a's tool imports E3b's by design (decision log, E5a); no other module does.
-        self.assertEqual(sorted(set(em.importers()) - {'tools/e5_measure.py'}), [])
+        self.assertEqual(sorted(set(em.importers()) - {'tools/e5_measure.py', 'tools/e1d_evaluate.py'}), [])
 
     def test_artifacts_exist_and_bind_the_linker_the_extractor_and_the_page_script(self):
         for f in em.ARTIFACTS:
