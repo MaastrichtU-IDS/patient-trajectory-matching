@@ -162,6 +162,10 @@ class WorldsPostPassTests(unittest.TestCase):
         self.assertEqual(em.LINKED_PATIENTS, set())
 
     def test_the_harness_runs_on_linked_patients_and_can_fail(self):
+        try:
+            import duckdb  # noqa: F401  (the harness builds stores; the research workflow runs without the store extra)
+        except ImportError:
+            self.skipTest('DuckDB is not available')
         em.LINKED_PATIENTS.clear()
         em.LINKED_DECIDED.clear()
         with em.linked_harness():
