@@ -7370,7 +7370,7 @@ Templates and requests are E0b's (`demos/mockups/e0_requests.cjs`, the page's wi
 
 ## E3d `linked_v1` as the way the served store times letter mentions: the store the page matches in, switched by one constant, under rules fixed before measuring
 
-*Status:* **rules fixed (independent review: approvable with amendments on 813674a; the amendments in fa96f9b confirmed "approvable as fixed"); not yet measured.** The text that follows was written at checkpoint 1. Code, tests, the measurement tool and a development probe are committed on `feature/e3d-linked-store`; the ruled job (seeds 7101-7160, the census, fidelity, worlds, defects and latency under the bench lock) has **not** been run, and no ruled seed has been generated. Rules below are the plan's eleven (`~/ptm-local/design/extraction/e3d-plan.md`, 2026-12-03, main b3d78f0), adjusted only where the code showed they must be (listed under *Adjusted from the plan*). Rules are drafted here, before any ruled measurement; a miss is a record and a retry base, and bars are not changed after measuring.
+*Status:* **met, ships (rule 11): `STORE_LINK = 'linked_v1'`.** All of rules 1-10 hold in the single ruled run (dd82b63, bench lock, 35 min). Sequence plus Tree `exact` rose by 53 (bar 10), with 0 results not borne out by T and 0 non-monotone page answers. Rules fixed before measuring (independent review: approvable with amendments on 813674a; the amendments in fa96f9b confirmed "approvable as fixed"; fixed in dd82b63). Results are below; the text between here and them was written at checkpoint 1 and is kept as written. Code, tests, the measurement tool and a development probe are committed on `feature/e3d-linked-store`; the ruled job (seeds 7101-7160, the census, fidelity, worlds, defects and latency under the bench lock) has **not** been run, and no ruled seed has been generated. Rules below are the plan's eleven (`~/ptm-local/design/extraction/e3d-plan.md`, 2026-12-03, main b3d78f0), adjusted only where the code showed they must be (listed under *Adjusted from the plan*). Rules are drafted here, before any ruled measurement; a miss is a record and a retry base, and bars are not changed after measuring.
 
 **Why.** E3a built `linked_v1` (a truth-free linker from a letter mention to the one coded medication or diagnosis it restates), E3b and E5a measured it as the arm GK, and E1d measured the letter-reading tools on letters they were not built from. The linker has been an option nothing builds. E5a's anchored arms on 30 fresh cohorts: Sequence **0 to 21** `exact` and Tree **0 to 15** with `linked_v1` alone (GK; the larger figures, 51 and 37, are GTK, which also needs `normalised_v1`, which E1d ruled not eligible: D-norm vacuous, 1 narrowed of 417). E3d serves the store with `linked_v1`.
 
@@ -7440,5 +7440,30 @@ Templates and requests are E0b's (`demos/mockups/e0_requests.cjs`, the page's wi
 - Environment: no `node` on PATH here; development runs used `NODE=/Users/dumontier/.venvs/ptm-playwright/lib/python3.12/site-packages/playwright/driver/node` (v24).
 
 **DECISION (pending the ruled job).** If rules 1-10 hold: ship (rule 11). Otherwise this branch is the retry base and main keeps serving P.
+
+**Results** (the single ruled run on dd82b63 under the bench lock, `~/ptm-local/e3d-job.sh`, 35 min; seeds 7101-7130, no extension; reports `verification/e3d-{arms,census,fidelity,worlds,defects}-report.json` and `e3d-latency-verdict.json`, all `met`).
+
+| Rule | Result | |
+|---|---|---|
+| 1 Soundness against T | 0 K results not borne out (claims checked: exact 1,080, complete none 1,071, relaxed 81). Mentions: 72,325, of which 49,710 narrowed by linking; 0 mention-level violations | met |
+| 2 Worlds and defects | Worlds: 20,400 cases, 0 failing, 0 H1/H3 and 0 H3/H3s mismatches, 3,451 linked decided cases (floor 1,000). `e3d-rule`: 12,000 cases, 0 failing. Defects at 24,000 each: all 14 fail, from 11 (`exist_with_lower_bound`) and 44 (`nth_counts_mentions`) to 1,719 (`eligibility_dropped`) | met |
+| 3 Census (page cohort) | Coded only: 25,632 results compared, 0 differ. Uncertain: all refused, as on main. Stated findings: 1,094 of 19,200 results change, in 137 requests: 608 more decided, 486 binding only (296 bind a different event), 30 the same refusal code, **0 non-monotone**, 0 newly excluded, 0 window only; the complete-none note/reason/cost sub-count is 0; every change is borne out by T | met |
+| 4 Usefulness (floor) | `exact`, P / K / GTK / T: **Sequence 0 / 27 / 59 / 63** (214 candidates); **Tree 0 / 26 / 49 / 53** (146); Graph 0 everywhere; Blank 1,027 / 1,027 / 1,100 / 1,100. Lift **53** against the bar of 10. Complete `none`, Sequence: P 33, K 51, T 51. K ≥ P per template | met |
+| 5 Fidelity | F1-F4 met: the shipped snapshot is the linked build; page requests match the server; the off switch gives P; the check is shown able to fail | met |
+| 6 Build cost | Median ratio **1.049** (bar 1.30), +0.047 s (bar 0.5 s); prefill ratio 0.941; link share of the build 3.5%; peak RSS 149.2 against 149.6 MiB | met |
+| 7 Match cost and hosted bounds | Budget-sensitive answers K 60, P 60, K only 0 (K ⊆ P); no page template is budget-sensitive; normalised ratio 0.975; slowest K request 0.096 s against 1.0 s | met |
+| 8 Reproducibility | Reruns of `arms` and `census` give identical `result_sha256` (fb817b48…, b1e5453d…) | met |
+| 9 0 stale | After `git add`: 73 reports, 0 stale; E5a's two in `HISTORICAL` | met |
+| 10 Structure | Met against the merge base b3d78f0 | met |
+
+*Expectations against results.*
+- Every pre-registered expectation held on soundness, the census, cost and hosted bounds.
+- The lift was larger than expected: Sequence 27 and Tree 26, against about 20 and 15 from E5a's GK arm. Different seeds give different cohorts.
+- Blank is unchanged, as expected (K = P).
+
+*Consequences* (coordinator, as the owner's delegate):
+- The served store links. The page opens on "stated findings", so its default Sequence and Tree answers become more decided, and none becomes less decided.
+- The hosted rollout waits for a new image, the Linux memory check (decision (c)) and a services PR the owner approves.
+- Follow-ups: E3d2 (page against the served store), and the remaining gap to T, which is `normalised_v1`'s (wording coverage, E1d).
 
 *Commands (development probes, not ruled):* `PATH` with `node`; `python tools/e3d_measure.py arms --seeds page,4601,5201-5203 --extend none --output /tmp/e3d-arms-dev.json` (about 45 s); `python tools/e3d_measure.py census --output /tmp/e3d-census-dev.json` (about 3 min); `python tools/e3d_measure.py fidelity --output /tmp/e3d-fidelity-dev.json`; `python tools/e3d_measure.py worlds --cases 4000 --seed e3d-dev --output /tmp/e3d-worlds-dev.json`; `python tools/e3d_measure.py defects --cases 3000 --seed e3d-dev --output /tmp/e3d-defects-dev.json` (the ruled default is 24,000 cases per defect: development run at 24,000 (label `e3d-dev-24k`, bench lock): every one of the 14 planted defects fails, from 43 (`exist_with_lower_bound`, against about 14 predicted from the 12,000 run's 7) to 2,236 (`eligibility_dropped`), 20.6 minutes in all); `python tools/e3d_measure.py latency --output /tmp/e3d-latency-dev.json` (under the bench lock); `python tools/e3d_measure.py same A B`; `python tools/e3d_measure.py structure`. *Ruled (not run here, under the bench lock):* `python tools/e3d_measure.py ruled`.
