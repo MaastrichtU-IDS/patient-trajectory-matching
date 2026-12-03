@@ -14,7 +14,7 @@
   "tools/e1_truth_strip.py": "f009e41f2526e17af35332af4094c06d6c8585eaa0a7cd656b15a5d85f48025e",
   "tools/e1_unannotated_by_design.json": "b30829eba5598ca20e96e5ef5824f7ff56e7d1cb8b2ee275d8a61f918f7be802",
   "tools/e1b2_evaluate.py": "2a784ed56db3b13edbd598de1a2d9cf459ad7eced107d88fa05361c773682650",
-  "tools/e1d_evaluate.py": "735ffd027ead102bb34c6f2f690e3e1b0bba2ec7c48dd9749eb707cd68429548",
+  "tools/e1d_evaluate.py": "d3624d5c0fd366c0429c0eea92508a8a9c337ed6f925553f140bd1e06ba4341a",
   "tools/e3_evaluate.py": "570e54274b88b8468b9244b59b48b6b6c7a5eb98633c1abe73f293c2b869f414",
   "tools/extract_mentions.py": "870670610f3289529dad243db1151ef40c02bf38b3288982016b1568bfc7df57",
   "tools/extract_mentions2.py": "433e2893a92800776ca6b3990b7b31cb8861457066209eb17c21e89256f568d7",

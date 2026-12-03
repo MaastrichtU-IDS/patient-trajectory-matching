@@ -7352,6 +7352,11 @@ Templates and requests are E0b's (`demos/mockups/e0_requests.cjs`, the page's wi
 - **The conflict:** the rules name `--output verification/e1d-fidelity-report.json` for the fidelity command, but `ALLOWED_CHANGES` (rule 5) did not list that path, so `structure` reported it as outside the allowed changes.
 - **Ruling:** the specific provision (the named output path) governs. `FIDELITY_REPORT` is added to `ALLOWED_CHANGES`, with a test that pins both report paths.
 - **Effect:** both reports were regenerated. They are identical except the tool's digest in `artifacts`, and `result_sha256` is unchanged. No measured figure changed.
+- **Rule 4 was not truly checked at first.** `check_report_provenance` scans only tracked reports, so the "0 stale" before the commit did not include the new report. Once the report was tracked, it gave 90 stale: the letter digest maps were keyed by bare file names (`gpt-G01-V1.json`), which the gate reads as repository paths.
+  - **Fix:** the maps are now keyed by letter id, without `.json`. The letters live outside the repository, and their identity is the frozen list's digest, already recorded.
+  - **Test:** a test requires that the gate finds no binding in the digest maps.
+  - **Effect:** both reports were regenerated. They are identical except the tool's digest and the dropped suffix, and `result_sha256` is unchanged. With the reports tracked, provenance shows 69 reports and 0 stale.
+  - **Lesson:** run the provenance gate after `git add`, never on untracked reports.
 - **Follow-up:** the reviewer's non-blocking note (`reclassified_day` and `provisional_day` alternative-day diagnostics).
 
 **Disclosed and open.**

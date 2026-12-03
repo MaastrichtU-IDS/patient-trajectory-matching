@@ -249,8 +249,13 @@ class LoadingTests(Fixture):
 
     def test_the_set_digests_record_the_key_the_list_and_every_letter(self):
         got = d.set_digests(self.root, 'gpt')
-        self.assertEqual(sorted(got['letters_sha256']), [f'gpt-G01-V{i}.json' for i in range(1, 6)])
+        self.assertEqual(sorted(got['letters_sha256']), [f'gpt-G01-V{i}' for i in range(1, 6)])
         self.assertTrue(got['matches_frozen_list'])
+        # the letters live outside the repository: no key of the digest map may read as a repository binding to the
+        # provenance gate (bare `gpt-G01-V1.json` keys did, 90 stale once the report was tracked)
+        import check_report_provenance as crp
+        self.assertEqual(crp.artifact_maps(got, []), [])
+        self.assertFalse(any(crp.repository_path(k) for k in got['letters_sha256']))
         self.assertEqual(got['key_sha256'], hashlib.sha256((self.root / 'key-gpt.json').read_bytes()).hexdigest())
 
     def test_find_nth_counts_non_overlapping_occurrences(self):

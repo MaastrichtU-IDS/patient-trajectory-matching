@@ -190,9 +190,13 @@ def set_digests(root, name):
     root = Path(root)
     spec = SETS[name]
     files = {p.name: sha256_bytes(p.read_bytes()) for p in sorted((root / spec['dir']).glob('*.json'))}
+    # keyed by letter id (the file name without `.json`): the letters live outside the repository, and a key shaped
+    # like a relative file path reads to `check_report_provenance` as a repository binding (90 stale, found after
+    # measuring, once the report was tracked)
     return {'key_sha256': sha256_bytes((root / spec['key']).read_bytes()),
             'frozen_list_sha256': sha256_bytes((root / spec['list']).read_bytes()),
-            'letters_sha256': files, 'matches_frozen_list': files == frozen_digests(root, name)}
+            'letters_sha256': {Path(f).stem: d for f, d in files.items()},
+            'matches_frozen_list': files == frozen_digests(root, name)}
 
 
 # The substitution.
