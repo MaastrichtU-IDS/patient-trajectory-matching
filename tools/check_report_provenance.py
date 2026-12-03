@@ -170,7 +170,14 @@ HISTORICAL = {'verification/v24-release-manifest.json', 'verification/v25-releas
               # D54's figure-equality report pins, in its artifacts map, the digests of the 16 reports that bind
               # `shared/core.js`; D60's regeneration of 13 of them makes it stale. It records D54's verdict as measured
               # (coordinator's sign-off as delegate, D60, review B3).
-              'verification/d54-figure-equality-report.json'}
+              'verification/d54-figure-equality-report.json',
+              # E3d switches the served store to `linked_v1` (`store_trajectory.STORE_LINK`, edited), which E5a's two reports bind.
+              # They record E5a's ruled measurement on the pre-E3d tree, as committed on main at b3d78f0. E5a's fidelity rule
+              # compares its G arm with the server, so on the current tree (the server serves GK) a regenerated report would
+              # read `fidelity_to_the_server: met false`: true of the new tree, not a refresh of E5a's record. Kept as E5a's
+              # record of its own tree; for the current tree `verification/e3d-fidelity-report.json` supersedes it (coordinator's
+              # sign-off as delegate, E3d's brief, decision (a), following D39's freeze of D38).
+              'verification/e5a-anchored-arms-report.json', 'verification/e5a-fidelity-page-report.json'}
 
 
 def digests(path):
