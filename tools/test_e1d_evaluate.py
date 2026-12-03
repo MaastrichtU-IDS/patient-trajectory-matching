@@ -207,6 +207,35 @@ class SubstitutionTests(Fixture):
         for label, concept in d.FAMILY_CONCEPT.items():
             self.assertTrue(concept is None or concept in self.cohort['concepts'], label)
 
+    def test_the_family_table_follows_from_its_stated_rule(self):
+        derived = {label: d.derive_family_concept(label, self.cohort['concepts']) for label in d.FAMILY_CONCEPT}
+        self.assertEqual(derived, d.FAMILY_CONCEPT)
+        self.assertIsNone(d.derive_family_concept('Maternal cousin had epilepsy with febrile seizures', self.cohort['concepts']))
+
+    def test_every_family_label_of_both_keys_is_in_the_table(self):
+        found = False
+        for name, spec in d.SETS.items():
+            path = d.LETTERS / spec['key']
+            if not path.is_file():
+                continue
+            found = True
+            key = json.loads(path.read_text(encoding='utf-8'))
+            labels = {e['label'] for p in key['patients'].values() for e in p['events'].values() if e['truth_event_id'] is None}
+            self.assertTrue(labels and labels <= set(d.FAMILY_CONCEPT), (name, sorted(labels - set(d.FAMILY_CONCEPT))))
+        if not found:
+            self.skipTest('the keys are outside the repository and not present here')
+
+    def test_the_reference_day_is_the_truth_events_day_for_every_which(self):
+        meta = next(iter(self.case.meta.values()))
+        truth = {e['event_id']: e for e in self.case.cohort['patients'][0]['truth']['events']}
+        for m in meta['mentions']:
+            if not m['family_row']:
+                self.assertEqual(m['day'], truth[m['truth_event_id']]['day'])
+        stop = [m for m in meta['mentions'] if m['which'] == 'stop'][0]
+        self.assertEqual(stop['alt_day'], truth[stop['truth_event_id']]['end_day'])
+        self.assertNotEqual(stop['alt_day'], stop['day'])
+        self.assertEqual(set(d.REFERENCE_FIELD.values()), {'day'})
+
 
 class LoadingTests(Fixture):
     def test_a_letter_that_is_not_the_frozen_one_is_refused(self):
@@ -336,11 +365,11 @@ class LinkerTests(Fixture):
         for timing in d.TIMINGS:
             out, lists, _ = self.result['links'][timing]
             self.assertGreater(out['mentions'], 0)
-            # The linker times a stop mention to its order's start: the key's day for the stop is later, so every miss is a
-            # stop (a finding of E1d's design; the mention's own date is the stop's, and `normalised_v1` leaves it alone).
-            self.assertEqual({m['which'] for m in lists['misses']}, {'stop'})
-            self.assertEqual(out['misses'], 5)
+            # Ruled reference (S1): the truth event's `day`, so a stop mention timed to its order's start is sound.
+            self.assertEqual(out['misses'], 0, lists['misses'])
             self.assertEqual(out['wrong_timed'], 0)
+            # the alternative reading (the stop's end day) is a diagnostic: every stop is a miss under it
+            self.assertEqual((out['alt_timed_stop'], out['alt_misses_stop']), (5, 5))
             self.assertEqual(out['timed_pure'], out['timed'])
         out = self.result['links'][d.TIMINGS[0]][0]
         self.assertGreater(out['timed_medication'], 0)
@@ -372,7 +401,8 @@ class LinkerTests(Fixture):
         summary = d.link_summary([self.result['links'][sm_norm()]])
         self.assertEqual(summary['timed_link_accuracy'], 1.0)
         self.assertEqual(summary['accuracy']['medication']['wrong'], 0)
-        self.assertEqual({m['which'] for m in summary['timing_miss_list']}, {'stop'})
+        self.assertEqual(summary['timing_misses'], 0)
+        self.assertEqual(summary['pooled']['alt_misses_stop'], 5)
 
 
 def sm_norm():

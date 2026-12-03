@@ -73,6 +73,15 @@ D_LINK_MIN_ACCURACY = 0.99
 # D-norm's non-vacuity floor (added by the drafter, for review): 0 misses means something only if the normaliser narrowed
 # a meaningful number of the gold mentions; below this many narrowed mentions the rule is not met.
 D_NORM_MIN_NARROWED = 30
+# D-link's floor (same reason): at least this many timed medication and diagnosis links per composition.
+D_LINK_MIN_TIMED = 30
+# The ruled reference day (S1): for EVERY `which` it is the truth event's `day`, the store's contract and E0b's `truth_day`
+# (a stop: the course's start, not `end_day`; a genetic result, reclassification or provisional diagnosis: the event's `day`,
+# not `reported_day`). The alternative readings are diagnostics only, with their own miss counts: the truth event's field
+# below, where the `which` has one.
+REFERENCE_FIELD = {w: 'day' for w in ('event', 'start', 'stop', 'collected', 'reported', 'reclassified', 'provisional',
+                                      'diagnosis', 'procedure')}
+ALTERNATIVE_FIELD = {'stop': 'end_day', 'reported': 'reported_day'}
 EXTRACTOR_BARS = ev.BARS
 SPAN_SHOWN = 60   # a miss's span is shown to at most this many characters
 # A family row of a timeline names no truth event; its concept is the one the row's own label names, in this fixed table (the
@@ -90,6 +99,25 @@ FAMILY_CONCEPT = {
     'No family history of intellectual disability': None}
 EXTRACTOR_FILES = {f.relative_to(ROOT).as_posix() for sub in ('tools/extraction', 'tools/extraction2')
                    for f in (ROOT / sub).rglob('*') if f.is_file() and '__pycache__' not in f.parts and f.suffix != '.pyc'}
+
+
+def derive_family_concept(label, concepts):
+    """The mapping rule of `FAMILY_CONCEPT`: a family label that names exactly one catalogue concept's label (a phenotype or
+    a diagnosis; case and a trailing plural ignored; a name inside a longer one does not count) maps to that concept; two or
+    none map to None."""
+    text = label.lower()
+    found = []
+    for concept, c in concepts.items():
+        if c['kind'] not in ('phenotype', 'diagnosis'):
+            continue
+        name = c['label'].lower()
+        at = text.find(name)
+        if at >= 0:
+            found.append((at, at + len(name), concept))
+    found = [f for f in found if not any(o != f and o[0] <= f[0] and f[1] <= o[1] for o in found)]
+    return found[0][2] if len(found) == 1 else None
+
+
 ARTIFACTS = tuple(sorted(set(ev2.ARTIFACTS) | set(e3.ARTIFACTS) | EXTRACTOR_FILES | {
     'tools/e1d_evaluate.py', 'tools/e1b2_evaluate.py', 'tools/e3_evaluate.py', 'tools/e1_truth_strip.py',
     'tools/extract_mentions2.py', 'patterns/mention_link.py', 'patterns/mention_layer.py', 'patterns/mention_time.py',
@@ -197,7 +225,7 @@ def substitute(cohort, label, key_patient, letters, keep_other_notes=False):
     for event_id, event in key_patient['events'].items():
         if event['truth_event_id'] is not None and event['truth_event_id'] not in truth_ids:
             raise ValueError(f'TRUTH_EVENT_MISSING:{label}:{event_id}')
-    birth = dt.date.fromisoformat(key_patient['birth_date'])
+    truth_events = {e['event_id']: e for e in patient['truth']['events']}
     concepts = cohort['concepts']
     by_id = {r['record_id']: r for r in patient['records']}
     replaced, meta = {}, {}
@@ -231,10 +259,13 @@ def substitute(cohort, label, key_patient, letters, keep_other_notes=False):
             if concept is None:
                 unconcepted.append({**base, 'category': why})
                 continue
-            day = None if event['truth_event_id'] is None and a['experiencer'] == 'family' else \
-                (dt.date.fromisoformat(event['date']) - birth).days
+            truth = truth_events.get(event['truth_event_id'])
+            day = alt_day = None
+            if truth is not None:
+                day = truth[REFERENCE_FIELD.get(event['which'], 'day')]
+                alt_day = truth.get(ALTERNATIVE_FIELD[event['which']]) if event['which'] in ALTERNATIVE_FIELD else None
             gold.append({**base, 'concept': concept, 'truth_event_id': event['truth_event_id'], 'which': event['which'],
-                         'day': day, 'family_row': event['truth_event_id'] is None})
+                         'day': day, 'alt_day': alt_day, 'family_row': event['truth_event_id'] is None})
         gold.sort(key=lambda m: (m['span'][0], m['span'][1], m['concept'], m['assertion']))
         mentions = [{'span': m['span'], 'text': text[m['span'][0]:m['span'][1]], 'concept': m['concept'],
                      'assertion': m['assertion'], 'experiencer': m['experiencer'], 'truth_event_id': None} for m in gold]
@@ -375,6 +406,7 @@ def time_rows(case, layer):
             if not eligible_for_timing(m):
                 continue
             lo, hi = e0.day_bounds(patient, m['day'])
+            alt = e0.day_bounds(patient, m['alt_day']) if m['alt_day'] is not None else None
             for arm, span in (('gt', g['span']),
                               ('xt', ext[pairs[gi]]['span'] if gi in pairs and ev.is_pp(ext[pairs[gi]]) else None)):
                 if span is None:
@@ -384,6 +416,9 @@ def time_rows(case, layer):
                 rows.append({'set': case.set_name, 'patient': case.label, 'visit': meta['visit'], 'language': meta['language'],
                              'arm': arm, 'which': m['which'], 'concept_kind': cohort['concepts'][m['concept']]['kind'],
                              'narrowed': start is not None, 'rule': why, 'miss': miss,
+                             'alt_scored': alt is not None and start is not None,
+                             'alt_miss': (alt is not None and start is not None
+                                          and not (start[0] <= alt[1] and alt[0] <= start[1])),
                              'width_days': e0.days_covered(start or d30), 'd30_days': e0.days_covered(d30),
                              'days_outside': (round(((start[0] - hi) if start[0] > hi else (lo - start[1])) / e0.DAY, 2)
                                               if miss else None),
@@ -407,6 +442,9 @@ def summarise_time(rows):
             'by_which': {w: {'scored': sum(1 for x in r if x['which'] == w),
                              'misses': sum(1 for x in misses if x['which'] == w)} for w in sorted({x['which'] for x in r})},
             'misses_by_rule': dict(sorted(Counter(x['rule'] for x in misses).items())),
+            'alternative_readings': {w: {'narrowed_scored': sum(1 for x in r if x['which'] == w and x['alt_scored']),
+                                         'misses': sum(1 for x in r if x['which'] == w and x['alt_miss'])}
+                                     for w in sorted(ALTERNATIVE_FIELD)},
             'misses_by_language': dict(sorted(Counter(x['language'] for x in misses).items())),
             'miss_list': [{k: x[k] for k in ('set', 'patient', 'visit', 'language', 'which', 'concept_kind', 'rule',
                                               'days_outside', 'time_phrase', 'span')} for x in misses]}
@@ -458,6 +496,7 @@ def link_scores(case, timing, layer):
         if d['status'] == 'unsupported':
             continue
         lo, hi = e0.day_bounds(patient, m['day'])
+        alt = e0.day_bounds(patient, m['alt_day']) if m['alt_day'] is not None else None
         tid = m['truth_event_id']
         if not (new[0] <= hi and lo <= new[1]):
             out['misses_all'] += 1
@@ -481,6 +520,9 @@ def link_scores(case, timing, layer):
                     lists['wrong_timed'].append({**label, 'class': acc})
                 if timing == sm.NORMALISED and not narrowed:
                     out['gt_fallbacks_timed'] += 1
+                if alt is not None:
+                    out[f"alt_timed_{m['which']}"] += 1
+                    out[f"alt_misses_{m['which']}"] += not (new[0] <= alt[1] and alt[0] <= new[1])
                 if not (new[0] <= hi and lo <= new[1]):
                     out['misses'] += 1
                     lists['misses'].append({**label, 'class': acc, 'days_outside': round(
@@ -638,7 +680,8 @@ def decisions(heldout_gpt):
         link = a['linker'][t]
         d_link[t] = {'timing_misses': link['timing_misses'], 'timed_medication_and_diagnosis': link['pooled'].get('timed', 0),
                      'timed_link_accuracy': link['timed_link_accuracy']}
-        d_link[t]['holds'] = (d_link[t]['timed_medication_and_diagnosis'] > 0 and link['timing_misses'] == 0
+        d_link[t]['min_timed'] = D_LINK_MIN_TIMED
+        d_link[t]['holds'] = (d_link[t]['timed_medication_and_diagnosis'] >= D_LINK_MIN_TIMED and link['timing_misses'] == 0
                               and (link['timed_link_accuracy'] or 0) >= D_LINK_MIN_ACCURACY)
     d_link['eligible_for_a_default_switch_increment'] = all(d_link[t]['holds'] for t in TIMINGS)
     x = a['extractor']
