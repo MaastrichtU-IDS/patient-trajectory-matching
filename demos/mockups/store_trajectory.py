@@ -13,8 +13,10 @@
   (kind, source, record, recorded times, value); a gene step's point by the genetic result it comes from.
 
 **The store.** At startup the cohort the page downloads (`data/synthetic-paediatric-rare.json`) is built into a
-store by the converter itself emitting series, with the period label (`store_parity.build`, as the parity test and
-D36 build it). The build takes about a second and goes into a fresh temporary directory, removed when the server
+store by the converter itself emitting series, with the period label, and with each letter mention linked to the coded
+event it restates (`store_served.build`, E3d: `STORE_LINK` = `linked_v1`; with `None` it is `store_parity.build`, as the
+parity test and D36 build it). The status names the rule from the snapshot's own manifest (`mention_link`), and a store
+whose manifest disagrees with `STORE_LINK` is not served (`STORE_LINK_MISMATCH`). The build takes about a second and goes into a fresh temporary directory, removed when the server
 closes cleanly or on SIGTERM, SIGINT or SIGHUP (never on SIGKILL, which no process can catch); `root` (the server's
 `--trajectory-store-root`) puts that directory somewhere else, never inside this checkout or any git working tree.
 
@@ -57,6 +59,10 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(HERE))
 
 PROFILE = 'mockup-trajectory-store-1.0'
+# E3d: how the served store times a letter mention. `linked_v1` (E3a) narrows a mention that restates exactly one coded
+# medication or diagnosis to that record's start; `None` is D30's range alone (the store as served before E3d, the
+# control). The build's provenance carries the rule, so a snapshot says which rule built it (`status.mention_link`).
+STORE_LINK = 'linked_v1'
 COHORT = HERE / 'data' / 'synthetic-paediatric-rare.json'
 SYNTHETIC_DATASET = 'synthetic-paediatric-rare-v0'
 CODE = re.compile(r'[A-Z][A-Z0-9_]*')
@@ -217,6 +223,7 @@ class TrajectoryStore:
             import duckdb  # noqa: F401 - the store's dependency, named when missing
             from patterns import execution_store as es
             import store_parity
+            import store_served
         except ImportError:
             raise Unavailable('STORE_DEPENDENCY_MISSING') from None
         if not self.cohort_path.is_file():
@@ -229,8 +236,11 @@ class TrajectoryStore:
                 raise Unavailable('STORE_ROOT_INSIDE_REPOSITORY')
             self.root.mkdir(parents=True, exist_ok=True)
         self._scratch = Path(tempfile.mkdtemp(prefix='ptm-trajectory-store-', dir=self.root))
-        snapshot = store_parity.build(cohort, self._scratch / 'store')
+        snapshot = store_served.build(cohort, self._scratch / 'store', STORE_LINK)
         store = es.open_store(snapshot)
+        if store_served.rule_of(store) != STORE_LINK:  # E3d: the snapshot must say it was built by the rule served
+            store.close()
+            raise Unavailable('STORE_LINK_MISMATCH')
         ids = sorted(pid for pid, in store.query('SELECT patient_id FROM patients'))
         if store.manifest.get('dataset_id') != SYNTHETIC_DATASET or ids != sorted(p['patient_id'] for p in cohort['patients']):
             store.close()
@@ -297,12 +307,15 @@ class TrajectoryStore:
         except Unavailable as error:
             return {'profile': PROFILE, 'available': False, 'error': str(error), 'how_to_build': HOW_TO_BUILD}
         from patterns import store_conditions as sc
+        import store_served
+        if store_served.rule_of(store) != STORE_LINK:  # fail closed: what is named is what the manifest says
+            return {'profile': PROFILE, 'available': False, 'error': 'STORE_LINK_MISMATCH', 'how_to_build': HOW_TO_BUILD}
         return {'profile': PROFILE, 'available': True, 'snapshot_id': store.snapshot_id,
                 'store_profile': store.manifest.get('profile'), 'dataset_id': store.manifest.get('dataset_id'),
                 'patients': self.patients, 'conditions_profiles': sc.profiles(),
                 'built_s': self.built_s, 'prefill_s': self.prefill_s, 'prefill_keys': self.prefill_keys,
                 **({'prefill_error': self.prefill_error} if self.prefill_error else {}),
-                'series': True, 'per_patient': True}
+                'mention_link': store_served.rule_of(store), 'series': True, 'per_patient': True}
 
     def match(self, spec):
         """The store's answer to the translated page query, per patient, times in minutes from birth."""

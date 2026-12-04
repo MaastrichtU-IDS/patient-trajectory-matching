@@ -41,6 +41,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - run: python -m unittest -v tools.test_extraction tools.test_e1_evaluate tools.test_e1_measure tools.test_e3_measure tools.test_e5_measure tools.test_e1d_evaluate
+      # E3d's fidelity and census tests read the served cohort (demos/mockups/data/synthetic-paediatric-rare.json), which is
+      # generated, not committed (as in mockups.yml).
+      - name: Generate the synthetic cohort the server serves
+        run: python demos/mockups/synthetic/generate.py
+      - run: python -m unittest -v tools.test_extraction tools.test_e1_evaluate tools.test_e1_measure tools.test_e3_measure tools.test_e5_measure tools.test_e1d_evaluate tools.test_e3d_measure
       - run: python -m unittest -v tools.test_d52_tools
       - run: python -m unittest -v tools.test_d54_census

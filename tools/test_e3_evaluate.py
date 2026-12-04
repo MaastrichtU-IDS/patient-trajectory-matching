@@ -143,7 +143,8 @@ class ToolTests(unittest.TestCase):
     def test_no_build_benchmark_or_page_module_imports_the_linker_or_the_tool(self):
         # E3b's measuring tool builds on the linker by design (decision log, E3b); no build, benchmark or page module does.
         # E5a's tool builds on E3b's and so imports these tools too.
-        self.assertEqual(sorted(set(ev.importers()) - {'tools/e3_measure.py', 'tools/e5_measure.py', 'tools/e1d_evaluate.py'}), [])
+        self.assertEqual(sorted(set(ev.importers()) - {'tools/e3_measure.py', 'tools/e5_measure.py', 'tools/e1d_evaluate.py',
+                                                           'demos/mockups/store_served.py'}), [])
 
     def test_the_seeds_are_the_ruled_ones_and_unspent(self):
         self.assertEqual(ev.RULED_SEEDS, tuple(range(6701, 6761)))

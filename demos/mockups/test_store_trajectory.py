@@ -23,6 +23,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT))
 import server  # noqa: E402
 import store_parity  # noqa: E402
+import store_served  # noqa: E402
 import store_trajectory  # noqa: E402
 from patterns import execution_store as es  # noqa: E402
 from patterns import store_conditions as sc  # noqa: E402
@@ -135,7 +136,7 @@ class TrajectoryStoreTests(unittest.TestCase):
         cls.pids = sorted(p['patient_id'] for p in cls.cohort['patients'])
         cls.births = store_parity.birth_micros(cls.cohort)
         cls.tmp = tempfile.TemporaryDirectory()
-        cls.snapshot = store_parity.build(cls.cohort, Path(cls.tmp.name) / 'store')
+        cls.snapshot = store_served.build(cls.cohort, Path(cls.tmp.name) / 'store', store_trajectory.STORE_LINK)  # E3d: what is served
 
     @classmethod
     def tearDownClass(cls):
@@ -323,9 +324,9 @@ class TrajectoryStoreTests(unittest.TestCase):
             fewer = tmp / 'fewer.json'
             fewer.write_text(json.dumps(self.cohort))
             store = store_trajectory.TrajectoryStore(fewer, tmp / 'root')
-            real_build = store_parity.build
-            with mock.patch.object(store_parity, 'build', lambda cohort, root: real_build(
-                    {**cohort, 'patients': cohort['patients'][:-1]}, root)):
+            real_build = store_served.build
+            with mock.patch.object(store_served, 'build', lambda cohort, root, link=None: real_build(
+                    {**cohort, 'patients': cohort['patients'][:-1]}, root, link)):
                 status = store.start().status()
             store.close()
             self.assertEqual((status['available'], status['error']), (False, 'STORE_NOT_THE_SERVED_COHORT'))
