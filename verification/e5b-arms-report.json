@@ -1,0 +1,5658 @@
+{
+ "profile": "e5b-arms-1.0",
+ "declared_seeds": [
+  7201,
+  7202,
+  7203,
+  7204,
+  7205,
+  7206,
+  7207,
+  7208,
+  7209,
+  7210,
+  7211,
+  7212,
+  7213,
+  7214,
+  7215,
+  7216,
+  7217,
+  7218,
+  7219,
+  7220,
+  7221,
+  7222,
+  7223,
+  7224,
+  7225,
+  7226,
+  7227,
+  7228,
+  7229,
+  7230
+ ],
+ "extension_seeds": [],
+ "seeds_used": [
+  7201,
+  7202,
+  7203,
+  7204,
+  7205,
+  7206,
+  7207,
+  7208,
+  7209,
+  7210,
+  7211,
+  7212,
+  7213,
+  7214,
+  7215,
+  7216,
+  7217,
+  7218,
+  7219,
+  7220,
+  7221,
+  7222,
+  7223,
+  7224,
+  7225,
+  7226,
+  7227,
+  7228,
+  7229,
+  7230
+ ],
+ "ruled": {
+  "rule_1_sound_relative_to_the_premise": {
+   "results_not_borne_out_by_Tr": {
+    "age": {
+     "blank, stated findings": 0,
+     "graph, stated findings": 0,
+     "sequence, stated findings": 0,
+     "tree, stated findings": 0
+    },
+    "anchored": {
+     "blank, stated findings": 0,
+     "graph, stated findings": 0,
+     "sequence, stated findings": 0,
+     "tree, stated findings": 0
+    },
+    "pinned": {
+     "blank, stated findings": 0,
+     "graph, stated findings": 0,
+     "sequence, stated findings": 0,
+     "tree, stated findings": 0
+    }
+   },
+   "claims_checked": {
+    "age": {
+     "blank, stated findings": 594,
+     "graph, stated findings": 271,
+     "sequence, stated findings": 348,
+     "tree, stated findings": 270
+    },
+    "anchored": {
+     "blank, stated findings": 1125,
+     "graph, stated findings": 337,
+     "sequence, stated findings": 374,
+     "tree, stated findings": 356
+    },
+    "pinned": {
+     "blank, stated findings": 68,
+     "graph, stated findings": 318,
+     "sequence, stated findings": 355,
+     "tree, stated findings": 318
+    }
+   },
+   "mentions": {
+    "ambiguous": 8771,
+    "miss": 13,
+    "miss_truth_before": 13,
+    "miss_unattributed": 13,
+    "nil": 5673,
+    "not_separated": 3,
+    "phenotype_mentions": 21328,
+    "straddling": 464,
+    "timed": 6417
+   },
+   "met": false
+  },
+  "rule_2_failures_attributed": {
+   "by_world": {
+    "base": {
+     "mentions_timed": 6533,
+     "misses": 200,
+     "miss_share": 0.030613806826878923,
+     "unattributed_misses": 53,
+     "misses_truth_before": 200,
+     "misses_truth_after": 0,
+     "results_not_borne_out_by_Tr": {
+      "age": {
+       "blank, stated findings": 0,
+       "graph, stated findings": 0,
+       "sequence, stated findings": 0,
+       "tree, stated findings": 0
+      },
+      "anchored": {
+       "blank, stated findings": 0,
+       "graph, stated findings": 0,
+       "sequence, stated findings": 0,
+       "tree, stated findings": 0
+      },
+      "pinned": {
+       "blank, stated findings": 0,
+       "graph, stated findings": 0,
+       "sequence, stated findings": 0,
+       "tree, stated findings": 0
+      }
+     },
+     "results_not_borne_out_by_T": {
+      "age": {
+       "blank, stated findings": 0,
+       "graph, stated findings": 0,
+       "sequence, stated findings": 0,
+       "tree, stated findings": 0
+      },
+      "anchored": {
+       "blank, stated findings": 0,
+       "graph, stated findings": 0,
+       "sequence, stated findings": 0,
+       "tree, stated findings": 0
+      },
+      "pinned": {
+       "blank, stated findings": 10,
+       "graph, stated findings": 0,
+       "sequence, stated findings": 3,
+       "tree, stated findings": 1
+      }
+     },
+     "unattributed_failing_results": 0
+    },
+    "drop30": {
+     "mentions_timed": 6766,
+     "misses": 746,
+     "miss_share": 0.11025716819391072,
+     "unattributed_misses": 19,
+     "misses_truth_before": 746,
+     "misses_truth_after": 0,
+     "results_not_borne_out_by_Tr": {
+      "age": {
+       "blank, stated findings": 0,
+       "graph, stated findings": 0,
+       "sequence, stated findings": 0,
+       "tree, stated findings": 0
+      },
+      "anchored": {
+       "blank, stated findings": 0,
+       "graph, stated findings": 0,
+       "sequence, stated findings": 0,
+       "tree, stated findings": 0
+      },
+      "pinned": {
+       "blank, stated findings": 0,
+       "graph, stated findings": 0,
+       "sequence, stated findings": 0,
+       "tree, stated findings": 0
+      }
+     },
+     "results_not_borne_out_by_T": {
+      "age": {
+       "blank, stated findings": 0,
+       "graph, stated findings": 0,
+       "sequence, stated findings": 0,
+       "tree, stated findings": 0
+      },
+      "anchored": {
+       "blank, stated findings": 0,
+       "graph, stated findings": 0,
+       "sequence, stated findings": 0,
+       "tree, stated findings": 0
+      },
+      "pinned": {
+       "blank, stated findings": 11,
+       "graph, stated findings": 0,
+       "sequence, stated findings": 2,
+       "tree, stated findings": 0
+      }
+     },
+     "unattributed_failing_results": 0
+    }
+   },
+   "met": false
+  },
+  "rule_3_jitter_identical": {
+   "per_cohort": {
+    "7201": {
+     "anchored": true,
+     "age": true,
+     "decisions_and_misses": true
+    },
+    "7202": {
+     "anchored": true,
+     "age": true,
+     "decisions_and_misses": true
+    },
+    "7203": {
+     "anchored": true,
+     "age": true,
+     "decisions_and_misses": true
+    },
+    "7204": {
+     "anchored": true,
+     "age": true,
+     "decisions_and_misses": true
+    },
+    "7205": {
+     "anchored": true,
+     "age": true,
+     "decisions_and_misses": true
+    },
+    "7206": {
+     "anchored": true,
+     "age": true,
+     "decisions_and_misses": true
+    },
+    "7207": {
+     "anchored": true,
+     "age": true,
+     "decisions_and_misses": true
+    },
+    "7208": {
+     "anchored": true,
+     "age": true,
+     "decisions_and_misses": true
+    },
+    "7209": {
+     "anchored": true,
+     "age": true,
+     "decisions_and_misses": true
+    },
+    "7210": {
+     "anchored": true,
+     "age": true,
+     "decisions_and_misses": true
+    },
+    "7211": {
+     "anchored": true,
+     "age": true,
+     "decisions_and_misses": true
+    },
+    "7212": {
+     "anchored": true,
+     "age": true,
+     "decisions_and_misses": true
+    },
+    "7213": {
+     "anchored": true,
+     "age": true,
+     "decisions_and_misses": true
+    },
+    "7214": {
+     "anchored": true,
+     "age": true,
+     "decisions_and_misses": true
+    },
+    "7215": {
+     "anchored": true,
+     "age": true,
+     "decisions_and_misses": true
+    },
+    "7216": {
+     "anchored": true,
+     "age": true,
+     "decisions_and_misses": true
+    },
+    "7217": {
+     "anchored": true,
+     "age": true,
+     "decisions_and_misses": true
+    },
+    "7218": {
+     "anchored": true,
+     "age": true,
+     "decisions_and_misses": true
+    },
+    "7219": {
+     "anchored": true,
+     "age": true,
+     "decisions_and_misses": true
+    },
+    "7220": {
+     "anchored": true,
+     "age": true,
+     "decisions_and_misses": true
+    },
+    "7221": {
+     "anchored": true,
+     "age": true,
+     "decisions_and_misses": true
+    },
+    "7222": {
+     "anchored": true,
+     "age": true,
+     "decisions_and_misses": true
+    },
+    "7223": {
+     "anchored": true,
+     "age": true,
+     "decisions_and_misses": true
+    },
+    "7224": {
+     "anchored": true,
+     "age": false,
+     "decisions_and_misses": true
+    },
+    "7225": {
+     "anchored": true,
+     "age": false,
+     "decisions_and_misses": true
+    },
+    "7226": {
+     "anchored": true,
+     "age": true,
+     "decisions_and_misses": true
+    },
+    "7227": {
+     "anchored": true,
+     "age": true,
+     "decisions_and_misses": true
+    },
+    "7228": {
+     "anchored": true,
+     "age": true,
+     "decisions_and_misses": true
+    },
+    "7229": {
+     "anchored": true,
+     "age": true,
+     "decisions_and_misses": true
+    },
+    "7230": {
+     "anchored": true,
+     "age": true,
+     "decisions_and_misses": true
+    }
+   },
+   "met": false
+  },
+  "rule_6_usefulness_anchored": {
+   "delta_D_pooled": 116,
+   "delta_D_is_net": "Q's actual complete none is counted: a K complete none that became coverage_lost is not",
+   "bar": "delta D >= 20",
+   "per_template": {
+    "sequence, stated findings": {
+     "Q_exact_at_least_K": true,
+     "Q_complete_none_plus_coverage_lost_at_least_K": true
+    },
+    "tree, stated findings": {
+     "Q_exact_at_least_K": true,
+     "Q_complete_none_plus_coverage_lost_at_least_K": true
+    },
+    "graph, stated findings": {
+     "Q_exact_at_least_K": true,
+     "Q_complete_none_plus_coverage_lost_at_least_K": true
+    },
+    "blank, stated findings": {
+     "Q_exact_at_least_K": true,
+     "Q_complete_none_plus_coverage_lost_at_least_K": true
+    }
+   },
+   "coverage_lost_by_template": {
+    "sequence, stated findings": 0,
+    "tree, stated findings": 0,
+    "graph, stated findings": 0,
+    "blank, stated findings": 0
+   },
+   "met": true
+  }
+ },
+ "ship_floors": {
+  "N1_delta_D_at_least_20": {
+   "delta_D": 116,
+   "cleared": true
+  },
+  "N2_base_miss_share_at_most_5pct": {
+   "share": 0.030613806826878923,
+   "cleared": true
+  },
+  "N3_no_unattributed_failure": {
+   "unattributed": 72,
+   "cleared": false
+  }
+ },
+ "tripwire": {
+  "anchored_template_results_under_drop30_not_borne_out_by_Tr": 0,
+  "flag_for_owner_before_shipping": false,
+  "rule": "reported: any such result flags the run for the owner before shipping"
+ },
+ "reported": {
+  "usefulness": {
+   "base": {
+    "age": {
+     "blank, stated findings": {
+      "K": {
+       "candidates": 1206,
+       "claims": 502,
+       "complete_none": 293,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 1206,
+       "claims": 1132,
+       "complete_none": 349,
+       "coverage_lost": 0,
+       "exact": 574,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 1206,
+       "claims": 582,
+       "complete_none": 324,
+       "coverage_lost": 0,
+       "exact": 49,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 1206,
+       "claims": 582,
+       "complete_none": 324,
+       "coverage_lost": 0,
+       "exact": 49,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 1206,
+       "claims": 1132,
+       "complete_none": 349,
+       "coverage_lost": 0,
+       "exact": 574,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 1206,
+       "claims": 1133,
+       "complete_none": 349,
+       "coverage_lost": 0,
+       "exact": 575,
+       "not_borne_out_T": 1,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "graph, stated findings": {
+      "K": {
+       "candidates": 146,
+       "claims": 271,
+       "complete_none": 46,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 146,
+       "claims": 275,
+       "complete_none": 51,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 146,
+       "claims": 271,
+       "complete_none": 46,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 146,
+       "claims": 271,
+       "complete_none": 46,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 146,
+       "claims": 275,
+       "complete_none": 51,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 146,
+       "claims": 275,
+       "complete_none": 51,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "sequence, stated findings": {
+      "K": {
+       "candidates": 222,
+       "claims": 347,
+       "complete_none": 97,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 222,
+       "claims": 381,
+       "complete_none": 103,
+       "coverage_lost": 0,
+       "exact": 29,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 222,
+       "claims": 349,
+       "complete_none": 97,
+       "coverage_lost": 0,
+       "exact": 2,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 222,
+       "claims": 349,
+       "complete_none": 97,
+       "coverage_lost": 0,
+       "exact": 2,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 222,
+       "claims": 381,
+       "complete_none": 103,
+       "coverage_lost": 0,
+       "exact": 29,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 222,
+       "claims": 381,
+       "complete_none": 103,
+       "coverage_lost": 0,
+       "exact": 29,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "tree, stated findings": {
+      "K": {
+       "candidates": 146,
+       "claims": 270,
+       "complete_none": 44,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 146,
+       "claims": 300,
+       "complete_none": 49,
+       "coverage_lost": 0,
+       "exact": 26,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 146,
+       "claims": 271,
+       "complete_none": 44,
+       "coverage_lost": 0,
+       "exact": 1,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 146,
+       "claims": 271,
+       "complete_none": 44,
+       "coverage_lost": 0,
+       "exact": 1,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 146,
+       "claims": 300,
+       "complete_none": 49,
+       "coverage_lost": 0,
+       "exact": 26,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 146,
+       "claims": 300,
+       "complete_none": 49,
+       "coverage_lost": 0,
+       "exact": 26,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     }
+    },
+    "anchored": {
+     "blank, stated findings": {
+      "K": {
+       "candidates": 1207,
+       "claims": 1012,
+       "complete_none": 1,
+       "coverage_lost": 0,
+       "exact": 1011,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 1207,
+       "claims": 1197,
+       "complete_none": 101,
+       "coverage_lost": 0,
+       "exact": 1096,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 1207,
+       "claims": 1125,
+       "complete_none": 42,
+       "coverage_lost": 0,
+       "exact": 1083,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 1207,
+       "claims": 1125,
+       "complete_none": 42,
+       "coverage_lost": 0,
+       "exact": 1083,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 1207,
+       "claims": 1197,
+       "complete_none": 101,
+       "coverage_lost": 0,
+       "exact": 1096,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 1207,
+       "claims": 1197,
+       "complete_none": 101,
+       "coverage_lost": 0,
+       "exact": 1096,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "graph, stated findings": {
+      "K": {
+       "candidates": 146,
+       "claims": 363,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 146,
+       "claims": 314,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 146,
+       "claims": 337,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 146,
+       "claims": 337,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 146,
+       "claims": 314,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 146,
+       "claims": 314,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "sequence, stated findings": {
+      "K": {
+       "candidates": 222,
+       "claims": 373,
+       "complete_none": 59,
+       "coverage_lost": 0,
+       "exact": 23,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 222,
+       "claims": 405,
+       "complete_none": 59,
+       "coverage_lost": 0,
+       "exact": 55,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 222,
+       "claims": 375,
+       "complete_none": 59,
+       "coverage_lost": 0,
+       "exact": 25,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 222,
+       "claims": 375,
+       "complete_none": 59,
+       "coverage_lost": 0,
+       "exact": 25,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 222,
+       "claims": 407,
+       "complete_none": 59,
+       "coverage_lost": 0,
+       "exact": 57,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 222,
+       "claims": 407,
+       "complete_none": 59,
+       "coverage_lost": 0,
+       "exact": 57,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "tree, stated findings": {
+      "K": {
+       "candidates": 146,
+       "claims": 382,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 19,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 146,
+       "claims": 362,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 48,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 146,
+       "claims": 357,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 20,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 146,
+       "claims": 357,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 20,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 146,
+       "claims": 364,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 50,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 146,
+       "claims": 364,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 50,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     }
+    },
+    "pinned": {
+     "blank, stated findings": {
+      "K": {
+       "candidates": 1105,
+       "claims": 6,
+       "complete_none": 4,
+       "coverage_lost": 0,
+       "exact": 2,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 1105,
+       "claims": 270,
+       "complete_none": 6,
+       "coverage_lost": 0,
+       "exact": 264,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 1105,
+       "claims": 62,
+       "complete_none": 4,
+       "coverage_lost": 0,
+       "exact": 58,
+       "not_borne_out_T": 10,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 1105,
+       "claims": 62,
+       "complete_none": 4,
+       "coverage_lost": 0,
+       "exact": 58,
+       "not_borne_out_T": 10,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 1105,
+       "claims": 270,
+       "complete_none": 6,
+       "coverage_lost": 0,
+       "exact": 264,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 1105,
+       "claims": 631,
+       "complete_none": 6,
+       "coverage_lost": 0,
+       "exact": 625,
+       "not_borne_out_T": 361,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "graph, stated findings": {
+      "K": {
+       "candidates": 146,
+       "claims": 318,
+       "complete_none": 9,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 146,
+       "claims": 319,
+       "complete_none": 10,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 146,
+       "claims": 318,
+       "complete_none": 9,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 146,
+       "claims": 318,
+       "complete_none": 9,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 146,
+       "claims": 319,
+       "complete_none": 10,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 146,
+       "claims": 319,
+       "complete_none": 10,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "sequence, stated findings": {
+      "K": {
+       "candidates": 222,
+       "claims": 354,
+       "complete_none": 63,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 222,
+       "claims": 373,
+       "complete_none": 64,
+       "coverage_lost": 0,
+       "exact": 18,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 222,
+       "claims": 356,
+       "complete_none": 63,
+       "coverage_lost": 0,
+       "exact": 2,
+       "not_borne_out_T": 3,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 222,
+       "claims": 356,
+       "complete_none": 63,
+       "coverage_lost": 0,
+       "exact": 2,
+       "not_borne_out_T": 3,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 222,
+       "claims": 373,
+       "complete_none": 64,
+       "coverage_lost": 0,
+       "exact": 18,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 222,
+       "claims": 379,
+       "complete_none": 64,
+       "coverage_lost": 0,
+       "exact": 24,
+       "not_borne_out_T": 11,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "tree, stated findings": {
+      "K": {
+       "candidates": 146,
+       "claims": 318,
+       "complete_none": 9,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 146,
+       "claims": 335,
+       "complete_none": 10,
+       "coverage_lost": 0,
+       "exact": 16,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 146,
+       "claims": 319,
+       "complete_none": 9,
+       "coverage_lost": 0,
+       "exact": 1,
+       "not_borne_out_T": 1,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 146,
+       "claims": 319,
+       "complete_none": 9,
+       "coverage_lost": 0,
+       "exact": 1,
+       "not_borne_out_T": 1,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 146,
+       "claims": 335,
+       "complete_none": 10,
+       "coverage_lost": 0,
+       "exact": 16,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 146,
+       "claims": 341,
+       "complete_none": 10,
+       "coverage_lost": 0,
+       "exact": 22,
+       "not_borne_out_T": 10,
+       "not_borne_out_Tr": 0
+      }
+     }
+    }
+   },
+   "drop30": {
+    "age": {
+     "blank, stated findings": {
+      "K": {
+       "candidates": 1206,
+       "claims": 482,
+       "complete_none": 276,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 1206,
+       "claims": 1150,
+       "complete_none": 348,
+       "coverage_lost": 0,
+       "exact": 596,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 1206,
+       "claims": 544,
+       "complete_none": 294,
+       "coverage_lost": 0,
+       "exact": 44,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 1206,
+       "claims": 544,
+       "complete_none": 294,
+       "coverage_lost": 0,
+       "exact": 44,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 1206,
+       "claims": 1150,
+       "complete_none": 348,
+       "coverage_lost": 0,
+       "exact": 596,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 1206,
+       "claims": 1151,
+       "complete_none": 348,
+       "coverage_lost": 0,
+       "exact": 597,
+       "not_borne_out_T": 1,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "graph, stated findings": {
+      "K": {
+       "candidates": 146,
+       "claims": 270,
+       "complete_none": 45,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 146,
+       "claims": 275,
+       "complete_none": 51,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 146,
+       "claims": 270,
+       "complete_none": 45,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 146,
+       "claims": 270,
+       "complete_none": 45,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 146,
+       "claims": 275,
+       "complete_none": 51,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 146,
+       "claims": 275,
+       "complete_none": 51,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "sequence, stated findings": {
+      "K": {
+       "candidates": 222,
+       "claims": 346,
+       "complete_none": 96,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 222,
+       "claims": 383,
+       "complete_none": 103,
+       "coverage_lost": 0,
+       "exact": 31,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 222,
+       "claims": 348,
+       "complete_none": 96,
+       "coverage_lost": 0,
+       "exact": 2,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 222,
+       "claims": 348,
+       "complete_none": 96,
+       "coverage_lost": 0,
+       "exact": 2,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 222,
+       "claims": 384,
+       "complete_none": 103,
+       "coverage_lost": 0,
+       "exact": 32,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 222,
+       "claims": 384,
+       "complete_none": 103,
+       "coverage_lost": 0,
+       "exact": 32,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "tree, stated findings": {
+      "K": {
+       "candidates": 146,
+       "claims": 269,
+       "complete_none": 43,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 146,
+       "claims": 301,
+       "complete_none": 49,
+       "coverage_lost": 0,
+       "exact": 27,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 146,
+       "claims": 269,
+       "complete_none": 43,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 146,
+       "claims": 269,
+       "complete_none": 43,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 146,
+       "claims": 302,
+       "complete_none": 49,
+       "coverage_lost": 0,
+       "exact": 28,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 146,
+       "claims": 302,
+       "complete_none": 49,
+       "coverage_lost": 0,
+       "exact": 28,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     }
+    },
+    "anchored": {
+     "blank, stated findings": {
+      "K": {
+       "candidates": 1207,
+       "claims": 1040,
+       "complete_none": 1,
+       "coverage_lost": 0,
+       "exact": 1039,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 1207,
+       "claims": 1202,
+       "complete_none": 102,
+       "coverage_lost": 0,
+       "exact": 1100,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 1207,
+       "claims": 1117,
+       "complete_none": 38,
+       "coverage_lost": 0,
+       "exact": 1079,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 1207,
+       "claims": 1117,
+       "complete_none": 38,
+       "coverage_lost": 0,
+       "exact": 1079,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 1207,
+       "claims": 1202,
+       "complete_none": 102,
+       "coverage_lost": 0,
+       "exact": 1100,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 1207,
+       "claims": 1202,
+       "complete_none": 102,
+       "coverage_lost": 0,
+       "exact": 1100,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "graph, stated findings": {
+      "K": {
+       "candidates": 146,
+       "claims": 363,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 146,
+       "claims": 314,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 146,
+       "claims": 344,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 146,
+       "claims": 344,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 146,
+       "claims": 314,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 146,
+       "claims": 314,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "sequence, stated findings": {
+      "K": {
+       "candidates": 222,
+       "claims": 373,
+       "complete_none": 59,
+       "coverage_lost": 0,
+       "exact": 23,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 222,
+       "claims": 405,
+       "complete_none": 59,
+       "coverage_lost": 0,
+       "exact": 55,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 222,
+       "claims": 376,
+       "complete_none": 59,
+       "coverage_lost": 0,
+       "exact": 26,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 222,
+       "claims": 376,
+       "complete_none": 59,
+       "coverage_lost": 0,
+       "exact": 26,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 222,
+       "claims": 407,
+       "complete_none": 59,
+       "coverage_lost": 0,
+       "exact": 57,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 222,
+       "claims": 407,
+       "complete_none": 59,
+       "coverage_lost": 0,
+       "exact": 57,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "tree, stated findings": {
+      "K": {
+       "candidates": 146,
+       "claims": 382,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 19,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 146,
+       "claims": 362,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 48,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 146,
+       "claims": 363,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 19,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 146,
+       "claims": 363,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 19,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 146,
+       "claims": 364,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 50,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 146,
+       "claims": 364,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 50,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     }
+    },
+    "pinned": {
+     "blank, stated findings": {
+      "K": {
+       "candidates": 1108,
+       "claims": 12,
+       "complete_none": 0,
+       "coverage_lost": 0,
+       "exact": 12,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 1108,
+       "claims": 537,
+       "complete_none": 6,
+       "coverage_lost": 0,
+       "exact": 531,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 1108,
+       "claims": 58,
+       "complete_none": 0,
+       "coverage_lost": 0,
+       "exact": 58,
+       "not_borne_out_T": 11,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 1108,
+       "claims": 58,
+       "complete_none": 0,
+       "coverage_lost": 0,
+       "exact": 58,
+       "not_borne_out_T": 11,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 1108,
+       "claims": 537,
+       "complete_none": 6,
+       "coverage_lost": 0,
+       "exact": 531,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 1108,
+       "claims": 786,
+       "complete_none": 6,
+       "coverage_lost": 0,
+       "exact": 780,
+       "not_borne_out_T": 249,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "graph, stated findings": {
+      "K": {
+       "candidates": 146,
+       "claims": 314,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 146,
+       "claims": 315,
+       "complete_none": 7,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 146,
+       "claims": 314,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 146,
+       "claims": 314,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 146,
+       "claims": 315,
+       "complete_none": 7,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 146,
+       "claims": 315,
+       "complete_none": 7,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "sequence, stated findings": {
+      "K": {
+       "candidates": 222,
+       "claims": 350,
+       "complete_none": 59,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 222,
+       "claims": 382,
+       "complete_none": 61,
+       "coverage_lost": 0,
+       "exact": 31,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 222,
+       "claims": 355,
+       "complete_none": 59,
+       "coverage_lost": 0,
+       "exact": 5,
+       "not_borne_out_T": 2,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 222,
+       "claims": 355,
+       "complete_none": 59,
+       "coverage_lost": 0,
+       "exact": 5,
+       "not_borne_out_T": 2,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 222,
+       "claims": 383,
+       "complete_none": 61,
+       "coverage_lost": 0,
+       "exact": 32,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 222,
+       "claims": 388,
+       "complete_none": 61,
+       "coverage_lost": 0,
+       "exact": 37,
+       "not_borne_out_T": 7,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "tree, stated findings": {
+      "K": {
+       "candidates": 146,
+       "claims": 314,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 146,
+       "claims": 342,
+       "complete_none": 7,
+       "coverage_lost": 0,
+       "exact": 27,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 146,
+       "claims": 315,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 1,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 146,
+       "claims": 315,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 1,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 146,
+       "claims": 343,
+       "complete_none": 7,
+       "coverage_lost": 0,
+       "exact": 28,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 146,
+       "claims": 348,
+       "complete_none": 7,
+       "coverage_lost": 0,
+       "exact": 33,
+       "not_borne_out_T": 7,
+       "not_borne_out_Tr": 0
+      }
+     }
+    }
+   },
+   "jitter": {
+    "age": {
+     "blank, stated findings": {
+      "K": {
+       "candidates": 1206,
+       "claims": 504,
+       "complete_none": 295,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 1206,
+       "claims": 1134,
+       "complete_none": 351,
+       "coverage_lost": 0,
+       "exact": 574,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 1206,
+       "claims": 584,
+       "complete_none": 326,
+       "coverage_lost": 0,
+       "exact": 49,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 1206,
+       "claims": 584,
+       "complete_none": 326,
+       "coverage_lost": 0,
+       "exact": 49,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 1206,
+       "claims": 1134,
+       "complete_none": 351,
+       "coverage_lost": 0,
+       "exact": 574,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 1206,
+       "claims": 1134,
+       "complete_none": 351,
+       "coverage_lost": 0,
+       "exact": 574,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "graph, stated findings": {
+      "K": {
+       "candidates": 146,
+       "claims": 271,
+       "complete_none": 46,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 146,
+       "claims": 275,
+       "complete_none": 51,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 146,
+       "claims": 271,
+       "complete_none": 46,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 146,
+       "claims": 271,
+       "complete_none": 46,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 146,
+       "claims": 275,
+       "complete_none": 51,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 146,
+       "claims": 275,
+       "complete_none": 51,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "sequence, stated findings": {
+      "K": {
+       "candidates": 222,
+       "claims": 348,
+       "complete_none": 98,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 222,
+       "claims": 382,
+       "complete_none": 104,
+       "coverage_lost": 0,
+       "exact": 29,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 222,
+       "claims": 350,
+       "complete_none": 98,
+       "coverage_lost": 0,
+       "exact": 2,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 222,
+       "claims": 350,
+       "complete_none": 98,
+       "coverage_lost": 0,
+       "exact": 2,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 222,
+       "claims": 382,
+       "complete_none": 104,
+       "coverage_lost": 0,
+       "exact": 29,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 222,
+       "claims": 382,
+       "complete_none": 104,
+       "coverage_lost": 0,
+       "exact": 29,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "tree, stated findings": {
+      "K": {
+       "candidates": 146,
+       "claims": 270,
+       "complete_none": 44,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 146,
+       "claims": 300,
+       "complete_none": 49,
+       "coverage_lost": 0,
+       "exact": 26,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 146,
+       "claims": 271,
+       "complete_none": 44,
+       "coverage_lost": 0,
+       "exact": 1,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 146,
+       "claims": 271,
+       "complete_none": 44,
+       "coverage_lost": 0,
+       "exact": 1,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 146,
+       "claims": 300,
+       "complete_none": 49,
+       "coverage_lost": 0,
+       "exact": 26,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 146,
+       "claims": 300,
+       "complete_none": 49,
+       "coverage_lost": 0,
+       "exact": 26,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     }
+    },
+    "anchored": {
+     "blank, stated findings": {
+      "K": {
+       "candidates": 1207,
+       "claims": 1012,
+       "complete_none": 1,
+       "coverage_lost": 0,
+       "exact": 1011,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 1207,
+       "claims": 1197,
+       "complete_none": 101,
+       "coverage_lost": 0,
+       "exact": 1096,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 1207,
+       "claims": 1125,
+       "complete_none": 42,
+       "coverage_lost": 0,
+       "exact": 1083,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 1207,
+       "claims": 1125,
+       "complete_none": 42,
+       "coverage_lost": 0,
+       "exact": 1083,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 1207,
+       "claims": 1197,
+       "complete_none": 101,
+       "coverage_lost": 0,
+       "exact": 1096,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 1207,
+       "claims": 1197,
+       "complete_none": 101,
+       "coverage_lost": 0,
+       "exact": 1096,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "graph, stated findings": {
+      "K": {
+       "candidates": 146,
+       "claims": 363,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 146,
+       "claims": 314,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 146,
+       "claims": 337,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 146,
+       "claims": 337,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 146,
+       "claims": 314,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 146,
+       "claims": 314,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "sequence, stated findings": {
+      "K": {
+       "candidates": 222,
+       "claims": 373,
+       "complete_none": 59,
+       "coverage_lost": 0,
+       "exact": 23,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 222,
+       "claims": 405,
+       "complete_none": 59,
+       "coverage_lost": 0,
+       "exact": 55,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 222,
+       "claims": 375,
+       "complete_none": 59,
+       "coverage_lost": 0,
+       "exact": 25,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 222,
+       "claims": 375,
+       "complete_none": 59,
+       "coverage_lost": 0,
+       "exact": 25,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 222,
+       "claims": 407,
+       "complete_none": 59,
+       "coverage_lost": 0,
+       "exact": 57,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 222,
+       "claims": 407,
+       "complete_none": 59,
+       "coverage_lost": 0,
+       "exact": 57,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "tree, stated findings": {
+      "K": {
+       "candidates": 146,
+       "claims": 382,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 19,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 146,
+       "claims": 362,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 48,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 146,
+       "claims": 357,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 20,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 146,
+       "claims": 357,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 20,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 146,
+       "claims": 364,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 50,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 146,
+       "claims": 364,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 50,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     }
+    },
+    "pinned": {
+     "blank, stated findings": {
+      "K": {
+       "candidates": 1105,
+       "claims": 6,
+       "complete_none": 4,
+       "coverage_lost": 0,
+       "exact": 2,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 1105,
+       "claims": 270,
+       "complete_none": 6,
+       "coverage_lost": 0,
+       "exact": 264,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 1105,
+       "claims": 62,
+       "complete_none": 4,
+       "coverage_lost": 0,
+       "exact": 58,
+       "not_borne_out_T": 10,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 1105,
+       "claims": 62,
+       "complete_none": 4,
+       "coverage_lost": 0,
+       "exact": 58,
+       "not_borne_out_T": 10,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 1105,
+       "claims": 270,
+       "complete_none": 6,
+       "coverage_lost": 0,
+       "exact": 264,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 1105,
+       "claims": 631,
+       "complete_none": 6,
+       "coverage_lost": 0,
+       "exact": 625,
+       "not_borne_out_T": 361,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "graph, stated findings": {
+      "K": {
+       "candidates": 146,
+       "claims": 318,
+       "complete_none": 9,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 146,
+       "claims": 319,
+       "complete_none": 10,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 146,
+       "claims": 318,
+       "complete_none": 9,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 146,
+       "claims": 318,
+       "complete_none": 9,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 146,
+       "claims": 319,
+       "complete_none": 10,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 146,
+       "claims": 319,
+       "complete_none": 10,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "sequence, stated findings": {
+      "K": {
+       "candidates": 222,
+       "claims": 354,
+       "complete_none": 63,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 222,
+       "claims": 373,
+       "complete_none": 64,
+       "coverage_lost": 0,
+       "exact": 18,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 222,
+       "claims": 356,
+       "complete_none": 63,
+       "coverage_lost": 0,
+       "exact": 2,
+       "not_borne_out_T": 3,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 222,
+       "claims": 356,
+       "complete_none": 63,
+       "coverage_lost": 0,
+       "exact": 2,
+       "not_borne_out_T": 3,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 222,
+       "claims": 373,
+       "complete_none": 64,
+       "coverage_lost": 0,
+       "exact": 18,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 222,
+       "claims": 379,
+       "complete_none": 64,
+       "coverage_lost": 0,
+       "exact": 24,
+       "not_borne_out_T": 11,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "tree, stated findings": {
+      "K": {
+       "candidates": 146,
+       "claims": 318,
+       "complete_none": 9,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 146,
+       "claims": 335,
+       "complete_none": 10,
+       "coverage_lost": 0,
+       "exact": 16,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 146,
+       "claims": 319,
+       "complete_none": 9,
+       "coverage_lost": 0,
+       "exact": 1,
+       "not_borne_out_T": 1,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 146,
+       "claims": 319,
+       "complete_none": 9,
+       "coverage_lost": 0,
+       "exact": 1,
+       "not_borne_out_T": 1,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 146,
+       "claims": 335,
+       "complete_none": 10,
+       "coverage_lost": 0,
+       "exact": 16,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 146,
+       "claims": 341,
+       "complete_none": 10,
+       "coverage_lost": 0,
+       "exact": 22,
+       "not_borne_out_T": 10,
+       "not_borne_out_Tr": 0
+      }
+     }
+    }
+   },
+   "complete": {
+    "age": {
+     "blank, stated findings": {
+      "K": {
+       "candidates": 1206,
+       "claims": 508,
+       "complete_none": 299,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 1206,
+       "claims": 1132,
+       "complete_none": 349,
+       "coverage_lost": 0,
+       "exact": 574,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 1206,
+       "claims": 594,
+       "complete_none": 338,
+       "coverage_lost": 0,
+       "exact": 47,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 1206,
+       "claims": 594,
+       "complete_none": 338,
+       "coverage_lost": 0,
+       "exact": 47,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 1206,
+       "claims": 1132,
+       "complete_none": 349,
+       "coverage_lost": 0,
+       "exact": 574,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 1206,
+       "claims": 1133,
+       "complete_none": 349,
+       "coverage_lost": 0,
+       "exact": 575,
+       "not_borne_out_T": 1,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "graph, stated findings": {
+      "K": {
+       "candidates": 146,
+       "claims": 271,
+       "complete_none": 46,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 146,
+       "claims": 275,
+       "complete_none": 51,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 146,
+       "claims": 271,
+       "complete_none": 46,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 146,
+       "claims": 271,
+       "complete_none": 46,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 146,
+       "claims": 275,
+       "complete_none": 51,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 146,
+       "claims": 275,
+       "complete_none": 51,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "sequence, stated findings": {
+      "K": {
+       "candidates": 222,
+       "claims": 348,
+       "complete_none": 98,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 222,
+       "claims": 381,
+       "complete_none": 103,
+       "coverage_lost": 0,
+       "exact": 29,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 222,
+       "claims": 348,
+       "complete_none": 98,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 222,
+       "claims": 348,
+       "complete_none": 98,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 222,
+       "claims": 381,
+       "complete_none": 103,
+       "coverage_lost": 0,
+       "exact": 29,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 222,
+       "claims": 381,
+       "complete_none": 103,
+       "coverage_lost": 0,
+       "exact": 29,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "tree, stated findings": {
+      "K": {
+       "candidates": 146,
+       "claims": 270,
+       "complete_none": 44,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 146,
+       "claims": 300,
+       "complete_none": 49,
+       "coverage_lost": 0,
+       "exact": 26,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 146,
+       "claims": 270,
+       "complete_none": 44,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 146,
+       "claims": 270,
+       "complete_none": 44,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 146,
+       "claims": 300,
+       "complete_none": 49,
+       "coverage_lost": 0,
+       "exact": 26,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 146,
+       "claims": 300,
+       "complete_none": 49,
+       "coverage_lost": 0,
+       "exact": 26,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     }
+    },
+    "anchored": {
+     "blank, stated findings": {
+      "K": {
+       "candidates": 1207,
+       "claims": 1013,
+       "complete_none": 1,
+       "coverage_lost": 0,
+       "exact": 1012,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 1207,
+       "claims": 1197,
+       "complete_none": 101,
+       "coverage_lost": 0,
+       "exact": 1096,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 1207,
+       "claims": 1125,
+       "complete_none": 41,
+       "coverage_lost": 0,
+       "exact": 1084,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 1207,
+       "claims": 1125,
+       "complete_none": 41,
+       "coverage_lost": 0,
+       "exact": 1084,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 1207,
+       "claims": 1197,
+       "complete_none": 101,
+       "coverage_lost": 0,
+       "exact": 1096,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 1207,
+       "claims": 1197,
+       "complete_none": 101,
+       "coverage_lost": 0,
+       "exact": 1096,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "graph, stated findings": {
+      "K": {
+       "candidates": 146,
+       "claims": 363,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 146,
+       "claims": 314,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 146,
+       "claims": 337,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 146,
+       "claims": 337,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 146,
+       "claims": 314,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 146,
+       "claims": 314,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "sequence, stated findings": {
+      "K": {
+       "candidates": 222,
+       "claims": 373,
+       "complete_none": 59,
+       "coverage_lost": 0,
+       "exact": 23,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 222,
+       "claims": 405,
+       "complete_none": 59,
+       "coverage_lost": 0,
+       "exact": 55,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 222,
+       "claims": 374,
+       "complete_none": 59,
+       "coverage_lost": 0,
+       "exact": 24,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 222,
+       "claims": 374,
+       "complete_none": 59,
+       "coverage_lost": 0,
+       "exact": 24,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 222,
+       "claims": 407,
+       "complete_none": 59,
+       "coverage_lost": 0,
+       "exact": 57,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 222,
+       "claims": 407,
+       "complete_none": 59,
+       "coverage_lost": 0,
+       "exact": 57,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "tree, stated findings": {
+      "K": {
+       "candidates": 146,
+       "claims": 382,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 19,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 146,
+       "claims": 362,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 48,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 146,
+       "claims": 356,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 19,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 146,
+       "claims": 356,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 19,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 146,
+       "claims": 364,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 50,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 146,
+       "claims": 364,
+       "complete_none": 5,
+       "coverage_lost": 0,
+       "exact": 50,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     }
+    },
+    "pinned": {
+     "blank, stated findings": {
+      "K": {
+       "candidates": 1105,
+       "claims": 4,
+       "complete_none": 4,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 1105,
+       "claims": 270,
+       "complete_none": 6,
+       "coverage_lost": 0,
+       "exact": 264,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 1105,
+       "claims": 68,
+       "complete_none": 4,
+       "coverage_lost": 0,
+       "exact": 64,
+       "not_borne_out_T": 5,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 1105,
+       "claims": 68,
+       "complete_none": 4,
+       "coverage_lost": 0,
+       "exact": 64,
+       "not_borne_out_T": 5,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 1105,
+       "claims": 270,
+       "complete_none": 6,
+       "coverage_lost": 0,
+       "exact": 264,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 1105,
+       "claims": 631,
+       "complete_none": 6,
+       "coverage_lost": 0,
+       "exact": 625,
+       "not_borne_out_T": 361,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "graph, stated findings": {
+      "K": {
+       "candidates": 146,
+       "claims": 318,
+       "complete_none": 9,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 146,
+       "claims": 319,
+       "complete_none": 10,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 146,
+       "claims": 318,
+       "complete_none": 9,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 146,
+       "claims": 318,
+       "complete_none": 9,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 146,
+       "claims": 319,
+       "complete_none": 10,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 146,
+       "claims": 319,
+       "complete_none": 10,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "sequence, stated findings": {
+      "K": {
+       "candidates": 222,
+       "claims": 354,
+       "complete_none": 63,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 222,
+       "claims": 373,
+       "complete_none": 64,
+       "coverage_lost": 0,
+       "exact": 18,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 222,
+       "claims": 355,
+       "complete_none": 63,
+       "coverage_lost": 0,
+       "exact": 1,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 222,
+       "claims": 355,
+       "complete_none": 63,
+       "coverage_lost": 0,
+       "exact": 1,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 222,
+       "claims": 373,
+       "complete_none": 64,
+       "coverage_lost": 0,
+       "exact": 18,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 222,
+       "claims": 379,
+       "complete_none": 64,
+       "coverage_lost": 0,
+       "exact": 24,
+       "not_borne_out_T": 11,
+       "not_borne_out_Tr": 0
+      }
+     },
+     "tree, stated findings": {
+      "K": {
+       "candidates": 146,
+       "claims": 318,
+       "complete_none": 9,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "KTP": {
+       "candidates": 146,
+       "claims": 335,
+       "complete_none": 10,
+       "coverage_lost": 0,
+       "exact": 16,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q": {
+       "candidates": 146,
+       "claims": 318,
+       "complete_none": 9,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Q2": {
+       "candidates": 146,
+       "claims": 318,
+       "complete_none": 9,
+       "coverage_lost": 0,
+       "exact": 0,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "T": {
+       "candidates": 146,
+       "claims": 335,
+       "complete_none": 10,
+       "coverage_lost": 0,
+       "exact": 16,
+       "not_borne_out_T": 0,
+       "not_borne_out_Tr": 0
+      },
+      "Tr": {
+       "candidates": 146,
+       "claims": 341,
+       "complete_none": 10,
+       "coverage_lost": 0,
+       "exact": 22,
+       "not_borne_out_T": 10,
+       "not_borne_out_Tr": 0
+      }
+     }
+    }
+   }
+  },
+  "mentions": {
+   "base": {
+    "ambiguous": 8113,
+    "miss": 200,
+    "miss_attributed": 147,
+    "miss_truth_before": 200,
+    "miss_unattributed": 53,
+    "nil": 6216,
+    "not_separated": 3,
+    "phenotype_mentions": 21328,
+    "straddling": 463,
+    "timed": 6533
+   },
+   "drop30": {
+    "ambiguous": 5606,
+    "miss": 746,
+    "miss_attributed": 727,
+    "miss_truth_before": 746,
+    "miss_unattributed": 19,
+    "nil": 8626,
+    "not_separated": 1,
+    "phenotype_mentions": 21328,
+    "straddling": 329,
+    "timed": 6766
+   },
+   "jitter": {
+    "ambiguous": 8113,
+    "miss": 200,
+    "miss_attributed": 147,
+    "miss_truth_before": 200,
+    "miss_unattributed": 53,
+    "nil": 6216,
+    "not_separated": 3,
+    "phenotype_mentions": 21328,
+    "straddling": 463,
+    "timed": 6533
+   },
+   "complete": {
+    "ambiguous": 8771,
+    "miss": 13,
+    "miss_truth_before": 13,
+    "miss_unattributed": 13,
+    "nil": 5673,
+    "not_separated": 3,
+    "phenotype_mentions": 21328,
+    "straddling": 464,
+    "timed": 6417
+   }
+  },
+  "mentions_twosided_arm": {
+   "base": {
+    "ambiguous": 8113,
+    "miss": 374,
+    "miss_attributed": 321,
+    "miss_truth_after": 174,
+    "miss_truth_before": 200,
+    "miss_unattributed": 53,
+    "nil": 6216,
+    "not_separated": 3,
+    "phenotype_mentions": 21328,
+    "straddling": 463,
+    "timed": 6533
+   },
+   "drop30": {
+    "ambiguous": 5606,
+    "miss": 1383,
+    "miss_attributed": 1364,
+    "miss_truth_after": 637,
+    "miss_truth_before": 746,
+    "miss_unattributed": 19,
+    "nil": 8626,
+    "not_separated": 1,
+    "phenotype_mentions": 21328,
+    "straddling": 329,
+    "timed": 6766
+   },
+   "jitter": {
+    "ambiguous": 8113,
+    "miss": 374,
+    "miss_attributed": 321,
+    "miss_truth_after": 174,
+    "miss_truth_before": 200,
+    "miss_unattributed": 53,
+    "nil": 6216,
+    "not_separated": 3,
+    "phenotype_mentions": 21328,
+    "straddling": 463,
+    "timed": 6533
+   },
+   "complete": {
+    "ambiguous": 8771,
+    "miss": 20,
+    "miss_truth_after": 7,
+    "miss_truth_before": 13,
+    "miss_unattributed": 20,
+    "nil": 5673,
+    "not_separated": 3,
+    "phenotype_mentions": 21328,
+    "straddling": 464,
+    "timed": 6417
+   }
+  },
+  "delta_D_by_form_base": {
+   "anchored": 116,
+   "age": 83,
+   "pinned": 59
+  },
+  "delta_D_twosided_by_form_base": {
+   "anchored": 116,
+   "age": 83,
+   "pinned": 59
+  },
+  "delta_D_ceiling_KTP_anchored_base": 246,
+  "miss_share_by_world": {
+   "base": 0.030613806826878923,
+   "drop30": 0.11025716819391072,
+   "jitter": 0.030613806826878923,
+   "complete": 0.002025868786037089
+  },
+  "miss_share_twosided_by_world": {
+   "base": 0.057247818766263586,
+   "drop30": 0.20440437481525273,
+   "jitter": 0.057247818766263586,
+   "complete": 0.003116721209287829
+  },
+  "failing_by_world": {
+   "base": {
+    "age": {
+     "blank, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "graph, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "sequence, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "tree, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     }
+    },
+    "anchored": {
+     "blank, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "graph, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "sequence, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "tree, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     }
+    },
+    "pinned": {
+     "blank, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "graph, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "sequence, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "tree, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     }
+    }
+   },
+   "drop30": {
+    "age": {
+     "blank, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "graph, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "sequence, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "tree, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     }
+    },
+    "anchored": {
+     "blank, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "graph, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "sequence, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "tree, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     }
+    },
+    "pinned": {
+     "blank, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "graph, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "sequence, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "tree, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     }
+    }
+   },
+   "jitter": {
+    "age": {
+     "blank, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "graph, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "sequence, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "tree, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     }
+    },
+    "anchored": {
+     "blank, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "graph, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "sequence, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "tree, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     }
+    },
+    "pinned": {
+     "blank, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "graph, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "sequence, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "tree, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     }
+    }
+   },
+   "complete": {
+    "age": {
+     "blank, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "graph, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "sequence, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "tree, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     }
+    },
+    "anchored": {
+     "blank, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "graph, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "sequence, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "tree, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     }
+    },
+    "pinned": {
+     "blank, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "graph, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "sequence, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     },
+     "tree, stated findings": {
+      "Q": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      },
+      "Q2": {
+       "attributed": 0,
+       "not_borne_out_Tr": 0,
+       "unattributed": 0
+      }
+     }
+    }
+   }
+  },
+  "drop30_mention_level": "reported, no floor (the owner accepted that the premise can fail; the label says so)",
+  "oracle_refusals": {},
+  "skipped_complete": {
+   "feeding_difficulty": 1,
+   "resp_insufficiency": 3
+  }
+ },
+ "per_seed": {
+  "7201": {
+   "cohort_sha256": "581cd4a2c767d72a88d4bdd16a6b7c3b5949a3d206123b27b77eb3298d9421a9",
+   "snapshots": {
+    "K": "dd0878abd9adede71a71ad06baf9b1c735d1558fac133b0d6f524923086b9d5a",
+    "Q": "70155dc39adbe1ba9b18e2000be4aecdbe7074f1ecb32c84f07ba64041e65d5c",
+    "Q2": "74307da6797a72951380293cdb1d9b881a1036420aa318e9c841fe8045f74015",
+    "T": "876002bd2e893758a720b8045e7b66bd98a62c4eebc58bd5bcc5422631a77f19",
+    "Tr": "2cb078c1660c270791ccf6221d653f13056893017ff1ed6dad31da6424fe2635",
+    "KTP": "330a571f885606ba4c4ca42f8c21e25a393750ff9a7ad50164db856b1f40d16a"
+   },
+   "premise_counts": {
+    "straddling": 18,
+    "ambiguous": 258,
+    "timed": 282,
+    "nil": 152
+   },
+   "mentions": {
+    "base": {
+     "phenotype_mentions": 710,
+     "straddling": 18,
+     "ambiguous": 258,
+     "timed": 282,
+     "nil": 152,
+     "miss": 7,
+     "miss_attributed": 7,
+     "miss_truth_before": 7
+    },
+    "drop30": {
+     "phenotype_mentions": 710,
+     "nil": 264,
+     "timed": 280,
+     "ambiguous": 152,
+     "miss": 43,
+     "miss_attributed": 43,
+     "miss_truth_before": 43,
+     "straddling": 14
+    },
+    "jitter": {
+     "phenotype_mentions": 710,
+     "straddling": 18,
+     "ambiguous": 258,
+     "timed": 282,
+     "nil": 152,
+     "miss": 7,
+     "miss_attributed": 7,
+     "miss_truth_before": 7
+    },
+    "complete": {
+     "phenotype_mentions": 710,
+     "straddling": 18,
+     "ambiguous": 301,
+     "timed": 254,
+     "nil": 137
+    }
+   }
+  },
+  "7202": {
+   "cohort_sha256": "a434a25bad5bb6c48a19a928a98cd08c607818493dfd89b39c94c947634cc7a9",
+   "snapshots": {
+    "K": "83f626d29e17b9db74aaf846237889bc3b0e86e60cee22cd1474458c96d1a88f",
+    "Q": "88e5117006f2dc0781189eda3b0d89278fe80be8f5267c8fae5021e0dd1f76aa",
+    "Q2": "b81bd48338b5f1b2e27a4fd6455d5a0bd0b40999e4b2159ea017cc1af4b18e06",
+    "T": "18a8461bf6d75729ce571c99508be3ce83af3ae4bd8948c1e0c248b4256d5648",
+    "Tr": "8786faafe0307f9b85b1a91d58c90003be46c738527cbdde6b9975d21a36f615",
+    "KTP": "ee8b5fb719fcdef72e797427aee8a33c57d30c967d0edaaa544a86f594a3dcd5"
+   },
+   "premise_counts": {
+    "straddling": 16,
+    "ambiguous": 291,
+    "timed": 228,
+    "nil": 187
+   },
+   "mentions": {
+    "base": {
+     "phenotype_mentions": 723,
+     "straddling": 16,
+     "ambiguous": 291,
+     "timed": 228,
+     "nil": 187,
+     "not_separated": 1
+    },
+    "drop30": {
+     "phenotype_mentions": 723,
+     "timed": 251,
+     "ambiguous": 186,
+     "straddling": 9,
+     "nil": 276,
+     "miss": 28,
+     "miss_attributed": 28,
+     "miss_truth_before": 28,
+     "not_separated": 1
+    },
+    "jitter": {
+     "phenotype_mentions": 723,
+     "straddling": 16,
+     "ambiguous": 291,
+     "timed": 228,
+     "nil": 187,
+     "not_separated": 1
+    },
+    "complete": {
+     "phenotype_mentions": 723,
+     "straddling": 17,
+     "ambiguous": 301,
+     "timed": 225,
+     "nil": 179,
+     "not_separated": 1
+    }
+   }
+  },
+  "7203": {
+   "cohort_sha256": "5ec03d41df20c7b18944680aece81ebd1f2ded44c621ea86337bd78aa59e38dc",
+   "snapshots": {
+    "K": "704b602c3f4ba2f5217c5869379f3d745080691317a3f4f00d533d9d4d596f97",
+    "Q": "ed006c9bdf2c6ec32d076bf436ae0535e5c5c7268e2677114764d8985ff286e5",
+    "Q2": "275a127df26bba80956ae96d13d5ec9aad30a5825024b8d42a81d850b7d034f0",
+    "T": "623d55524870b05a70fa564e8998df9b858f2fd4565a0a161be7179f76269b0a",
+    "Tr": "b0203025fac33c1c83b71dcc583efc7b667a9d33fa4696b44e15671a4b3a36c1",
+    "KTP": "6de3f4da2f4fe1e00326989e9c0711607fe9d895288bcde3415dbb3f82d34148"
+   },
+   "premise_counts": {
+    "straddling": 12,
+    "ambiguous": 260,
+    "timed": 217,
+    "nil": 221
+   },
+   "mentions": {
+    "base": {
+     "phenotype_mentions": 710,
+     "straddling": 12,
+     "ambiguous": 260,
+     "timed": 217,
+     "nil": 221
+    },
+    "drop30": {
+     "phenotype_mentions": 710,
+     "nil": 344,
+     "timed": 209,
+     "miss": 29,
+     "miss_attributed": 29,
+     "miss_truth_before": 29,
+     "ambiguous": 152,
+     "straddling": 5
+    },
+    "jitter": {
+     "phenotype_mentions": 710,
+     "straddling": 12,
+     "ambiguous": 260,
+     "timed": 217,
+     "nil": 221
+    },
+    "complete": {
+     "phenotype_mentions": 710,
+     "straddling": 11,
+     "ambiguous": 297,
+     "timed": 203,
+     "nil": 199
+    }
+   }
+  },
+  "7204": {
+   "cohort_sha256": "2bf10b12b974abe5ec901617f891883c478cbfb3038f1b923b0665be0d3a8c51",
+   "snapshots": {
+    "K": "931f1c7eec08d411a6150770c2a4317e0a5b41f5589e8656f18e93a9704510d9",
+    "Q": "8f411fff9db734f7cfaa6289af394e72c75c7a3684809db5180f3d5130ac65dc",
+    "Q2": "64a609df61e9226fe3356434c9b82b20fb5842eeaf4ce1839f66f5af69aa8904",
+    "T": "e17563075394f854cc7660c8a51ee4dc42d8e7a4c334da081c041f75a17cda5c",
+    "Tr": "e19d4a2900fb612861bd0ca00c873bd0b022cb671afea512fe8b15bbbca5182b",
+    "KTP": "dba3188565d71bdd0ab1f5d574ed8beb46cafa5cf50b1e9e0d7231bcbed1e065"
+   },
+   "premise_counts": {
+    "straddling": 10,
+    "ambiguous": 226,
+    "timed": 234,
+    "nil": 227
+   },
+   "mentions": {
+    "base": {
+     "phenotype_mentions": 697,
+     "straddling": 10,
+     "ambiguous": 226,
+     "timed": 234,
+     "nil": 227,
+     "miss": 7,
+     "miss_attributed": 7,
+     "miss_truth_before": 7
+    },
+    "drop30": {
+     "phenotype_mentions": 697,
+     "straddling": 11,
+     "ambiguous": 156,
+     "nil": 324,
+     "timed": 206,
+     "miss": 19,
+     "miss_attributed": 19,
+     "miss_truth_before": 19
+    },
+    "jitter": {
+     "phenotype_mentions": 697,
+     "straddling": 10,
+     "ambiguous": 226,
+     "timed": 234,
+     "nil": 227,
+     "miss": 7,
+     "miss_attributed": 7,
+     "miss_truth_before": 7
+    },
+    "complete": {
+     "phenotype_mentions": 697,
+     "straddling": 10,
+     "ambiguous": 288,
+     "timed": 197,
+     "nil": 202
+    }
+   }
+  },
+  "7205": {
+   "cohort_sha256": "11e34dfff6c295f18d1d65c0260bf7f1a10612c3125934d6eb37ef6cc943943a",
+   "snapshots": {
+    "K": "fc2c0042af0d06a47d1206f2f3b1fb84aafcc8ac025fbd9b7a788d47e9903b8e",
+    "Q": "3793d259e3c340f78d309c36b5f0d07ec0953cb9de687ab09430d40864e76f16",
+    "Q2": "6748b55f7887ec2adb5e807501e95b083854f050e57ae979e6d0f6a50e8d6747",
+    "T": "696c99893d48d1a131f2b622a71e43088320d7a9e5a2905e2f00f3e9ff4e4091",
+    "Tr": "4d8a213cf86519688c1cd373d5935082ce33c821b94818ece0000141b5155883",
+    "KTP": "2948b7e9d962935912548a8b63d435c8f4e0f1af09ce85e6f2df997407c99677"
+   },
+   "premise_counts": {
+    "straddling": 21,
+    "ambiguous": 270,
+    "timed": 208,
+    "nil": 215
+   },
+   "mentions": {
+    "base": {
+     "phenotype_mentions": 714,
+     "straddling": 21,
+     "ambiguous": 270,
+     "timed": 208,
+     "nil": 215,
+     "miss": 15,
+     "miss_unattributed": 8,
+     "miss_truth_before": 15,
+     "miss_attributed": 7
+    },
+    "drop30": {
+     "phenotype_mentions": 714,
+     "straddling": 17,
+     "ambiguous": 215,
+     "nil": 299,
+     "timed": 183,
+     "miss": 17,
+     "miss_attributed": 17,
+     "miss_truth_before": 17
+    },
+    "jitter": {
+     "phenotype_mentions": 714,
+     "straddling": 21,
+     "ambiguous": 270,
+     "timed": 208,
+     "nil": 215,
+     "miss": 15,
+     "miss_unattributed": 8,
+     "miss_truth_before": 15,
+     "miss_attributed": 7
+    },
+    "complete": {
+     "phenotype_mentions": 714,
+     "straddling": 21,
+     "ambiguous": 295,
+     "timed": 199,
+     "nil": 199
+    }
+   }
+  },
+  "7206": {
+   "cohort_sha256": "b1a8130beeb6c4d1299444fa7e70e1a479b40dd8a6d8b6e231ce5534024c3c3a",
+   "snapshots": {
+    "K": "e102ff1853745457d8a1adbe336e9815b28f815d687e4a7acc4a900341bc7fc4",
+    "Q": "5c36bd634d307ad47b6c288e87f9a72d8007fcb64be1bfa491ff5710602064a9",
+    "Q2": "c3ac97631dcf91e0eb1bdedec9a4cfe8d4791a6dc40056f4f74185640429ce2c",
+    "T": "5d9bcfb4dd3cefcfc1eb5f1ddde0215b98efe295b64c834b92d217f2cdc5aafb",
+    "Tr": "e6025acbef8eb52cdcbb685f2435268a003507ac491e36a775a2f1671eb23588",
+    "KTP": "5b08a573fef997088ac76440052c6f3eceef3f977af576c11e879ac448e09356"
+   },
+   "premise_counts": {
+    "straddling": 14,
+    "ambiguous": 281,
+    "timed": 206,
+    "nil": 217
+   },
+   "mentions": {
+    "base": {
+     "phenotype_mentions": 719,
+     "straddling": 14,
+     "ambiguous": 281,
+     "timed": 206,
+     "not_separated": 1,
+     "nil": 217,
+     "miss": 5,
+     "miss_attributed": 5,
+     "miss_truth_before": 5
+    },
+    "drop30": {
+     "phenotype_mentions": 719,
+     "straddling": 10,
+     "ambiguous": 152,
+     "timed": 238,
+     "nil": 319,
+     "miss": 41,
+     "miss_attributed": 41,
+     "miss_truth_before": 41
+    },
+    "jitter": {
+     "phenotype_mentions": 719,
+     "straddling": 14,
+     "ambiguous": 281,
+     "timed": 206,
+     "not_separated": 1,
+     "nil": 217,
+     "miss": 5,
+     "miss_attributed": 5,
+     "miss_truth_before": 5
+    },
+    "complete": {
+     "phenotype_mentions": 719,
+     "straddling": 14,
+     "ambiguous": 293,
+     "timed": 207,
+     "not_separated": 1,
+     "nil": 204
+    }
+   }
+  },
+  "7207": {
+   "cohort_sha256": "d1acf915004658f329dd552075403b216ac847ddbe0fba5b2a79b9e167567727",
+   "snapshots": {
+    "K": "ce8c26e1fea21c32be379b612f70ffe6bec6e157786431773918b0b43d10af1e",
+    "Q": "0d9b87fcc3b1f50933efcafced8ad475560eb83983b5771db66050632c776aa1",
+    "Q2": "1d35c973b8e553913882133b49e8b5c53961b8c6d10f005dc862a656128a52da",
+    "T": "4ec3ebeba60ead4aacaa5cfd7ecf80f7f5dc69f3309196a8d4f8311edb8efcf3",
+    "Tr": "1e04b8f3f1b3d4e419257ada766aa0db418ffe85455ff3b7810604e816916948",
+    "KTP": "93a9e58e00671523b2efad3fb0031ec814efc99d2db59f570596826ec350bddc"
+   },
+   "premise_counts": {
+    "straddling": 20,
+    "ambiguous": 292,
+    "timed": 240,
+    "nil": 176
+   },
+   "mentions": {
+    "base": {
+     "phenotype_mentions": 728,
+     "straddling": 20,
+     "ambiguous": 292,
+     "timed": 240,
+     "nil": 176,
+     "miss": 12,
+     "miss_unattributed": 6,
+     "miss_truth_before": 12,
+     "miss_attributed": 6
+    },
+    "drop30": {
+     "phenotype_mentions": 728,
+     "straddling": 18,
+     "timed": 252,
+     "ambiguous": 212,
+     "nil": 246,
+     "miss": 19,
+     "miss_unattributed": 6,
+     "miss_truth_before": 19,
+     "miss_attributed": 13
+    },
+    "jitter": {
+     "phenotype_mentions": 728,
+     "straddling": 20,
+     "ambiguous": 292,
+     "timed": 240,
+     "nil": 176,
+     "miss": 12,
+     "miss_unattributed": 6,
+     "miss_truth_before": 12,
+     "miss_attributed": 6
+    },
+    "complete": {
+     "phenotype_mentions": 728,
+     "straddling": 20,
+     "ambiguous": 313,
+     "timed": 234,
+     "nil": 161
+    }
+   }
+  },
+  "7208": {
+   "cohort_sha256": "985a288616fe8012c2570f1554481193afffb5e2b312b228a166b36c45dc5906",
+   "snapshots": {
+    "K": "209894aa84cad308e03bb7e7888c443362974970009448ef1171f13c9687edd5",
+    "Q": "73bd24a80826f99919e06afa02c3c2c9c2fdf357a449fb02bb6afdb635ae2aaa",
+    "Q2": "d0dac3b5edb3b66f61cc85d87f221c1372c87b1b789d9403df098b2d57463df9",
+    "T": "9a10625c1471b8585742fbec5d2d90dfe3080671e43c6f49e3a2c339da1dd902",
+    "Tr": "50352c8b2b4eb3c9738aaaefbf047527d522e91914509003b688406ebb36c00e",
+    "KTP": "b8a3aeaf96cdb478c5141dba7d0b5ec61f1d755ba2e22ce5a36f4ba32a7ab3bd"
+   },
+   "premise_counts": {
+    "straddling": 14,
+    "ambiguous": 287,
+    "timed": 245,
+    "nil": 179
+   },
+   "mentions": {
+    "base": {
+     "phenotype_mentions": 725,
+     "straddling": 14,
+     "ambiguous": 287,
+     "timed": 245,
+     "nil": 179,
+     "miss": 4,
+     "miss_attributed": 4,
+     "miss_truth_before": 4
+    },
+    "drop30": {
+     "phenotype_mentions": 725,
+     "nil": 273,
+     "timed": 289,
+     "ambiguous": 156,
+     "miss": 29,
+     "miss_attributed": 29,
+     "miss_truth_before": 29,
+     "straddling": 7
+    },
+    "jitter": {
+     "phenotype_mentions": 725,
+     "straddling": 14,
+     "ambiguous": 287,
+     "timed": 245,
+     "nil": 179,
+     "miss": 4,
+     "miss_attributed": 4,
+     "miss_truth_before": 4
+    },
+    "complete": {
+     "phenotype_mentions": 725,
+     "straddling": 15,
+     "ambiguous": 299,
+     "timed": 238,
+     "nil": 173
+    }
+   }
+  },
+  "7209": {
+   "cohort_sha256": "266149bc0ae6b9ab58645331d27bed092fabe3d7b7ecac6520b87e4c885a68ff",
+   "snapshots": {
+    "K": "f20a7202cfcc871089a351ca7d7a5224836d6b8c061a44aba15c568bced12355",
+    "Q": "03944f98b57a172e8da2d5e41a11ee5fd5e78eaf2a7bcda5989b18706e8224a6",
+    "Q2": "6d2947fa7bd1e4f6a8fcf1ff7643b44d7bd1ec0730b5292444e796c1dcf93e84",
+    "T": "1c94567ff36332cb41fc755ebef4a8980b868dbbb815eb440c3d1987e6d6a25a",
+    "Tr": "5741cf193cc09b80a3da7c28c92993eb2f9baf05ccd9350639c61f907dcc22ca",
+    "KTP": "bd41161c6e46a17e8783ed1677168647f47e57651190f5bd01be60e6d6a5202a"
+   },
+   "premise_counts": {
+    "straddling": 16,
+    "ambiguous": 269,
+    "timed": 204,
+    "nil": 206
+   },
+   "mentions": {
+    "base": {
+     "phenotype_mentions": 695,
+     "straddling": 16,
+     "ambiguous": 269,
+     "timed": 204,
+     "nil": 206
+    },
+    "drop30": {
+     "phenotype_mentions": 695,
+     "straddling": 11,
+     "ambiguous": 215,
+     "timed": 193,
+     "nil": 276,
+     "miss": 8,
+     "miss_attributed": 8,
+     "miss_truth_before": 8
+    },
+    "jitter": {
+     "phenotype_mentions": 695,
+     "straddling": 16,
+     "ambiguous": 269,
+     "timed": 204,
+     "nil": 206
+    },
+    "complete": {
+     "phenotype_mentions": 695,
+     "straddling": 16,
+     "ambiguous": 282,
+     "timed": 221,
+     "nil": 176
+    }
+   }
+  },
+  "7210": {
+   "cohort_sha256": "d9684776f42658110284d595f805fec48472c6c3f46149d5120402ccf60c7dcf",
+   "snapshots": {
+    "K": "5df676d5cdaba1ef7bf7938f361c6242df0cf14e3a563c9f8a9a11acf7ded7da",
+    "Q": "d747c437cba9517e58bc9e7d911313e235c3be1c68a9a2b0d2a621b72593d443",
+    "Q2": "9632384f75cfca9aa4a03c3f9464805dc13fe94e934a3f8349afbc75fcba5bd0",
+    "T": "14268319b2fbebd8f3a30f07319516b5df7478070e16547adf5c19ab54a1dadb",
+    "Tr": "a9730192c18387734dfcf72e0831e7a15690e10cbe9d6c75533184f6d797221c",
+    "KTP": "3f26f2ce07f487689c422787f7e1dea241d835195e05fa550aa78eb31d977e42"
+   },
+   "premise_counts": {
+    "straddling": 25,
+    "ambiguous": 270,
+    "timed": 186,
+    "nil": 239
+   },
+   "mentions": {
+    "base": {
+     "phenotype_mentions": 720,
+     "straddling": 25,
+     "ambiguous": 270,
+     "timed": 186,
+     "nil": 239
+    },
+    "drop30": {
+     "phenotype_mentions": 720,
+     "straddling": 17,
+     "ambiguous": 179,
+     "timed": 219,
+     "nil": 305,
+     "miss": 32,
+     "miss_attributed": 32,
+     "miss_truth_before": 32
+    },
+    "jitter": {
+     "phenotype_mentions": 720,
+     "straddling": 25,
+     "ambiguous": 270,
+     "timed": 186,
+     "nil": 239
+    },
+    "complete": {
+     "phenotype_mentions": 720,
+     "straddling": 25,
+     "ambiguous": 280,
+     "timed": 207,
+     "nil": 208
+    }
+   }
+  },
+  "7211": {
+   "cohort_sha256": "cb237281045bb5232320ef9272f0a34ddd448ed9dc424685b04ac12aa21f1940",
+   "snapshots": {
+    "K": "97e76c898692122146cccc82b96b8cabb98082110692d33f977ef64b1d73e953",
+    "Q": "f844db391526e6bba7fcbf39d31790f385aedd5e0845b1eb11e0b3646865096d",
+    "Q2": "8ba3eb60762a7bfe24d0c47755ce2fb62066451937d6cccbe55d50f9a67ed50e",
+    "T": "d408043fe08d211b44e3de456a60cd06a4a1922189bb4fcb48d8482bcefd9c05",
+    "Tr": "001270f1bd5d2b799d883abc38be3fb7fbebc2c1e7a3078c07118aed169c39e3",
+    "KTP": "4e20a9307e4cf8fd559efad580001956d45d10e0e394362c6f4dc12baa9d1d29"
+   },
+   "premise_counts": {
+    "straddling": 20,
+    "ambiguous": 271,
+    "timed": 212,
+    "nil": 191
+   },
+   "mentions": {
+    "base": {
+     "phenotype_mentions": 694,
+     "straddling": 20,
+     "ambiguous": 271,
+     "timed": 212,
+     "nil": 191,
+     "miss": 2,
+     "miss_attributed": 2,
+     "miss_truth_before": 2
+    },
+    "drop30": {
+     "phenotype_mentions": 694,
+     "straddling": 14,
+     "ambiguous": 234,
+     "nil": 255,
+     "timed": 191,
+     "miss": 17,
+     "miss_attributed": 17,
+     "miss_truth_before": 17
+    },
+    "jitter": {
+     "phenotype_mentions": 694,
+     "straddling": 20,
+     "ambiguous": 271,
+     "timed": 212,
+     "nil": 191,
+     "miss": 2,
+     "miss_attributed": 2,
+     "miss_truth_before": 2
+    },
+    "complete": {
+     "phenotype_mentions": 694,
+     "straddling": 20,
+     "ambiguous": 296,
+     "timed": 191,
+     "nil": 187
+    }
+   }
+  },
+  "7212": {
+   "cohort_sha256": "b1754e4f2cebb89a9c5d3293ac00ceae42e312606f18ca48a5fcc612efbb046c",
+   "snapshots": {
+    "K": "db6a4cce16d74b25fa7bf5f0cab6199d2c5ca8b88654067ec264ef847647dda8",
+    "Q": "a104df21785aea227a0fc7e4b28bc33377f2b97f97d7468f77f026fde0ae1593",
+    "Q2": "5a0da852a3d41e6424a6b2b1a1dc1e04b5f46b68602a5d91b054832d42ae172a",
+    "T": "9d6f54df5b281b447edcfa3935cd70de470941b140b7768c27c01513bcd507de",
+    "Tr": "6b00f2908ad4ca522e6d9ec6b4c7bf9966ac456d4364a8a530185f8a99751aed",
+    "KTP": "b171ba338ff9e70be7c34a7e3c481c58363e8befeb727748ec7c504b5ef61351"
+   },
+   "premise_counts": {
+    "straddling": 19,
+    "ambiguous": 282,
+    "timed": 239,
+    "nil": 176
+   },
+   "mentions": {
+    "base": {
+     "phenotype_mentions": 716,
+     "straddling": 19,
+     "ambiguous": 282,
+     "timed": 239,
+     "nil": 176
+    },
+    "drop30": {
+     "phenotype_mentions": 716,
+     "timed": 259,
+     "ambiguous": 157,
+     "nil": 287,
+     "straddling": 13,
+     "miss": 24,
+     "miss_attributed": 24,
+     "miss_truth_before": 24
+    },
+    "jitter": {
+     "phenotype_mentions": 716,
+     "straddling": 19,
+     "ambiguous": 282,
+     "timed": 239,
+     "nil": 176
+    },
+    "complete": {
+     "phenotype_mentions": 716,
+     "straddling": 19,
+     "ambiguous": 283,
+     "timed": 249,
+     "nil": 165
+    }
+   }
+  },
+  "7213": {
+   "cohort_sha256": "6794a4566b262f179772a98a14124ac522487b3241342ba67b100b400aaaaa0b",
+   "snapshots": {
+    "K": "ce84019dd378e81caa1fbd00307aafe2345e88c2d2530a4768106ad046fddc31",
+    "Q": "e85bf6a1efdd68e63d5fbb11a9b86b3d4f0b0949ff4903d3efe802e9613cb57c",
+    "Q2": "870153ffeb068e06ea9e0471995ea47a9102dc5fd30a6edba4c3f9f87f03c3c6",
+    "T": "097b161cfc90e83c6bdffeeefb5fe933bf8bc6096f652f80746023bacdbe5f19",
+    "Tr": "1e5a65a9b20560f4a59ef97c2f219fb850fedcc39d235c0bb6c8fc5af22e0495",
+    "KTP": "dd7b336eb2349020ed7c5b14fd1bb3dee9690e9a32e703932e611d03800298cb"
+   },
+   "premise_counts": {
+    "straddling": 18,
+    "ambiguous": 270,
+    "timed": 221,
+    "nil": 191
+   },
+   "mentions": {
+    "base": {
+     "phenotype_mentions": 700,
+     "straddling": 18,
+     "ambiguous": 270,
+     "timed": 221,
+     "nil": 191,
+     "miss": 1,
+     "miss_attributed": 1,
+     "miss_truth_before": 1
+    },
+    "drop30": {
+     "phenotype_mentions": 700,
+     "straddling": 11,
+     "ambiguous": 207,
+     "timed": 207,
+     "nil": 275,
+     "miss": 16,
+     "miss_attributed": 16,
+     "miss_truth_before": 16
+    },
+    "jitter": {
+     "phenotype_mentions": 700,
+     "straddling": 18,
+     "ambiguous": 270,
+     "timed": 221,
+     "nil": 191,
+     "miss": 1,
+     "miss_attributed": 1,
+     "miss_truth_before": 1
+    },
+    "complete": {
+     "phenotype_mentions": 700,
+     "straddling": 18,
+     "ambiguous": 284,
+     "timed": 228,
+     "nil": 170
+    }
+   }
+  },
+  "7214": {
+   "cohort_sha256": "3f6a015948e4f8d52c493d31cfc8c732f3d8a44247362357a7fd2659114b6dc2",
+   "snapshots": {
+    "K": "b6a793dc5bdc1888dde878b4ae8b77558bfdbb1201c2bec763d58dc89574cb2e",
+    "Q": "6c4be57715252e9ba897b0acc0978c206cc5d48f86aa06d5271d4b02896a5ddf",
+    "Q2": "a2f83860159722a8414b90f092b7981142e535b973ed76e897f412163fa62d8f",
+    "T": "69620a998876d6a6c71e1ab55863eb8d767e6e0b71426530f12d638b5e0f6cf9",
+    "Tr": "db51d1843e0319147321f3ce1f60bae64f8935910a3f8545657b447dee58ac60",
+    "KTP": "858a133fbde6e9792fcf065e60eb74fec5282762cf15c3989b1808196b8e4322"
+   },
+   "premise_counts": {
+    "straddling": 17,
+    "ambiguous": 280,
+    "timed": 225,
+    "nil": 194
+   },
+   "mentions": {
+    "base": {
+     "phenotype_mentions": 716,
+     "straddling": 17,
+     "ambiguous": 280,
+     "timed": 225,
+     "nil": 194,
+     "miss": 4,
+     "miss_attributed": 4,
+     "miss_truth_before": 4
+    },
+    "drop30": {
+     "phenotype_mentions": 716,
+     "straddling": 14,
+     "ambiguous": 214,
+     "timed": 216,
+     "nil": 272,
+     "miss": 6,
+     "miss_attributed": 6,
+     "miss_truth_before": 6
+    },
+    "jitter": {
+     "phenotype_mentions": 716,
+     "straddling": 17,
+     "ambiguous": 280,
+     "timed": 225,
+     "nil": 194,
+     "miss": 4,
+     "miss_attributed": 4,
+     "miss_truth_before": 4
+    },
+    "complete": {
+     "phenotype_mentions": 716,
+     "straddling": 17,
+     "ambiguous": 308,
+     "timed": 212,
+     "nil": 179
+    }
+   }
+  },
+  "7215": {
+   "cohort_sha256": "ced9d9e180c3a4da812342b1899e1b71f5df4f7c56e52e5c113fa204fc73776c",
+   "snapshots": {
+    "K": "00081b228d7a974711d1db4cde2c5197b74637637d04bc6138de69d460c5486e",
+    "Q": "97ce73cc73a44074df5997430d0ce16156864c31a9e619f437f47d9a4a9d0393",
+    "Q2": "d2daadf82b925e0bed0ad769201b57197340a8ac6fe7a813d7f3b15c65c3fc3e",
+    "T": "f122aa00636296041081472a0dd1b0d99c4d344d3654b1484a52320f9064f318",
+    "Tr": "f76cd403a6fb26420d21ec14ce517579dc338ef4acb2e8b091804cd554855329",
+    "KTP": "dddd5124a8f89ec59936ceb3851ac0553a6eace0f1541c435dc9623ef099d4ed"
+   },
+   "premise_counts": {
+    "straddling": 13,
+    "ambiguous": 275,
+    "timed": 191,
+    "nil": 230
+   },
+   "mentions": {
+    "base": {
+     "phenotype_mentions": 709,
+     "straddling": 13,
+     "ambiguous": 275,
+     "timed": 191,
+     "nil": 230,
+     "miss": 7,
+     "miss_attributed": 7,
+     "miss_truth_before": 7
+    },
+    "drop30": {
+     "phenotype_mentions": 709,
+     "straddling": 11,
+     "ambiguous": 220,
+     "timed": 191,
+     "nil": 287,
+     "miss": 10,
+     "miss_attributed": 10,
+     "miss_truth_before": 10
+    },
+    "jitter": {
+     "phenotype_mentions": 709,
+     "straddling": 13,
+     "ambiguous": 275,
+     "timed": 191,
+     "nil": 230,
+     "miss": 7,
+     "miss_attributed": 7,
+     "miss_truth_before": 7
+    },
+    "complete": {
+     "phenotype_mentions": 709,
+     "straddling": 13,
+     "ambiguous": 296,
+     "timed": 197,
+     "nil": 203
+    }
+   }
+  },
+  "7216": {
+   "cohort_sha256": "b9b767096a44b2253ac8cc8fc0d2868b50ece1f9b8bbe13e21bd4bdbc5ae62f8",
+   "snapshots": {
+    "K": "2f392564ae87cdb7411e46a3c77c430c224c65d78494c458c0b10ffc339e12c6",
+    "Q": "9ac9edca71cab7cb1b98a6953244b90c534921ceba6e8e46a2f66cfd2fa30870",
+    "Q2": "a3b5ec09c91e075be792e6cc5f7eee1915eccc28134c1cc509da43dde5e24396",
+    "T": "ea881e34b798735921a3c5f9626f5fe2205c45caff3fd2fcbd1bd3b7f8d242d3",
+    "Tr": "c55df4541a539fd1059ec7ed2e4f713c733ebb5d3808f4612ced7283f6db936b",
+    "KTP": "64510a0a9c15c6f5aeb6ad1dccdf3ed8872dd390285788749aaf0948f4024405"
+   },
+   "premise_counts": {
+    "straddling": 12,
+    "ambiguous": 295,
+    "timed": 216,
+    "nil": 202
+   },
+   "mentions": {
+    "base": {
+     "phenotype_mentions": 725,
+     "straddling": 12,
+     "ambiguous": 295,
+     "timed": 216,
+     "nil": 202,
+     "miss": 11,
+     "miss_attributed": 11,
+     "miss_truth_before": 11
+    },
+    "drop30": {
+     "phenotype_mentions": 725,
+     "straddling": 8,
+     "ambiguous": 230,
+     "timed": 237,
+     "nil": 250,
+     "miss": 40,
+     "miss_attributed": 40,
+     "miss_truth_before": 40
+    },
+    "jitter": {
+     "phenotype_mentions": 725,
+     "straddling": 12,
+     "ambiguous": 295,
+     "timed": 216,
+     "nil": 202,
+     "miss": 11,
+     "miss_attributed": 11,
+     "miss_truth_before": 11
+    },
+    "complete": {
+     "phenotype_mentions": 725,
+     "straddling": 12,
+     "ambiguous": 307,
+     "timed": 217,
+     "nil": 189
+    }
+   }
+  },
+  "7217": {
+   "cohort_sha256": "3265ee5c3a3b532b850b7297a4301e926c58f1e27f3f64a9022703b24ba918c7",
+   "snapshots": {
+    "K": "a859bc24574e64a0c8322fd32ee7f2a1248be347f679b38bdfc8528ddd796ebf",
+    "Q": "4b3a861280d03ac654602c51bd6d5b640b9db98897084eb0095fa2892d3cdde0",
+    "Q2": "a4c1dfe8d445ad1ddae08af6cc7c1a4df6fd4626cafb2d4de14b57c7d9c815d2",
+    "T": "a8c04998fe839c992b87dcc0037001063517d1065771f085899fba8b1863de76",
+    "Tr": "db10a766bc1399593c841e84b5f143a559f0f7cefe1952b42250833e3dddc093",
+    "KTP": "f5b093280a618ad70a7b2dac153cdda54f4fa8cbcfbced4794746f4cfd89cc46"
+   },
+   "premise_counts": {
+    "straddling": 16,
+    "ambiguous": 242,
+    "timed": 201,
+    "nil": 255
+   },
+   "mentions": {
+    "base": {
+     "phenotype_mentions": 715,
+     "straddling": 16,
+     "ambiguous": 242,
+     "timed": 201,
+     "nil": 255,
+     "miss": 15,
+     "miss_attributed": 15,
+     "miss_truth_before": 15,
+     "not_separated": 1
+    },
+    "drop30": {
+     "phenotype_mentions": 715,
+     "straddling": 12,
+     "ambiguous": 186,
+     "nil": 357,
+     "timed": 160,
+     "miss": 22,
+     "miss_attributed": 22,
+     "miss_truth_before": 22
+    },
+    "jitter": {
+     "phenotype_mentions": 715,
+     "straddling": 16,
+     "ambiguous": 242,
+     "timed": 201,
+     "nil": 255,
+     "miss": 15,
+     "miss_attributed": 15,
+     "miss_truth_before": 15,
+     "not_separated": 1
+    },
+    "complete": {
+     "phenotype_mentions": 715,
+     "straddling": 16,
+     "ambiguous": 283,
+     "timed": 182,
+     "nil": 233,
+     "not_separated": 1
+    }
+   }
+  },
+  "7218": {
+   "cohort_sha256": "b21e4853e877830205af2fa688e7cc2566b358d1e8d7812fa6cd4ef712170032",
+   "snapshots": {
+    "K": "7ed4b4e6fff75a0ad3387366aa35ec1758c7723289960afb20974feffa3f3c8f",
+    "Q": "faba28839808d8a715ac02ac0b4499b8311ac5a6df643c8760c6bb0795548158",
+    "Q2": "fce9d8efe466ca4c5b3e48ebd775a08dea79a6d3f92914f837b0aa98af864dd3",
+    "T": "e47b369529b75a0240201be672db83cd954c9905545a22833896874464b3b3b1",
+    "Tr": "81003a929f19c21cb9d5c69c31a8db55ecae3860d04903bd92f8ac44d4014acf",
+    "KTP": "3d1e4038192c886faa91a16d147e05cea6090ff4b9b10c95a53ce24e97867eeb"
+   },
+   "premise_counts": {
+    "straddling": 18,
+    "ambiguous": 262,
+    "timed": 235,
+    "nil": 203
+   },
+   "mentions": {
+    "base": {
+     "phenotype_mentions": 718,
+     "straddling": 18,
+     "ambiguous": 262,
+     "timed": 235,
+     "nil": 203,
+     "miss": 13,
+     "miss_attributed": 7,
+     "miss_truth_before": 13,
+     "miss_unattributed": 6
+    },
+    "drop30": {
+     "phenotype_mentions": 718,
+     "straddling": 15,
+     "ambiguous": 161,
+     "timed": 254,
+     "nil": 288,
+     "miss": 33,
+     "miss_attributed": 33,
+     "miss_truth_before": 33
+    },
+    "jitter": {
+     "phenotype_mentions": 718,
+     "straddling": 18,
+     "ambiguous": 262,
+     "timed": 235,
+     "nil": 203,
+     "miss": 13,
+     "miss_attributed": 7,
+     "miss_truth_before": 13,
+     "miss_unattributed": 6
+    },
+    "complete": {
+     "phenotype_mentions": 718,
+     "straddling": 18,
+     "ambiguous": 291,
+     "timed": 212,
+     "nil": 197
+    }
+   }
+  },
+  "7219": {
+   "cohort_sha256": "782009fbe23dc4e55d7e3b1cb6156c185b5ff9a0b7b6664d66c8002e060a7397",
+   "snapshots": {
+    "K": "42097a72fd9d412f5a62fd7cec885920aeb94114556de942ebdb8cdcdf5dfb41",
+    "Q": "6a9e1d49dcb3c0929cacedc090cae9f23a55bb0134e4c0468d22bd9d48069584",
+    "Q2": "f819a02a4fdb1e96733de3ab0c2bcbb7e481255ddfc626f46cfa3612fa70869b",
+    "T": "f995b6d4cf99c39407fec92eaed77b783f1f8fe0189eb0755e03d296be62aa6d",
+    "Tr": "0dcb9e4b4688eb47de6958eaea1e8eed85987026847b2ef2b2978ba5876f468a",
+    "KTP": "8c487c1098f202427e625c61c077da90603ade0114b37af466f0a5b0a5bb209a"
+   },
+   "premise_counts": {
+    "straddling": 19,
+    "ambiguous": 280,
+    "timed": 236,
+    "nil": 170
+   },
+   "mentions": {
+    "base": {
+     "phenotype_mentions": 705,
+     "straddling": 19,
+     "ambiguous": 280,
+     "timed": 236,
+     "nil": 170,
+     "miss": 6,
+     "miss_attributed": 6,
+     "miss_truth_before": 6
+    },
+    "drop30": {
+     "phenotype_mentions": 705,
+     "straddling": 13,
+     "ambiguous": 236,
+     "nil": 254,
+     "timed": 202,
+     "miss": 23,
+     "miss_attributed": 23,
+     "miss_truth_before": 23
+    },
+    "jitter": {
+     "phenotype_mentions": 705,
+     "straddling": 19,
+     "ambiguous": 280,
+     "timed": 236,
+     "nil": 170,
+     "miss": 6,
+     "miss_attributed": 6,
+     "miss_truth_before": 6
+    },
+    "complete": {
+     "phenotype_mentions": 705,
+     "straddling": 19,
+     "ambiguous": 290,
+     "timed": 240,
+     "nil": 156
+    }
+   }
+  },
+  "7220": {
+   "cohort_sha256": "97a70ebaf0de6ec2749502f80c24ca93174ac21d24ab5cc0c8938aeace1c43eb",
+   "snapshots": {
+    "K": "2b3a79624dbb49489988d3b750ed11da93c3f20ff82a19857231d086fbca1697",
+    "Q": "2aa55bb22a508b82c96ada0301c8d86e93fb960023949ffe44f314dc44d44a24",
+    "Q2": "4442e0161f433008a50579061852b9b541428c93da8bde62a7a5aeb7ab1e15dd",
+    "T": "c377693686e731bc1a353d93a4b4660e4a9d5c24b4942b289202ae7e31229abb",
+    "Tr": "c2a8880314c86a167d8f71bd9f9dd52ed7feaedf8d0fa01d5ff502f8a605d30b",
+    "KTP": "1293f42ef92cfbeccd86c234f8865c438c61adde1a0c93be050f241e99930163"
+   },
+   "premise_counts": {
+    "straddling": 15,
+    "ambiguous": 270,
+    "timed": 215,
+    "nil": 201
+   },
+   "mentions": {
+    "base": {
+     "phenotype_mentions": 701,
+     "straddling": 15,
+     "ambiguous": 270,
+     "timed": 215,
+     "nil": 201,
+     "miss": 15,
+     "miss_attributed": 8,
+     "miss_truth_before": 15,
+     "miss_unattributed": 7
+    },
+    "drop30": {
+     "phenotype_mentions": 701,
+     "nil": 289,
+     "timed": 199,
+     "ambiguous": 203,
+     "miss": 31,
+     "miss_attributed": 24,
+     "miss_truth_before": 31,
+     "straddling": 10,
+     "miss_unattributed": 7
+    },
+    "jitter": {
+     "phenotype_mentions": 701,
+     "straddling": 15,
+     "ambiguous": 270,
+     "timed": 215,
+     "nil": 201,
+     "miss": 15,
+     "miss_attributed": 8,
+     "miss_truth_before": 15,
+     "miss_unattributed": 7
+    },
+    "complete": {
+     "phenotype_mentions": 701,
+     "straddling": 15,
+     "ambiguous": 280,
+     "timed": 235,
+     "nil": 171,
+     "miss": 7,
+     "miss_unattributed": 7,
+     "miss_truth_before": 7
+    }
+   }
+  },
+  "7221": {
+   "cohort_sha256": "8398925c93554a81a21a33fc88ade410c9a08cc677b981ad526d2ec82c87b246",
+   "snapshots": {
+    "K": "cc84665d4f629333a69dd89df20b9b00086ad71c8caf513d899f3e8a112bd96f",
+    "Q": "677940751df947f9796d234a39c09663403bb8c13a6f38e77ead8ab9f39c8fd6",
+    "Q2": "82aaeb3551387b7360e119cfe2b3d5aa4d55d2c82e5981b18ac85a6b149d30f0",
+    "T": "5865fe86aabcf7530820f2e6204c2339f7f78364440690c371e64ece60204aed",
+    "Tr": "22b6bfd04bac0a00a62aa8e5d7f4542b978c8f1e06301c5626ab51c4e251bcdb",
+    "KTP": "1e80dd97991c682395471df699ca17fa4798078abd40c2116d213903c09390b4"
+   },
+   "premise_counts": {
+    "straddling": 12,
+    "ambiguous": 274,
+    "timed": 180,
+    "nil": 260
+   },
+   "mentions": {
+    "base": {
+     "phenotype_mentions": 726,
+     "straddling": 12,
+     "ambiguous": 274,
+     "timed": 180,
+     "nil": 260,
+     "miss": 2,
+     "miss_attributed": 2,
+     "miss_truth_before": 2
+    },
+    "drop30": {
+     "phenotype_mentions": 726,
+     "timed": 232,
+     "ambiguous": 175,
+     "nil": 311,
+     "straddling": 8,
+     "miss": 20,
+     "miss_attributed": 20,
+     "miss_truth_before": 20
+    },
+    "jitter": {
+     "phenotype_mentions": 726,
+     "straddling": 12,
+     "ambiguous": 274,
+     "timed": 180,
+     "nil": 260,
+     "miss": 2,
+     "miss_attributed": 2,
+     "miss_truth_before": 2
+    },
+    "complete": {
+     "phenotype_mentions": 726,
+     "straddling": 12,
+     "ambiguous": 295,
+     "timed": 191,
+     "nil": 228
+    }
+   }
+  },
+  "7222": {
+   "cohort_sha256": "3c70a8882d23c1cd0292fcff73cbb0c26b4a049b0400fb970584d76a97212ae1",
+   "snapshots": {
+    "K": "8b70dac824b6c1d68ea0b02de0ef28b046fcd9ef987d67bb71e2e18ac430110f",
+    "Q": "5d1d47ec47d1ac679adb717e39d10b45b7b81ea71c8f5b10748b42deea2b0678",
+    "Q2": "c3dd3e9e7480eb25c062d1a6e5040b07904effdc805a1c11fb984ba01b6a43bc",
+    "T": "4446b99661362645630341b0dd03d318e8d27b4d0a362d38090ef5ac7ccd5ec4",
+    "Tr": "d7588c977fe54c500993932e8a319ab66e9072c1f30ac4d4659ba437778cc107",
+    "KTP": "f67509b3b38149809870b4d73c718640c0483e2bdc7ba6c534c930f6e4840adb"
+   },
+   "premise_counts": {
+    "straddling": 18,
+    "ambiguous": 281,
+    "timed": 200,
+    "nil": 226
+   },
+   "mentions": {
+    "base": {
+     "phenotype_mentions": 725,
+     "straddling": 18,
+     "ambiguous": 281,
+     "timed": 200,
+     "nil": 226,
+     "miss": 14,
+     "miss_unattributed": 7,
+     "miss_truth_before": 14,
+     "miss_attributed": 7
+    },
+    "drop30": {
+     "phenotype_mentions": 725,
+     "straddling": 14,
+     "ambiguous": 224,
+     "timed": 192,
+     "nil": 295,
+     "miss": 14,
+     "miss_attributed": 14,
+     "miss_truth_before": 14
+    },
+    "jitter": {
+     "phenotype_mentions": 725,
+     "straddling": 18,
+     "ambiguous": 281,
+     "timed": 200,
+     "nil": 226,
+     "miss": 14,
+     "miss_unattributed": 7,
+     "miss_truth_before": 14,
+     "miss_attributed": 7
+    },
+    "complete": {
+     "phenotype_mentions": 725,
+     "straddling": 19,
+     "ambiguous": 296,
+     "timed": 202,
+     "nil": 208
+    }
+   }
+  },
+  "7223": {
+   "cohort_sha256": "8c64d12af488c5fd5f2dc753de85356e09e7a72072a786e21ffcdc450d04a75d",
+   "snapshots": {
+    "K": "b9ac1b5b58376869e8793c9350ce635306cc979fcec78c6027ededf963e37c2d",
+    "Q": "756ba4ef98ce989a850cac69f92a1dfb9f3ac03731f3eb0b52d31a60057de55d",
+    "Q2": "70c3b326d966d0bbdcfde1623f0e257dcdf9d82d81700ebbab3167365cebbe1e",
+    "T": "3494a838bad0ecc48efb7f22ea8c835b6ce9775c39b6330f5585a0ed9c491df1",
+    "Tr": "31e958372757b24af2404866f9f380d267d03cf9dce487fc90715701d996f740",
+    "KTP": "54c09384794bbc8e71435d54cf14fdc8a73d901d902d514e0fe4848ab701b6f2"
+   },
+   "premise_counts": {
+    "straddling": 12,
+    "ambiguous": 270,
+    "timed": 204,
+    "nil": 215
+   },
+   "mentions": {
+    "base": {
+     "phenotype_mentions": 701,
+     "straddling": 12,
+     "ambiguous": 270,
+     "timed": 204,
+     "nil": 215,
+     "miss": 9,
+     "miss_attributed": 9,
+     "miss_truth_before": 9
+    },
+    "drop30": {
+     "phenotype_mentions": 701,
+     "straddling": 12,
+     "ambiguous": 173,
+     "nil": 282,
+     "timed": 234,
+     "miss": 34,
+     "miss_attributed": 34,
+     "miss_truth_before": 34
+    },
+    "jitter": {
+     "phenotype_mentions": 701,
+     "straddling": 12,
+     "ambiguous": 270,
+     "timed": 204,
+     "nil": 215,
+     "miss": 9,
+     "miss_attributed": 9,
+     "miss_truth_before": 9
+    },
+    "complete": {
+     "phenotype_mentions": 701,
+     "straddling": 12,
+     "ambiguous": 282,
+     "timed": 203,
+     "nil": 204
+    }
+   }
+  },
+  "7224": {
+   "cohort_sha256": "017458b60be7ca50e20a788647cb97af4ddb1d02fe529341df16070473e72a8c",
+   "snapshots": {
+    "K": "c74299065bdc0460be2a991bc8ba96be1327c3224e6cc506b4ade1cb3e2b874b",
+    "Q": "968ac4147063fc53241e06ea17da40ad60b7bb6307d2c0035ead3b324b3d2358",
+    "Q2": "d61e82c1580e1438d27449b77fb9bd2279db7f0a480c696e211f41d82654eabd",
+    "T": "f9b8fa4904b15bfe58bfb3dc69caa3833a07715f74ee247780227b4cb9892d5f",
+    "Tr": "212630bf65f76943e0da5046396faed211eaf35a48f55923f803b0e6788ec1f3",
+    "KTP": "fdff9955045ca64f8acfb7dd3a4a65190ffca1baf08b9434ced122962369a769"
+   },
+   "premise_counts": {
+    "straddling": 15,
+    "ambiguous": 250,
+    "timed": 268,
+    "nil": 170
+   },
+   "mentions": {
+    "base": {
+     "phenotype_mentions": 703,
+     "straddling": 15,
+     "ambiguous": 250,
+     "timed": 268,
+     "nil": 170,
+     "miss": 6,
+     "miss_unattributed": 6,
+     "miss_truth_before": 6
+    },
+    "drop30": {
+     "phenotype_mentions": 703,
+     "straddling": 8,
+     "ambiguous": 142,
+     "nil": 302,
+     "timed": 251,
+     "miss": 32,
+     "miss_attributed": 32,
+     "miss_truth_before": 32
+    },
+    "jitter": {
+     "phenotype_mentions": 703,
+     "straddling": 15,
+     "ambiguous": 250,
+     "timed": 268,
+     "nil": 170,
+     "miss": 6,
+     "miss_unattributed": 6,
+     "miss_truth_before": 6
+    },
+    "complete": {
+     "phenotype_mentions": 703,
+     "straddling": 15,
+     "ambiguous": 294,
+     "timed": 240,
+     "nil": 154
+    }
+   }
+  },
+  "7225": {
+   "cohort_sha256": "2f079ab2c39787ec4401642a31d533fac96af5e7d8ed019988623663db8b1154",
+   "snapshots": {
+    "K": "fe5f16e31e683b110f0336a1b6df54f01d5b11319ca445e447567ec0d90dd439",
+    "Q": "10036aef1b71331fa9faeaab3ce57226b05dfb2871752b5bfdeb64573e78b66c",
+    "Q2": "1e97fd462a1075d01e26a7d120686971c2c6210ba8ed7d3410a3fe38aae3a1bb",
+    "T": "56210b5bf84789a78da8722557e7c633e9aeeb2eb1f9575cdb9b68da008568de",
+    "Tr": "94129573e8d66695744f9d53c6de68af4ec5fb8b9fcdfa690ab7c11a925689ee",
+    "KTP": "50353003d1642a6a7315d6a3b278ce61112adac98074436f259b79bc26f9a129"
+   },
+   "premise_counts": {
+    "straddling": 16,
+    "ambiguous": 281,
+    "timed": 179,
+    "nil": 239
+   },
+   "mentions": {
+    "base": {
+     "phenotype_mentions": 715,
+     "straddling": 16,
+     "ambiguous": 281,
+     "timed": 179,
+     "nil": 239,
+     "miss": 2,
+     "miss_attributed": 2,
+     "miss_truth_before": 2
+    },
+    "drop30": {
+     "phenotype_mentions": 715,
+     "straddling": 10,
+     "ambiguous": 188,
+     "timed": 226,
+     "nil": 291,
+     "miss": 13,
+     "miss_attributed": 13,
+     "miss_truth_before": 13
+    },
+    "jitter": {
+     "phenotype_mentions": 715,
+     "straddling": 16,
+     "ambiguous": 281,
+     "timed": 179,
+     "nil": 239,
+     "miss": 2,
+     "miss_attributed": 2,
+     "miss_truth_before": 2
+    },
+    "complete": {
+     "phenotype_mentions": 715,
+     "straddling": 16,
+     "ambiguous": 288,
+     "timed": 184,
+     "nil": 227
+    }
+   }
+  },
+  "7226": {
+   "cohort_sha256": "d3881398b9154f7dee8136ae8fc884a993b68f6fb86f51fb231141c67b9108b7",
+   "snapshots": {
+    "K": "b44b206558f67eb04d2de9a94c6ddc62ed3bb00e2393cfd10d5f33a6406aecc7",
+    "Q": "9587102b1a57212d70f2ff67680b06923a589584ee78bcbe2a4fc80c25100ec0",
+    "Q2": "40a10d5d7580d1404b146a73909f17292b69601eb4b2045d5ab5c0c3a8f83728",
+    "T": "61b93adae38355edff0b8018169400dd4017a04732ed1c444773f011f045ff05",
+    "Tr": "1289acc62571151e43f87a0068bc16d78fffca7d310d33b2a93828aeb406dbf3",
+    "KTP": "23c24851f699a6e26e847e827b99424c06b457d7d8f1d159e5a64faca29677ea"
+   },
+   "premise_counts": {
+    "straddling": 12,
+    "ambiguous": 257,
+    "timed": 248,
+    "nil": 198
+   },
+   "mentions": {
+    "base": {
+     "phenotype_mentions": 715,
+     "straddling": 12,
+     "ambiguous": 257,
+     "timed": 248,
+     "nil": 198,
+     "miss": 7,
+     "miss_attributed": 1,
+     "miss_truth_before": 7,
+     "miss_unattributed": 6
+    },
+    "drop30": {
+     "phenotype_mentions": 715,
+     "straddling": 5,
+     "ambiguous": 221,
+     "timed": 239,
+     "nil": 250,
+     "miss": 22,
+     "miss_attributed": 16,
+     "miss_truth_before": 22,
+     "miss_unattributed": 6
+    },
+    "jitter": {
+     "phenotype_mentions": 715,
+     "straddling": 12,
+     "ambiguous": 257,
+     "timed": 248,
+     "nil": 198,
+     "miss": 7,
+     "miss_attributed": 1,
+     "miss_truth_before": 7,
+     "miss_unattributed": 6
+    },
+    "complete": {
+     "phenotype_mentions": 715,
+     "straddling": 12,
+     "ambiguous": 289,
+     "timed": 227,
+     "nil": 187,
+     "miss": 6,
+     "miss_unattributed": 6,
+     "miss_truth_before": 6
+    }
+   }
+  },
+  "7227": {
+   "cohort_sha256": "f05c510e74b81daf68585a6eedba5143ad81b17c7998293671f3feb2f3caf10e",
+   "snapshots": {
+    "K": "a33e93c9d87b01630713979b5253f20a1c40f1b827de71b8655209da9a898957",
+    "Q": "7c6989771fa44fd2bb0f0e90c3cf2162d46bd94286b831ac576bd29267232ef4",
+    "Q2": "fe4716d673f7a4730837440414696be34b47d72553495d8c0259c85b1968867c",
+    "T": "f2843ece6c60fad69a089f4a4f5b14981008f8898e05e96351b150d5b6b0575b",
+    "Tr": "c5ea6aef5305233d539dee33a39068bbe993b9e7ce8faad1395d70ffd6dab9c5",
+    "KTP": "33e18868fc80ade5ec6ee7baecd249978175c41b6ba4a3c1eaeca59a9c627d30"
+   },
+   "premise_counts": {
+    "straddling": 13,
+    "ambiguous": 273,
+    "timed": 202,
+    "nil": 217
+   },
+   "mentions": {
+    "base": {
+     "phenotype_mentions": 705,
+     "straddling": 13,
+     "ambiguous": 273,
+     "timed": 202,
+     "nil": 217,
+     "miss": 4,
+     "miss_attributed": 4,
+     "miss_truth_before": 4
+    },
+    "drop30": {
+     "phenotype_mentions": 705,
+     "timed": 273,
+     "nil": 285,
+     "straddling": 7,
+     "ambiguous": 140,
+     "miss": 22,
+     "miss_attributed": 22,
+     "miss_truth_before": 22
+    },
+    "jitter": {
+     "phenotype_mentions": 705,
+     "straddling": 13,
+     "ambiguous": 273,
+     "timed": 202,
+     "nil": 217,
+     "miss": 4,
+     "miss_attributed": 4,
+     "miss_truth_before": 4
+    },
+    "complete": {
+     "phenotype_mentions": 705,
+     "straddling": 12,
+     "ambiguous": 287,
+     "timed": 213,
+     "nil": 193
+    }
+   }
+  },
+  "7228": {
+   "cohort_sha256": "165c5f0f83c595fbdeacf8220b903659076972ee6a50af501796d1a322df3b35",
+   "snapshots": {
+    "K": "8784ba8ba0a1da1d38cefcabea2cf14b9e5b1508d74d123e2566678c0d593634",
+    "Q": "a76ceb830d0e1289d0e20b4c5a841414103dba5fadc0c12a380bb6cece7c12ff",
+    "Q2": "8902808b01c12c05e25bbd4ce2157c1093493fd5b083720a7b9e7ee6d46f7d19",
+    "T": "1c4dd98d8d25cda32a027f71296bdc77cb65d40fd5ec27b18cb28b21c7a55401",
+    "Tr": "4647317d671ec5dbedcb62d280b2a2993e2acbdc692f9f7708b45dfaa55f5d92",
+    "KTP": "7ac9786d83a8e3d3d0cea19e4f1af325da04cf0b8ae4ccfb9dafbca07dd5aac0"
+   },
+   "premise_counts": {
+    "straddling": 7,
+    "ambiguous": 253,
+    "timed": 198,
+    "nil": 242
+   },
+   "mentions": {
+    "base": {
+     "phenotype_mentions": 700,
+     "straddling": 7,
+     "ambiguous": 253,
+     "timed": 198,
+     "nil": 242,
+     "miss": 22,
+     "miss_attributed": 15,
+     "miss_truth_before": 22,
+     "miss_unattributed": 7
+    },
+    "drop30": {
+     "phenotype_mentions": 700,
+     "timed": 244,
+     "ambiguous": 159,
+     "straddling": 6,
+     "nil": 291,
+     "miss": 37,
+     "miss_attributed": 37,
+     "miss_truth_before": 37
+    },
+    "jitter": {
+     "phenotype_mentions": 700,
+     "straddling": 7,
+     "ambiguous": 253,
+     "timed": 198,
+     "nil": 242,
+     "miss": 22,
+     "miss_attributed": 15,
+     "miss_truth_before": 22,
+     "miss_unattributed": 7
+    },
+    "complete": {
+     "phenotype_mentions": 700,
+     "straddling": 7,
+     "ambiguous": 289,
+     "timed": 196,
+     "nil": 208
+    }
+   }
+  },
+  "7229": {
+   "cohort_sha256": "9ec2e19baa3af35fcbce814a14f073c85127c9090d0ab5f0ec374d75a3748fb6",
+   "snapshots": {
+    "K": "31e82b088c3e5f59ae4c872d9f02ddf88269682a1b1ac7efb91a94793d037b68",
+    "Q": "edb6a63d6347066edb57c39f452f91dcb5a74c57f75b5e4c8391cde31aa292fa",
+    "Q2": "300ce2f72e41d7eacf89ef1a7253ba64e92af734d36be061f964585866631b3b",
+    "T": "681c7a525e103d9180e2385a241b40713f432a6c3111ebac2137c3cb2b85dc40",
+    "Tr": "c8555ad39705b9ca80b72639f66f8def29cef61990647fbb0ef4ba005f167262",
+    "KTP": "2edd16ba08ad34ffe9950c0126292de3ae5ee73854df0ad9c2a1e703efc6b5fb"
+   },
+   "premise_counts": {
+    "straddling": 12,
+    "ambiguous": 261,
+    "timed": 250,
+    "nil": 153
+   },
+   "mentions": {
+    "base": {
+     "phenotype_mentions": 676,
+     "straddling": 12,
+     "ambiguous": 261,
+     "timed": 250,
+     "nil": 153,
+     "miss": 6,
+     "miss_attributed": 6,
+     "miss_truth_before": 6
+    },
+    "drop30": {
+     "phenotype_mentions": 676,
+     "nil": 253,
+     "timed": 223,
+     "ambiguous": 192,
+     "straddling": 8,
+     "miss": 26,
+     "miss_attributed": 26,
+     "miss_truth_before": 26
+    },
+    "jitter": {
+     "phenotype_mentions": 676,
+     "straddling": 12,
+     "ambiguous": 261,
+     "timed": 250,
+     "nil": 153,
+     "miss": 6,
+     "miss_attributed": 6,
+     "miss_truth_before": 6
+    },
+    "complete": {
+     "phenotype_mentions": 676,
+     "straddling": 12,
+     "ambiguous": 285,
+     "timed": 240,
+     "nil": 139
+    }
+   }
+  },
+  "7230": {
+   "cohort_sha256": "404e173e99eeab0485302664a9d9775279b590b56dc4413b6d59ac46f119ece7",
+   "snapshots": {
+    "K": "cfde77f5de4a334c7c7b0e46407d614ff1bdfd5c9204efbaa3920255bef4dcd5",
+    "Q": "0edddaa9dce4e100cd524e2118c5f02d5e190196842ab385aa73944ad91082ba",
+    "Q2": "e79d6ca51a6a97be881c1cb96241d57fbe3f71b49f144c52224b14dc4abf1194",
+    "T": "23c55f904fff59fb0d8f17844198bb60594865cb0536d0d8b7519786645cd6ca",
+    "Tr": "bb2baa6124b45b4c63dd830ef147038708fe58bf15404d0eff7eb925ce97eb5a",
+    "KTP": "612cc76ff701e0f57cdf39db403e3f53536ee6c87f7803901008748520bc5577"
+   },
+   "premise_counts": {
+    "straddling": 13,
+    "ambiguous": 282,
+    "timed": 163,
+    "nil": 264
+   },
+   "mentions": {
+    "base": {
+     "phenotype_mentions": 722,
+     "straddling": 13,
+     "ambiguous": 282,
+     "timed": 163,
+     "nil": 264,
+     "miss": 4,
+     "miss_attributed": 4,
+     "miss_truth_before": 4
+    },
+    "drop30": {
+     "phenotype_mentions": 722,
+     "straddling": 11,
+     "ambiguous": 169,
+     "timed": 216,
+     "nil": 326,
+     "miss": 39,
+     "miss_attributed": 39,
+     "miss_truth_before": 39
+    },
+    "jitter": {
+     "phenotype_mentions": 722,
+     "straddling": 13,
+     "ambiguous": 282,
+     "timed": 163,
+     "nil": 264,
+     "miss": 4,
+     "miss_attributed": 4,
+     "miss_truth_before": 4
+    },
+    "complete": {
+     "phenotype_mentions": 722,
+     "straddling": 13,
+     "ambiguous": 299,
+     "timed": 173,
+     "nil": 237
+    }
+   }
+  }
+ },
+ "artifacts": {
+  "demos/mockups/d47_page.cjs": "3e6a0733b531b95301145f118cab37eb1d1eaac5fef775bb2c6bb424038a2686",
+  "demos/mockups/e0_requests.cjs": "e4381a461a9a32cfa064c246a8b72978edd9a047a9c1b116f29770e3760ec9a0",
+  "demos/mockups/e3d_requests.cjs": "661af01445c831160de0fa05a55ae4aef6bece673b0fa48eb62518f112917285",
+  "demos/mockups/e5_requests.cjs": "e563c3cb0abd35ac4ebd940d63b124ebdb1f4d52a221c0364096bc949ee00511",
+  "demos/mockups/e5b_requests.cjs": "691c67fbc6daa2f7d45ff0249700088fc277b32156f751e1e2f0d0b98b7bf71f",
+  "demos/mockups/index_anchor_reference.py": "2be2df4c11654b0f0a375fa0f614ddbeba7608c47b9ffc8f9598b726e9e60991",
+  "demos/mockups/index_hull.py": "3557d6f7bf59cb6cf9375c21a5019b11832c3ebf14dcc2a52e20437043726c1f",
+  "demos/mockups/index_simplify.py": "dde90aae8881e0f203faf2929f45f8b92e07f71f623d17fee0e569f4c113c19f",
+  "demos/mockups/match_worker.py": "9d9256a16fd26262b35766a91f74407962debee978295898cbae6c6956aaadd6",
+  "demos/mockups/option_sweep.js": "b4b66e9e323b17fb4909cdc6e47d5832e497e639d6c23b9aa871814d3be6616c",
+  "demos/mockups/server.py": "afd341b9f46b66f8858ea9cb8b8e0ba8b3d6a062b628513611649d3c38bf0e33",
+  "demos/mockups/shared/core.js": "fdb71a31b6dfd43282ee607587d583a418b45042f0310d27d513430308b809cc",
+  "demos/mockups/store_parity.py": "45c8de14a85b6fad4b42ef0fbce067f051a402338eb613c3200c2b49dc904bed",
+  "demos/mockups/store_premise.py": "ad9d8de7b706809dc14d20e9b710b27b04b72bc5e814e57cfd12701eb8e0d2c7",
+  "demos/mockups/store_query.py": "daf8097bdef6348c860bc328ff118dd3fda5422bc11b5a802bfabfef884568f3",
+  "demos/mockups/store_served.py": "f64a091b9ef68ea1153f26e4983cc9f611f8dea2085e58cdbdb872521f5d4b8d",
+  "demos/mockups/store_trajectory.py": "1a591d47951d5e74cb233e6582df4f01f3b9b58ed6f614ac97c6570dbfbad071",
+  "demos/mockups/synthetic/generate.py": "4a26cfa1f3f7fc17a1c58f8d1ea527a3e306ef11d26b4f1239da4cb11b8d3804",
+  "demos/mockups/test_premise_page.cjs": "e13f6e645238121c5d6150c2c7fe0f0fc32838c10a9a41548cbff1414c29215b",
+  "demos/mockups/trajectory/app.js": "4dc9bdbe04167c45e023729b5ab60cc4b484303a18ae8a7aff8daffea6679149",
+  "demos/mockups/trajectory/index.html": "3e15944acc56c3354908eec738069bb399951a12610cf426553835d886ebb3b9",
+  "demos/mockups/trajectory/premise.js": "af647afbed6d2ca1a7a40907a90d787a14fdc97f41b1845e4a93a854724e7eeb",
+  "demos/mockups/trajectory/store_request.js": "1f0062087aa0c268bcc1fa60646d7e99da62a8006d83c25d75fb1bc617d7558e",
+  "patterns/execution_store.py": "f0d4f571a84c813f2bcbec93252c2120d791bcf8da5fecae1f076a078cb1abff",
+  "patterns/mention_layer.py": "34c1b463e1145db107533fa7bcfe9d3ef19597e12cf25b38c3349408d3f7fdb2",
+  "patterns/mention_link.py": "703fdb8d7d7756e75f22086c8698b3875a9c3ed63a95a1347a8e9d746f9760b7",
+  "patterns/mention_premise.py": "67b09fc067ccdb3f9f3f40828c631ef70693f5a0006ee22b79c9dbf9edf204ed",
+  "patterns/mention_time.py": "bb779fdf0559560fed0fd33113fada4bdb52d495520c011986b2c3932cc9c982",
+  "patterns/store_conditions.py": "89319858350209606a1833c8ed2635510346e0aba17ec9c8b9f2fe42c159a895",
+  "patterns/store_conditions_coded.py": "e66ee91491433512f2c11d6a0149c356a5f5ae943b25d17402642ece00bce3ed",
+  "patterns/store_conditions_counts.py": "db08318aeb4050f71bb372356b05b8eb433c62a0fcd50938c8ba1df3dcbb9fcf",
+  "patterns/store_conditions_gene.py": "35da9259b7d2a0f93dcd1ffd255e3fe6eb8d6a9ac7ed4e753434f1caedb689c6",
+  "patterns/synthetic_ingest.py": "d378756c60efcac713b3ad7283511f7f7bdb63c797e225aa1b364279dc015108",
+  "patterns/synthetic_mentions.py": "6231d82f9992367b1846b0a17ce81330cc6b3f2a7272fbeb78319a8b9c4f844e",
+  "patterns/temporal_stn.py": "e0daa63c5c10fab8bcc089e0fa615c2d48f177bdc38b8057e27a2f480ddafe9e",
+  "patterns/trajectory_graph.py": "0e983c63310d769f0cef26c0f2637cc7b77a6fe85eeec4353e275951f8276182",
+  "patterns/trajectory_graph_worlds.py": "9293895e4fbd96e3f7de01c6c6ac881c90d264c13aece2a0e78769e2f15bc6be",
+  "patterns/trajectory_times.py": "07e01e290f48839a89bb15b0fad041c9021c1cec709d8dd128b15ecee375233b",
+  "schemas/mention-layer-1.0.schema.json": "44880f3105c38cf6149255b2aaf3aaac87ed67aae77832a0d4fdbafa189648e5",
+  "tools/d52_measure.py": "b7db89596b66fb97a504804d5f3749a7bfad970a9a378905ca5bb7f62fbd7dbb",
+  "tools/e0_measure.py": "9986b0f31d78a605dd45bc5eba7cf198e874fb7bbf302c440fa3820ed6f67300",
+  "tools/e1_gold_layer.py": "c11082ffbf2737241e1c6f4ce28cb1bdc831b149474177c988a92394eb9850b3",
+  "tools/e1_measure.py": "db7e93378f9f3fb5949e3007e18aa70a92269849e21be0691c5b2644b6674ed6",
+  "tools/e3_evaluate.py": "570e54274b88b8468b9244b59b48b6b6c7a5eb98633c1abe73f293c2b869f414",
+  "tools/e3_measure.py": "f7bdbc31b593f4454aec29bab54a6eaa73615b94ca224bd42ee9fd4af0f8e0d0",
+  "tools/e3d_measure.py": "d43c156d1c8e0800b66fc6f44fbb0648173f3ebbaa5995c7663d61771a033362",
+  "tools/e5_measure.py": "af1feedf6be54098629672db8290792cea17548467293d39946fdd892e54fdef",
+  "tools/e5b_measure.py": "c907562e9c8d975347dfa43941a15c37bf5e91e21629c2dd8a0888587883f4c4",
+  "tools/extract_mentions2.py": "433e2893a92800776ca6b3990b7b31cb8861457066209eb17c21e89256f568d7",
+  "tools/extraction/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tools/extraction/context.py": "1de22fbd1ee683faed3b6dc56584436f729aef685b2833e8f497f3be36270d32",
+  "tools/extraction/data/NOTICE.md": "6dfbb21d6da6dd6b223d787c59301f9c763f27e77cdb9f34091cdd1dffb1b3f7",
+  "tools/extraction/data/blind_additions.json": "42fa21b896b47192c96d7f300c766040830397f710b9581fa9374d5bb88449ab",
+  "tools/extraction/data/informed_additions.json": "488b01afb432c148ccd24f545844358be15755aba50fd2f309f65bd64581afd3",
+  "tools/extraction/data/lexicon.json": "72baa8e3ee9ed8821a4d3cf6d709dd56bf19b8e52fcea891a888c8ea0ba10bb5",
+  "tools/extraction/data/medspacy/LICENSE": "80b1290359b935266e8bd343b2ed2eefc0d1996ed927811bc0972a32276c9a56",
+  "tools/extraction/data/medspacy/en_context_rules.json": "5a0096af3761232288475a2b1f8cfbcc1aa2b3eb50c92b8bd12f8032cafec7c2",
+  "tools/extraction/data/medspacy/en_section_patterns.json": "20b0997d6c5ce2fdaca8889a71e9a10d44887f737853b4dace47d141168667e1",
+  "tools/extraction/data/medspacy/nl_context_rules.json": "ad214c65e718cf6b789f1344960ed9c2310f462ac225a1f677c445e30e0210e2",
+  "tools/extraction/data/operational_additions.json": "8b34e32117c74d96bf109bb5fcda976e4e3045d3229389486238ef357e5d4bb6",
+  "tools/extraction/engine.py": "711a1f852e4b24153457c457255d2e286d8a0b2dbd81f95497c8b081cb4216d6",
+  "tools/extraction/lexicon.py": "b4efbdcaa3a81a8d750e54fcdaf20d86bf99bea83c4ffb71fb94a3cf700251df",
+  "tools/extraction/pins/hgnc.json": "304531635fdfa1a261bcccdd0c17fe1bb8175b6838dacf390f703e4a31068d05",
+  "tools/extraction/pins/medspacy.json": "eee341e2be7b9b58183374ef0c64d13f7fbd3b266e9f809e9faabe03ef109c1c",
+  "tools/extraction/pins/mondo.json": "e183a98ee650d92eba33124a24f235f6ac361d509b7db1da8453b20393959405",
+  "tools/extraction/pins/orphadata.json": "3a057b0874adc51fc4224d7a0f2940d07ff9264f3508385a6f851367c9562dd6",
+  "tools/extraction/pins/wikidata.json": "2b5762c678f3171bc9835699bdff12639dc5cf3cb30e41eb83a116e1d3360b93",
+  "tools/extraction/textproc.py": "6c8762706db1d752806fea8f7dd8440f5829e27388b4e9eb02aa33b22eba7667",
+  "tools/extraction2/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tools/extraction2/data/blind_additions_2.json": "04b015864989aee0350bd0f9b59f048e3db54a3b7f83bfde824c5190a51bc917",
+  "tools/extraction2/engine2.py": "2da914d84f3b2993af9538849c9e7833819e84ce5796d7d460ab462cce8b0bd1"
+ },
+ "contains_patient_level_data": false,
+ "met": false,
+ "ships": false,
+ "result_sha256": "8a988108d08cdd7af9f5d3a3c92179a2898ff0e8376b7ca61c95b7be0c120400"
+}

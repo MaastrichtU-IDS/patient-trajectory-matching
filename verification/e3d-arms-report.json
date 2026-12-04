@@ -5560,8 +5560,8 @@
   "demos/mockups/shared/core.js": "fdb71a31b6dfd43282ee607587d583a418b45042f0310d27d513430308b809cc",
   "demos/mockups/store_parity.py": "45c8de14a85b6fad4b42ef0fbce067f051a402338eb613c3200c2b49dc904bed",
   "demos/mockups/store_query.py": "daf8097bdef6348c860bc328ff118dd3fda5422bc11b5a802bfabfef884568f3",
-  "demos/mockups/store_served.py": "a02dea89b1a8b1183e19d7585d4992e6a00b1f3cd3716c23a4af7926cfc3039b",
-  "demos/mockups/store_trajectory.py": "25b36a9bb8c500f7b0a35673c277f7bb14ed3237e814d3b9067fb1eac3af1d43",
+  "demos/mockups/store_served.py": "f64a091b9ef68ea1153f26e4983cc9f611f8dea2085e58cdbdb872521f5d4b8d",
+  "demos/mockups/store_trajectory.py": "1a591d47951d5e74cb233e6582df4f01f3b9b58ed6f614ac97c6570dbfbad071",
   "demos/mockups/synthetic/generate.py": "4a26cfa1f3f7fc17a1c58f8d1ea527a3e306ef11d26b4f1239da4cb11b8d3804",
   "demos/mockups/trajectory/app.js": "4dc9bdbe04167c45e023729b5ab60cc4b484303a18ae8a7aff8daffea6679149",
   "demos/mockups/trajectory/store_request.js": "1f0062087aa0c268bcc1fa60646d7e99da62a8006d83c25d75fb1bc617d7558e",
@@ -5614,5 +5614,5 @@
  },
  "contains_patient_level_data": false,
  "met": true,
- "result_sha256": "fb817b4857d2a7359acaca57496d68cf182f6467a5fa9d339cd540d272e203de"
+ "result_sha256": "0660bf26fbc610baf8d66ab2f04e55dc766107cabb47db5a11eb290f953cce41"
 }

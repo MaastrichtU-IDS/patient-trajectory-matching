@@ -7471,7 +7471,7 @@ Templates and requests are E0b's (`demos/mockups/e0_requests.cjs`, the page's wi
 
 ## E5b an opt-in phenotype timer resting on the coding-completeness premise (`phenotype_contained_v1`): off by default, labelled in every answer that relies on it, under rules fixed before measuring
 
-*Status:* **rules fixed (independent review: approvable with amendments on 4534b35; the amendments in 7c0bf07 confirmed "approvable as fixed"); not yet measured.** Reviewer's non-blocking note, recorded and not changed in the tool: the arms tally (`tally_arm`) counts `coverage_lost` loosely (K complete none to Q not_comparable/NO_SOURCE_COVERAGE, without the census's window, binding and coverage-row checks); this affects only rule 6's per-template clause, never soundness. The text that follows was written at checkpoint 1. Code, tests, the measurement tool and a development probe are committed on `feature/e5b-premise-optin` (from main 8c88497). Rules are the plan's (`~/ptm-local/design/extraction/e5b-plan.md`, 2026-12-04) as amended by the coordinator's settled decisions below; a miss is a record and a retry base, and bars are not changed after measuring.
+*Status:* **missed: a record only, nothing ships.** Rules 1, 2 and 3 missed, and so did ship floor N3, in the single ruled run (6d27c52, bench lock, 108 min). Every template result is borne out by Tr in every world; the misses are at mention level and in the age form. The retry base is `feature/e5b-premise-optin` at the record commit; main keeps serving E3d's store. Rules were fixed before measuring (independent review: approvable with amendments on 4534b35; the amendments in 7c0bf07 confirmed "approvable as fixed"; fixed in 6d27c52). Reviewer's non-blocking note, recorded and not changed in the tool: the arms tally (`tally_arm`) counts `coverage_lost` loosely (K complete none to Q not_comparable/NO_SOURCE_COVERAGE, without the census's window, binding and coverage-row checks); this affects only rule 6's per-template clause, never soundness. The text that follows was written at checkpoint 1. Code, tests, the measurement tool and a development probe are committed on `feature/e5b-premise-optin` (from main 8c88497). Rules are the plan's (`~/ptm-local/design/extraction/e5b-plan.md`, 2026-12-04) as amended by the coordinator's settled decisions below; a miss is a record and a retry base, and bars are not changed after measuring.
 
 **Why.** E5a found that a phenotype timer would gain little against GTK; the plan found the base is the served store K (E3d: `linked_v1` on D30 timing), where a phenotype mention keeps its range from birth to the letter, so Blank `exact` is 1,027 against T's 1,100 in E3d's ruled run. Timing a phenotype mention from the coded record rests on a premise the data cannot check (every episode a letter states was coded). The owner approved it **only as an opt-in**: off by default, the premise labelled in provenance and in every answer that relies on it, never a default.
 
@@ -7530,6 +7530,48 @@ Q's misses are all "truth earlier than the timed range"; Q2 adds 3 and 71 "truth
 **Development census (page cohort, 568 definitions x 3 settings; not ruled; rerun after `coverage_lost` was added).** Every rule met: default byte-identical, 19,200 stated results compared, 4,232 changed, 4,289 labelled (1,971 window-only, all labelled; 0 unlabelled differences), coded-only unchanged, `non_monotone` 0, K's and Q's coverage tables identical. Classes: `more_decided` 492, `window_only` 1,971, `binding_only` 1,688, `newly_excluded` 0, **`coverage_lost` 81** (all labelled; none claimed borne out by Tr; 4,151 other changed results checked against Tr, 0 not borne out). The 81 first appeared as `non_monotone` in this census (one shape, K `none` FILTERED complete to Q `not_comparable` NO_SOURCE_COVERAGE with a narrowed window); the class was added after that run, on the coordinator's decision, so rule 5a is not a pre-registered zero for that shape. Per request: the page's Tree 3 and Graph 3 (Sequence and Blank 0), and 5 in each of the 15 SCN1A sweep definitions that carry the finding. Among K's candidates of the stated templates (the usefulness count) `coverage_lost` is 0 on the five development cohorts, so delta D (19) is unchanged by it.
 
 *Pre-registered expectations.* Rules 1 and 3: met (0, identical). Rule 5a: `non_monotone` 0 with `coverage_lost` reported (81 on the development census; the class was added after seeing them). Rule 2: base about 27 misses and `drop30` about 120, all attributed, 0 failing results. Rule 6: delta D about 110 on 30 cohorts, all Blank (19 on 5). N2: about 3% (bar 5%). Rule 8: startup about +1 s, RSS about +12 to 16%. **What would overturn the plan:** a mention miss in `complete`; an unattributed failure; `non_monotone` above 0; delta D below 20; a base miss share above 5%; a worker VmPeak above 360 MiB in the image (blocks hosting only).
+
+**Results** (the single ruled run on 6d27c52 under the bench lock, `~/ptm-local/e5b-job.sh`, 108 min; seeds 7201-7230, no extension; reports `verification/e5b-{arms,census,fidelity}-report.json`, `e5b-latency-verdict.json` and `e5b-e3d-regeneration-report.json`).
+
+| Rule | Result | |
+|---|---|---|
+| 1 Sound relative to the premise | 0 template results not borne out by Tr in every form (claims checked: anchored 2,192, age 1,483, pinned 1,059). But the `complete` world has **13 mention misses**, all unattributed | **missed** |
+| 2 Failures attributed | 0 failing results. Base: 200 misses (3.06%), of which **53 unattributed**. `drop30`: 746 misses (11.0%), of which **19 unattributed** | **missed** |
+| 3 Jitter identical | Anchored form identical. **Age form differs in cohorts 7224 and 7225** | **missed** |
+| 4 Default byte-identical | Met | met |
+| 5a-5f Census | non_monotone 0; `coverage_lost` labelled; labelling complete; coded only unchanged; uncertain refused; changes borne out by Tr or attributed | met |
+| 6 Usefulness | ΔD **116**, Blank only (net) | met |
+| 7 Fidelity | F1-F4 met | met |
+| 8 Cost | Startup +1.03 s (2.10 against 1.09 s); peak RSS 176.7 against 160.6 MiB (×1.10) | met |
+| 9-10 Reproducibility, structure | Reruns of arms and census identical (8a988108…, 110d6cc4…); `structure` met | met |
+| 11 E3d's six regenerated | Every bar met; results equal except census `ruled.rule_3_1_requests_identical.base`, the recorded merge base, which moved from b3d78f0 to 8c88497 with main. That field is provenance, not a result, and the comparison did not exclude it. Read as met under D48b: the only deviation, mechanically checked by a field-by-field diff | met (D48b) |
+| 12 0 stale | After `git add`: 78 reports, 0 stale | met |
+
+Ship floors:
+- N1 cleared (ΔD 116 against 20).
+- N2 cleared (3.06% against 5%).
+- **N3 not cleared** (72 unattributed misses).
+
+Tripwire: 0 anchored-template results under `drop30` not borne out by Tr, so nothing is flagged for the owner.
+
+*Diagnosis* (an independent Opus agent, diagnosis only; `~/ptm-local/e5b/diagnosis.md`). The misses are real, not a scorer defect.
+
+1. **Rules 1, 2 and N3: one cause, the generator's planted `dravet-typo` child** (`generate.py` ~1201-1211).
+   - What the planted case is: in every cohort, its first "Febrile convulsions" record gets a wrong year (2018 becomes 2081).
+   - Why the rule misses: both the `complete` world and the attribution test count the episode as coded, because a record carries its truth id. The rule cannot use that record, because it is dated after the letter. So it times the mention from the next coded episode, and the truth falls before Q's range.
+   - Coverage: all 13 `complete` misses, all 53 base unattributed misses and all 19 `drop30` unattributed misses are this child; there is no other kind of unattributed miss.
+   - Why development missed it: the development cohorts carry the same child, but its mentions came out nil or ambiguous there (about a 21% chance).
+   - This is a real hazard: a mis-dated record makes the premise false for "coded correctly", which the premise statement does not say.
+2. **Rule 3: the age-form request, not the rule.**
+   - The age window starts at birth + 6 × 30.44 days (15:21 on the day). Jitter moved a seizure record across that instant (7224 C048, 7225 C024).
+   - K changed exactly as Q did, and the requests and mention decisions were identical.
+
+*Consequences* (coordinator):
+- E5b is a record. A retry, E5c, would need new rules on fresh seeds, reviewed first:
+  - (a) one pre-registered definition of "coded" (a same-concept coded event whose start meets the truth day), with a reported `miscoded` subclass; the premise statement must say the episode was coded *with its date*;
+  - (b) rule 3 made differential (Q's jitter changes equal K's), or anchored-only;
+  - (c) optionally, an owner decision on rule hardening (keep M when a same-concept event was recorded before the letter but is dated after it). Simulated on the ruled seeds it takes base misses from 200 to 118; it is tailored to the one planted defect and needs fixtures.
+- The pre-existing finding about the default store's coverage rule (`coverage_lost`, above) stands independently of E5b.
 
 **Disclosed and open.**
 - The premise is false in the data served: about 3 in 100 timed findings are mistimed at base on the generator's data, about 1 in 8 with 30% of episodes uncoded (test data, not clinic data). The label carries the risk; N2 bounds it at base only.

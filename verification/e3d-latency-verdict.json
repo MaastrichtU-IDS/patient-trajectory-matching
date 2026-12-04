@@ -5,17 +5,17 @@
  "runs": 5,
  "ruled": {
   "rule_6_build_cost": {
-   "median_ratio_build": 1.049,
-   "median_added_s": 0.047,
-   "median_ratio_prefill": 0.941,
-   "link_patient_share_of_B_build": 0.0353,
+   "median_ratio_build": 1.036,
+   "median_added_s": 0.033,
+   "median_ratio_prefill": 1.022,
+   "link_patient_share_of_B_build": 0.0352,
    "median_build_s": {
-    "A": 0.969,
-    "B": 1.005
+    "A": 0.909,
+    "B": 0.936
    },
    "median_prefill_s": {
-    "A": 0.019,
-    "B": 0.018
+    "A": 0.016,
+    "B": 0.016
    },
    "order": [
     "AB",
@@ -43,8 +43,8 @@
    "prefilled_ranges_equal_keys": 2,
    "prefilled_keys": 2,
    "peak_rss_mib": {
-    "A": 149.2,
-    "B": 149.6
+    "A": 148.5,
+    "B": 148.8
    },
    "met": true
   },
@@ -63,46 +63,46 @@
    "budget_sensitive_page_templates": [],
    "seconds_per_request_median": {
     "sequence, stated findings": {
-     "A": 0.0875,
-     "B": 0.0808
+     "A": 0.0738,
+     "B": 0.0669
     },
     "sequence, coded only (1.3)": {
-     "A": 0.0863,
-     "B": 0.0876
+     "A": 0.0751,
+     "B": 0.0738
     },
     "tree, stated findings": {
-     "A": 0.0836,
-     "B": 0.0843
+     "A": 0.0718,
+     "B": 0.0711
     },
     "tree, coded only (joint)": {
-     "A": 0.0909,
-     "B": 0.0932
+     "A": 0.0804,
+     "B": 0.0806
     },
     "graph, stated findings": {
-     "A": 0.0918,
-     "B": 0.0929
+     "A": 0.0786,
+     "B": 0.0827
     },
     "graph, coded only (joint)": {
-     "A": 0.0981,
-     "B": 0.0959
+     "A": 0.0873,
+     "B": 0.0868
     },
     "event frequency, coded only (1.3)": {
-     "A": 0.0573,
-     "B": 0.059
+     "A": 0.0487,
+     "B": 0.0485
     },
     "blank, stated findings": {
-     "A": 0.0278,
-     "B": 0.0278
+     "A": 0.0234,
+     "B": 0.0232
     },
     "blank, coded only (1.3)": {
-     "A": 0.0389,
-     "B": 0.0388
+     "A": 0.0326,
+     "B": 0.0327
     }
    },
-   "stated_ratio_K_over_P": 0.983,
-   "coded_only_control_ratio": 1.008,
-   "normalised_ratio": 0.975,
-   "slowest_K_request_s": 0.096,
+   "stated_ratio_K_over_P": 0.985,
+   "coded_only_control_ratio": 0.995,
+   "normalised_ratio": 0.99,
+   "slowest_K_request_s": 0.087,
    "half_hosted_limit_s": 1.0,
    "met": true
   }
@@ -122,8 +122,8 @@
   "demos/mockups/shared/core.js": "fdb71a31b6dfd43282ee607587d583a418b45042f0310d27d513430308b809cc",
   "demos/mockups/store_parity.py": "45c8de14a85b6fad4b42ef0fbce067f051a402338eb613c3200c2b49dc904bed",
   "demos/mockups/store_query.py": "daf8097bdef6348c860bc328ff118dd3fda5422bc11b5a802bfabfef884568f3",
-  "demos/mockups/store_served.py": "a02dea89b1a8b1183e19d7585d4992e6a00b1f3cd3716c23a4af7926cfc3039b",
-  "demos/mockups/store_trajectory.py": "25b36a9bb8c500f7b0a35673c277f7bb14ed3237e814d3b9067fb1eac3af1d43",
+  "demos/mockups/store_served.py": "f64a091b9ef68ea1153f26e4983cc9f611f8dea2085e58cdbdb872521f5d4b8d",
+  "demos/mockups/store_trajectory.py": "1a591d47951d5e74cb233e6582df4f01f3b9b58ed6f614ac97c6570dbfbad071",
   "demos/mockups/synthetic/generate.py": "4a26cfa1f3f7fc17a1c58f8d1ea527a3e306ef11d26b4f1239da4cb11b8d3804",
   "demos/mockups/trajectory/app.js": "4dc9bdbe04167c45e023729b5ab60cc4b484303a18ae8a7aff8daffea6679149",
   "demos/mockups/trajectory/store_request.js": "1f0062087aa0c268bcc1fa60646d7e99da62a8006d83c25d75fb1bc617d7558e",
@@ -178,5 +178,5 @@
  "timings_seconds": {
   "note": "every figure of rules 6 and 7 is a timing; the verdict is `met`, not part of result_sha256"
  },
- "result_sha256": "d1ccbf961de661b992081ea448099283865f692c7b30e3ade9ed8a2180f57c68"
+ "result_sha256": "cd6383e940e37927bc0a776f186642eb7f5028964fbfa907142f296ca776dc40"
 }
