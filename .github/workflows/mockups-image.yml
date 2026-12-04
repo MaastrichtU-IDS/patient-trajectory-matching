@@ -82,6 +82,11 @@ jobs:
           wait_for /api/health 30
           wait_for /api/ready 120   # the synthetic store, the match worker and its spare
           echo
+          # Memory, recorded for every image (an image-rollout precondition since E3d): each process's peak address space
+          # (VmPeak) and peak resident size (VmHWM). Match workers run under PTM_MATCH_WORKER_MAX_MIB (RLIMIT_AS, Linux).
+          docker exec "$name" sh -c 'for p in /proc/[0-9]*; do c=$(tr "\000" " " < "$p/cmdline" 2>/dev/null) || continue; [ -n "$c" ] || continue; echo "== ${p#/proc/} $(printf %s "$c" | cut -c1-150)"; grep -E "^(VmPeak|VmHWM):" "$p/status"; done' || true
+          docker exec "$name" env | grep -E '^PTM_MATCH_WORKER_MAX_MIB=' || echo "PTM_MATCH_WORKER_MAX_MIB unset (server default)"
+          curl -sS localhost:8080/api/trajectory-store/status | python3 -c "import json,sys; d=json.load(sys.stdin); print('trajectory store:', {k: d.get(k) for k in ('available', 'mention_link', 'patients')})" || true
           curl -fsS localhost:8080/api/datasets | python3 -c "import json,sys; d=json.load(sys.stdin); assert [x['id'] for x in d['datasets']]==['synthetic-paediatric-rare'], d; assert not d['caller']['owner'], d"
           curl -fsS localhost:8080/api/store/status | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['available'] is False, d"
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' localhost:8080/api/trajectory-graph/match)" = 404
