@@ -32,7 +32,7 @@ jobs:
           node-version: '20'
       - name: Parse every page script
         run: |
-          for script in demos/mockups/shared/core.js demos/mockups/shared/auth.js demos/mockups/shared/limits.js demos/mockups/patient-first/app.js demos/mockups/trajectory/app.js demos/mockups/store-query/app.js; do
+          for script in demos/mockups/shared/core.js demos/mockups/shared/auth.js demos/mockups/shared/limits.js demos/mockups/patient-first/app.js demos/mockups/trajectory/app.js demos/mockups/trajectory/premise.js demos/mockups/store-query/app.js; do
             node --check "$script"
           done
       - name: Mockup server serves the pages, the engine, the store endpoints and per-dataset access (tokens checked locally)
@@ -41,5 +41,7 @@ jobs:
         run: node demos/mockups/test_engine_parity.cjs
       - name: The trajectory page and the execution store agree, or differ by a named cause
         run: node demos/mockups/test_store_parity.cjs
+      - name: The opt-in "assume complete coding" layer of the trajectory page (E5b) is the page's own when off, and labels what the store marks
+        run: node demos/mockups/test_premise_page.cjs
       - name: The pages' sign-in (PKCE, tokens in memory and the tab's storage), with the browser stubbed
         run: node demos/mockups/test_auth_page.cjs

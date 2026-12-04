@@ -82,11 +82,44 @@ jobs:
           wait_for /api/health 30
           wait_for /api/ready 120   # the synthetic store, the match worker and its spare
           echo
+          # E5b: every page template is answered with and without the opt-in field (`mention_premise`), so the memory read below is
+          # taken AFTER the opt-in's second snapshot has served requests, in the match workers as hosted. The cohort is read from the
+          # image and the requests are written by the page's own translator (the runner's node).
+          docker exec "$name" cat demos/mockups/data/synthetic-paediatric-rare.json > cohort.json
+          node demos/mockups/e5b_requests.cjs --cohort cohort.json > templates.json
+          python3 - <<'PY'
+          import json, urllib.request
+          cases = [c for c in json.load(open('templates.json'))['cases'] if c['name'].endswith('stated findings')]
+          def post(body):
+              request = urllib.request.Request('http://localhost:8080/api/trajectory-store/match', json.dumps(body).encode(),
+                                               {'Content-Type': 'application/json'})
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  return json.load(response)
+          assert len(cases) == 4, [c['name'] for c in cases]
+          for c in cases:
+              spec = {k: c[k] for k in ('query', 'conditions', 'windows', 'index', 'index_anchor') if c.get(k) is not None}
+              plain = post(spec)
+              opted = post({**spec, 'mention_premise': 'coding_completeness_v1'})
+              assert 'premise' not in plain, c['name']
+              assert opted['premise']['results'] == len(opted['results']) and opted['snapshot_id'] != plain['snapshot_id'], c['name']
+          print('opt-in answered for', len(cases), 'templates, with and without the field')
+          PY
           # Memory, recorded for every image (an image-rollout precondition since E3d): each process's peak address space
           # (VmPeak) and peak resident size (VmHWM). Match workers run under PTM_MATCH_WORKER_MAX_MIB (RLIMIT_AS, Linux).
-          docker exec "$name" sh -c 'for p in /proc/[0-9]*; do c=$(tr "\000" " " < "$p/cmdline" 2>/dev/null) || continue; [ -n "$c" ] || continue; echo "== ${p#/proc/} $(printf %s "$c" | cut -c1-150)"; grep -E "^(VmPeak|VmHWM):" "$p/status"; done' || true
+          docker exec "$name" sh -c 'for p in /proc/[0-9]*; do c=$(tr "\000" " " < "$p/cmdline" 2>/dev/null) || continue; [ -n "$c" ] || continue; echo "== ${p#/proc/} $(printf %s "$c" | cut -c1-150)"; grep -E "^(VmPeak|VmHWM):" "$p/status"; done' | tee procs.txt || true
+          # E5b's precondition of hosting the opt-in (not of this branch): both match workers at or under 360 MiB peak address space
+          # (90% of the 400 MiB limit), read after requests with and without the field. Printed, not enforced here.
+          python3 - <<'PY'
+          peaks, worker = [], False
+          for line in open('procs.txt'):
+              if line.startswith('=='):
+                  worker = 'match_worker' in line
+              elif worker and line.startswith('VmPeak:'):
+                  peaks.append(int(line.split()[1]) // 1024)
+          print('match worker VmPeak MiB:', peaks, '(E5b hosting precondition: at or under 360)', 'MET' if peaks and max(peaks) <= 360 else 'NOT MET (blocks hosting the opt-in, not this branch)')
+          PY
           docker exec "$name" env | grep -E '^PTM_MATCH_WORKER_MAX_MIB=' || echo "PTM_MATCH_WORKER_MAX_MIB unset (server default)"
-          curl -sS localhost:8080/api/trajectory-store/status | python3 -c "import json,sys; d=json.load(sys.stdin); print('trajectory store:', {k: d.get(k) for k in ('available', 'mention_link', 'patients')})" || true
+          curl -sS localhost:8080/api/trajectory-store/status | python3 -c "import json,sys; d=json.load(sys.stdin); print('trajectory store:', {k: d.get(k) for k in ('available', 'mention_link', 'patients')}, 'mention_premise:', {k: (d.get('mention_premise') or {}).get(k) for k in ('available', 'rule', 'error')})" || true
           curl -fsS localhost:8080/api/datasets | python3 -c "import json,sys; d=json.load(sys.stdin); assert [x['id'] for x in d['datasets']]==['synthetic-paediatric-rare'], d; assert not d['caller']['owner'], d"
           curl -fsS localhost:8080/api/store/status | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['available'] is False, d"
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' localhost:8080/api/trajectory-graph/match)" = 404

@@ -115,7 +115,9 @@ class DefaultTests(unittest.TestCase):
                    # E5a: the anchored arms' tool and its tests
                    'tools/e5_measure.py', 'tools/test_e5_measure.py',
                    # E1d: the challenge-set evaluator and its tests read the layer path and the generator's wrapper
-                   'tools/e1d_evaluate.py', 'tools/test_e1d_evaluate.py'}
+                   'tools/e1d_evaluate.py', 'tools/test_e1d_evaluate.py',
+                   # E5b: the premise wrapper's tests read the layer's fixtures (the wrapper itself does not import it)
+                   'patterns/test_mention_premise.py'}
         seen = 0
         for path in sorted(ROOT.rglob('*.py')):
             rel = path.relative_to(ROOT)

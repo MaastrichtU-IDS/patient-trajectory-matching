@@ -29,7 +29,7 @@ jobs:
       - run: python -m unittest -v patterns.test_count_narrowing
       - run: python -m unittest -v patterns.test_synthetic_mentions
       - run: python -m unittest -v patterns.test_mention_layer
-      - run: python -m unittest -v patterns.test_mention_link tools.test_e3_evaluate
+      - run: python -m unittest -v patterns.test_mention_link patterns.test_mention_premise tools.test_e3_evaluate
       - run: python -m unittest -v tools.test_benchmark_execution_store
       - run: python -m unittest -v tools.test_benchmark_matcher
       - run: python -m unittest -v tools.test_benchmark_count_requests
@@ -45,6 +45,6 @@ jobs:
       # generated, not committed (as in mockups.yml).
       - name: Generate the synthetic cohort the server serves
         run: python demos/mockups/synthetic/generate.py
-      - run: python -m unittest -v tools.test_extraction tools.test_e1_evaluate tools.test_e1_measure tools.test_e3_measure tools.test_e5_measure tools.test_e1d_evaluate tools.test_e3d_measure
+      - run: python -m unittest -v tools.test_extraction tools.test_e1_evaluate tools.test_e1_measure tools.test_e3_measure tools.test_e5_measure tools.test_e1d_evaluate tools.test_e3d_measure tools.test_e5b_measure
       - run: python -m unittest -v tools.test_d52_tools
       - run: python -m unittest -v tools.test_d54_census

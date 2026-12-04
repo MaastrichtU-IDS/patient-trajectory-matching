@@ -20,6 +20,16 @@ whose manifest disagrees with `STORE_LINK` is not served (`STORE_LINK_MISMATCH`)
 closes cleanly or on SIGTERM, SIGINT or SIGHUP (never on SIGKILL, which no process can catch); `root` (the server's
 `--trajectory-store-root`) puts that directory somewhere else, never inside this checkout or any git working tree.
 
+**The opt-in snapshot (E5b).** After the default snapshot a second one is built, the same build with each phenotype mention then
+timed by `phenotype_contained_v1` (`store_premise.build`; one-sided: "no earlier than the coded episode"), which rests on the
+coding-completeness premise. A request carrying `mention_premise: coding_completeness_v1` is matched on both snapshots under the
+one lock and answered with the premise snapshot's results, each that differs from the default's marked (`store_premise.annotate`);
+a request without the field takes the default code path, unchanged. The opt-in is never a default, and a failed premise build
+never makes the default unavailable: readiness waits for the premise build to finish or to record its error (`status.mention_premise`:
+`available`, or `error` = `PREMISE_STORE_FAILED` or `STORE_PREMISE_MISMATCH`), and an opt-in request then gets the named refusal
+`MENTION_PREMISE_UNAVAILABLE`. A default snapshot whose manifest carries the `mention_premise` label is not served
+(`STORE_PREMISE_IN_DEFAULT`). `STORE_PREMISE = None` serves no opt-in.
+
 **Per-patient answers, for synthetic data only.** Unlike the MIMIC endpoints (`store_query.py`, aggregate counts
 only), these answer per patient: the data are synthetic and the page already holds every record of the cohort. A
 content check keeps it so. The cohort's dataset id must be the generator's, and the built snapshot's dataset id and
@@ -63,12 +73,17 @@ PROFILE = 'mockup-trajectory-store-1.0'
 # medication or diagnosis to that record's start; `None` is D30's range alone (the store as served before E3d, the
 # control). The build's provenance carries the rule, so a snapshot says which rule built it (`status.mention_link`).
 STORE_LINK = 'linked_v1'
+# E5b: the opt-in second snapshot. `phenotype_contained_v1` (one-sided: no earlier than the coded episode) rests on the
+# coding-completeness premise, so it is built beside the default snapshot and used only for a request that carries the field
+# `mention_premise: coding_completeness_v1`; the answer is labelled. `None` means the opt-in is not served (the off switch and
+# the control). Never a default: no setting, environment variable or page state turns it on except that field.
+STORE_PREMISE = 'phenotype_contained_v1'
 COHORT = HERE / 'data' / 'synthetic-paediatric-rare.json'
 SYNTHETIC_DATASET = 'synthetic-paediatric-rare-v0'
 CODE = re.compile(r'[A-Z][A-Z0-9_]*')
 MINUTE = 60_000_000
 TIME_LIMIT = 10 ** 9  # minutes, about 1,900 years: far beyond any window or gap the page writes
-REQUEST_KEYS = {'query', 'conditions', 'windows', 'index', 'index_anchor'}
+REQUEST_KEYS = {'query', 'conditions', 'windows', 'index', 'index_anchor', 'mention_premise'}
 WORKERS = 1  # the server matches on one worker; D52's narrowing runs its queries on as many DuckDB threads (review, S3)
 BUILD_WAIT = 120  # seconds a request waits for the startup build
 HOW_TO_BUILD = ['python demos/mockups/synthetic/generate.py',
@@ -123,6 +138,8 @@ def check_request(spec, patient_ids):
     to the store's clock reads are checked here; the store and the engine refuse everything else by name."""
     require(isinstance(spec, dict) and REQUEST_KEYS >= set(spec) and {'query', 'windows'} <= set(spec), 'REQUEST_FIELDS')
     query, conditions, windows = spec['query'], spec.get('conditions'), spec['windows']
+    if 'mention_premise' in spec:  # E5b: the one value is the premise's name
+        require(spec['mention_premise'] == 'coding_completeness_v1', 'UNKNOWN_MENTION_PREMISE')
     require(isinstance(query, dict), 'QUERY_MUST_BE_AN_OBJECT')
     require(isinstance(query.get('relations', []), list), 'RELATIONS_MUST_BE_A_LIST')
     require(isinstance(query.get('relaxations', []), list), 'RELAXATIONS_MUST_BE_A_LIST')
@@ -192,6 +209,10 @@ class TrajectoryStore:
         self._lock = threading.Lock()  # one DuckDB connection: one query at a time
         self._error = None
         self._store = None
+        self._premise_store = None   # E5b: the opt-in snapshot, or None (see `premise_error`)
+        self.premise_error = None
+        self.premise_events = {}
+        self.premise_s = None
         self._scratch = None
         self._thread = None
         self.built_s = None
@@ -223,6 +244,7 @@ class TrajectoryStore:
             import duckdb  # noqa: F401 - the store's dependency, named when missing
             from patterns import execution_store as es
             import store_parity
+            import store_premise
             import store_served
         except ImportError:
             raise Unavailable('STORE_DEPENDENCY_MISSING') from None
@@ -245,6 +267,9 @@ class TrajectoryStore:
         if store.manifest.get('dataset_id') != SYNTHETIC_DATASET or ids != sorted(p['patient_id'] for p in cohort['patients']):
             store.close()
             raise Unavailable('STORE_NOT_THE_SERVED_COHORT')
+        if store_premise.LABEL in (store.manifest.get('labels') or {}):  # E5b: the default snapshot never carries the premise
+            store.close()
+            raise Unavailable('STORE_PREMISE_IN_DEFAULT')
         self.births = store_parity.birth_micros(cohort)
         self.events = self._describe_all(store)
         self.patients = len(ids)
@@ -262,7 +287,39 @@ class TrajectoryStore:
             self.prefill_keys, self.prefill_error = [], 'PREFILL_FAILED'
         self.prefill_s = round(time.perf_counter() - filled, 3)
         self._store = store
+        self._build_premise(cohort, ids)
         self.built_s = round(time.perf_counter() - started, 2)
+
+    def _build_premise(self, cohort, ids):
+        """E5b: the opt-in snapshot, after the default one is open. A failure here is named in `premise_error` and never touches
+        the default: the store is still offered (readiness waits for this build to finish or fail, not to succeed)."""
+        if STORE_PREMISE is None:
+            self.premise_error = 'MENTION_PREMISE_NOT_SERVED'
+            return
+        started = time.perf_counter()
+        premise = None
+        try:
+            import store_premise
+            from patterns import execution_store as es
+            premise = es.open_store(store_premise.build(cohort, self._scratch / 'premise-store'))
+            if store_premise.rule_of(premise) != STORE_PREMISE:
+                raise Unavailable('STORE_PREMISE_MISMATCH')
+            if premise.manifest.get('dataset_id') != SYNTHETIC_DATASET or ids != sorted(pid for pid, in premise.query('SELECT patient_id FROM patients')):
+                raise Unavailable('STORE_PREMISE_MISMATCH')
+            self.premise_events = self._describe_all(premise)
+            # No pre-fill here: the narrowing's cache holds one snapshot at a time (index_hull._CACHE), so filling it for this
+            # snapshot would empty the default's, which a default request must find warm (D52c). An opt-in request computes
+            # its ranges on first use, and the latency run reports what that costs.
+            self._premise_store = premise
+        except Unavailable as error:
+            self.premise_error = str(error)
+        except Exception:  # noqa: BLE001 - named, no detail leaves the server
+            self.premise_error = 'PREMISE_STORE_FAILED'
+        if self._premise_store is None:
+            if premise is not None:
+                premise.close()
+            self.premise_events = {}
+        self.premise_s = round(time.perf_counter() - started, 3)
 
     def _describe_all(self, store):
         """{(patient, event id): description}: what the page shows for a bound event, from the store's own rows."""
@@ -307,45 +364,74 @@ class TrajectoryStore:
         except Unavailable as error:
             return {'profile': PROFILE, 'available': False, 'error': str(error), 'how_to_build': HOW_TO_BUILD}
         from patterns import store_conditions as sc
+        import store_premise
         import store_served
         if store_served.rule_of(store) != STORE_LINK:  # fail closed: what is named is what the manifest says
             return {'profile': PROFILE, 'available': False, 'error': 'STORE_LINK_MISMATCH', 'how_to_build': HOW_TO_BUILD}
+        if store_premise.LABEL in (store.manifest.get('labels') or {}):
+            return {'profile': PROFILE, 'available': False, 'error': 'STORE_PREMISE_IN_DEFAULT', 'how_to_build': HOW_TO_BUILD}
         return {'profile': PROFILE, 'available': True, 'snapshot_id': store.snapshot_id,
                 'store_profile': store.manifest.get('profile'), 'dataset_id': store.manifest.get('dataset_id'),
                 'patients': self.patients, 'conditions_profiles': sc.profiles(),
                 'built_s': self.built_s, 'prefill_s': self.prefill_s, 'prefill_keys': self.prefill_keys,
                 **({'prefill_error': self.prefill_error} if self.prefill_error else {}),
-                'mention_link': store_served.rule_of(store), 'series': True, 'per_patient': True}
+                'mention_link': store_served.rule_of(store), 'series': True, 'per_patient': True,
+                'mention_premise': self._premise_status()}
+
+    def _premise_status(self):
+        """The opt-in's status, read from the premise snapshot's own manifest label, never from a constant."""
+        import store_premise
+        if self._premise_store is None:
+            return {'available': False, 'error': self.premise_error or 'MENTION_PREMISE_NOT_SERVED'}
+        m = self._premise_store.manifest
+        return {'available': True, 'rule': store_premise.rule_of(self._premise_store), 'premise': store_premise.PREMISE,
+                'statement': store_premise.STATEMENT, 'snapshot_id': self._premise_store.snapshot_id,
+                'default_snapshot_id': self._store.snapshot_id if self._store is not None else None,
+                'dataset_id': m.get('dataset_id'), 'premise_s': self.premise_s}
 
     def match(self, spec):
-        """The store's answer to the translated page query, per patient, times in minutes from birth."""
-        from patterns import store_conditions as sc
-        import store_parity
+        """The store's answer to the translated page query, per patient, times in minutes from birth. With the request field
+        `mention_premise` (E5b) it is the labelled answer of the premise snapshot (`store_premise.annotate`)."""
         store = self._wait()
         query, conditions, windows = check_request(spec, self.births)
+        if 'mention_premise' not in spec:
+            with self._lock:
+                return self._match_on(store, self.events, spec, query, conditions, windows)
+        import store_premise
+        if self._premise_store is None:
+            raise RequestError('MENTION_PREMISE_UNAVAILABLE')
+        with self._lock:  # both matches under the one lock: one DuckDB connection each, one query at a time
+            default = self._match_on(store, self.events, spec, query, conditions, windows)
+            premise = self._match_on(self._premise_store, self.premise_events, spec, query, conditions, windows)
+        out = store_premise.annotate(default, premise)
+        out['elapsed_ms'] = default['elapsed_ms'] + premise['elapsed_ms']
+        return out
+
+    def _match_on(self, store, events, spec, query, conditions, windows):
+        from patterns import store_conditions as sc
+        import store_parity
         micros = {pid: None if w is None else {'start': self.births[pid] + w['start'] * MINUTE,
                                                'end': self.births[pid] + w['end'] * MINUTE}
                   for pid, w in windows.items()}
         started = time.perf_counter()
         index, narrowed = spec.get('index'), None
         try:
-            with self._lock:
-                sent = store_parity.to_micros(query)
-                matched, simplified = sent, None
-                if index is not None:  # D52: each base window narrowed to the hull of the periods the records allow
-                    import index_hull
-                    import index_simplify
-                    micros, reasons, found = index_hull.narrow(store, sent, conditions, index, micros, MINUTE, threads=WORKERS)
-                    # D52c: the narrowed request simplified (index_simplify_v1), matched, and its answer mapped back.
-                    simplified = index_simplify.simplify(store, sent, conditions, index, micros, found)
-                    matched = simplified['query']
-                    narrowed = {'rule': index_hull.RULE, 'reasons': reasons,
-                                'windows': {pid: None if w is None else [self._minutes(pid, w['start']), self._minutes(pid, w['end'])]
-                                            for pid, w in micros.items()},
-                                'simplify': index_simplify.describe(simplified)}
-                result = sc.match(store, matched, micros, workers=WORKERS, conditions=store_parity.conditions_micros(conditions))
-                if simplified is not None:
-                    result = index_simplify.apply(result, simplified, sent)
+            sent = store_parity.to_micros(query)
+            matched, simplified = sent, None
+            if index is not None:  # D52: each base window narrowed to the hull of the periods the records allow
+                import index_hull
+                import index_simplify
+                micros, reasons, found = index_hull.narrow(store, sent, conditions, index, micros, MINUTE, threads=WORKERS)
+                # D52c: the narrowed request simplified (index_simplify_v1), matched, and its answer mapped back.
+                simplified = index_simplify.simplify(store, sent, conditions, index, micros, found)
+                matched = simplified['query']
+                narrowed = {'rule': index_hull.RULE, 'reasons': reasons,
+                            'windows': {pid: None if w is None else [self._minutes(pid, w['start']), self._minutes(pid, w['end'])]
+                                        for pid, w in micros.items()},
+                            'simplify': index_simplify.describe(simplified)}
+            result = sc.match(store, matched, micros, workers=WORKERS, conditions=store_parity.conditions_micros(conditions))
+            if simplified is not None:
+                result = index_simplify.apply(result, simplified, sent)
         except ValueError as error:  # StoreError and the engine's TrajectoryError are ValueErrors with a code
             code = refusal_code(error)
             if code is None:
@@ -355,26 +441,28 @@ class TrajectoryStore:
         out = {'profile': PROFILE, 'snapshot_id': result['snapshot_id'], 'context_id': result['context_id'],
                'match_profile': result['profile'], 'store_profile': store.manifest.get('profile'),
                'conditions_profile': (conditions or {}).get('profile'), 'counts': result['counts'],
-               'elapsed_ms': elapsed, 'results': [self._patient(r) for r in result['results']]}
+               'elapsed_ms': elapsed, 'results': [self._patient(r, events) for r in result['results']]}
         if narrowed is not None:
             out['index'] = narrowed
         if spec.get('index_anchor') is not None:
             out['index_anchor'] = spec['index_anchor']
         return out
 
-    def _patient(self, r):
-        """A store result with its binding described and its times in minutes from birth; every other field as is."""
+    def _patient(self, r, events=None):
+        """A store result with its binding described and its times in minutes from birth; every other field as is. `events` are
+        the descriptions of the snapshot it came from (the default's unless E5b's premise snapshot)."""
         pid = r['patient_id']
+        events = self.events if events is None else events
         out = {k: v for k, v in r.items() if k not in ('binding', 'witness', 'relaxed_match', 'unverified_match')}
         if 'binding' in r:
-            out['binding'] = self._binding(pid, r['binding'])
+            out['binding'] = self._binding(pid, r['binding'], events)
         if 'witness' in r:
             out['witness'] = {s: self._minutes(pid, t) for s, t in r['witness'].items()}
         for key in ('relaxed_match', 'unverified_match'):  # a match reported beside an unresolved status
             if key in r:
                 m = dict(r[key])
                 if 'binding' in m:
-                    m['binding'] = self._binding(pid, m['binding'])
+                    m['binding'] = self._binding(pid, m['binding'], events)
                 if 'witness' in m:
                     m['witness'] = {s: self._minutes(pid, t) for s, t in m['witness'].items()}
                 out[key] = m
@@ -386,11 +474,12 @@ class TrajectoryStore:
         whole, rest = divmod(t - self.births[pid], MINUTE)
         return whole if not rest else (t - self.births[pid]) / MINUTE
 
-    def _binding(self, pid, binding):
+    def _binding(self, pid, binding, events=None):
+        events = self.events if events is None else events
         out = {}
         for step, eid in binding.items():
-            d = self.events.get((pid, eid))
-            source = self.events.get((pid, eid.split('@', 1)[1])) if '@' in eid and eid.startswith('derived-step:') else None
+            d = events.get((pid, eid))
+            source = events.get((pid, eid.split('@', 1)[1])) if '@' in eid and eid.startswith('derived-step:') else None
             if d is None and source is not None and 'finding' in source:  # D38: a gene step's point, from its result
                 g = dict(source)
                 g['start'] = [self._minutes(pid, t) for t in g['start']]

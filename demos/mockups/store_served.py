@@ -45,6 +45,13 @@ def provenance(cohort, skipped, counts, link_counts, link):
     return {**out, 'labels': {**(out.get('labels') or {}), LABEL: link}}
 
 
+def patients(cohort, skipped, counts, link_counts, link):
+    """The cohort's converted patients under `link` (`linked_v1`: each letter mention linked), as `build` adds them to the store.
+    Factored out of `build` (E5b) so that the opt-in premise build (`store_premise.py`) starts from exactly the served patients
+    without importing the linker."""
+    return lk.iter_patients(cohort, skipped, MENTION_TIME, True, gc, counts, None, link, link_counts)
+
+
 def build(cohort, root, link=None, link_counts=None):
     """The snapshot directory of `cohort` built under `link` (`None` or 'linked_v1'). `link_counts`, when given, receives
     the linker's counts."""
@@ -55,7 +62,7 @@ def build(cohort, root, link=None, link_counts=None):
     skipped, counts = {}, {}
     link_counts = {} if link_counts is None else link_counts
     with es.StoreBuilder(root, si.synthetic_header(cohort)) as builder:
-        for patient in lk.iter_patients(cohort, skipped, MENTION_TIME, True, gc, counts, None, link, link_counts):
+        for patient in patients(cohort, skipped, counts, link_counts, link):
             builder.add(patient)
         return builder.finish(provenance(cohort, skipped, counts, link_counts, link))
 

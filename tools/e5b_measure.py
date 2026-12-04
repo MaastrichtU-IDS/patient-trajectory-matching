@@ -1,0 +1,1125 @@
+#!/usr/bin/env python3
+"""E5b's measurement: the opt-in phenotype timer `phenotype_contained_v1` (one-sided: no earlier than the coded episode), resting on
+the coding-completeness premise (decision log, E5b).
+
+    python tools/e5b_measure.py probe    [--seeds page,4601,5201-5203] [--output FILE] [--node NODE]            # development only
+    python tools/e5b_measure.py arms     [--seeds 7201-7230] [--extend 7231-7260|none] [--output FILE] [--node NODE]   # rules 1, 2, 3, 6; N1-N3
+    python tools/e5b_measure.py census   [--output FILE] [--node NODE]                                         # rules 4, 5
+    python tools/e5b_measure.py fidelity [--output FILE] [--node NODE]                                         # rule 7
+    python tools/e5b_measure.py latency  [--pairs 20] [--runs 5] [--output FILE] [--node NODE]                 # rules 8, 9
+    python tools/e5b_measure.py e3d      [--output FILE]                                                       # rule 11: E3d's six reports, regenerated
+    python tools/e5b_measure.py ruled    [--node NODE]                  # every command above to each one's default report
+    python tools/e5b_measure.py same A.json B.json                      # two reports' results are byte-identical (rule 10)
+    python tools/e5b_measure.py structure [--base REF]                  # rule 13; default base: git merge-base HEAD origin/main
+
+Arms, per cohort and world. **K** is the served default (`store_served.build(..., 'linked_v1')`, E3d). **Q** is the opt-in snapshot as
+served (`store_premise.build`): K with each phenotype mention timed by `phenotype_contained_v1`, one-sided. **Q2** is the two-sided
+form `phenotype_contained_twosided_v1`, REPORTED only (it rests on the stronger premise that every episode was coded). **T** is E0b's
+oracle, **Tr** is record resolution (T with each phenotype mention narrowed to its own episode's coded record where one lies inside T's
+range), **KTP** is K with every phenotype mention at T's range (the ceiling). Worlds: `base`; `drop30` (30% of coded phenotype episodes
+lose every record); `jitter` (a phenotype record timed to one minute moves within its day); `complete` (the premise made true: every
+phenotype episode a letter states and no record holds gets one EHR condition, coded with the coding the cohort's own records use for that
+concept). Forms: `anchored` (the page's default; ruled), `age` (6 to 24 months, `within`) and `pinned` (point windows); the last two are
+reported. Every case goes through `e5_measure.match_case`, the server's own narrowing, simplification and matching.
+
+**What a miss is (N2, pinned before measuring):** a timed mention range disjoint from the true range (T's start for the mention), except
+where the oracle refused and kept GT's range (counted apart). A miss is *attributed* when the mention's truth episode has no coded record
+(a premise violation); the premise is false there by construction, and the label says so.
+
+This tool reads the generator's truth only to perturb, to build the oracles and to judge; the served stores never see it. It imports
+`e3d_measure` (and reaches `e0_measure`, `e3_measure`, `e5_measure` and `e1_measure` through that module's own attributes, so the importer
+checks of earlier tests stay as they are), `store_served` and `store_premise`, and edits none of them. It does not import the linker, the
+layers or the premise rule's module. Synthetic data only; the reports hold counts and identifiers, never a patient's record.
+"""
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+import copy
+import datetime as dt
+import hashlib
+import json
+import os
+from pathlib import Path
+import random
+import shutil
+import statistics
+import subprocess
+import sys
+import tempfile
+import time
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[1]
+for _p in (str(ROOT), str(ROOT / 'tools'), str(ROOT / 'demos/mockups'), str(ROOT / 'demos/mockups/synthetic')):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+import e3d_measure as d3  # noqa: E402
+import store_parity  # noqa: E402
+import store_premise  # noqa: E402
+import store_served  # noqa: E402
+
+e0, e1, e3, e5, es = d3.e0, d3.em1, d3.e3, d3.e5, d3.es
+mp = store_premise.mp
+
+PROFILES = {'arms': 'e5b-arms-1.0', 'census': 'e5b-census-1.0', 'fidelity': 'e5b-fidelity-1.0', 'latency': 'e5b-latency-1.0',
+            'e3d': 'e5b-e3d-regeneration-1.0'}
+REPORTS = {'arms': 'verification/e5b-arms-report.json', 'census': 'verification/e5b-census-report.json',
+           'fidelity': 'verification/e5b-fidelity-report.json', 'latency': 'verification/e5b-latency-verdict.json',
+           'e3d': 'verification/e5b-e3d-regeneration-report.json'}
+# Ruled seeds 7201-7230, extended in order through 7260 while a stated template has fewer than 30 Q candidates pooled (E3b's, E5a's and
+# E3d's precedent). Development (spent, may be probed): the page's cohort, 4601 and 5201-5203. No ruled seed is generated by a probe.
+ARM_SEEDS = tuple(range(7201, 7231))
+ARM_EXTEND = tuple(range(7231, 7261))
+DEV_SEEDS = 'page,4601,5201-5203'
+REQUESTS = 'demos/mockups/e5b_requests.cjs'
+SERVED = d3.SERVED
+MINUTE = e0.MINUTE
+STATED, CODED = e0.STATED, e0.CODED
+WORLDS = ('base', 'drop30', 'jitter', 'complete')
+FORMS = ('anchored', 'age', 'pinned')
+ARMS = ('K', 'Q', 'Q2', 'T', 'Tr', 'KTP')
+# The ship floors (rule 14), stated before measuring.
+N1_DELTA_D = 20          # delta D (Q exact + Q complete none, minus K's) pooled over the four stated templates, anchored, base
+N2_MISS_SHARE = 0.05     # in `base`, Q mistimes at most 5% of the mentions it times
+BUILD_RATIO, BUILD_ADDED_S, WRAPPER_SHARE, RSS_RATIO, RSS_MIB = 1.30, 1.5, 0.10, 1.35, 260      # rule 8
+MATCH_NORMALISED, MATCH_SECONDS, OPTIN_RATIO = 1.25, 1.0, 2.6                                   # rule 9
+HOSTED_PEAK_MIB = 360    # the hosted rollout's precondition (image check; not this branch)
+STATUS_KEYS = {'profile', 'available', 'snapshot_id', 'store_profile', 'dataset_id', 'patients', 'conditions_profiles', 'built_s',
+               'prefill_s', 'prefill_keys', 'mention_link', 'series', 'per_patient'}       # main's status keys; E5b adds `mention_premise`
+E3D_REPORTS = d3.REPORTS
+ARTIFACTS = tuple(sorted(set(d3.ARTIFACTS) | {
+    'tools/e5b_measure.py', REQUESTS, 'demos/mockups/store_premise.py', 'patterns/mention_premise.py',
+    'demos/mockups/trajectory/premise.js', 'demos/mockups/trajectory/index.html', 'demos/mockups/test_premise_page.cjs'}))
+# From the merge base with origin/main, this branch may change only these paths: EVERY output path a command above names (the E1d D48b
+# lesson; E3d's six regenerated reports included), the importer checks of earlier increments (logic changes, bound by no report) and the
+# files the plan lists. Once this tool and its arms report are both in the merge base the branch-scope test skips (E5a's convention).
+ALLOWED_CHANGES = (
+    'patterns/mention_premise.py', 'patterns/test_mention_premise.py', 'patterns/test_mention_layer.py',
+    'demos/mockups/store_premise.py', 'demos/mockups/test_store_premise.py', 'demos/mockups/store_served.py',
+    'demos/mockups/store_trajectory.py', 'demos/mockups/test_store_trajectory.py',
+    'demos/mockups/trajectory/index.html', 'demos/mockups/trajectory/premise.js', 'demos/mockups/test_premise_page.cjs', REQUESTS,
+    'tools/e5b_measure.py', 'tools/test_e5b_measure.py', 'tools/test_e3d_measure.py', 'tools/check_test_counts.py',
+    'docs/status.md', 'verification/test-count-report.json',
+    '.github/workflows/execution-store.yml', '.github/workflows/mockups.yml', '.github/workflows/mockups-image.yml',
+    'demos/mockups/README.md', 'README.md', 'docs/decisions/engine-increment-log.md') + tuple(REPORTS.values()) + tuple(E3D_REPORTS.values())
+
+
+def artifacts():
+    return {f: hashlib.sha256((ROOT / f).read_bytes()).hexdigest() for f in ARTIFACTS}
+
+
+result_digest = d3.result_digest
+write = e0.write
+seeds_of = d3.seeds_of
+median = statistics.median
+
+
+def canon(value):
+    return json.dumps(value, sort_keys=True)
+
+
+def requests_of(cohort_path, node, form='anchored'):
+    """The page's requests in `form` (`e5b_requests.cjs`), as `{cases, refusals}`."""
+    return json.loads(subprocess.run([node, str(ROOT / REQUESTS), '--cohort', str(cohort_path), '--form', form], check=True, cwd=ROOT,
+                                     capture_output=True, text=True).stdout)
+
+
+# Worlds: evaluation-side perturbations of a cohort. They read the truth to perturb; the rule never sees them.
+
+def phenotype_codings(cohort):
+    """{truth concept: coding} of the codings the cohort's OWN condition records use, for the `complete` world: the first such
+    record's coding per concept (a pinned choice; the probe's first draft took a coding the converter maps to another concept)."""
+    out = {}
+    for p in cohort['patients']:
+        concept = {e['event_id']: e['concept'] for e in p['truth']['events']}
+        for r in p['records']:
+            if r['kind'] == 'condition' and r.get('truth_event_id') in concept and r.get('coding'):
+                out.setdefault(concept[r['truth_event_id']], r['coding'])
+    return out
+
+
+def perturb(cohort, world, seed):
+    """(the cohort in `world`, {concept: episodes skipped}); `base` returns the cohort itself."""
+    skipped = {}
+    if world == 'base':
+        return cohort, skipped
+    rng = random.Random(f'{seed}-{world}')
+    cohort = copy.deepcopy(cohort)
+    kinds = {cid for cid, c in cohort['concepts'].items() if c.get('kind') == 'phenotype'}
+    used = phenotype_codings(cohort)
+    for p in cohort['patients']:
+        phen = {e['event_id'] for e in p['truth']['events'] if e['concept'] in kinds}
+        if world == 'drop30':
+            coded = sorted({r['truth_event_id'] for r in p['records'] if r['kind'] in ('condition', 'registry_entry')
+                            and r.get('truth_event_id') in phen})
+            gone = {t for t in coded if rng.random() < 0.3}
+            p['records'] = [r for r in p['records'] if not (r['kind'] in ('condition', 'registry_entry') and r.get('truth_event_id') in gone)]
+        elif world == 'complete':
+            have = {r.get('truth_event_id') for r in p['records'] if r['kind'] in mp.TARGETS}
+            truth = {e['event_id']: e for e in p['truth']['events']}
+            said = sorted({m['truth_event_id'] for r in p['records'] if r['kind'] in e3.si.MENTION_KINDS for m in r.get('mentions', [])
+                           if m.get('assertion') == 'present' and m.get('experiencer') == 'patient' and m.get('truth_event_id') in phen})
+            birth = dt.date.fromisoformat(p['birth_date'][:10])
+            for n, tid in enumerate(t for t in said if t not in have):
+                ev = truth[tid]
+                day = (birth + dt.timedelta(days=ev['day'])).isoformat()
+                coding = used.get(ev['concept'])
+                if coding is None:
+                    skipped[ev['concept']] = skipped.get(ev['concept'], 0) + 1
+                    continue
+                p['records'].append({'record_id': f"{p['patient_id']}-RC{n:03d}", 'source': 'ehr', 'kind': 'condition', 'truth_event_id': tid,
+                                     'coding': dict(coding), 'label_as_recorded': coding['display'],
+                                     'occurred': {'earliest': f'{day}T00:00', 'latest': f'{day}T23:59', 'precision': 'day', 'as_written': day},
+                                     'recorded_at': f'{day}T23:59', 'available_at': f'{day}T23:59', 'status': 'active'})
+        elif world == 'jitter':
+            for r in p['records']:
+                if r['kind'] in mp.TARGETS and r.get('truth_event_id') in phen:
+                    o = r['occurred']
+                    if o['earliest'] == o['latest'] and len(o['earliest']) == 16:
+                        m = rng.randrange(1440)
+                        t = f"{o['earliest'][:10]}T{m // 60:02d}:{m % 60:02d}"
+                        r['occurred'] = {**o, 'earliest': t, 'latest': t}
+        else:
+            raise ValueError(f'UNKNOWN_WORLD:{world}')
+    return cohort, skipped
+
+
+# The oracles and the mention-level reading.
+
+def record_oracle(cohort, t_patients, k_patients):
+    """Tr: T with each phenotype mention narrowed to the coded record of its own truth episode, where one lies inside T's range."""
+    cat = cohort['concepts']
+    raw = {p['patient_id']: p for p in cohort['patients']}
+    kk = {p['patient_id']: p for p in k_patients}
+    out = []
+    for patient in t_patients:
+        pid = patient['patient_id']
+        recs = {r['record_id']: r for r in raw[pid]['records']}
+        coded = [e for e in kk[pid]['events'] if e['kind'] in mp.TARGETS]
+        events = []
+        for e in patient['events']:
+            if e['kind'] == 'mention' and cat.get(e['concepts'][0], {}).get('kind') == 'phenotype':
+                rid, i = e['event_id'].split('/', 1)[1].split('#m')
+                tid = recs[rid]['mentions'][int(i)].get('truth_event_id')
+                own = [x['start'] for x in coded if recs[x['evidence']['record_id']].get('truth_event_id') == tid
+                       and e3.inside(x['start'], e['start'])]
+                if own:
+                    e = {**e, 'start': min(own, key=lambda r: r[1] - r[0])}
+            events.append(e)
+        out.append({**patient, 'events': events})
+    return out
+
+
+def oracle_arms(cohort, kp):
+    """(T's patients, GT's mention starts, Tr's patients, KTP's patients, T's refusals): evaluation-side, reads the truth."""
+    gt = list(e3.sm.iter_patients(cohort, {}, e3.sm.NORMALISED, series=True, base=e3.gc, counts={}))
+    refusals = {}
+    tp = e0.oracle_patients(cohort, gt, refusals)
+    return tp, e3.starts(gt), record_oracle(cohort, tp, kp), e3.phenotype_counterfactual(cohort, kp), refusals
+
+
+def mention_level(cohort, kp, tp, gts, rule):
+    """The rule's decisions over K's phenotype mentions, read against T. Returns (counts, {(patient, event): decision}, missed keys).
+    A *miss* is a timed range disjoint from T's start, except where the oracle refused and kept GT's range (`oracle_refused_kept`). It is
+    *attributed* when the mention's truth episode has no coded record; classified `truth_before` (the episode is earlier than the timed
+    range) or `truth_after`."""
+    cat = cohort['concepts']
+    raw = {p['patient_id']: p for p in cohort['patients']}
+    tstart = {(p['patient_id'], e['event_id']): e['start'] for p in tp for e in p['events'] if e['kind'] == 'mention'}
+    out, decided, missed = Counter(), {}, set()
+    for patient in kp:
+        pid = patient['patient_id']
+        recs = {r['record_id']: r for r in raw[pid]['records']}
+        coded_truth = {r.get('truth_event_id') for r in raw[pid]['records'] if r['kind'] in mp.TARGETS}
+        for e in patient['events']:
+            if e['kind'] != 'mention':
+                continue
+            d = mp.decide(e, patient['events'], cat, rule)
+            if d['status'] == 'unsupported':
+                continue
+            if d['kind'] != 'phenotype':       # only a planted defect reaches a medication, diagnosis or gene mention
+                out['non_phenotype_decided'] += 1
+            key = (pid, e['event_id'])
+            decided[key] = d
+            out['phenotype_mentions'] += 1
+            out[d['status']] += 1
+            if not d['timed']:
+                continue
+            ts, qs = tstart[key], d['start']
+            if not e3.inside(qs, e['start']):
+                out['q_outside_k'] += 1
+            if not e3.meets(qs, ts):
+                if ts == gts[pid][e['event_id']]:
+                    out['oracle_refused_kept'] += 1
+                    continue
+                rid, i = e['event_id'].split('/', 1)[1].split('#m')
+                truth_id = recs[rid]['mentions'][int(i)].get('truth_event_id')
+                out['miss'] += 1
+                out['miss_attributed' if truth_id not in coded_truth else 'miss_unattributed'] += 1
+                out['miss_truth_before' if ts[0] < qs[0] else 'miss_truth_after'] += 1
+                missed.add(key)
+    return dict(out), decided, missed
+
+
+# One cohort in one world: the arms, the three forms.
+
+def tally_arm(cases_run, arm, name, others):
+    """The owner's counting rule among K's candidates, plus the results not borne out by T and by Tr."""
+    mine = cases_run[arm][name]
+    results, cands = mine['results'], set(cases_run['K'][name]['with_candidate'])
+    failing = {o: sorted(p for p, r in results.items() if not e0.transition_ok(r, cases_run[o][name]['results'][p])) for o in others}
+    return {'candidates': len(cands), 'exact': sum(results[p]['status'] == 'exact' for p in cands),
+            'complete_none': sum(e0.decided(results[p]) == ('none',) for p in cands),
+            'claims': sum(1 for r in results.values() if e0.claim_type(r)),
+            'not_borne_out_T': len(failing['T']), 'not_borne_out_Tr': len(failing['Tr'])}, failing
+
+
+def world_run(seed, base_cohort, world, node, tmp, forms=FORMS):
+    cohort, skipped = perturb(base_cohort, world, seed)
+    path = Path(tmp) / f'cohort-{seed}-{world}.json'
+    path.write_text(json.dumps(cohort), encoding='utf-8')
+    cat = cohort['concepts']
+    lc, qcounts, q2counts = {}, {}, {}
+    kp = list(store_served.patients(cohort, {}, {}, lc, 'linked_v1'))
+    tp, gts, trp, ktp, refusals = oracle_arms(cohort, kp)
+    mentions, decided, missed = mention_level(cohort, kp, tp, gts, mp.RULE)
+    mentions2, _decided2, missed2 = mention_level(cohort, kp, tp, gts, mp.RULE_TWOSIDED)
+    snaps = {'K': store_served.build(cohort, Path(tmp) / f'{seed}-{world}-K', 'linked_v1'),
+             'Q': store_premise.build(cohort, Path(tmp) / f'{seed}-{world}-Q', qcounts),
+             'Q2': store_premise.build(cohort, Path(tmp) / f'{seed}-{world}-Q2', q2counts, rule=mp.RULE_TWOSIDED),
+             'T': e0.build_arm(cohort, Path(tmp) / f'{seed}-{world}-T', 'T')}
+    prov = store_served.provenance(cohort, {}, {}, lc, 'linked_v1')
+    for arm, patients in (('Tr', trp), ('KTP', ktp)):
+        snaps[arm] = e3.build_from(cohort, Path(tmp) / f'{seed}-{world}-{arm}', patients, prov)
+    out = {'mentions': mentions, 'mentions_twosided': mentions2, 'skipped_complete': skipped, 'oracle_refusals': refusals,
+           'premise_counts': {k: v for k, v in qcounts.items() if '_' not in k}, 'forms': {}, 'digests': {}, 'failing': {}}
+    missed_pids = {pid for pid, _ in missed}
+    missed_pids2 = {pid for pid, _ in missed2}
+    for form in forms:
+        cases = [c for c in requests_of(path, node, form)['cases'] if c['name'] in STATED]
+        runs = {arm: e5.match_arm(snaps[arm], cohort, cases) for arm in ARMS}
+        out['forms'][form], out['digests'][form], out['failing'][form] = {}, {}, {}
+        for case in cases:
+            n = case['name']
+            out['forms'][form][n], out['digests'][form][n], out['failing'][form][n] = {}, {}, {}
+            for arm in ARMS:
+                out['forms'][form][n][arm], failing = tally_arm(runs, arm, n, ('T', 'Tr'))
+                # the results as a user reads them (status, certainty, relaxations, cost, reason, completeness) and the candidates; the full
+                # digest also holds witness times, which a jittered record's minute moves
+                out['digests'][form][n][arm] = hashlib.sha256(canon([runs[arm][n]['results'], runs[arm][n]['with_candidate']]).encode()).hexdigest()
+                if arm in ('Q', 'Q2'):
+                    pids = missed_pids if arm == 'Q' else missed_pids2
+                    bad = failing['Tr']
+                    out['failing'][form][n][arm] = {'not_borne_out_Tr': len(bad),
+                                                    'attributed': sum(p in pids for p in bad),
+                                                    'unattributed': sum(p not in pids for p in bad)}
+    out['snapshots'] = {a: Path(s).name for a, s in snaps.items()}
+    out['cohort_sha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return out
+
+
+def merge(a, b):
+    """The sum of two nested tallies (numbers added, dicts merged)."""
+    if isinstance(a, dict):
+        return {k: merge(a[k], b[k]) if k in a and k in b else a.get(k, b.get(k)) for k in sorted(set(a) | set(b))}
+    return a + b if isinstance(a, (int, float)) and not isinstance(a, bool) else a
+
+
+def pooled(runs, world, key):
+    out = None
+    for run in runs.values():
+        out = run[world][key] if out is None else merge(out, run[world][key])
+    return out
+
+
+def arms_seed(seed, node, tmp, worlds=WORLDS):
+    cohort_path = Path(tmp) / f'cohort-{seed}.json'
+    base = e0.generate(seed, cohort_path)
+    runs = {w: world_run(seed, base, w, node, tmp, FORMS) for w in worlds}
+    out = dict(runs)
+    if 'base' in runs and 'jitter' in runs:    # rule 3: the same results, decisions and misses, per cohort (anchored and age forms)
+        same = lambda f: all(runs['base']['digests'][f][n][a] == runs['jitter']['digests'][f][n][a]  # noqa: E731
+                             for n in runs['base']['digests'][f] for a in ('K', 'Q'))
+        out['jitter_identical'] = {'anchored': same('anchored'), 'age': same('age'),
+                                   'decisions_and_misses': runs['base']['mentions'] == runs['jitter']['mentions']}
+    return out
+
+
+# Rules over the pooled runs.
+
+def template_delta(forms, arm='Q'):
+    """{template: figures} and pooled delta D (arm's exact + complete none, minus K's) among K's candidates, over STATED."""
+    per = {n: {'K': forms[n]['K'], arm: forms[n][arm]} for n in STATED if n in forms}
+    d = sum((v[arm]['exact'] + v[arm]['complete_none']) - (v['K']['exact'] + v['K']['complete_none']) for v in per.values())
+    return per, d
+
+
+def build_arms_report(runs, declared, extension, used):
+    seeds = list(runs)
+    world = lambda w, key: pooled(runs, w, key)  # noqa: E731
+    mentions = {w: world(w, 'mentions') for w in WORLDS if w in runs[seeds[0]]}
+    mentions2 = {w: world(w, 'mentions_twosided') for w in mentions}
+    forms = {w: world(w, 'forms') for w in mentions}
+    failing = {w: world(w, 'failing') for w in mentions}
+    share = lambda m: (m.get('miss', 0) / m['timed']) if m.get('timed') else None  # noqa: E731
+    # Rule 1: soundness relative to the premise, in the world where the premise holds.
+    c = forms['complete']
+    r1 = {'results_not_borne_out_by_Tr': {f: {n: c[f][n]['Q']['not_borne_out_Tr'] for n in c[f]} for f in c},
+          'claims_checked': {f: {n: c[f][n]['Q']['claims'] for n in c[f]} for f in c},
+          'mentions': mentions['complete'],
+          'met': all(c[f][n]['Q']['not_borne_out_Tr'] == 0 and c[f][n]['Q']['claims'] > 0 for f in c for n in c[f])
+          and mentions['complete'].get('miss', 0) == 0 and mentions['complete'].get('q_outside_k', 0) == 0
+          and mentions['complete'].get('non_phenotype_decided', 0) == 0
+          and mentions['complete'].get('timed', 0) > 0}
+    # Rule 2: failures under premise violation, reported by world; every miss and every failing result is attributed.
+    r2_worlds = {}
+    for w in ('base', 'drop30'):
+        unattributed_results = sum(v['Q']['unattributed'] for f in failing[w].values() for v in f.values())
+        r2_worlds[w] = {'mentions_timed': mentions[w].get('timed', 0), 'misses': mentions[w].get('miss', 0),
+                        'miss_share': share(mentions[w]), 'unattributed_misses': mentions[w].get('miss_unattributed', 0),
+                        'misses_truth_before': mentions[w].get('miss_truth_before', 0), 'misses_truth_after': mentions[w].get('miss_truth_after', 0),
+                        'results_not_borne_out_by_Tr': {f: {n: forms[w][f][n]['Q']['not_borne_out_Tr'] for n in forms[w][f]} for f in forms[w]},
+                        'results_not_borne_out_by_T': {f: {n: forms[w][f][n]['Q']['not_borne_out_T'] for n in forms[w][f]} for f in forms[w]},
+                        'unattributed_failing_results': unattributed_results}
+    r2 = {'by_world': r2_worlds,
+          'met': all(v['unattributed_misses'] == 0 and v['unattributed_failing_results'] == 0 for v in r2_worlds.values())}
+    # Rule 3: jitter identical, per cohort.
+    jit = {str(s): runs[s]['jitter_identical'] for s in seeds}
+    r3 = {'per_cohort': jit, 'met': all(all(v.values()) for v in jit.values())}
+    # Rule 6: usefulness, anchored, base.
+    per, delta = template_delta(forms['base']['anchored'])
+    per_template = {n: {'Q_exact_at_least_K': v['Q']['exact'] >= v['K']['exact'],
+                        'Q_complete_none_at_least_K': v['Q']['complete_none'] >= v['K']['complete_none']} for n, v in per.items()}
+    r6 = {'delta_D_pooled': delta, 'bar': f'delta D >= {N1_DELTA_D}', 'per_template': per_template,
+          'met': delta >= N1_DELTA_D and all(all(v.values()) for v in per_template.values())}
+    # Reported: every world and form, both arms, the ceiling and the oracles; the one-sided arm's reach.
+    reported = {'usefulness': {w: {f: forms[w][f] for f in forms[w]} for w in forms}, 'mentions': mentions,
+                'mentions_twosided_arm': mentions2,
+                'delta_D_by_form_base': {f: template_delta(forms['base'][f])[1] for f in FORMS},
+                'delta_D_twosided_by_form_base': {f: template_delta(forms['base'][f], 'Q2')[1] for f in FORMS},
+                'delta_D_ceiling_KTP_anchored_base': template_delta(forms['base']['anchored'], 'KTP')[1],
+                'miss_share_by_world': {w: share(mentions[w]) for w in mentions},
+                'miss_share_twosided_by_world': {w: share(mentions2[w]) for w in mentions2},
+                'failing_by_world': failing,
+                'drop30_mention_level': 'reported, no floor (the owner accepted that the premise can fail; the label says so)',
+                'oracle_refusals': pooled(runs, 'base', 'oracle_refusals'), 'skipped_complete': pooled(runs, 'complete', 'skipped_complete')}
+    # Ship floors (rule 14) and the result-level tripwire, reported.
+    tripwire = sum(v['Q']['not_borne_out_Tr'] for n, v in failing['drop30']['anchored'].items())
+    floors = {'N1_delta_D_at_least_20': {'delta_D': delta, 'cleared': delta >= N1_DELTA_D},
+              'N2_base_miss_share_at_most_5pct': {'share': share(mentions['base']), 'cleared': share(mentions['base']) is not None
+                                                  and share(mentions['base']) <= N2_MISS_SHARE},
+              'N3_no_unattributed_failure': {'unattributed': sum(v['unattributed_misses'] + v['unattributed_failing_results']
+                                                                 for v in r2_worlds.values()),
+                                             'cleared': all(v['unattributed_misses'] == 0 and v['unattributed_failing_results'] == 0
+                                                            for v in r2_worlds.values())}}
+    tripwire_block = {'anchored_template_results_under_drop30_not_borne_out_by_Tr': tripwire, 'flag_for_owner_before_shipping': tripwire > 0,
+                      'rule': 'reported: any such result flags the run for the owner before shipping'}
+    for run in runs.values():       # the report keeps the pooled figures and the per-cohort identities, not every cohort's tallies
+        for w in WORLDS:
+            if w in run:
+                for k in ('forms', 'digests', 'failing'):
+                    run[w].pop(k)
+    report = {'profile': PROFILES['arms'], 'declared_seeds': list(declared), 'extension_seeds': list(extension), 'seeds_used': list(used),
+              'ruled': {'rule_1_sound_relative_to_the_premise': r1, 'rule_2_failures_attributed': r2, 'rule_3_jitter_identical': r3,
+                        'rule_6_usefulness_anchored': r6},
+              'ship_floors': floors, 'tripwire': tripwire_block, 'reported': reported,
+              'per_seed': {str(s): {'cohort_sha256': runs[s]['base']['cohort_sha256'], 'snapshots': runs[s]['base']['snapshots'],
+                                    'premise_counts': runs[s]['base']['premise_counts'], 'mentions': {w: runs[s][w]['mentions'] for w in mentions}}
+                           for s in seeds},
+              'artifacts': artifacts(), 'contains_patient_level_data': False}
+    report['met'] = all(v['met'] for v in report['ruled'].values())
+    report['ships'] = report['met'] and all(v['cleared'] for v in floors.values()) and not tripwire_block['flag_for_owner_before_shipping']
+    report['result_sha256'] = result_digest(report)
+    return report
+
+
+def run_arms(seeds, extension, node, label='arms'):
+    runs, used, extended = {}, [], []
+    with tempfile.TemporaryDirectory(prefix=f'e5b-{label}-') as tmp:
+        def measure(seed):
+            with tempfile.TemporaryDirectory(dir=tmp) as sub:
+                runs[seed] = arms_seed(seed, node, sub)
+            used.append(seed)
+            f = runs[seed]['base']['forms']['anchored']
+            print(f'seed {seed}: ' + ', '.join(f"{n.split(',')[0]} K {f[n]['K']['exact']}/{f[n]['K']['complete_none']} Q {f[n]['Q']['exact']}/{f[n]['Q']['complete_none']}"
+                                              for n in STATED) + ' (exact/complete none)', file=sys.stderr, flush=True)
+        for seed in seeds:
+            measure(seed)
+        count = lambda n: sum(runs[s]['base']['forms']['anchored'][n]['Q']['candidates'] for s in used)  # noqa: E731
+        for seed in extension:
+            if not any(count(n) < e0.MINIMUM for n in STATED):
+                break
+            measure(seed)
+            extended.append(seed)
+        return build_arms_report(runs, seeds, extended, used)
+
+
+def summary_arms(report):
+    r, u = report['ruled'], report['reported']
+    print('ruled: ' + ', '.join(f"{k} {'met' if v['met'] else 'MISSED'}" for k, v in r.items()), file=sys.stderr)
+    print('ship floors: ' + json.dumps(report['ship_floors']), file=sys.stderr)
+    print('tripwire: ' + json.dumps(report['tripwire']), file=sys.stderr)
+    for w, m in u['mentions'].items():
+        print(f"mentions {w}: " + json.dumps(m), file=sys.stderr)
+    print('delta D by form (base, one-sided): ' + json.dumps(u['delta_D_by_form_base']) + '; two-sided: '
+          + json.dumps(u['delta_D_twosided_by_form_base']) + '; ceiling: ' + str(u['delta_D_ceiling_KTP_anchored_base']), file=sys.stderr)
+    for n in STATED:
+        f = u['usefulness']['base']['anchored'][n]
+        print(f"{n.split(',')[0]}: candidates {f['K']['candidates']}; exact K {f['K']['exact']} Q {f['Q']['exact']} KTP {f['KTP']['exact']} T {f['T']['exact']}; "
+              f"complete none K {f['K']['complete_none']} Q {f['Q']['complete_none']} KTP {f['KTP']['complete_none']} T {f['T']['complete_none']}", file=sys.stderr)
+
+
+def arms(args):
+    node = args.node or os.environ.get('NODE', 'node')
+    declared = seeds_of(args.seeds) if args.seeds else ARM_SEEDS
+    extension = () if args.extend == 'none' else seeds_of(args.extend) if args.extend else ARM_EXTEND
+    report = run_arms(declared, extension, node)
+    write(args.output or REPORTS['arms'], report)
+    summary_arms(report)
+    return 0 if report['met'] else 1
+
+
+# The development probe: the arms on the spent development cohorts, never a ruled seed, plus the default's identity, startup and memory.
+
+def probe(args):
+    node = args.node or os.environ.get('NODE', 'node')
+    seeds = seeds_of(args.seeds or DEV_SEEDS)
+    ruled = (set(ARM_SEEDS) | set(ARM_EXTEND)) & set(seeds)
+    if ruled:
+        raise SystemExit(f'the probe never generates a ruled seed: {sorted(ruled)}')
+    report = run_arms(seeds, (), node, 'probe')
+    cohort = json.loads(SERVED.read_text(encoding='utf-8'))
+    with tempfile.TemporaryDirectory(prefix='e5b-probe-') as tmp:
+        k = store_served.build(cohort, Path(tmp) / 'k', 'linked_v1')
+        cases = d3.requests_of(SERVED, node, 'templates')['cases']
+        identical = d3.compare_to_server(cohort, k, cases, tmp)
+        service_cost = startup_pair(tmp)
+        rss = {'A': child_rss(False, tmp), 'B': child_rss(True, tmp)}
+    report['probe_extras'] = {'default_byte_identical_page_templates': identical['identical'], 'startup_s': service_cost, 'peak_rss_mib': rss,
+                              'zero_Tr_check_complete_world': report['ruled']['rule_1_sound_relative_to_the_premise']['results_not_borne_out_by_Tr']}
+    report.pop('result_sha256')
+    if args.output:
+        write(args.output, report)
+    summary_arms(report)
+    print('probe extras: ' + json.dumps({k: v for k, v in report['probe_extras'].items() if k != 'zero_Tr_check_complete_world'}), file=sys.stderr)
+    return 0
+
+
+def started(tmp, premise, tag):
+    import store_trajectory
+    with mock.patch.object(store_trajectory, 'STORE_PREMISE', store_trajectory.STORE_PREMISE if premise else None):
+        service = store_trajectory.TrajectoryStore(SERVED, Path(tmp) / tag).start()
+        service._wait()
+    return service
+
+
+def startup_pair(tmp):
+    """built_s (startup) of a started TrajectoryStore with and without the premise snapshot, one pair after a warm-up."""
+    started(tmp, False, 'warm').close()
+    out = {}
+    for premise in (False, True):
+        service = started(tmp, premise, f'startup-{premise}')
+        out['B' if premise else 'A'] = service.built_s
+        if premise:
+            out['premise_build_s'] = service.premise_s
+        service.close()
+    return out
+
+
+def child_rss(premise, tmp):
+    """Peak RSS (MiB) of a fresh process that starts the served `TrajectoryStore`, with or without the premise snapshot."""
+    code = ('import resource,sys\nfrom unittest import mock\nsys.path[:0]=[sys.argv[1],sys.argv[1]+"/demos/mockups"]\nimport store_trajectory\n'
+            'with mock.patch.object(store_trajectory,"STORE_PREMISE",store_trajectory.STORE_PREMISE if sys.argv[2]=="1" else None):\n'
+            '    s=store_trajectory.TrajectoryStore(store_trajectory.COHORT,sys.argv[3]).start(); s._wait()\n'
+            'r=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss\nprint(r/(1024*1024 if sys.platform=="darwin" else 1024))\n'
+            's.close()\n')
+    root = Path(tmp) / f'rss-{int(premise)}'
+    root.mkdir(parents=True, exist_ok=True)
+    out = subprocess.run([sys.executable, '-I', '-c', code, str(ROOT), '1' if premise else '0', str(root)], check=True, capture_output=True,
+                         text=True).stdout
+    return round(float(out.strip().splitlines()[-1]), 1)
+
+
+# Census (rules 4 and 5): the page's cohort, the same 568 definitions under the page's settings.
+
+def census(args):
+    import store_trajectory
+    node = args.node or os.environ.get('NODE', 'node')
+    cohort = json.loads(SERVED.read_text(encoding='utf-8'))
+    catalogue = cohort['concepts']
+    base, why = e3.merge_base()
+    with tempfile.TemporaryDirectory(prefix='e5b-census-') as tmp:
+        tmp = Path(tmp)
+        asked = d3.requests_of(SERVED, node, 'census')
+        if base is None:
+            same_requests = {'compared': False, 'reason': why, 'met': False}
+        else:
+            before = d3.base_requests(node, base, tmp)
+            same_requests = {'compared': True, 'base': base, 'requests': len(asked['cases']),
+                             'identical': canon(before) == canon(asked)}
+            same_requests['met'] = same_requests['identical'] and len(asked['cases']) > 0
+        kp = list(store_served.patients(cohort, {}, {}, {}, 'linked_v1'))
+        tp, gts, trp, _ktp, _refusals = oracle_arms(cohort, kp)
+        stores = {'K': store_served.build(cohort, tmp / 'K', 'linked_v1'), 'Q': store_premise.build(cohort, tmp / 'Q'),
+                  'T': e0.build_arm(cohort, tmp / 'T', 'T'),
+                  'Tr': e3.build_from(cohort, tmp / 'Tr', trp, store_served.provenance(cohort, {}, {}, {}, 'linked_v1'))}
+        _counts, _decided, missed = mention_level(cohort, kp, tp, gts, mp.RULE)
+        missed_pids = {pid for pid, _ in missed}
+        answered = {arm: d3.run_cases(snap, cohort, asked['cases']) for arm, snap in stores.items()}
+        starts = {arm: d3.all_starts(stores[arm]) for arm in ('K', 'Q')}
+        # Rule 4: the default path is byte-identical with the premise snapshot built (E3d's comparison, without the field).
+        service = store_trajectory.TrajectoryStore(SERVED, tmp / 'served').start()
+        try:
+            status = service._wait() and service.status()
+            ids = {'default': service._store.snapshot_id, 'premise': (service._premise_store.snapshot_id if service._premise_store else None)}
+            labelled = {}
+            for case in asked['cases']:
+                spec = e5.server_spec(case)
+                try:
+                    default = service.match(spec)
+                    optin = service.match({**spec, store_premise.FIELD: store_premise.PREMISE})
+                except store_trajectory.StoreRefused as error:
+                    labelled[case['name']] = {'refused': str(error)}
+                    continue
+                labelled[case['name']] = {'default': default, 'optin': optin}
+        finally:
+            service.close()
+        every = [c for c in asked['cases']]
+        identity = d3.compare_to_server(cohort, stores['K'], every, tmp)
+    page_layer = subprocess.run([node, str(ROOT / 'demos/mockups/test_premise_page.cjs')], cwd=ROOT, capture_output=True, text=True)
+    cases = {c['name']: c for c in asked['cases']}
+    stated = {'classes': Counter(), 'changed_results': 0, 'compared_results': 0, 'requests_that_change': 0, 'labelled': 0,
+              'unlabelled_differs': 0, 'changed_but_unlabelled': 0, 'labelled_only_witness_or_other': 0, 'window_only_labelled': 0,
+              'newly_excluded_labelled': 0, 'answers': 0, 'blocks_complete': 0, 'not_borne_out_by_Tr': 0, 'checked_against_Tr': 0,
+              'unattributed_not_borne_out': 0, 'examples': []}
+    coded = Counter()
+    for name, case in cases.items():
+        k, q, tr = answered['K'][name], answered['Q'][name], answered['Tr'][name]
+        got = labelled[name]
+        if 'refused' in k or 'refused' in q or 'refused' in got:
+            continue
+        results = {r['patient_id']: r for r in got['optin']['results']}
+        default = {r['patient_id']: r for r in got['default']['results']}
+        windows = {'d': (got['default'].get('index') or {}), 'o': (got['optin'].get('index') or {})}
+        tagged = {pid for pid, r in results.items() if 'premise' in r}
+        block = got['optin']['premise']
+        if case['setting'] == 'coded only':
+            coded['answers'] += 1
+            coded['differs'] += sum(canon({a: b for a, b in results[p].items() if a != 'premise'}) != canon(default[p]) for p in results)
+            coded['qualified'] += len(tagged)
+            coded['block_relying_not_zero'] += block['results_relying'] != 0
+            continue
+        stated['answers'] += 1
+        stated['blocks_complete'] += block['results_relying'] == len(tagged) and block['results'] == len(results) == len(default)
+        changed_here = 0
+        for pid, kr in k['results'].items():
+            cls = d3.classify_change(kr, q['results'][pid], k['windows'].get(pid), q['windows'].get(pid), starts['K'], starts['Q'], pid)
+            stated['compared_results'] += 1
+            same_all = (canon({a: b for a, b in results[pid].items() if a != 'premise'}) == canon(default[pid])
+                        and canon(windows['o'].get('windows', {}).get(pid)) == canon(windows['d'].get('windows', {}).get(pid))
+                        and canon(windows['o'].get('reasons', {}).get(pid)) == canon(windows['d'].get('reasons', {}).get(pid)))
+            if pid in tagged:
+                stated['labelled'] += 1
+                if cls is None:
+                    stated['labelled_only_witness_or_other'] += 1
+                if cls == 'window_only':
+                    stated['window_only_labelled'] += 1
+                if cls == 'newly_excluded':
+                    stated['newly_excluded_labelled'] += 1
+            elif not same_all:
+                stated['unlabelled_differs'] += 1
+            if cls is None:
+                continue
+            changed_here += 1
+            stated['changed_results'] += 1
+            stated['classes'][cls] += 1
+            if pid not in tagged:
+                stated['changed_but_unlabelled'] += 1
+            if cls == 'non_monotone':
+                kv, qv = kr['view'], q['results'][pid]['view']
+                shape = f"{kv['status']}/{kv.get('reason')} -> {qv['status']}/{qv.get('reason')}"
+                shapes = stated.setdefault('non_monotone_by_shape', {})
+                shapes[shape] = shapes.get(shape, 0) + 1
+            if cls == 'non_monotone' and len(stated.setdefault('non_monotone_examples', [])) < 8:
+                stated['non_monotone_examples'].append({'case': name, 'patient_id': pid, 'K': kr['view'], 'Q': q['results'][pid]['view'],
+                                                        'K_window': k['windows'].get(pid), 'Q_window': q['windows'].get(pid),
+                                                        'K_binding': kr['binding'], 'Q_binding': q['results'][pid]['binding']})
+            stated['checked_against_Tr'] += 1
+            if not e0.transition_ok(q['results'][pid]['view'], tr['results'][pid]['view']):
+                stated['not_borne_out_by_Tr'] += 1
+                if pid not in missed_pids:
+                    stated['unattributed_not_borne_out'] += 1
+                if len(stated['examples']) < 5:
+                    stated['examples'].append({'case': name, 'patient_id': pid, 'Q': q['results'][pid]['view'], 'Tr': tr['results'][pid]['view']})
+        stated['requests_that_change'] += bool(changed_here)
+    stated['classes'] = {c: stated['classes'].get(c, 0) for c in d3.CLASSES}
+    refusal_codes = Counter(asked['refusals'].values())
+    uncertain = {n: c for n, c in asked['refusals'].items() if n.endswith('| uncertain findings')}
+    new_keys = sorted(set(status) - STATUS_KEYS)
+    ruled = {
+        'rule_4_default_byte_identical': {
+            'requests_identical_to_the_merge_base': same_requests,
+            'results_and_windows_equal_to_store_served_without_the_field': {
+                'requests': len(every), 'patients_compared': sum(v['patients'] for v in identity['cases'].values()),
+                'results_differ': sum(v['results_differ'] for v in identity['cases'].values()),
+                'windows_differ': sum(v['windows_differ'] for v in identity['cases'].values()), 'identical': identity['identical']},
+            'status_new_keys': new_keys, 'status_keys_missing': sorted(STATUS_KEYS - set(status)),
+            'default_status_mention_link': status.get('mention_link'),
+            'page_layer_off_is_the_pages_own': {'exit_code': page_layer.returncode, 'summary': page_layer.stdout.strip().splitlines()[-1:]},
+            'met': same_requests['met'] and identity['identical'] and new_keys == ['mention_premise'] and not (STATUS_KEYS - set(status))
+            and status.get('mention_link') == 'linked_v1' and page_layer.returncode == 0},
+        'rule_5a_classified_no_non_monotone': {'classes': stated['classes'], 'changed_results': stated['changed_results'],
+                                               'compared_results': stated['compared_results'],
+                                               'met': stated['classes']['non_monotone'] == 0 and stated['compared_results'] > 0
+                                               and stated['changed_results'] > 0},
+        'rule_5b_labelling_complete': {'answers': stated['answers'], 'answers_with_a_complete_block': stated['blocks_complete'],
+                                       'labelled_results': stated['labelled'], 'unlabelled_results_that_differ': stated['unlabelled_differs'],
+                                       'changed_results_unlabelled': stated['changed_but_unlabelled'],
+                                       'window_only_rows_labelled': stated['window_only_labelled'],
+                                       'newly_excluded_rows_labelled': stated['newly_excluded_labelled'],
+                                       'labelled_results_the_classes_do_not_name': stated['labelled_only_witness_or_other'],
+                                       'met': stated['answers'] > 0 and stated['blocks_complete'] == stated['answers']
+                                       and stated['unlabelled_differs'] == 0 and stated['changed_but_unlabelled'] == 0
+                                       and stated['labelled'] > 0},
+        'rule_5c_coded_only_unchanged': {'answers': coded['answers'], 'results_that_differ': coded['differs'],
+                                         'qualified_results': coded['qualified'], 'blocks_relying_not_zero': coded['block_relying_not_zero'],
+                                         'met': coded['answers'] > 0 and coded['differs'] == 0 and coded['qualified'] == 0
+                                         and coded['block_relying_not_zero'] == 0},
+        'rule_5d_uncertain_refused': {'refused': len(uncertain), 'codes': sorted(set(uncertain.values())), 'definitions': asked['definitions'],
+                                      'met': len(uncertain) == asked['definitions'] and set(uncertain.values()) == {'FREE_TEXT_HEDGED_UNSUPPORTED'}
+                                      and not any(c['setting'] == 'uncertain findings' for c in asked['cases'])},
+        'rule_5e_5f_changes_borne_out_by_Tr_or_attributed': {
+            'checked': stated['checked_against_Tr'], 'not_borne_out': stated['not_borne_out_by_Tr'],
+            'not_borne_out_and_unattributed': stated['unattributed_not_borne_out'],
+            'met': stated['checked_against_Tr'] > 0 and stated['not_borne_out_by_Tr'] == 0}}
+    generated = e0.generate(e0.COMMITTED, Path(tempfile.gettempdir()) / f'e5b-census-cohort-{os.getpid()}.json')
+    report = {'profile': PROFILES['census'], 'cohort': 'the served cohort (demos/mockups/data/synthetic-paediatric-rare.json)',
+              'cohort_sha256': hashlib.sha256(SERVED.read_bytes()).hexdigest(), 'generator_reproduces_the_served_cohort': generated == cohort,
+              'definitions': asked['definitions'], 'requests_answered': len(asked['cases']), 'refusal_codes': dict(sorted(refusal_codes.items())),
+              'snapshot_ids': ids, 'ruled': ruled, 'reported': {'stated_findings': {k: v for k, v in stated.items() if k != 'classes'},
+                                                               'snapshots': {a: Path(s).name for a, s in stores.items()}},
+              'artifacts': artifacts(), 'contains_patient_level_data': False}
+    report['met'] = all(v['met'] for v in ruled.values())
+    report['result_sha256'] = result_digest(report)
+    write(args.output or REPORTS['census'], report)
+    print('ruled: ' + ', '.join(f"{k} {'met' if v['met'] else 'MISSED'}" for k, v in ruled.items()), file=sys.stderr)
+    print('stated: ' + json.dumps({k: stated[k] for k in ('classes', 'changed_results', 'compared_results', 'labelled', 'window_only_labelled',
+                                                           'newly_excluded_labelled', 'unlabelled_differs')}), file=sys.stderr)
+    return 0 if report['met'] else 1
+
+
+# Fidelity (rule 7), its own command.
+
+def tool_answer(service, store, events, snapshot_id, births, cohort, case):
+    """The tool's anchored match as `TrajectoryStore._match_on` writes its answer: results described from `events`, narrowed windows
+    and reasons (the tool's own path: `e5_measure.match_case` for the results and windows, `index_hull.narrow` for the reasons)."""
+    import index_hull
+    result, windows, _found = e5.match_case(store, births, case)
+    out = {'snapshot_id': snapshot_id, 'results': [service._patient(r, events) for r in result['results']]}
+    if case.get('index'):
+        windows_in = {pid: None if w is None else {'start': births[pid] + w['start'] * MINUTE, 'end': births[pid] + w['end'] * MINUTE}
+                      for pid, w in case['windows'].items()}
+        _w, reasons, _f = index_hull.narrow(store, store_parity.to_micros(case['query']), case.get('conditions'), case['index'], windows_in,
+                                            MINUTE, cache=False)
+        out['index'] = {'windows': {pid: None if w is None else [service._minutes(pid, w['start']), service._minutes(pid, w['end'])]
+                                    for pid, w in windows.items()}, 'reasons': reasons}
+    return out
+
+
+def compare_opt_in(service, k_snapshot, q_snapshot, cohort, cases, annotate=None):
+    """The tool's K and Q answers through `store_premise.annotate` against `TrajectoryStore.match` with the field, per case: the labelled
+    results, windows and index reasons per patient, and the answer-level block, as canonical JSON. Only anchored requests have windows."""
+    import store_trajectory
+    annotate = annotate or store_premise.annotate      # the tool's own side; the server's `match` always uses the real one
+    births = store_parity.birth_micros(cohort)
+    out = {}
+    with es.open_store(k_snapshot) as k, es.open_store(q_snapshot) as q:
+        for case in cases:
+            spec = {**e5.server_spec(case), store_premise.FIELD: store_premise.PREMISE}
+            try:
+                served = service.match(spec)
+            except store_trajectory.RequestError as error:
+                served = {'refused': str(error)}
+            try:
+                mine = annotate(tool_answer(service, k, service.events, k.snapshot_id, births, cohort, case),
+                                              tool_answer(service, q, service.premise_events, q.snapshot_id, births, cohort, case))
+            except ValueError as error:
+                mine = {'refused': store_trajectory.refusal_code(error)}
+            if 'refused' in served or 'refused' in mine:
+                same = served.get('refused') == mine.get('refused')
+                out[case['name']] = {'patients': 0, 'refused': served.get('refused'), 'results_differ': 0 if same else 1, 'windows_differ': 0}
+                continue
+            theirs = {r['patient_id']: canon(r) for r in served['results']}
+            ours = {r['patient_id']: canon(r) for r in mine['results']}
+            differ = sorted(p for p in set(ours) | set(theirs) if ours.get(p) != theirs.get(p))
+            wd = sum(canon((mine.get('index') or {}).get(key, {}).get(pid)) != canon((served.get('index') or {}).get(key, {}).get(pid))
+                     for key in ('windows', 'reasons') for pid in set((mine.get('index') or {}).get(key, {})) | set((served.get('index') or {}).get(key, {})))
+            block = canon(mine['premise']) == canon(served['premise']) and mine['snapshot_id'] == served['snapshot_id']
+            out[case['name']] = {'patients': len(theirs), 'results_differ': len(differ), 'windows_differ': wd, 'answer_block_equal': block,
+                                 'labelled': sum('premise' in r for r in served['results'])}
+    answered = [v for v in out.values() if 'refused' not in v]
+    ok = bool(answered) and all(v['results_differ'] == 0 and v['windows_differ'] == 0 and v['answer_block_equal'] and v['patients'] > 0
+                                for v in answered) and all(v['results_differ'] == 0 for v in out.values())
+    return {'cases': out, 'identical': ok}
+
+
+def fidelity(args):
+    import store_trajectory
+    node = args.node or os.environ.get('NODE', 'node')
+    cohort = json.loads(SERVED.read_text(encoding='utf-8'))
+    with tempfile.TemporaryDirectory(prefix='e5b-fidelity-') as tmp:
+        tmp = Path(tmp)
+        asked = d3.requests_of(SERVED, node, 'templates')
+        every = asked['cases'] + [c for c in d3.requests_of(SERVED, node, 'census')['cases'] if c['setting'] != 'uncertain findings']
+        k = store_served.build(cohort, tmp / 'k', 'linked_v1')
+        q = store_premise.build(cohort, tmp / 'q')
+        service = started(tmp, True, 'served')
+        try:
+            status = service.status()['mention_premise']
+            with es.open_store(q) as store:
+                manifest_rule = store_premise.rule_of(store)
+            f1 = {'status_names_rule_and_premise_from_the_manifest': status.get('rule') == manifest_rule == mp.RULE
+                  and status.get('premise') == mp.PREMISE, 'status_snapshot_id': status.get('snapshot_id'), 'store_premise_build': Path(q).name,
+                  'the_tools_Q_build': Path(q).name, 'status_available': status.get('available')}
+            f1['met'] = f1['status_names_rule_and_premise_from_the_manifest'] and status.get('snapshot_id') == Path(q).name and bool(status.get('available'))
+            comparison = compare_opt_in(service, k, q, cohort, every)
+            f2 = {'requests': len(every), 'answered': sum('refused' not in v for v in comparison['cases'].values()),
+                  'patients_compared': sum(v['patients'] for v in comparison['cases'].values()),
+                  'labelled_results_compared': sum(v.get('labelled', 0) for v in comparison['cases'].values()),
+                  'results_differ': sum(v['results_differ'] for v in comparison['cases'].values()),
+                  'windows_differ': sum(v['windows_differ'] for v in comparison['cases'].values()), 'identical': comparison['identical'],
+                  'met': comparison['identical'] and sum(v.get('labelled', 0) for v in comparison['cases'].values()) > 0}
+            # F3: without the field `TrajectoryStore.match` is E3d's served K (E3d's F2).
+            plain = d3.compare_to_server(cohort, k, every, tmp)
+            f3 = {'identical': plain['identical'], 'met': plain['identical']}
+            stated_cases = [c for c in asked['cases'] if c['name'] in STATED]
+            # F4: shown able to fail in three ways.
+            with mock.patch.object(store_trajectory, 'STORE_PREMISE', None):
+                off = store_trajectory.TrajectoryStore(SERVED, tmp / 'off').start()
+                off._wait()
+            try:
+                off_status = off.status()['mention_premise']
+                off_f2 = compare_opt_in(off, k, q, cohort, stated_cases)
+            finally:
+                off.close()
+            real = store_premise.annotate
+
+            def dropped(default, premise):
+                out = real(default, premise)
+                done = False
+                for r in out['results']:
+                    if 'premise' in r and not done:
+                        r.pop('premise')
+                        done = True
+                return out
+            drop = compare_opt_in(service, k, q, cohort, stated_cases, annotate=dropped)
+            real_match = e5.match_case
+
+            def shifted(store, births, case):
+                result, windows, found = real_match(store, births, case)
+                return result, {pid: None if w is None else {'start': w['start'] + MINUTE, 'end': w['end']} for pid, w in windows.items()}, found
+            with mock.patch.object(e5, 'match_case', shifted):
+                moved = compare_opt_in(service, k, q, cohort, stated_cases[:1])
+            f4 = {'STORE_PREMISE_none_fails_F1': off_status.get('available') is False and off_status.get('snapshot_id') != Path(q).name,
+                  'STORE_PREMISE_none_fails_F2': not off_f2['identical'],
+                  'a_dropped_qualifier_fails_F2': not drop['identical'] and sum(v['results_differ'] for v in drop['cases'].values()) > 0,
+                  'a_window_shifted_by_a_minute_fails_F2': not moved['identical'] and sum(v['windows_differ'] for v in moved['cases'].values()) > 0}
+            f4['met'] = all(f4.values())
+        finally:
+            service.close()
+    out = {'F1_status_names_the_premise_snapshot': f1, 'F2_opt_in_answers_match_the_tool': f2, 'F3_without_the_field_it_is_E3ds_K': f3,
+           'F4_shown_able_to_fail': f4}
+    report = {'profile': PROFILES['fidelity'], 'cohort_sha256': hashlib.sha256(SERVED.read_bytes()).hexdigest(), 'ruled': out,
+              'met': all(v['met'] for v in out.values()), 'artifacts': artifacts(), 'contains_patient_level_data': False}
+    report['result_sha256'] = result_digest(report)
+    write(args.output or REPORTS['fidelity'], report)
+    print('ruled: ' + ', '.join(f"{k} {'met' if v['met'] else 'MISSED'}" for k, v in out.items()), file=sys.stderr)
+    return 0 if report['met'] else 1
+
+
+# Latency (rules 8 and 9).
+
+def timed_premise_build(cohort, root, wrapper_timer=None):
+    """(build seconds, snapshot name) of `store_premise.build`, with the premise wrapper's time added to `wrapper_timer` if given."""
+    started_at = time.perf_counter()
+    real = mp.premise_patient
+
+    def timed(*a, **k):
+        t = time.perf_counter()
+        try:
+            return real(*a, **k)
+        finally:
+            wrapper_timer['seconds'] += time.perf_counter() - t
+    with mock.patch.object(mp, 'premise_patient', timed if wrapper_timer is not None else real):
+        snapshot = store_premise.build(cohort, root)
+    return time.perf_counter() - started_at, Path(snapshot).name
+
+
+def latency(args):
+    import server
+    import store_query
+    import store_trajectory
+    node = args.node or os.environ.get('NODE', 'node')
+    cohort = json.loads(SERVED.read_text(encoding='utf-8'))
+    pairs, runs = args.pairs, args.runs
+    report = {'profile': PROFILES['latency'], 'cohort_sha256': hashlib.sha256(SERVED.read_bytes()).hexdigest(), 'pairs': pairs, 'runs': runs}
+    with tempfile.TemporaryDirectory(prefix='e5b-latency-') as tmp:
+        tmp = Path(tmp)
+        # Rule 8: ABBA pairs of a started store (A: STORE_PREMISE None, E3d's exact startup; B: as shipped).
+        started(tmp, False, 'warm').close()
+        started(tmp, True, 'warm2').close()
+        a_built, b_built, premise_s, order, default_build, premise_build, shares = [], [], [], [], [], [], []
+        for i in range(pairs):
+            sides = ('A', 'B') if i % 2 == 0 else ('B', 'A')
+            order.append(''.join(sides))
+            got = {}
+            for side in sides:
+                service = started(tmp, side == 'B', f'p{i}{side}')
+                got[side] = service.built_s
+                if side == 'B':
+                    premise_s.append(service.premise_s)
+                service.close()
+            a_built.append(got['A'])
+            b_built.append(got['B'])
+            t = time.perf_counter()
+            store_served.build(cohort, tmp / f'd{i}', 'linked_v1')
+            default_build.append(time.perf_counter() - t)
+            timer = {'seconds': 0.0}
+            seconds, _name = timed_premise_build(cohort, tmp / f'q{i}', timer)
+            premise_build.append(seconds)
+            shares.append(timer['seconds'] / seconds)
+        added = [b - a for a, b in zip(a_built, b_built)]
+        rss = {'A': child_rss(False, tmp), 'B': child_rss(True, tmp)}
+        build = {'median_added_startup_s': round(median(added), 3), 'median_startup_s': {'A': round(median(a_built), 3), 'B': round(median(b_built), 3)},
+                 'median_premise_build_over_default_build': round(median(p / d for p, d in zip(premise_build, default_build)), 3),
+                 'median_wrapper_share_of_premise_build': round(median(shares), 4), 'median_premise_s': round(median(premise_s), 3),
+                 'peak_rss_mib': rss, 'peak_rss_ratio_B_over_A': round(rss['B'] / rss['A'], 3), 'order': order}
+        build['met'] = (build['median_added_startup_s'] <= BUILD_ADDED_S and build['median_premise_build_over_default_build'] <= BUILD_RATIO
+                        and build['median_wrapper_share_of_premise_build'] <= WRAPPER_SHARE and build['peak_rss_ratio_B_over_A'] <= RSS_RATIO
+                        and rss['B'] <= RSS_MIB)
+        # Rule 9: matching through TrajectoryStore itself, paired per request, ABBA.
+        services = {'A': started(tmp, False, 'svcA'), 'B': started(tmp, True, 'svcB')}
+        try:
+            asked = d3.requests_of(SERVED, node, 'templates')
+            seconds, optin = {}, {}
+            for case in asked['cases']:
+                spec = e5.server_spec(case)
+                times, opt = {'A': [], 'B': []}, []
+                for i in range(runs):
+                    for side in (('A', 'B') if i % 2 == 0 else ('B', 'A')):
+                        t = time.perf_counter()
+                        services[side].match(spec)
+                        times[side].append(time.perf_counter() - t)
+                    t = time.perf_counter()
+                    services['B'].match({**spec, store_premise.FIELD: store_premise.PREMISE})
+                    opt.append(time.perf_counter() - t)
+                seconds[case['name']] = {s: median(v) for s, v in times.items()}
+                optin[case['name']] = median(opt)
+            stated = [n for n in seconds if n in STATED]
+            coded = [n for n in seconds if n in CODED]
+            ratio = lambda ns: sum(seconds[n]['B'] for n in ns) / sum(seconds[n]['A'] for n in ns)  # noqa: E731
+            # (c) the hosted budget: the answers that differ between the hosted and the local search budget are, on Q, a subset of K's.
+            hosted_budget, local_budget = server.HOSTED_SEARCH_BUDGET, store_query.SEARCH_BUDGET
+            census_cases = [c for c in d3.requests_of(SERVED, node, 'census')['cases'] if c['setting'] == 'stated findings'] + [
+                c for c in asked['cases'] if c['name'] in STATED]
+            births = store_parity.birth_micros(cohort)
+            sensitive = {'K': set(), 'Q': set()}
+            for side, snapshot in (('K', store_served.build(cohort, tmp / 'budget-K', 'linked_v1')), ('Q', store_premise.build(cohort, tmp / 'budget-Q'))):
+                with es.open_store(snapshot) as store:
+                    for case in census_cases:
+                        answers = []
+                        for budget in (hosted_budget, local_budget):
+                            c = {**case, 'query': {**case['query'], 'search_budget': budget}}
+                            try:
+                                result, windows, _ = e5.match_case(store, births, c)
+                                answers.append({r['patient_id']: json.dumps(r, sort_keys=True, default=str) for r in result['results']}
+                                               | {'windows': json.dumps(sorted((k, v) for k, v in windows.items()), default=str)})
+                            except es.StoreError as error:
+                                answers.append({'refused': str(error)})
+                        sensitive[side] |= {(case['name'], pid) for pid in set(answers[0]) | set(answers[1]) if answers[0].get(pid) != answers[1].get(pid)}
+            template_sensitive = sorted(n for n, _ in sensitive['Q'] if n in STATED)
+            only_on_q = len(sensitive['Q'] - sensitive['K'])
+            match = {'default_requests': {'stated_ratio_B_over_A': round(ratio(stated), 3), 'coded_only_control_ratio': round(ratio(coded), 3),
+                                          'normalised_ratio': round(ratio(stated) / ratio(coded), 3)},
+                     'opt_in_requests': {'seconds_median': {n: round(t, 4) for n, t in optin.items()},
+                                         'slowest_page_template_s': round(max(optin[n] for n in stated), 3),
+                                         'median_over_default_pooled': round(sum(optin[n] for n in stated) / sum(seconds[n]['B'] for n in stated), 3)},
+                     'seconds_per_request_median': {n: {s: round(t, 4) for s, t in v.items()} for n, v in seconds.items()},
+                     'budgets': {'hosted': hosted_budget, 'local': local_budget}, 'requests_compared': len(census_cases),
+                     'budget_sensitive_answers': {'K': len(sensitive['K']), 'Q': len(sensitive['Q'])},
+                     'budget_sensitive_answers_only_on_Q': only_on_q, 'budget_sensitive_page_templates_on_Q': template_sensitive}
+            match['met'] = (match['default_requests']['normalised_ratio'] <= MATCH_NORMALISED
+                            and match['opt_in_requests']['slowest_page_template_s'] <= MATCH_SECONDS
+                            and match['opt_in_requests']['median_over_default_pooled'] <= OPTIN_RATIO
+                            and only_on_q == 0 and not template_sensitive and len(census_cases) > 0)
+        finally:
+            for service in services.values():
+                service.close()
+    report['ruled'] = {'rule_8_build_cost_and_memory': build, 'rule_9_match_cost': match}
+    report['hosted_rollout_precondition'] = {'rule': f'match workers at or under {HOSTED_PEAK_MIB} MiB peak address space in the image check (both '
+                                                     'workers, after requests with and without the opt-in)', 'in_this_branch': False}
+    report['met'] = build['met'] and match['met']
+    report['artifacts'] = artifacts()
+    report['contains_patient_level_data'] = False
+    report['timings_seconds'] = {'note': 'every figure of rules 8 and 9 is a timing; the verdict is `met`, not part of result_sha256'}
+    report['result_sha256'] = result_digest(report)
+    write(args.output or REPORTS['latency'], report)
+    print(json.dumps({'build': {k: v for k, v in build.items() if k != 'order'},
+                      'match': {k: v for k, v in match.items() if k != 'seconds_per_request_median'}}), file=sys.stderr)
+    return 0 if report['met'] else 1
+
+
+# E3d's six reports, regenerated (rule 11): a refresh, every result equal to the committed report's.
+
+def comparable(report):
+    """A report without the fields that are allowed to move on regeneration: its artifact digests, its digest and its timings."""
+    skip = {'artifacts', 'result_sha256', 'timings_seconds', 'seconds', 'elapsed_ms'}
+    if isinstance(report, dict):
+        return {k: comparable(v) for k, v in report.items() if k not in skip}
+    if isinstance(report, list):
+        return [comparable(v) for v in report]
+    return report
+
+
+LATENCY_TIMINGS = {'median_ratio_build', 'median_added_s', 'median_ratio_prefill', 'link_patient_share_of_B_build', 'median_build_s',
+                   'median_prefill_s', 'order', 'peak_rss_mib', 'seconds_per_request_median', 'stated_ratio_K_over_P', 'coded_only_control_ratio',
+                   'normalised_ratio', 'slowest_K_request_s'}
+
+
+def regeneration_equal(old, new, name):
+    """Whether a regenerated E3d report's result fields equal the committed report's. The latency verdict's timing figures may move (its
+    bars must still be met); a report's other fields must be equal."""
+    a, b = comparable(old), comparable(new)
+    if name == 'latency':
+        for key in ('rule_6_build_cost', 'rule_7_match_cost'):
+            for field in LATENCY_TIMINGS:
+                a['ruled'][key].pop(field, None)
+                b['ruled'][key].pop(field, None)
+            a['ruled'][key].pop('met', None)
+            b['ruled'][key].pop('met', None)
+        a.pop('met', None)
+        b.pop('met', None)
+        a.pop('pairs', None), b.pop('pairs', None)
+    return canon(a) == canon(b)
+
+
+def regenerate_e3d(args):
+    """Run E3d's `ruled` job on this branch (under the bench lock, for its timings) and compare each of its six reports with the committed
+    copy: every result field equal, the latency bars still met. If only a latency bar misses, ONE rerun under the bench lock is allowed
+    (stated in the rules); every other difference is a record, not a retry."""
+    committed = {n: json.loads((ROOT / p).read_text(encoding='utf-8')) for n, p in E3D_REPORTS.items()}
+    attempts = []
+    for attempt in (1, 2):
+        code = subprocess.run([sys.executable, str(ROOT / 'tools/e3d_measure.py'), 'ruled', *(['--node', args.node] if getattr(args, 'node', None) else [])],
+                              cwd=ROOT).returncode
+        fresh = {n: json.loads((ROOT / p).read_text(encoding='utf-8')) for n, p in E3D_REPORTS.items()}
+        equal = {n: regeneration_equal(committed[n], fresh[n], n) for n in E3D_REPORTS}
+        met = {n: bool(fresh[n].get('met')) for n in E3D_REPORTS}
+        attempts.append({'exit_code': code, 'results_equal': equal, 'bars_met': met})
+        only_latency = all(equal.values()) and all(v for n, v in met.items() if n != 'latency') and not met['latency']
+        if not only_latency:
+            break
+    final = attempts[-1]
+    report = {'profile': PROFILES['e3d'], 'rule': 'E3d\'s six reports regenerated on this branch: every result field equals the committed '
+              'report\'s (artifacts, result_sha256 and timing figures excepted) and every bar is met; one rerun under the bench lock is '
+              'allowed if only the latency bar missed', 'attempts': attempts,
+              'committed_result_sha256': {n: committed[n].get('result_sha256') for n in E3D_REPORTS},
+              'regenerated_result_sha256': {n: json.loads((ROOT / p).read_text(encoding='utf-8')).get('result_sha256') for n, p in E3D_REPORTS.items()},
+              'met': all(final['results_equal'].values()) and all(final['bars_met'].values()), 'artifacts': artifacts(),
+              'contains_patient_level_data': False}
+    report['result_sha256'] = result_digest({k: v for k, v in report.items() if k not in ('regenerated_result_sha256',)})
+    write(args.output or REPORTS['e3d'], report)
+    return 0 if report['met'] else 1
+
+
+# Ruled job, reproducibility, structure.
+
+def ruled(args):
+    """Every command to its default report, in order. Under the bench lock (`mkdir ~/ptm-local/bench.lock`) for the timings. `arms` and
+    `census` run twice for rule 10 (`same` compares the reruns)."""
+    codes = []
+    for name in ('arms', 'census', 'fidelity', 'latency', 'e3d'):
+        sub = argparse.Namespace(seeds=None, extend=None, output=None, node=args.node, pairs=20, runs=5)
+        codes.append(COMMANDS[name](sub) or 0)
+    return max(codes)
+
+
+def same(args):
+    a, b = (json.loads(Path(p).read_text(encoding='utf-8')) for p in (args.a, args.b))
+    ok = result_digest(a) == a.get('result_sha256') == result_digest(b) == b.get('result_sha256')
+    print(json.dumps({'identical': ok, 'a': a.get('result_sha256'), 'b': b.get('result_sha256')}))
+    return 0 if ok else 1
+
+
+# The earlier tools and the linker's users, as E3d's check names them; this tool adds none.
+UNTOUCHED = ('demos/mockups/trajectory/app.js', 'demos/mockups/trajectory/store_request.js', 'demos/mockups/shared/core.js',
+             'demos/mockups/store_parity.py', 'patterns/mention_link.py', 'patterns/mention_layer.py', 'patterns/synthetic_mentions.py',
+             'patterns/synthetic_ingest.py', 'demos/mockups/server.py', 'demos/mockups/match_worker.py', 'patterns/build_record.py',
+             'patterns/scaling_build_worker.py')
+
+
+def structure_report(base=None):
+    """The merge base with origin/main is required: without it the result is `met: false` (never the importer checks alone). The branch may
+    change only `ALLOWED_CHANGES`; no module imports this tool; the linker's importers are still only the earlier users and
+    `store_served.py`; none of `UNTOUCHED` changes (the page's own files, `patterns/mention_link.py`, the layers, the server and the D34
+    files); the only new non-test file under `patterns/` is `mention_premise.py`; neither `scaling_build_worker.py` nor `build_record.py`
+    mentions it."""
+    reason = None
+    if base is None:
+        base, reason = e3.merge_base()
+    importing_tool = d3.importers_of(('e5b_measure',), {'tools/e5b_measure.py'})
+    linker = sorted(set(d3.importers_of(('mention_link',))) - d3.LINKER_USERS)
+    mentioned = [f for f in ('patterns/build_record.py', 'patterns/scaling_build_worker.py')
+                 if (ROOT / f).is_file() and 'mention_premise' in (ROOT / f).read_text(encoding='utf-8')]
+    if base is None:
+        return {'base': None, 'skipped': reason, 'importers_of_this_tool': importing_tool, 'new_linker_importers': linker, 'met': False}
+    changed = e3.changed_since(base)
+    stray = [f for f in changed if f not in ALLOWED_CHANGES]
+    touched = [f for f in changed if f in UNTOUCHED]
+    new_patterns = [f for f in changed if f.startswith('patterns/') and not Path(f).name.startswith('test_')
+                    and subprocess.run(['git', 'cat-file', '-e', f'{base}:{f}'], cwd=ROOT, capture_output=True).returncode != 0]
+    return {'base': base, 'changed': changed, 'outside_allowed': stray, 'importers_of_this_tool': importing_tool,
+            'new_linker_importers': linker, 'untouched_files_changed': touched, 'new_non_test_files_under_patterns': new_patterns,
+            'd34_files_mentioning_the_premise_module': mentioned,
+            'met': not stray and not importing_tool and linker == ['demos/mockups/store_served.py'] and not touched
+            and new_patterns in ([], ['patterns/mention_premise.py']) and not mentioned}
+
+
+def structure(args):
+    report = structure_report(args.base)
+    print(json.dumps(report, indent=1))
+    return 0 if report['met'] else 1
+
+
+COMMANDS = {'probe': probe, 'arms': arms, 'census': census, 'fidelity': fidelity, 'latency': latency, 'e3d': regenerate_e3d,
+            'ruled': ruled, 'same': same, 'structure': structure}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    sub = parser.add_subparsers(dest='command', required=True)
+    for name in ('probe', 'arms', 'census', 'fidelity', 'latency', 'e3d', 'ruled'):
+        p = sub.add_parser(name)
+        p.add_argument('--node')
+        if name != 'ruled':
+            p.add_argument('--output')
+        if name in ('arms', 'probe'):
+            p.add_argument('--seeds')
+        if name == 'arms':
+            p.add_argument('--extend')
+        if name == 'latency':
+            p.add_argument('--pairs', type=int, default=20)
+            p.add_argument('--runs', type=int, default=5)
+    p = sub.add_parser('same')
+    p.add_argument('a')
+    p.add_argument('b')
+    p = sub.add_parser('structure')
+    p.add_argument('--base')
+    args = parser.parse_args(argv)
+    return COMMANDS[args.command](args) or 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

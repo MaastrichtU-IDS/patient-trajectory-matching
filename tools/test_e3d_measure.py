@@ -243,7 +243,8 @@ class StructureTests(unittest.TestCase):
             self.assertNotIn(f, em.ALLOWED_CHANGES)
 
     def test_no_module_imports_this_tool_and_the_served_builder_is_the_only_new_linker_importer(self):
-        self.assertEqual(em.importers_of(('e3d_measure',), {'tools/e3d_measure.py'}), [])
+        # E5b's tool builds on this one by design (it reaches the earlier tools through this module's attributes).
+        self.assertEqual(em.importers_of(('e3d_measure',), {'tools/e3d_measure.py', 'tools/e5b_measure.py'}), [])
         self.assertEqual(sorted(set(em.importers_of(('mention_link',))) - em.LINKER_USERS), ['demos/mockups/store_served.py'])
 
     def test_this_tool_does_not_import_the_linker_or_the_layers(self):

@@ -166,6 +166,10 @@ class TrajectoryStoreTests(unittest.TestCase):
         self.assertIn('execution-store-conditions-gene-coded-1.0', body['conditions_profiles'])  # D42
         with es.open_store(self.snapshot) as store:  # the converter is deterministic: the same snapshot
             self.assertEqual(body['snapshot_id'], store.snapshot_id)
+        # E5b: the default snapshot is E3d's, and the opt-in is named beside it (its own tests: test_store_premise.py).
+        self.assertEqual(body['mention_link'], 'linked_v1')
+        self.assertTrue(body['mention_premise']['available'])
+        self.assertEqual(body['mention_premise']['rule'], 'phenotype_contained_v1')
 
     def test_the_endpoint_answers_with_the_stores_own_results(self):
         for name, spec in requests(self.pids).items():
@@ -237,6 +241,8 @@ class TrajectoryStoreTests(unittest.TestCase):
         cases = {
             'not an object': ([1], 'REQUEST_FIELDS'),
             'an extra field': ({**good, 'detail': 'full'}, 'REQUEST_FIELDS'),
+            'an unknown mention premise (E5b)': ({**good, 'mention_premise': 'coding_completeness_v2'}, 'UNKNOWN_MENTION_PREMISE'),
+            'a mention premise that is not a name (E5b)': ({**good, 'mention_premise': True}, 'UNKNOWN_MENTION_PREMISE'),
             'a gap as a string': ({**good, 'query': {**good['query'], 'relations': [{**good['query']['relations'][0], 'max': '525600'}]}},
                                   'TIME_MUST_BE_WHOLE_MINUTES'),
             'a gap as a float': ({**good, 'query': {**good['query'], 'relations': [{**good['query']['relations'][0], 'max': 1.5}]}},
