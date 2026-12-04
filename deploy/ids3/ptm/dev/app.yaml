@@ -48,10 +48,11 @@ spec:
       containers:
         - name: server
           # PINNED: a version tag AND its digest, never `latest`. Deploy a new build by a reviewed one-line change
-          # here (hosting plan, "The image"). Published from tag mockups-v0.2.2 of the app repo (main bbdebc6;
-          # check and publish passed; pulled anonymously by digest). 0.2.2: the MIMIC-IV demo's store reuse checks file
-          # digests as well as content (#208).
-          image: ghcr.io/maastrichtu-ids/patient-trajectory-matching/mockups:0.2.2@sha256:532342bebc81ab1065e6ff5eca5610e23f296b3b70eb1497a2c088ebed2f08ad
+          # here (hosting plan, "The image"). Published from tag mockups-v0.2.3 of the app repo (main ce72c9f;
+          # check and publish passed; the tag resolves anonymously to this digest). 0.2.3: the served trajectory store
+          # times stated letter mentions by their link to a coded record (linked_v1, E3d, #212); the image copies the
+          # store modules and the linker's section patterns (#213).
+          image: ghcr.io/maastrichtu-ids/patient-trajectory-matching/mockups:0.2.3@sha256:79629ee4ef3ad5418f095e1199160a421971b2f9c67cfe6f2bdad35a444c6a93
           imagePullPolicy: IfNotPresent
           ports:
             - { containerPort: 8080, name: http }
@@ -96,6 +97,8 @@ spec:
           # Each match worker opens DuckDB with one worker thread and one async thread (match_worker.confine_duckdb),
           # so its address space does not grow with the CPUs: measured in a Linux container at about 145 MiB resident
           # and 268 MiB of address space at one, four and six CPUs, inside its 400 MiB limit (PTM_MATCH_WORKER_MAX_MIB).
+          # 0.2.3 (E3d's linked store), measured by the image check (GitHub runner, four CPUs): 287 and 293 MiB of address
+          # space, 142 MiB resident, for the active worker and its spare; the server 144 MiB resident.
           # Phase 2: when the volume holds no verified store, the MIMIC-IV demo's store is built in a child process
           # (mimic_demo_fetch.py) at the lowest CPU priority: 858 MiB peak resident in a Linux container, address
           # space limited to 1,600 MiB (BUILD_MAX_MIB). Once it is open, two MIMIC match workers (active and spare,
