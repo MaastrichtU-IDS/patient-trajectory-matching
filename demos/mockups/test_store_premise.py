@@ -171,6 +171,27 @@ class ServedPremiseTests(unittest.TestCase):
                 self.assertEqual(canon(a), canon(b))
                 self.assertNotIn('premise', a)
 
+    def test_an_opt_in_request_leaves_the_defaults_range_cache_warm(self):
+        import index_hull
+        query = {'profile': 'trajectory-graph-1.0', 'scope': 'any',
+                 'steps': [{'id': 'A', 'concept': 'seizure', 'occurrence': 'first'}, {'id': '@index_start', 'concept': 'seizure', 'occurrence': 'first'}],
+                 'relations': [{'id': 'index:scope-start:A', 'kind': 'after', 'from': '@index_start', 'to': 'A', 'min': 0},
+                               {'id': 'index:followed', 'kind': 'after', 'from': '@index_start', 'to': 'END', 'min': 1440}],
+                 'relaxations': [], 'budget': '0', 'search_budget': 40000}
+        index = {'rule': 'index_anchor_v1', 'start': {'step': '@index_start', 'offset': 0}, 'end': {'step': '@index_start', 'offset': 1440}}
+        spec = {'query': query, 'conditions': {'profile': 'execution-store-conditions-1.3', 'steps': {}, 'exclude_kinds': ['mention']},
+                'windows': {pid: {'start': 0, 'end': 10 ** 7} for pid in self.pids}, 'index': index}
+        self.service.match(spec)                                    # warms the default's cache
+        before = index_hull.CALLS['range_queries']
+        self.service.match(spec)
+        self.assertEqual(index_hull.CALLS['range_queries'], before, 'a repeated default request makes no range query')
+        out = self.service.match({**spec, FIELD: PREMISE})
+        self.assertIn('premise', out)
+        self.assertGreater(index_hull.CALLS['range_queries'], before, 'the opt-in computes its own ranges')
+        after = index_hull.CALLS['range_queries']
+        self.service.match(spec)
+        self.assertEqual(index_hull.CALLS['range_queries'], after, 'a default request after an opt-in finds its ranges cached')
+
     def test_with_the_field_the_answer_is_labelled_and_the_default_is_the_comparison(self):
         spec = specs(self.pids)['plain']
         default = self.service.match(spec)

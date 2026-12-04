@@ -319,6 +319,26 @@ class ArmsRunTests(unittest.TestCase):
         self.assertFalse(got['ruled']['rule_6_usefulness_anchored']['per_template'][em.STATED[3]]['Q_exact_at_least_K'])
         self.assertFalse(got['ruled']['rule_6_usefulness_anchored']['met'])
 
+    def test_rule_6_counts_coverage_lost_toward_the_per_template_complete_none_clause_only(self):
+        name = em.STATED[2]
+
+        def drop(run):
+            f = run['base']['forms']['anchored'][name]
+            f['K']['complete_none'] = f['Q']['complete_none'] + 1
+            f['Q']['coverage_lost'] = 0
+            run['base']['forms']['anchored'][em.STATED[3]]['Q']['exact'] += 100          # the pooled delta stays above the bar
+        got = self.tampered(drop)['ruled']['rule_6_usefulness_anchored']
+        self.assertFalse(got['per_template'][name]['Q_complete_none_plus_coverage_lost_at_least_K'])
+        self.assertFalse(got['met'])
+
+        def explained(run):
+            drop(run)
+            run['base']['forms']['anchored'][name]['Q']['coverage_lost'] = 1
+        got = self.tampered(explained)['ruled']['rule_6_usefulness_anchored']
+        self.assertTrue(got['per_template'][name]['Q_complete_none_plus_coverage_lost_at_least_K'])
+        self.assertEqual(got['coverage_lost_by_template'][name], 1)
+        self.assertEqual(got['delta_D_pooled'], self.tampered(lambda run: drop(run))['ruled']['rule_6_usefulness_anchored']['delta_D_pooled'])   # the delta is net
+
     def test_N2_clears_at_five_percent_and_fails_above(self):
         def at(share):
             def edit(run):
@@ -367,6 +387,40 @@ class ArmsRunTests(unittest.TestCase):
         self.assertGreater(found['no_separation'].get('timed', 0), normal['timed'])          # (the F2 fixture of test_mention_premise fails it too)
         # `compatible_tier` does not move this cohort's decisions (no ancestor-coded phenotype); its fixture is in test_mention_premise
         self.assertIsNone(mp._DEFECT)
+
+
+class CoverageLostTests(unittest.TestCase):
+    """The closed class added after the development census: every condition is mechanical, and each one can fail."""
+    K = {'view': {'status': 'none', 'reason': 'FILTERED', 'complete': True}, 'binding': {}}
+    Q = {'view': {'status': 'not_comparable', 'reason': 'NO_SOURCE_COVERAGE'}, 'binding': {}}
+    kw, qw = (100, 500), (300, 500)
+    rows = [('ehr', 0, 200), ('lab', 400, 900)]
+    able = {'A': {'ehr'}, 'B': {'lab'}}
+
+    def lost(self, **change):
+        args = {'k': self.K, 'q': self.Q, 'kw': self.kw, 'qw': self.qw, 'uncovered': ['A'], 'rows': self.rows, 'able': self.able, **change}
+        return em.is_coverage_lost(args['k'], args['q'], args['kw'], args['qw'], args['uncovered'], args['rows'], args['able'])
+
+    def test_the_class(self):
+        self.assertTrue(self.lost())
+
+    def test_each_condition_can_fail(self):
+        self.assertFalse(self.lost(k={**self.K, 'view': {'status': 'none', 'reason': 'FILTERED', 'complete': False}}))
+        self.assertFalse(self.lost(k={**self.K, 'view': {'status': 'possible'}}))
+        self.assertFalse(self.lost(q={**self.Q, 'view': {'status': 'not_comparable', 'reason': 'NO_SOURCE_RECORDS_CONCEPT'}}))
+        self.assertFalse(self.lost(q={**self.Q, 'view': {'status': 'none', 'complete': True}}))
+        self.assertFalse(self.lost(qw=self.kw))                                  # not narrower
+        self.assertFalse(self.lost(qw=(50, 500)))                                # widens
+        self.assertFalse(self.lost(qw=None))
+        self.assertFalse(self.lost(q={**self.Q, 'binding': {'A': 'e1'}}))        # bindings differ
+        self.assertFalse(self.lost(uncovered=[]))
+        self.assertFalse(self.lost(uncovered=['B']))                             # the lab row meets both windows: not what was lost
+        self.assertFalse(self.lost(rows=[('lab', 0, 200)], able={'A': {'ehr'}}))  # no row of an able source
+        self.assertFalse(self.lost(able={'A': {'lab'}}))                         # the only able source's row still meets Q's window
+
+    def test_classes_name_it_and_non_monotone_stays_the_default_for_everything_else(self):
+        self.assertEqual(em.CLASSES, em.d3.CLASSES + ('coverage_lost',))
+        self.assertEqual(em.CLASSES[-2], 'non_monotone')
 
 
 class RegenerationTests(unittest.TestCase):

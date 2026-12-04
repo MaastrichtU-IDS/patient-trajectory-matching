@@ -200,7 +200,7 @@ test('on: the answer is labelled: banner sentence, chip suffix and tooltip on qu
   assert.ok(chipOf(rows[pids[0]]).includes("data-tip=\"Without this assumption the store's answer is: Possible · times uncertain\""));
   assert.equal(chipOf(rows[pids[1]]), '<span class="status exact">■ Exact match</span>');
   assert.match(chipOf(rows[pids[2]]), /◧ Possible · times uncertain · assumes complete coding<\/span>/);   // only the window narrowed
-  assert.ok(chipOf(rows[pids[2]]).includes("store's answer is: Possible · times uncertain"));
+  assert.ok(chipOf(rows[pids[2]]).includes("store's answer is: Possible · times uncertain. With it, the patient's search window is narrower; the answer itself is the same.\""));
   assert.equal(chipOf(rows[pids[3]]), '<span class="status possible">◧ Possible · times uncertain</span>');
   assert.match(chipOf(rows[pids[4]]), /– No index period · assumes complete coding<\/span>/);              // excluded because of it
   assert.equal((list.match(/assumes complete coding/g) || []).length, 3);
@@ -213,6 +213,18 @@ test('on: the answer is labelled: banner sentence, chip suffix and tooltip on qu
   ctx.run(`state.selected = ${JSON.stringify(pids[1])}; renderDetail()`);
   const other = decode(ctx.el('#detail-body').innerHTML);
   assert.ok(!other.includes('assumes complete coding') && !other.includes('Without this assumption'));
+});
+
+test('on: a window narrowed past every source says so in the tooltip, in words and without internal names', async () => {
+  const ctx = pageContext({withPremise: true});
+  ctx.run('premiseOptIn.on = true');
+  const lost = [{patient_id: pids[0], status: 'not_comparable', reason: 'NO_SOURCE_COVERAGE',
+                 premise: {name: 'coding_completeness_v1', without: {status: 'none', certainty: null, complete: true}, differs: ['complete', 'reason', 'status', 'window']}}];
+  await storeRun(ctx, [answerOf({premise: {name: 'coding_completeness_v1', rule: 'r', statement: 's', default_snapshot_id: 'd', results_relying: 1, results: 1}}, lost)],
+                 {filter: ['incomparable', 'none']});
+  const list = decode(ctx.el('#list').innerHTML);
+  assert.ok(list.includes("Without this assumption the store's answer is: No recorded match (complete). With it, the narrowed window falls where no source covers, so it is not comparable."), list.slice(0, 800));
+  assert.ok(list.includes('assumes complete coding') && !list.includes('phenotype_contained') && !list.includes('coding_completeness_v1'));
 });
 
 test('off: with an unmarked answer the list, summary and inspector are the page\'s own strings', async () => {

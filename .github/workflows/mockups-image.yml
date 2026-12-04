@@ -88,7 +88,7 @@ jobs:
           docker exec "$name" cat demos/mockups/data/synthetic-paediatric-rare.json > cohort.json
           node demos/mockups/e5b_requests.cjs --cohort cohort.json > templates.json
           python3 - <<'PY'
-          import json, urllib.request
+          import json, urllib.error, urllib.request
           cases = [c for c in json.load(open('templates.json'))['cases'] if c['name'].endswith('stated findings')]
           def post(body):
               request = urllib.request.Request('http://localhost:8080/api/trajectory-store/match', json.dumps(body).encode(),
@@ -96,19 +96,30 @@ jobs:
               with urllib.request.urlopen(request, timeout=30) as response:
                   return json.load(response)
           assert len(cases) == 4, [c['name'] for c in cases]
+          with urllib.request.urlopen('http://localhost:8080/api/trajectory-store/status', timeout=30) as response:
+              offered = bool((json.load(response).get('mention_premise') or {}).get('available'))
           for c in cases:
               spec = {k: c[k] for k in ('query', 'conditions', 'windows', 'index', 'index_anchor') if c.get(k) is not None}
               plain = post(spec)
-              opted = post({**spec, 'mention_premise': 'coding_completeness_v1'})
               assert 'premise' not in plain, c['name']
-              assert opted['premise']['results'] == len(opted['results']) and opted['snapshot_id'] != plain['snapshot_id'], c['name']
-          print('opt-in answered for', len(cases), 'templates, with and without the field')
+              if offered:
+                  opted = post({**spec, 'mention_premise': 'coding_completeness_v1'})
+                  assert opted['premise']['results'] == len(opted['results']) and opted['snapshot_id'] != plain['snapshot_id'], c['name']
+              else:   # the stated fallback (STORE_PREMISE = None, or a failed premise build): a named refusal, the default still answers
+                  try:
+                      post({**spec, 'mention_premise': 'coding_completeness_v1'})
+                      raise AssertionError('an unserved opt-in was answered: ' + c['name'])
+                  except urllib.error.HTTPError as error:
+                      assert 'MENTION_PREMISE_UNAVAILABLE' in error.read().decode(), c['name']
+          print('opt-in', 'answered' if offered else 'refused by name (not offered)', 'for', len(cases), 'templates, with and without the field')
           PY
           # Memory, recorded for every image (an image-rollout precondition since E3d): each process's peak address space
           # (VmPeak) and peak resident size (VmHWM). Match workers run under PTM_MATCH_WORKER_MAX_MIB (RLIMIT_AS, Linux).
           docker exec "$name" sh -c 'for p in /proc/[0-9]*; do c=$(tr "\000" " " < "$p/cmdline" 2>/dev/null) || continue; [ -n "$c" ] || continue; echo "== ${p#/proc/} $(printf %s "$c" | cut -c1-150)"; grep -E "^(VmPeak|VmHWM):" "$p/status"; done' | tee procs.txt || true
-          # E5b's precondition of hosting the opt-in (not of this branch): both match workers at or under 360 MiB peak address space
-          # (90% of the 400 MiB limit), read after requests with and without the field. Printed, not enforced here.
+          # E5b's precondition of hosting the opt-in (not of this branch): every match worker at or under 360 MiB peak address space
+          # (90% of the 400 MiB limit), read after requests with and without the field. Printed, not enforced here. The spare worker
+          # may never receive an opt-in request (the requests above go to one worker), so its figure does not show the opt-in's cost;
+          # a hosted rollout must exercise both workers or take the worst case from the one that served the opt-in.
           python3 - <<'PY'
           peaks, worker = [], False
           for line in open('procs.txt'):

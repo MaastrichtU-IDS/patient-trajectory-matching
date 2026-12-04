@@ -272,6 +272,8 @@ def tally_arm(cases_run, arm, name, others):
     failing = {o: sorted(p for p, r in results.items() if not e0.transition_ok(r, cases_run[o][name]['results'][p])) for o in others}
     return {'candidates': len(cands), 'exact': sum(results[p]['status'] == 'exact' for p in cands),
             'complete_none': sum(e0.decided(results[p]) == ('none',) for p in cands),
+            'coverage_lost': sum(e0.decided(cases_run['K'][name]['results'][p]) == ('none',) and results[p].get('status') == 'not_comparable'
+                                 and results[p].get('reason') == 'NO_SOURCE_COVERAGE' for p in cands),
             'claims': sum(1 for r in results.values() if e0.claim_type(r)),
             'not_borne_out_T': len(failing['T']), 'not_borne_out_Tr': len(failing['Tr'])}, failing
 
@@ -350,7 +352,8 @@ def arms_seed(seed, node, tmp, worlds=WORLDS):
 # Rules over the pooled runs.
 
 def template_delta(forms, arm='Q'):
-    """{template: figures} and pooled delta D (arm's exact + complete none, minus K's) among K's candidates, over STATED."""
+    """{template: figures} and pooled delta D (arm's exact + complete none, minus K's) among K's candidates, over STATED. Already net:
+    the arm's own complete none is counted, so a K complete none that became `coverage_lost` lowers it."""
     per = {n: {'K': forms[n]['K'], arm: forms[n][arm]} for n in STATED if n in forms}
     d = sum((v[arm]['exact'] + v[arm]['complete_none']) - (v['K']['exact'] + v['K']['complete_none']) for v in per.values())
     return per, d
@@ -363,7 +366,8 @@ def build_arms_report(runs, declared, extension, used):
     mentions2 = {w: world(w, 'mentions_twosided') for w in mentions}
     forms = {w: world(w, 'forms') for w in mentions}
     failing = {w: world(w, 'failing') for w in mentions}
-    share = lambda m: (m.get('miss', 0) / m['timed']) if m.get('timed') else None  # noqa: E731
+    # N2's denominator: the timed mentions the oracle could score (those where it refused and kept the generator's range are out)
+    share = lambda m: (m.get('miss', 0) / (m['timed'] - m.get('oracle_refused_kept', 0))) if m.get('timed', 0) > m.get('oracle_refused_kept', 0) else None  # noqa: E731
     # Rule 1: soundness relative to the premise, in the world where the premise holds.
     c = forms['complete']
     r1 = {'results_not_borne_out_by_Tr': {f: {n: c[f][n]['Q']['not_borne_out_Tr'] for n in c[f]} for f in c},
@@ -391,8 +395,11 @@ def build_arms_report(runs, declared, extension, used):
     # Rule 6: usefulness, anchored, base.
     per, delta = template_delta(forms['base']['anchored'])
     per_template = {n: {'Q_exact_at_least_K': v['Q']['exact'] >= v['K']['exact'],
-                        'Q_complete_none_at_least_K': v['Q']['complete_none'] >= v['K']['complete_none']} for n, v in per.items()}
-    r6 = {'delta_D_pooled': delta, 'bar': f'delta D >= {N1_DELTA_D}', 'per_template': per_template,
+                        'Q_complete_none_plus_coverage_lost_at_least_K': v['Q']['complete_none'] + v['Q']['coverage_lost'] >= v['K']['complete_none']}
+                    for n, v in per.items()}
+    r6 = {'delta_D_pooled': delta, 'delta_D_is_net': 'Q\'s actual complete none is counted: a K complete none that became coverage_lost is not',
+          'bar': f'delta D >= {N1_DELTA_D}', 'per_template': per_template,
+          'coverage_lost_by_template': {n: v['Q']['coverage_lost'] for n, v in per.items()},
           'met': delta >= N1_DELTA_D and all(all(v.values()) for v in per_template.values())}
     # Reported: every world and form, both arms, the ceiling and the oracles; the one-sided arm's reach.
     reported = {'usefulness': {w: {f: forms[w][f] for f in forms[w]} for w in forms}, 'mentions': mentions,
@@ -569,6 +576,9 @@ def census(args):
         missed_pids = {pid for pid, _ in missed}
         answered = {arm: d3.run_cases(snap, cohort, asked['cases']) for arm, snap in stores.items()}
         starts = {arm: d3.all_starts(stores[arm]) for arm in ('K', 'Q')}
+        facts = {arm: coverage_facts(stores[arm]) for arm in ('K', 'Q')}
+        coverage_tables_identical = facts['K'][2] == facts['Q'][2] and facts['K'][1] == facts['Q'][1]
+        assert coverage_tables_identical, 'COVERAGE_TABLES_DIFFER'
         # Rule 4: the default path is byte-identical with the premise snapshot built (E3d's comparison, without the field).
         service = store_trajectory.TrajectoryStore(SERVED, tmp / 'served').start()
         try:
@@ -593,7 +603,8 @@ def census(args):
     stated = {'classes': Counter(), 'changed_results': 0, 'compared_results': 0, 'requests_that_change': 0, 'labelled': 0,
               'unlabelled_differs': 0, 'changed_but_unlabelled': 0, 'labelled_only_witness_or_other': 0, 'window_only_labelled': 0,
               'newly_excluded_labelled': 0, 'answers': 0, 'blocks_complete': 0, 'not_borne_out_by_Tr': 0, 'checked_against_Tr': 0,
-              'unattributed_not_borne_out': 0, 'examples': []}
+              'unattributed_not_borne_out': 0, 'examples': [], 'coverage_lost_by_case': {}, 'coverage_lost_labelled': 0,
+              'coverage_lost_not_checked_against_Tr': 0}
     coded = Counter()
     for name, case in cases.items():
         k, q, tr = answered['K'][name], answered['Q'][name], answered['Tr'][name]
@@ -614,8 +625,12 @@ def census(args):
         stated['answers'] += 1
         stated['blocks_complete'] += block['results_relying'] == len(tagged) and block['results'] == len(results) == len(default)
         changed_here = 0
+        able = able_sources(case['query'], facts['K'][1])
         for pid, kr in k['results'].items():
             cls = d3.classify_change(kr, q['results'][pid], k['windows'].get(pid), q['windows'].get(pid), starts['K'], starts['Q'], pid)
+            if cls == 'non_monotone' and is_coverage_lost(kr, q['results'][pid], k['windows'].get(pid), q['windows'].get(pid),
+                                                          results[pid].get('uncovered_steps') or [], facts['K'][0].get(pid, []), able):
+                cls = 'coverage_lost'
             stated['compared_results'] += 1
             same_all = (canon({a: b for a, b in results[pid].items() if a != 'premise'}) == canon(default[pid])
                         and canon(windows['o'].get('windows', {}).get(pid)) == canon(windows['d'].get('windows', {}).get(pid))
@@ -637,6 +652,10 @@ def census(args):
             stated['classes'][cls] += 1
             if pid not in tagged:
                 stated['changed_but_unlabelled'] += 1
+            if cls == 'coverage_lost':
+                by_case = stated['coverage_lost_by_case']
+                by_case[name] = by_case.get(name, 0) + 1
+                stated['coverage_lost_labelled'] += pid in tagged
             if cls == 'non_monotone':
                 kv, qv = kr['view'], q['results'][pid]['view']
                 shape = f"{kv['status']}/{kv.get('reason')} -> {qv['status']}/{qv.get('reason')}"
@@ -646,6 +665,9 @@ def census(args):
                 stated['non_monotone_examples'].append({'case': name, 'patient_id': pid, 'K': kr['view'], 'Q': q['results'][pid]['view'],
                                                         'K_window': k['windows'].get(pid), 'Q_window': q['windows'].get(pid),
                                                         'K_binding': kr['binding'], 'Q_binding': q['results'][pid]['binding']})
+            if cls == 'coverage_lost':          # `transition_ok` always passes on `not_comparable`: no claim that Tr bears it out
+                stated['coverage_lost_not_checked_against_Tr'] += 1
+                continue
             stated['checked_against_Tr'] += 1
             if not e0.transition_ok(q['results'][pid]['view'], tr['results'][pid]['view']):
                 stated['not_borne_out_by_Tr'] += 1
@@ -654,7 +676,7 @@ def census(args):
                 if len(stated['examples']) < 5:
                     stated['examples'].append({'case': name, 'patient_id': pid, 'Q': q['results'][pid]['view'], 'Tr': tr['results'][pid]['view']})
         stated['requests_that_change'] += bool(changed_here)
-    stated['classes'] = {c: stated['classes'].get(c, 0) for c in d3.CLASSES}
+    stated['classes'] = {c: stated['classes'].get(c, 0) for c in CLASSES}
     refusal_codes = Counter(asked['refusals'].values())
     uncertain = {n: c for n, c in asked['refusals'].items() if n.endswith('| uncertain findings')}
     new_keys = sorted(set(status) - STATUS_KEYS)
@@ -672,7 +694,14 @@ def census(args):
             and status.get('mention_link') == 'linked_v1' and page_layer.returncode == 0},
         'rule_5a_classified_no_non_monotone': {'classes': stated['classes'], 'changed_results': stated['changed_results'],
                                                'compared_results': stated['compared_results'],
+                                               'coverage_lost': {'count': stated['classes']['coverage_lost'], 'by_case': stated['coverage_lost_by_case'],
+                                                                 'labelled': stated['coverage_lost_labelled'],
+                                                                 'not_claimed_borne_out_by_Tr': stated['coverage_lost_not_checked_against_Tr'],
+                                                                 'coverage_tables_identical': coverage_tables_identical,
+                                                                 'reported_without_a_bar': True},
                                                'met': stated['classes']['non_monotone'] == 0 and stated['compared_results'] > 0
+                                               and coverage_tables_identical
+                                               and stated['coverage_lost_labelled'] == stated['classes']['coverage_lost']
                                                and stated['changed_results'] > 0},
         'rule_5b_labelling_complete': {'answers': stated['answers'], 'answers_with_a_complete_block': stated['blocks_complete'],
                                        'labelled_results': stated['labelled'], 'unlabelled_results_that_differ': stated['unlabelled_differs'],
@@ -708,6 +737,49 @@ def census(args):
     print('stated: ' + json.dumps({k: stated[k] for k in ('classes', 'changed_results', 'compared_results', 'labelled', 'window_only_labelled',
                                                            'newly_excluded_labelled', 'unlabelled_differs')}), file=sys.stderr)
     return 0 if report['met'] else 1
+
+
+CLASSES = d3.CLASSES + ('coverage_lost',)
+
+
+def coverage_facts(snapshot):
+    """({patient_id: [(source, lo, hi)]}, {concept: sorted sources recording it}, the coverage table as sorted rows) of a snapshot."""
+    with es.open_store(snapshot) as store:
+        table = [tuple(r) for r in store.query('''SELECT p.patient_id, c.source, c.lo, c.hi, c.basis FROM coverage c
+                                                   JOIN patients p USING (patient_idx) ORDER BY 1, 2, 3, 4, 5''')]
+        recorded = {}
+        for source, concept in store.query('SELECT source, concept FROM source_concepts'):
+            recorded.setdefault(concept, set()).add(source)
+    by_patient = {}
+    for pid, source, lo, hi, _basis in table:
+        by_patient.setdefault(pid, []).append((source, lo, hi))
+    return by_patient, {c: sorted(s) for c, s in recorded.items()}, table
+
+
+def able_sources(query, recorded):
+    """{step: the sources that record any concept the step may bind by}: `COVERAGE_RULE`'s able sources."""
+    try:
+        per_step = es._step_concepts(query)
+    except Exception:  # noqa: BLE001 - a query the engine cannot read has no able sources: nothing is classed coverage_lost
+        return {}
+    return {step: set().union(*(set(recorded.get(c, ())) for c in concepts)) for step, concepts in per_step.items()}
+
+
+def is_coverage_lost(k, q, kw, qw, uncovered, rows, able):
+    """The closed class `coverage_lost` (E5b, decided after the development census), every condition mechanical: K is `none` and
+    complete; Q is `not_comparable` for NO_SOURCE_COVERAGE; Q's window lies inside K's and differs (strictly narrower); the bindings
+    are equal; Q names at least one uncovered step and each has a coverage row, of a source that records the step, that meets K's
+    window and not Q's (`rows` are the patient's (source, lo, hi), identical in K and Q, asserted by the caller)."""
+    kv, qv = k['view'], q['view']
+    if not (kv.get('status') == 'none' and kv.get('complete') and qv.get('status') == 'not_comparable'
+            and qv.get('reason') == 'NO_SOURCE_COVERAGE'):
+        return False
+    if kw is None or qw is None or not (kw[0] <= qw[0] and qw[1] <= kw[1] and tuple(kw) != tuple(qw)):
+        return False
+    if k.get('binding', {}) != q.get('binding', {}) or not uncovered:
+        return False
+    meets = lambda row, w: row[1] <= w[1] and row[2] >= w[0]
+    return all(any(row[0] in able.get(step, ()) and meets(row, kw) and not meets(row, qw) for row in rows) for step in uncovered)
 
 
 # Fidelity (rule 7), its own command.
@@ -1037,12 +1109,18 @@ def regenerate_e3d(args):
 # Ruled job, reproducibility, structure.
 
 def ruled(args):
-    """Every command to its default report, in order. Under the bench lock (`mkdir ~/ptm-local/bench.lock`) for the timings. `arms` and
-    `census` run twice for rule 10 (`same` compares the reruns)."""
+    """Every command to its default report, in order, then rule 10 (`arms` and `census` rerun into a temporary directory and `same`
+    compares each rerun with its report) and rule 13 (`structure`). Under the bench lock (`mkdir ~/ptm-local/bench.lock`) for the timings."""
     codes = []
     for name in ('arms', 'census', 'fidelity', 'latency', 'e3d'):
         sub = argparse.Namespace(seeds=None, extend=None, output=None, node=args.node, pairs=20, runs=5)
         codes.append(COMMANDS[name](sub) or 0)
+    with tempfile.TemporaryDirectory(prefix='e5b-rerun-') as tmp:
+        for name in ('arms', 'census'):
+            again = Path(tmp) / f'{name}.json'
+            codes.append(COMMANDS[name](argparse.Namespace(seeds=None, extend=None, output=str(again), node=args.node)) or 0)
+            codes.append(same(argparse.Namespace(a=str(ROOT / REPORTS[name]), b=str(again))))
+    codes.append(structure(argparse.Namespace(base=None)))
     return max(codes)
 
 

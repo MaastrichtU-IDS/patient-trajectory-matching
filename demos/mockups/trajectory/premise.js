@@ -31,9 +31,18 @@ var premiseOptIn = {
   const withoutText = r => {
     const w = r.store.premise.without;
     const key = w ? (STORE_STATUS[w.status] || w.status) : null;
-    return key && STATUS[key] ? statusLabel(key)[1] : 'not answered';
+    return key && STATUS[key] ? statusLabel(key)[1] + (w.status === 'none' && w.complete ? ' (complete)' : '') : 'not answered';
   };
-  const tip = r => `Without this assumption the store's answer is: ${withoutText(r)}`;
+  // What differs, when the status alone does not say: a narrower window, or a window narrowed past every source's coverage.
+  const whatDiffers = r => {
+    const p = r.store.premise, w = p.without, d = p.differs || [];
+    if (r.store.status === 'not_comparable' && r.store.reason === 'NO_SOURCE_COVERAGE' && w && w.status === 'none') {
+      return 'With it, the narrowed window falls where no source covers, so it is not comparable.';
+    }
+    if (d.length && d.every(k => k === 'window' || k === 'index_reason')) return "With it, the patient's search window is narrower; the answer itself is the same.";
+    return '';
+  };
+  const tip = r => `Without this assumption the store's answer is: ${withoutText(r)}${whatDiffers(r) ? `. ${whatDiffers(r)}` : ''}`;
   const marked = (html, r) => html.replace('<span class="status', `<span data-tip="${esc(tip(r))}" class="status`)
     .replace(/<\/span>$/, ` ${esc(P.suffix)}</span>`);
 

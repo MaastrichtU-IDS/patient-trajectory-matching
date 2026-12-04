@@ -36,8 +36,8 @@ PREMISE = mp.PREMISE            # the request field's one value
 RULE = mp.RULE                  # the rule served under it
 FIELD = 'mention_premise'       # the request field
 LABEL = 'mention_premise'       # the manifest label naming the rule
-STATEMENT = ('A letter mention of a finding whose time range holds exactly one coded episode of that finding is taken to refer '
-             'to that episode, and the finding to have happened no earlier than it. That is right only if every episode of the '
+STATEMENT = ('A letter mention of a finding whose time range holds exactly one coded episode of that finding is taken to have '
+             'happened no earlier than that episode (and no later than the letter). That is right only if every episode of the '
              'finding was coded.')
 
 
@@ -88,7 +88,8 @@ def annotate(default, premise):
             results.append(r)
             continue
         relying += 1
-        without = {'status': d['status'], 'certainty': d.get('certainty')} if d is not None else None
+        without = ({'status': d['status'], 'certainty': d.get('certainty'), **({'complete': d['complete']} if 'complete' in d else {})}
+                   if d is not None else None)
         results.append({**r, 'premise': {'name': PREMISE, 'without': without, 'differs': differs}})
     return {**premise, 'results': results,
             'premise': {'name': PREMISE, 'rule': RULE, 'statement': STATEMENT, 'default_snapshot_id': default['snapshot_id'],

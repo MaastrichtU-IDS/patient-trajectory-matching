@@ -53,6 +53,7 @@ page's template anchors are computed when the store opens (`prefill_s`), before 
 from __future__ import annotations
 
 import atexit
+from collections import OrderedDict
 import json
 import os
 from pathlib import Path
@@ -402,10 +403,31 @@ class TrajectoryStore:
             raise RequestError('MENTION_PREMISE_UNAVAILABLE')
         with self._lock:  # both matches under the one lock: one DuckDB connection each, one query at a time
             default = self._match_on(store, self.events, spec, query, conditions, windows)
-            premise = self._match_on(self._premise_store, self.premise_events, spec, query, conditions, windows)
+            kept = self._keep_caches()
+            try:
+                premise = self._match_on(self._premise_store, self.premise_events, spec, query, conditions, windows)
+            finally:
+                self._restore_caches(kept)  # the narrowing's caches hold one snapshot each: the default's must outlive this match
         out = store_premise.annotate(default, premise)
         out['elapsed_ms'] = default['elapsed_ms'] + premise['elapsed_ms']
         return out
+
+    @staticmethod
+    def _keep_caches():
+        """The default snapshot's narrowing caches (`index_hull._CACHE`, `index_simplify._FACTS`: one snapshot each), copied."""
+        import index_hull
+        import index_simplify
+        return ({**index_hull._CACHE, 'ranges': OrderedDict(index_hull._CACHE['ranges'])},
+                {**index_simplify._FACTS, 'concepts': dict(index_simplify._FACTS['concepts'])})
+
+    @staticmethod
+    def _restore_caches(kept):
+        import index_hull
+        import index_simplify
+        index_hull._CACHE.clear()
+        index_hull._CACHE.update(kept[0])
+        index_simplify._FACTS.clear()
+        index_simplify._FACTS.update(kept[1])
 
     def _match_on(self, store, events, spec, query, conditions, windows):
         from patterns import store_conditions as sc
