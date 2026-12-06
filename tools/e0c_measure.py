@@ -76,6 +76,7 @@ ARMS = ('P', 'K', 'GTK', 'GTK2', 'T')
 NODE_DEFAULT = str(Path.home() / 'ptm-local/bin/node')
 MAX_EXCLUDED_SHARE = e0.MAX_EXCLUDED_SHARE
 MIN_PINS_PER_LANGUAGE = 30
+NO_ROWS = {'pins': 0, 'misses': 0}   # a language with no scored rows has no pins (rule 3 fails), not a KeyError
 REPORTS = {'soundness': 'verification/e0c-soundness-report.json', 'defects': 'verification/e0c-defects-report.json',
            'letters': 'verification/e0c-letters-report.json', 'arms': 'verification/e0c-arms-report.json',
            'fidelity': 'verification/e0c-fidelity-report.json', 'ruled': 'verification/e0c-ruled-verdict.json'}
@@ -515,8 +516,9 @@ def letters(args):
     _, _, digests = load_set_h(root)
     report = {'profile': 'e0c-letters-1.0', 'results': summary, 'defects': defect_misses, 'deletion': deletion,
               'letters_sha256': {Path(f).stem: d for f, d in digests.items()},
-              'rules': {'soundness': summary['all']['misses'] == 0 and all(summary[l]['misses'] == 0 for l in LANGUAGES),
-                        'non_vacuity': all(summary[l]['pins'] >= MIN_PINS_PER_LANGUAGE for l in LANGUAGES),
+              'rules': {'soundness': (summary.get('all', NO_ROWS)['misses'] == 0 and 'all' in summary
+                                      and all(summary.get(l, NO_ROWS)['misses'] == 0 for l in LANGUAGES)),
+                        'non_vacuity': all(summary.get(l, NO_ROWS)['pins'] >= MIN_PINS_PER_LANGUAGE for l in LANGUAGES),
                         'scorer_sees_misses': all(defect_misses[n] >= 1 for n in LETTER_RULED_DEFECTS),
                         'truth_free_on_letter_patients': deletion['checked'] > 0 and deletion['differs'] == 0},
               'reported': {'defects_reported_not_ruled': {n: defect_misses[n] for n in mt2.DEFECTS if n not in LETTER_RULED_DEFECTS}},
@@ -724,10 +726,10 @@ def rules_of(parts):
         '7_reproducible': all(parts['reruns'].get(k) for k in ('soundness', 'letters', 'arms')),
         '8_no_stale_provenance': parts['stale'] == 0,
         '9_structure': bool(parts['structure']['met']),
-        '10_leakage_audit': bool(parts.get('leakage_audit')),
+        '10_leakage_audit': bool(parts['leakage_audit']['met']),
         '11_fidelity': bool(parts['fidelity']['met']),
         'd_arms_sound': bool(parts['arms']['met'])}
-    languages_short = [l for l in LANGUAGES if res[l]['pins'] < MIN_PINS_PER_LANGUAGE]
+    languages_short = [l for l in LANGUAGES if res.get(l, NO_ROWS)['pins'] < MIN_PINS_PER_LANGUAGE]
     met = all(rules.values())
     decisions = {'ship_as_option_off_by_default': met,
                  'D_norm2_eligible': bool(met and parts['secondary_misses'] == 0 and parts['arms']['decisions']['D_norm2_arms_part']['met']),
@@ -736,39 +738,91 @@ def rules_of(parts):
     return {'rules': rules, 'met': met, 'decisions': decisions}
 
 
+RULE5_TESTS = ('patterns.test_mention_time2.TruthFreeTests',)
+RULE6_TESTS = ('patterns.test_mention_time2.BaseTests.test_it_composes_with_the_layer_and_linker_chain_unchanged',
+               'patterns.test_mention_time2.BaseTests.test_any_other_timing_is_the_inner_bases_output_byte_for_byte',
+               'patterns.test_mention_time2.StoreTests.test_the_default_build_is_the_converters_and_the_v2_one_differs',
+               'patterns.test_execution_store.MatcherScalingTests.test_output_is_byte_identical_to_the_matcher_before_chunking')
+
+
+def run_tests(names):
+    """Run the named unittest targets in a subprocess: {'targets', 'ran', 'skipped', 'ok'}. The AST tests (rule 5) and the
+    composition, default and 300-digest tests (rule 6) are run here, not assumed."""
+    done = subprocess.run([sys.executable, '-m', 'unittest', *names], cwd=ROOT, capture_output=True, text=True)
+    tail = done.stderr.strip().splitlines()[-4:]
+    import re
+    ran = next((int(m.group(1)) for line in tail for m in [re.match(r'Ran (\d+) tests?', line)] if m), 0)
+    skipped = next((int(m.group(1)) for line in tail for m in [re.search(r'skipped=(\d+)', line)] if m), 0)
+    return {'targets': list(names), 'ran': ran, 'skipped': skipped, 'ok': done.returncode == 0 and ran > 0}
+
+
+def audit_input(path):
+    """Rule 10's input: the audit script's result ({"forbidden_accesses": 0, "transcripts": [...], "lexicon_digests_match": true}).
+    Its sha256 is recorded; a missing or unreadable file, or anything but 0 forbidden accesses and matching digests, fails."""
+    if not path or not Path(path).is_file():
+        return {'path': str(path) if path else None, 'sha256': None, 'forbidden_accesses': None, 'lexicon_digests_match': None,
+                'met': False, 'why': 'the audit result is missing'}
+    raw = Path(path).read_bytes()
+    try:
+        got = json.loads(raw.decode('utf-8'))
+    except ValueError:
+        return {'path': str(path), 'sha256': sha256_bytes(raw), 'met': False, 'why': 'the audit result is not JSON'}
+    ok = got.get('forbidden_accesses') == 0 and got.get('lexicon_digests_match') is True
+    return {'path': Path(path).name, 'sha256': sha256_bytes(raw), 'forbidden_accesses': got.get('forbidden_accesses'),
+            'lexicon_digests_match': got.get('lexicon_digests_match'), 'transcripts': len(got.get('transcripts', [])), 'met': ok}
+
+
+def rerun_digest(argv):
+    """result_sha256 of a command rerun in a fresh process with another hash seed (no warm caches, no shared ordering)."""
+    import os
+    with tempfile.TemporaryDirectory(prefix='e0c-rerun-') as tmp:
+        out = Path(tmp) / 'report.json'
+        done = subprocess.run([sys.executable, 'tools/e0c_measure.py', *argv, '--output', str(out)], cwd=ROOT, capture_output=True,
+                              text=True, env={**os.environ, 'PYTHONHASHSEED': '12345'})
+        if not out.is_file():
+            return None
+        return json.loads(out.read_text(encoding='utf-8')).get('result_sha256') if done.returncode in (0, 1) else None
+
+
+def ruled_namespace(args, **kw):
+    """The arguments of one command inside `ruled`: the ruled seeds only (`committed` is soundness's alone, review T3)."""
+    base = {'committed': False, 'seeds': None, 'ruled': True, 'output': None, 'defect': None, 'letters': args.letters,
+            'node': args.node}
+    base.update(kw)
+    return argparse.Namespace(**base)
+
+
 def ruled(args):
-    """Every ruled measurement, in order, once. Refuses without --ruled; the bench lock is the caller's (mkdir
-    ~/ptm-local/bench.lock). NOT run before the ruled run."""
+    """Every ruled measurement, in order, once; the five reports are written to `verification/`, `git add`ed, and rule 8 is the
+    provenance check over them. Refuses without --ruled; the bench lock is the caller's (mkdir ~/ptm-local/bench.lock)."""
     if not args.ruled:
         raise SystemExit('ruled runs the ruled seeds and the ruled letters, once: pass --ruled')
-    ns = lambda **kw: argparse.Namespace(**{'committed': True, 'seeds': None, 'ruled': True, 'output': None, 'defect': None,  # noqa: E731
-                                            'letters': args.letters, 'node': args.node, **kw})
-    parts = {}
-    sound = [soundness_report(ns(seeds=None)) for _ in range(2)]
-    parts['soundness'] = sound[0]
-    parts['defects'] = defects(ns())
-    letters_runs = []
-    for _ in range(2):
-        out = Path(tempfile.mkdtemp(prefix='e0c-ruled-')) / 'letters.json'
-        letters(ns(output=str(out)))
-        letters_runs.append(json.loads(out.read_text(encoding='utf-8')))
-    parts['letters'] = letters_runs[0]
+    out = {k: str(ROOT / REPORTS[k]) for k in ('soundness', 'defects', 'letters', 'arms', 'fidelity')}
+    node = args.node or os.environ.get('NODE') or NODE_DEFAULT
+    parts = {'leakage_audit': audit_input(args.audit_result)}
+    parts['soundness'] = soundness_report(ruled_namespace(args, committed=True, output=out['soundness']))   # plus the page cohort (rule 1)
+    parts['defects'] = defects(ruled_namespace(args, output=out['defects']))
+    letters(ruled_namespace(args, output=out['letters']))
+    parts['letters'] = json.loads(Path(out['letters']).read_text(encoding='utf-8'))
     parts['deletion'] = {'checked': 0, 'differs': 0}
     with tempfile.TemporaryDirectory(prefix='e0c-ruled-') as tmp:
         for seed in range(7301, 7306):
             one = deletion_check(e0.generate(seed, Path(tmp) / 'cohort.json'))
             parts['deletion'] = {k: parts['deletion'][k] + one[k] for k in parts['deletion']}
-    parts['ast_truth_free'] = True   # the suite's AST test; the audit script re-checks it (rule 10)
-    parts['composition'] = True      # the suite's chain and default tests (rule 6); the verdict names the suite as its evidence
-    arms_runs = [arms(ns()) for _ in range(2)]
-    parts['arms'] = arms_runs[0]
-    parts['reruns'] = {'soundness': sound[0]['result_sha256'] == sound[1]['result_sha256'],
-                       'letters': letters_runs[0]['result_sha256'] == letters_runs[1]['result_sha256'],
-                       'arms': arms_runs[0]['result_sha256'] == arms_runs[1]['result_sha256']}
-    fid = Path(tempfile.mkdtemp(prefix='e0c-ruled-')) / 'fidelity.json'
-    fidelity(ns(output=str(fid)))
-    parts['fidelity'] = json.loads(fid.read_text(encoding='utf-8'))
+    parts['rule5_tests'] = run_tests(RULE5_TESTS)
+    parts['ast_truth_free'] = parts['rule5_tests']['ok']
+    parts['rule6_tests'] = run_tests(RULE6_TESTS)
+    parts['composition'] = parts['rule6_tests']['ok']
+    parts['arms'] = arms(ruled_namespace(args, output=out['arms'], node=node))
+    fidelity(ruled_namespace(args, output=out['fidelity']))
+    parts['fidelity'] = json.loads(Path(out['fidelity']).read_text(encoding='utf-8'))
+    parts['reruns'] = {
+        'soundness': rerun_digest(['soundness', '--committed', '--ruled']) == parts['soundness']['result_sha256'],
+        'letters': rerun_digest(['letters', '--letters', args.letters]) == parts['letters']['result_sha256'],
+        'arms': rerun_digest(['arms', '--ruled', '--node', node]) == parts['arms']['result_sha256']}
     parts['structure'] = structure_report()
+    subprocess.run(['git', 'add', *[REPORTS[k] for k in ('soundness', 'defects', 'letters', 'arms', 'fidelity')]], cwd=ROOT,
+                   check=True)   # rule 8 runs after `git add`
     stale = subprocess.run([sys.executable, 'tools/check_report_provenance.py'], cwd=ROOT, capture_output=True, text=True)
     parts['stale'] = 0 if stale.returncode == 0 else 1
     with tempfile.TemporaryDirectory(prefix='e0c-ruled-') as tmp:
@@ -776,9 +830,11 @@ def ruled(args):
     parts['secondary_misses'] = sum(r['miss'] for r in secondary['gpt_heldout'])
     verdict = rules_of(parts)
     verdict.update(profile='e0c-ruled-verdict-1.0', lexicons=mt2.lexicon_digests(), artifacts=artifacts(),
+                   evidence={'rule5_tests': parts['rule5_tests'], 'rule6_tests': parts['rule6_tests'], 'leakage_audit': parts['leakage_audit'],
+                             'reruns': parts['reruns'], 'stale_reports': parts['stale']},
                    secondary={k: summarise(v) for k, v in secondary.items()}, contains_patient_level_data=False)
     verdict['result_sha256'] = digest({'rules': verdict['rules'], 'decisions': verdict['decisions']})
-    write(args.output or REPORTS['ruled'], verdict)
+    write(args.output or str(ROOT / REPORTS['ruled']), verdict)
     return 0 if verdict['met'] else 1
 
 
@@ -878,6 +934,7 @@ def main(argv=None):
         if name == 'ruled':
             p.add_argument('--ruled', action='store_true')
             p.add_argument('--node')
+            p.add_argument('--audit-result', dest='audit_result', help='rule 10: the audit script\'s result JSON')
     for name in ('arms', 'deletion'):
         p = sub.add_parser(name)
         p.add_argument('--seeds')

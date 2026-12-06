@@ -99,7 +99,7 @@ REASONS = ('several_expressions', 'several_mentions', 'role_refused', 'no_expres
            # added by the implementer (reported): a plan or a condition; Y0 (every yearless date); a limit word before a time
            # ("before March 2024", "more than 2 years ago"); a number that is not the age at the finding ("at 6 months on
            # valproate", a current age, a decimal age)
-           'planned_future', 'yearless', 'limit_word', 'not_an_age')
+           'planned_future', 'yearless', 'limit_word', 'not_an_age', 'not_a_date')
 
 # Planted defects (E0c rule 4, each must be caught on a fixture); None in every real run.
 _DEFECT = None
@@ -154,12 +154,6 @@ for _lang in LANGS:
         for _i, _forms in enumerate(_CLDR['months'][_lang][_width]):
             for _f in _forms:
                 MONTH_OF.setdefault(_norm(_f).rstrip('.'), _i + 1)
-# and the first four letters of a longer name ("sept", "janv", "febr"): the cut forms the writers use
-for _lang in LANGS:
-    for _i, _forms in enumerate(_CLDR['months'][_lang]['wide']):
-        for _f in _forms:
-            if len(_f) >= 8:
-                MONTH_OF.setdefault(_norm(_f)[:4], _i + 1)
 
 # numerals: the CLDR spellout cardinals 1-31 (and the articles that mean one)
 NUM_OF = {'a': 1, 'an': 1, 'een': 1, 'un': 1, 'une': 1}
@@ -336,12 +330,35 @@ _NEUTRAL_EVENT = {'since', 'sinds', 'depuis'}  # the since words are read by the
 _SHORT = re.compile(r'(?<!\w)(?:mins?|minutes?|minuten|minuut|secs?|seconds?|seconden|secondes?|hours?|uur|uren|heures?|h)(?!\w)')
 
 
+def _loose_slots(entry):
+    """The regex of an entry holding {X} or {T}: the slot is a few words (checkpoint 3, review H1: such entries are refusals, not
+    dropped). A since word opening the entry is left to the since rules."""
+    out = []
+    for token in re.split(r'(\{[A-Za-z]+\})', entry):
+        if token in _PLACE and token != '{N}' and token not in ('{M}',):
+            out.append(_PLACE[token])
+        elif token == '{N}':
+            out.append(_APPROX_RE + _NUM_RE)
+        elif token.startswith('{'):
+            out.append(r'\S+(?:\s+\S+){0,4}?')
+        elif token.strip():
+            out.append(r'\s+'.join(re.escape(w) for w in token.split()))
+    body = ''.join(out)
+    return (r'(?<!\w)' if entry[:1].isalnum() or entry[:1] == '{' else '') + body + \
+        (r'(?!\w)' if entry[-1:].isalnum() or entry[-1:] == '}' else '')
+
+
 def _refusal_re(cat, neutral):
     entries = [e for e in _entries(cat) if e not in EXCLUDED and e not in neutral and '{X}' not in e and '{T}' not in e
                and e not in SINCE_WORDS and not (cat == 'duration' and _SHORT.search(e))]
     if cat == 'duration':
         entries = [e for e in entries if not ('{N}' in e and re.search(_DAY_UNIT, e) and not re.search(_LONGER_UNIT, e))]
-    return _combined(entries)
+    plain = _combined(entries)
+    slotted = [_loose_slots(e) for e in sorted(set(_entries(cat)), key=lambda e: (-len(e), e))
+               if ('{X}' in e or '{T}' in e) and e not in EXCLUDED and e not in neutral and e.split(' ')[0] not in SINCE_WORDS
+               and not (cat == 'duration' and _SHORT.search(e))]
+    parts = ([plain.pattern] if plain else []) + slotted
+    return re.compile('|'.join(parts)) if parts else None
 
 
 _EVENT_RE = _refusal_re('event_relative', _NEUTRAL_EVENT)
@@ -384,6 +401,55 @@ _LIMIT_BEFORE = re.compile(r'(?:(?<![\w])(?:' + _alt(_LIMIT_WORDS) + r')|[<>≤�
                            r'late|end|eind|begin|fin|début|of|in|op|en|au|aux|du|des|d\'|approximately|about|around|circa|'
                            r'ongeveer|environ)\s*)*$')
 
+# a word that anchors what follows to another event ("after the infection in March 2023", "since the move in 2020"): the date is then
+# that event's, not the mention's (checkpoint 3, review H1). Adjacent limit and since words are the other rules'.
+_EVENT_ANCHOR = re.compile(r"(?<![\w])(?:after|following|since|before|prior to|in the wake of|in the aftermath of|as a result of|due to|"
+                           r"because of|owing to|upon|when|once|whenever|while|during|at the time of|around the time of|na|nadat|"
+                           r"sinds|volgend op|volgende op|naar aanleiding van|in de nasleep van|vóór|voordat|voorafgaand aan|"
+                           r"tijdens|toen|wanneer|als gevolg van|door|après|suite à|suite au|à la suite de|à la suite du|depuis|"
+                           r"suivant|avant|lors de|lors du|lorsque|quand|pendant|durant|au moment de|dans les suites de|"
+                           r"dans les semaines suivant|dans les mois suivant)(?![\w])")
+_ANCHOR_GLUE = re.compile(r"\s*(?:(?:the|de|het|le|la|les|about|around|approximately|circa|ca|ongeveer|omstreeks|environ|in|op|en|au|"
+                          r"mid|early|late|begin|eind|début|fin|of|du|des|d'|l'|an?|een)\s*)*")
+
+
+# words that anchor to an event even right before the date ("in the wake of the March 2023 infection", "dans les semaines suivant mars")
+_EVENT_ALWAYS = re.compile(r"(?<![\w])(?:in the wake of|in the aftermath of|as a result of|due to|because of|owing to|following|"
+                           r"naar aanleiding van|in de nasleep van|volgend op|volgende op|als gevolg van|suite à|suite au|"
+                           r"à la suite de|à la suite du|à la suite des|suivant|suivants|dans les suites de|au moment de|lors de|lors du|"
+                           r"at the time of|around the time of)(?![\w])")
+
+
+def _event_anchored(low, start):
+    """True when an anchoring word stands before the expression with other words between them, or a causal one stands there at all."""
+    if _EVENT_ALWAYS.search(low[:start]):
+        return True
+    for m in _EVENT_ANCHOR.finditer(low[:start]):
+        if not _ANCHOR_GLUE.fullmatch(low[m.end():start]):
+            return True
+    return False
+
+
+# a range or an open end around an expression ("two or three weeks ago", "three weeks ago or more", "maybe four"), checkpoint 3 H2
+_NUMWORD = r'(?:\d+|' + _alt(NUM_OF) + r')'
+_RANGE_BEFORE = re.compile(r'(?<!\w)' + _NUMWORD + r'\s*(?:-|–|—|to|or|and|tot|of|en|ou|à|et|,)\s*$|(?<!\w)(?:between|tussen|entre)\s+$')
+_OPEN_AFTER = re.compile(r"\s*[,;(]?\s*(?:or\s+(?:more|earlier|before|so|later|longer|older|less|fewer|thereabouts|even)|of\s+(?:meer|eerder|langer|"
+                         r"ouder|minder|zo)|ou\s+(?:plus|avant|moins|davantage)|maybe|perhaps|possibly|misschien|mogelijk|peut-être|"
+                         r"éventuellement|and\s+(?:more|earlier)|en\s+meer|et\s+plus)(?!\w)")
+
+# classification and edition names: a year next to one is the edition's, not a date (H9)
+_EDITION_CASE = re.compile(r"\b(?:ILAE|ACMG|AMP|DSM(?:-[\w]+)?|ICD(?:-\d+\w*)?|WHO|NICE|HGVS|GRCh\d+|hg\d+|SNOMED|HPO|OMIM|MIM|ORPHA|"
+                           r"ASD|CTCAE)\b")
+_EDITION_WORD = re.compile(r"(?<!\w)(?:classification|classificatie|criteria|criterion|critères|critère|guideline\w*|richtlijn\w*|"
+                           r"recommandations?|definition|definitie|définition|consensus|edition|editie|édition|nomenclature|"
+                           r"revision|revisie|révision|version|versie|taxonomy|standard|protocol\w*)(?!\w)")
+
+# idiomatic day counts that are loose ("quinze jours" is about two weeks) and holidays that cross a year (H10)
+_IDIOM_DAYS = re.compile(r"(?<!\w)(?:quinze|15|huit|8)\s+jours|(?<!\w)(?:veertien|14|acht|8)\s+dagen|fortnight|quinzaine|"
+                         r"(?<!\w)(?:veertien\s+dagen|acht\s+dagen)")
+_HOLIDAY = re.compile(r"(?<!\w)(?:christmas|xmas|new\s+year\w*|easter|holiday\w*|kerst\w*|nieuwjaar\w*|oud\s+en\s+nieuw|vakantie\w*|"
+                      r"pasen|noël|nouvel\s+an|vacances|pâques|réveillon|festive)(?!\w)")
+
 # a phenotype is the finding's onset only when the clause says nothing of now, of change or of control (checkpoint-1 hazard 3)
 _PHENO_DEIXIS = _words([r'now', r'currently', r'at present', r'nowadays', r'on (?:examination|exam)', r'today', r'nu',
                         r'momenteel', r'vandaag', r'bij onderzoek', r'tegenwoordig', r'actuellement',
@@ -401,6 +467,44 @@ _PHENO_CHANGE = _words([r'worsen\w*', r'worse', r'improv\w*', r'increas\w*', r'd
                         r'dernière crise', r'dernier épisode', r'libre de', r'sans crise', r'contrôl\w*', r'fréquen\w*',
                         r'plus de', r'n\'a plus', r'plus jamais', r'déjà'],
                        ('change_or_state',))
+# referral, presentation, a first visit, documentation, an ongoing state or a frequency: a date near these is the visit's, the
+# document's or a moment in the course, not the onset (checkpoint 3, review H7)
+_PHENO_OTHER = _words([r'referr\w*', r'presented', r'presents', r'presenting', r'presentation', r'seen', r'saw', r'visit\w*',
+                       r'letter\w*', r'report\w*', r'consult\w*', r'admi(?:tted|ssion)', r'described', r'describ\w*', r'mention\w*',
+                       r'document\w*', r'recorded', r'noted', r'assess\w*', r'measured', r'evaluat\w*', r'diagnos\w*', r'confirm\w*',
+                       r'was having', r'were having', r'having', r'keeps?', r'kept', r'usual', r'usually', r'typical', r'as before',
+                       r'more', r'daily', r'weekly', r'monthly', r'yearly', r'every', r'most days', r'a day(?! ago)', r'per day', r'a week(?! ago)',
+                       r'a month(?! ago)', r'drug-resistant', r'refractory', r'despite', r'intractable', r'pharmacoresistant',
+                       r'verwezen', r'doorverwezen', r'gezien', r'bezoek\w*', r'brief\w*', r'verslag\w*', r'opname', r'opgenomen',
+                       r'beschreven', r'beschrijf\w*', r'vermeld\w*', r'gedocumenteerd', r'genoteerd', r'beoordeeld', r'gemeten',
+                       r'vastgesteld', r'gediagnosticeerd', r'bevestigd', r'wekelijks\w*', r'dagelijks\w*', r'maandelijks\w*',
+                       r'elke', r'iedere', r'meer', r'gebruikelijk\w*', r'typisch\w*', r'ondanks', r'therapieresistent\w*',
+                       r'adressé\w*', r'vu', r'vue', r'vus', r'vues', r'consultation\w*', r'courrier\w*', r'rapport\w*',
+                       r'hospitalisé\w*', r'décrit\w*', r'mentionné\w*', r'documenté\w*', r'noté\w*', r'évalué\w*', r'mesuré\w*',
+                       r'diagnostiqu\w*', r'confirmé\w*', r'hebdomadaires?', r'quotidien\w*', r'mensuel\w*', r'chaque', r'faisait',
+                       r'avait des', r'habituel\w*', r'typique\w*', r'malgré', r'pharmacorésistant\w*', r'réfractaire\w*'])
+# a drug's course restarted: the date is the second start (H10)
+_MED_AGAIN = _words([r'again', r'second time', r're-?start\w*', r're-?introduc\w*', r're-?commenc\w*', r're-?initiat\w*',
+                     r'opnieuw', r'tweede keer', r'hervat\w*', r'à nouveau', r'de nouveau', r'deuxième fois', r'repris\w*',
+                     r'réintrodui\w*'])
+# the date of another verb in a diagnosis clause, or a diagnosis made elsewhere (H4)
+_DX_OTHER_VERB = _words([r'referr\w*', r'seen', r'saw', r'moved', r'came', r'transferred', r'reviewed', r'admitted', r'presented',
+                         r'visited', r'arrived', r'registered', r'started', r'treated', r'followed', r'kwam', r'gezien',
+                         r'verwezen', r'verhuisd', r'doorverwezen', r'opgenomen', r'gestart', r'behandeld', r'adressé\w*', r'vu',
+                         r'vue', r'venu\w*', r'suivi\w*', r'consulté\w*', r'arrivé\w*', r'hospitalisé\w*', r'transféré\w*',
+                         r'débuté', r'traité\w*', r'revu\w*', r'review\w*'])
+_DX_ELSEWHERE = _words([r'elsewhere', r'abroad', r'another (?:hospital|centre|center|clinic|country)', r'other (?:hospital|centre|center)',
+                        r'elders', r'buitenland', r'ander(?:e|) (?:ziekenhuis|centrum|kliniek)', r'ailleurs', r'étranger',
+                        r'autre (?:hôpital|centre|clinique)'])
+# a sample pin for a variant-named mention, or for parental, segregation or confirmation testing, is not the patient's first (H6)
+_GEN_FAMILY = _words([r'parent\w*', r'segregat\w*', r'confirm\w*', r'sanger', r'carrier\w*', r'cascade', r'mother', r'father',
+                      r'sibling\w*', r'brother', r'sister', r'family', r'relative\w*', r'maternal', r'paternal', r'ouder\w*',
+                      r'moeder', r'vader', r'broer', r'zus', r'familie\w*', r'segregatie', r'bevestig\w*', r'drager\w*',
+                      r'mère', r'père', r'frère', r'sœur', r'famille', r'ségrégation', r'confirmation', r'porteur\w*', r'apparentés?'])
+_VARIANT_NAMED = re.compile(r"(?<!\w)(?:variants?|mutations?|mutatie\w*|pathogenic|likely pathogenic|deletion|duplication|"
+                            r"c\.\d|p\.\w|variante?s?|mutation\w*|délétion|duplication|vus)(?!\w)|\bc\.|\bp\.|\bchr\d", re.IGNORECASE)
+# "started" followed by a to-infinitive or an -ing form is not a start ("started to cause", "started causing", H8)
+_START_VERB_AFTER = re.compile(r"\s+(?:(?:to|te|à|de)\s+[a-zà-ÿ]+|d'[a-zà-ÿ]+)|\s+[a-z]+ing(?!\w)|\s+en\s+[a-zà-ÿ]+ant(?!\w)")
 _MED_START_WORDS = _words([r'start\w*', r'commenc\w*', r'begun', r'began', r'introduc\w*', r'initiat\w*', r'gestart',
                            r'opgestart', r'begonnen', r'débuté\w*', r'commencé\w*', r'instauré\w*', r'démarré\w*',
                            r'added', r'toegevoegd', r'ajouté\w*', r'mis sous', r'put on', r'placed on'])
@@ -448,7 +552,7 @@ _GEN_NOT_SAMPLE = _words([r'request\w*', r'order\w*', r'referr\w*', r'consent\w*
                           r'réalisé\w*', r'effectué\w*'], ('gen_request', 'gen_performed'))
 
 # cues: (prefix regex, suffix regex) around the mention's slot {X}, or a clause-level cue
-_DOSE = r'(?:\s*\d[\d.,/]*\s*(?:mg|g|mcg|µg|ml)(?:/(?:kg|day|d|dag|j|jour|m2))*(?:/(?:day|d|dag|j|jour))?)?'
+_DOSE = r''
 _SLOT_T = r'[^.;:]{1,60}?'
 
 
@@ -539,9 +643,6 @@ _NUMBER_RE = re.compile(r'(?<![\w.,:/-])\d+(?:[.,:/]\d+)*(?![\w])')
 # --------------------------------------------------------------------------------------------------------------------
 # Dates and the clause.
 
-_ABBREV = {w.rstrip('.') for lang in LANGS for width in ('abbreviated',) for forms in _CLDR['months'][lang][width]
-           for w in map(_norm, forms) if w.endswith('.')} | {'ca', 'env', 'approx', 'circa', 'vs', 'dr', 'nr', 'sept', 'janv',
-                                                              'févr', 'avr', 'juil', 'oct', 'nov', 'déc'}
 _BOUNDARY = re.compile(r'[.;:](?=\s|$)')
 _YEAR_RE = re.compile(r'(?<![\w.,:/+-])(?:19|20)\d{2}(?![\w/]|[.,]\d|-\d)')
 
@@ -558,16 +659,9 @@ def add_months(day, n):
 
 
 def clause(text, span):
-    """(start, end) of the clause holding the span (v1's rule, but a full stop after a month abbreviation, "janv.", is not a
-    boundary: "12 janv. 2022" is one date)."""
+    """(start, end) of the clause holding the span (v1's rule: a full stop, semicolon or colon before white space)."""
     s, e = span
-    ends = []
-    for m in _BOUNDARY.finditer(text):
-        if m.group() == '.':
-            word = re.search(r'(\w+)$', text[:m.start()])
-            if word and _norm(word.group(1)) in _ABBREV and re.match(r'\s*[\d(]|\s*[a-zé]', text[m.end():m.end() + 2]):
-                continue
-        ends.append(m)
+    ends = list(_BOUNDARY.finditer(text))
     lo = max([m.end() for m in ends if m.end() <= s] or [0])
     after = next((m for m in ends if m.start() >= e), None)
     return lo, after.start() if after else len(text)
@@ -632,13 +726,7 @@ _DESCRIPTOR = re.compile(r"(?:\d|(?:" + _alt(NUM_OF) + r")(?!\w)|aged\b|age\b|le
                          r"patient|patiente|jeune|nourrisson|bébé|nouveau-né)")
 _CORRECTED = re.compile(r"corrected|gecorrigeerd|corrig|kalenderleeftijd\w*\s+gecorr")  # an age offset by prematurity: refused
 _GESTATIONAL = re.compile(r"gestation|zwangerschap|amenorr|aménorrh|\bsa\b|\bad\b|\bga\b|\bgw\b|\bpma\b|postmenstru|conceptional")
-_AGE_OK_AFTER = re.compile(r"\s*(?:" + '|'.join([r"of\s+(?:age|life)", r"old\b", r"oud\b", r"d'âge", r"de vie", r"d'age"]
-                                                + [_loose(e).replace('(?<!\\w)', '') for e in _r2_entries('age_suffixes')
-                                                   if not _CORRECTED.search(e)]) + r")")
-_FROM_BIRTH = re.compile(r"after birth|postnatal|de vie|naissance|geboorte|of life|levens|dol\b|day \d")
 _FRACTIONAL = re.compile(r"\d\s*[.,;/½]\s*\d|½|half|demi|anderhalf|halve")
-# the year default of a bare "at 6" holds only when nothing follows the number
-_BARE_END = re.compile(r"\s*(?:$|[.,)](?!\d))")
 _APOS_YEAR = re.compile(r"(?<!\w)['’]\d{2}(?!\d)")
 
 
@@ -977,12 +1065,10 @@ def _scan(text, before, letter, birth, evidence, previous, defect):
                     continue
                 n = _n(numbers[-1].group())
                 tail = _AGE_TAIL.match(low, end)
-                if tail and not tail['n']:
+                if tail and not tail['n']:  # the unit stands after the cue's number ("at 6 wks"); no bare "at 6" is read (R11)
                     pairs, end = [(n, _unit_of(tail['u']))], tail.end()
                     if tail['m']:
                         pairs.append((_n(tail['m']), 'month'))
-                elif cat in ('age_generic', 'before_age', 'since_age') and _BARE_END.match(low, end):
-                    pairs = [(n, 'year')]  # a bare "at 6" is years only when nothing follows the number
                 else:
                     continue
             if any(n is None or n > CAP for n, _ in pairs):
@@ -990,10 +1076,10 @@ def _scan(text, before, letter, birth, evidence, previous, defect):
                 continue
             written = low[m.start():end]
             if _DEFECT != 'phenotype_role_blind' and cat not in ('before_age', 'since_age') and (
-                    _DESCRIPTOR.match(written) and not _FROM_BIRTH.search(written)):
+                    _DESCRIPTOR.match(written)):
                 add(_fail('not_an_age', m.start(), end))  # the child's age now ("a 6-year-old girl"), not an age at a finding
                 continue
-            if (_FRACTIONAL.search(written) or (_AGE_BAD_AFTER.match(low, end) and not _AGE_OK_AFTER.match(low, end))
+            if (_FRACTIONAL.search(written) or _AGE_BAD_AFTER.match(low, end)
                     or _CORRECTED.search(low[m.start():end + 24]) or _GESTATIONAL.search(low[max(0, m.start() - 24):end + 24])
                     or _NON_AGE.match(low, m.start()) or _CUR_AGE.match(low, m.start()) or len(pairs) > 2
                     or (len(pairs) == 2 and (pairs[0][1], pairs[1][1]) != ('year', 'month'))):
@@ -1069,6 +1155,8 @@ def _scan(text, before, letter, birth, evidence, previous, defect):
                          (_VAGUE_RE, 'vague'), (_VAGUE_QUANTITY, 'vague'), (_PLANNED_RE, 'planned_future'),
                          (_UNPARSED_RE, 'unparsed_time_token')):
         reason = reason or refusal(pattern, why)
+    if _IDIOM_DAYS.search(low):  # "quinze jours" is a loose fortnight, even as the written "il y a quinze jours"
+        reason = reason or 'unparsed_time_token'
     # a duration of days that describes an event widens the range by its length
     widen, extra = 0, []
     for m in (_DURATION_DAYS_RE.finditer(low) if _DURATION_DAYS_RE else ()):
@@ -1092,6 +1180,13 @@ def _scan(text, before, letter, birth, evidence, previous, defect):
     for m in _APOS_YEAR.finditer(low):
         if not seen(m.start(), m.end()):
             tokens.append((m.start(), m.end()))
+    for m in _UNIT_WORD.finditer(low):  # "one year", "three months": a number word and a unit is time-like like a digit and a unit
+        if (len(m['u']) > 1 or m['n'].isdigit()) and not seen(m.start(), m.end()):
+            tokens.append((m.start(), m.end()))
+    for pattern in (_IDIOM_DAYS, _HOLIDAY):
+        for m in pattern.finditer(low):
+            if not seen(m.start(), m.end()):
+                tokens.append((m.start(), m.end()))
     for pattern in (_MONTH_WORD, _WEEKDAY_RE, _TIMEWORD_RE, _SEASON_WORD):
         for m in pattern.finditer(low):
             if m.group() == 'may' and text[m.start():m.end()] not in ('May', 'MAY'):
@@ -1125,10 +1220,13 @@ def _cues(clause_low, s, e, kind, others):
         pre_re, suf_re, both_re, clause_re = CUES[cat]
         if pre_re and pre_re.search(before):
             found.add(cat)
-        if suf_re and suf_re.match(after):
-            found.add(cat)
+        if suf_re:
+            hit = suf_re.match(after)
+            if hit and not (cat == 'med_start' and _START_VERB_AFTER.match(after, hit.end())):
+                found.add(cat)
         for pre, suf in both_re:
-            if pre.search(before) and suf.match(after):
+            hit = suf.match(after)
+            if pre.search(before) and hit and not (cat == 'med_start' and _START_VERB_AFTER.match(after, hit.end())):
                 found.add(cat)
         if clause_re:
             for m in clause_re.finditer(clause_low):
@@ -1169,16 +1267,17 @@ def _refuses(kind, low, e):
         return False
     if kind == 'medication':
         start, stop = bool(_MED_START_WORDS.search(low)), bool(_MED_STOP_WORDS.search(low))
-        return bool(start and stop or _MED_NOT_STARTED.search(low))
+        return bool(start and stop or _MED_NOT_STARTED.search(low) or _MED_AGAIN.search(low))
     if kind == 'diagnosis':
         roles = sum(bool(w.search(low)) for w in (_DX_MADE_WORDS, _DX_KNOWN_WORDS, _DX_PROVISIONAL_WORDS))
-        return bool(roles > 1 or _GENETIC_TESTING.search(low) or _DX_REVISED.search(low) or _DX_NOUN.search(low))
+        return bool(roles > 1 or _GENETIC_TESTING.search(low) or _DX_REVISED.search(low) or _DX_NOUN.search(low)
+                    or _DX_OTHER_VERB.search(low) or _DX_ELSEWHERE.search(low))
     if kind in ('gene', 'genetic'):
         return bool(_GEN_NOT_SAMPLE.search(low) or (_GEN_SAMPLE_WORDS.search(low) and _GEN_RESULT_WORDS.search(low)))
     if kind == 'phenotype' and _DEFECT != 'phenotype_role_blind':
-        return bool(_PHENO_DEIXIS.search(low) or _PHENO_CHANGE.search(low) or e.since or e.kind == 'lower'
-                    or e.rule in ('today', 'this_week', 'this_month', 'this_year', 'yesterday', 'since_previous_visit',
-                                  'since_n_units', 'since_age', 'since'))
+        return bool(_PHENO_DEIXIS.search(low) or _PHENO_CHANGE.search(low) or _PHENO_OTHER.search(low) or e.since
+                    or e.kind == 'lower' or e.rule in ('today', 'this_week', 'this_month', 'this_year', 'last_year', 'yesterday',
+                                                       'since_previous_visit', 'since_n_units', 'since_age', 'since'))
     if kind == 'procedure':
         return bool(e.since or e.kind == 'lower')
     return False
@@ -1212,6 +1311,17 @@ def _out(lo, hi, rule, anchor, expression, bound, letter_last):
     return {'earliest': first, 'latest': last, 'rule': rule, 'anchor': anchor, 'expression': expression, 'bound': bound}
 
 
+def _place_after_preposition(clause_text, own):
+    """True when "in/at/te/à <Place>" (a capitalised word that is not a month, a season or a mention) stands in the clause: a
+    diagnosis made elsewhere (H4)."""
+    for m in re.finditer(r"(?<!\w)(?:in|at|op|bij|te|à|en|au|aux|from|uit|de)\s+([A-ZÉÈÀ][\w\-]+)", clause_text):
+        word = _norm(m.group(1))
+        if word in MONTH_OF or word in SEASON_OF or any(a <= m.start(1) and m.end(1) <= b for a, b in own):
+            continue
+        return True
+    return False
+
+
 def _previous_clause(text, lo):
     if lo <= 1:
         return ''
@@ -1233,12 +1343,12 @@ def normalise(text, span, letter, birth_date, previous=None, *, kind=None, other
     prev_day = day_of(previous['earliest']) if previous is not None else None
     expressions, reason, tokens, widen = _scan(text[lo:hi], _previous_clause(text, lo), letter_days, birth,
                                         _numeric_evidence(text), prev_day, _DEFECT)
-    inside = tuple((a - lo, b - lo, k) for a, b, k in others if lo <= a and b <= hi and (a, b) != (s, e)
-                   and _norm(text[a:b]) != _norm(text[s:e]))
+    # R11 and review H5: every other mention of the clause counts, whatever its words (no merging by text)
+    inside = tuple((a - lo, b - lo, k) for a, b, k in others if lo <= a and b <= hi and (a, b) != (s, e))
     if reason is None:
-        # a time-like token inside a mention's own words ("trisomy 21") is the mention's, not a time
-        own = [(s - lo, e - lo)] + [(a, b) for a, b, _ in inside]
-        if any(not any(a <= x and y <= b for a, b in own) for x, y in tokens):
+        # a time-like token inside the mention's own words is the mention's, not a time (not other mentions': R11)
+        own = (s - lo, e - lo)
+        if any(not (own[0] <= x and y <= own[1]) for x, y in tokens):
             reason = 'unparsed_time_token'
     if reason is not None:
         return {'reason': reason}
@@ -1255,10 +1365,22 @@ def normalise(text, span, letter, birth_date, previous=None, *, kind=None, other
     low = _norm(text[lo:hi])
     if expr.rule not in ('before_age', 'since_age') and _LIMIT_BEFORE.search(low[:expr.start]):
         return {'reason': 'limit_word'}
+    if _DEFECT != 'event_relative_as_letter' and _event_anchored(low, expr.start):
+        return {'reason': 'event_relative'}
+    if _RANGE_BEFORE.search(low[:expr.start]) or _OPEN_AFTER.match(low, expr.end):
+        return {'reason': 'unparsed_time_token'}
+    near = text[lo:hi][max(0, expr.start - 40):expr.end + 40]
+    if re.search(r'(?:19|20)\d{2}', expr.text or '') and (_EDITION_CASE.search(near) or _EDITION_WORD.search(_norm(near))):
+        return {'reason': 'not_a_date'}
     role, why = _role(kind, _cues(low, s - lo, e - lo, kind, inside))
     if role is None:
         return {'reason': why}
     if _refuses(kind, low, expr):
+        return {'reason': 'role_refused'}
+    clause_text = text[lo:hi]
+    if kind == 'diagnosis' and _place_after_preposition(clause_text, [(s - lo, e - lo)] + [(a, b) for a, b, _ in inside]):
+        return {'reason': 'role_refused'}
+    if kind in ('gene', 'genetic') and role == 'pin' and (_VARIANT_NAMED.search(text[s:e]) or _GEN_FAMILY.search(low)):
         return {'reason': 'role_refused'}
     got = _combine(role, kind, expr)
     if got is None:
@@ -1267,6 +1389,8 @@ def normalise(text, span, letter, birth_date, previous=None, *, kind=None, other
         for a, b, k in inside:
             if k not in KINDS:
                 continue
+            if _group(k) == _group(kind):  # H3: another mention of the same group, cued or not
+                return {'reason': 'several_mentions'}
             rest = tuple(x for x in inside if (x[0], x[1]) != (a, b)) + ((s - lo, e - lo, kind),)
             other_role = _role(k, _cues(low, a, b, k, rest))[0]
             if other_role is not None and not _refuses(k, low, expr) and _combine(other_role, k, expr) is not None:

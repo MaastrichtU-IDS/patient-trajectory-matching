@@ -207,7 +207,7 @@ def _good_parts():
                                                       'truth_free_on_letter_patients': True}},
             'deletion': {'checked': 5, 'differs': 0}, 'ast_truth_free': True, 'composition': True,
             'reruns': {'soundness': True, 'letters': True, 'arms': True}, 'stale': 0, 'structure': {'met': True},
-            'leakage_audit': True, 'fidelity': {'met': True},
+            'leakage_audit': {'met': True}, 'fidelity': {'met': True},
             'arms': {'met': True, 'decisions': {'D_norm2_arms_part': {'met': True}}}, 'secondary_misses': 0}
 
 
@@ -230,7 +230,7 @@ class RuledVerdictTests(unittest.TestCase):
                   '7_reproducible': lambda p: p['reruns'].update(letters=False),
                   '8_no_stale_provenance': lambda p: p.update(stale=1),
                   '9_structure': lambda p: p['structure'].update(met=False),
-                  '10_leakage_audit': lambda p: p.update(leakage_audit=False),
+                  '10_leakage_audit': lambda p: p['leakage_audit'].update(met=False),
                   '11_fidelity': lambda p: p['fidelity'].update(met=False),
                   'd_arms_sound': lambda p: p['arms'].update(met=False)}
         for rule, breaker in breaks.items():
@@ -240,6 +240,65 @@ class RuledVerdictTests(unittest.TestCase):
             self.assertFalse(got['rules'][rule], rule)
             self.assertFalse(got['met'], rule)
             self.assertFalse(got['decisions']['ship_as_option_off_by_default'], rule)
+
+    def test_a_language_with_no_scored_rows_is_not_met_and_does_not_crash(self):
+        parts = _good_parts()
+        del parts['letters']['results']['fr']
+        got = m.rules_of(parts)
+        self.assertEqual(got['decisions']['languages_short_of_the_pin_floor'], ['fr'])
+        self.assertEqual(m.summarise([]).get('fr', m.NO_ROWS), m.NO_ROWS)
+
+    def test_rule_10_reads_the_audit_result_file_and_fails_without_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            good = Path(tmp) / 'audit-result.json'
+            good.write_text(json.dumps({'forbidden_accesses': 0, 'transcripts': ['a', 'b'], 'lexicon_digests_match': True}), encoding='utf-8')
+            got = m.audit_input(str(good))
+            self.assertTrue(got['met'])
+            self.assertEqual(got['sha256'], m.sha256_bytes(good.read_bytes()))
+            self.assertEqual(got['transcripts'], 2)
+            bad = Path(tmp) / 'bad.json'
+            for body in ({'forbidden_accesses': 1, 'lexicon_digests_match': True}, {'forbidden_accesses': 0, 'lexicon_digests_match': False},
+                         {'forbidden_accesses': 0}):
+                bad.write_text(json.dumps(body), encoding='utf-8')
+                self.assertFalse(m.audit_input(str(bad))['met'], body)
+            bad.write_text('not json', encoding='utf-8')
+            self.assertFalse(m.audit_input(str(bad))['met'])
+        for missing in (None, '/nonexistent/audit.json'):
+            self.assertFalse(m.audit_input(missing)['met'])
+
+    def test_rules_5_and_6_run_the_named_tests_and_record_the_outcome(self):
+        got = m.run_tests(('patterns.test_mention_time2.TruthFreeTests',))
+        self.assertTrue(got['ok'])
+        self.assertGreaterEqual(got['ran'], 3)
+        failing = m.run_tests(('patterns.test_mention_time2.NoSuchTests',))
+        self.assertFalse(failing['ok'])
+        self.assertTrue(all(t.startswith('patterns.') for t in m.RULE5_TESTS + m.RULE6_TESTS))
+        self.assertIn('patterns.test_execution_store.MatcherScalingTests.test_output_is_byte_identical_to_the_matcher_before_chunking',
+                      m.RULE6_TESTS)   # the 300 digests
+
+    def test_the_ruled_run_takes_the_page_cohort_for_soundness_only(self):
+        args = argparse.Namespace(letters='x', node='n')
+        self.assertTrue(m.ruled_namespace(args, committed=True).committed)
+        for name in ('defects', 'arms', 'letters'):
+            ns = m.ruled_namespace(args)
+            self.assertFalse(ns.committed, name)
+            self.assertTrue(ns.ruled)
+        self.assertEqual(m.cohorts_of(m.ruled_namespace(args), m.ARM_SEEDS), list(m.ARM_SEEDS))
+        self.assertEqual(m.cohorts_of(m.ruled_namespace(args, committed=True), m.DEFECT_SEEDS)[0], m.e0.COMMITTED)
+        source = Path(m.__file__).read_text(encoding='utf-8')
+        body = source[source.index('def ruled(args):'):source.index('# Structure, reproducibility')]
+        self.assertIn('committed=True, output=out[\'soundness\']', body)
+        self.assertEqual(body.count('committed=True'), 1)
+
+    def test_the_ruled_run_names_the_five_reports_and_adds_them_before_rule_8(self):
+        source = Path(m.__file__).read_text(encoding='utf-8')
+        body = source[source.index('def ruled(args):'):source.index('# Structure, reproducibility')]
+        for key in ('soundness', 'defects', 'letters', 'arms', 'fidelity'):
+            self.assertIn(f"REPORTS[k] for k in", body)
+            self.assertIn(f"'{key}'", body)
+        self.assertLess(body.index("'git', 'add'"), body.index('check_report_provenance'))
+        self.assertTrue(all(m.REPORTS[k].startswith('verification/e0c-') for k in ('soundness', 'defects', 'letters', 'arms', 'fidelity', 'ruled')))
+        self.assertIn('PYTHONHASHSEED', source)   # the reruns are other processes
 
     def test_d_norm2_needs_the_secondary_and_the_arms_part_and_a_short_language_is_named(self):
         parts = _good_parts()
@@ -273,6 +332,17 @@ class DevelopmentRunTests(unittest.TestCase):
                 return out
             with patch.object(m.e1d, 'strip', leaky):
                 self.assertGreater(m.deletion_check(cohort)['differs'], 0)
+            # a stronger control (review T7): a wrapper that reads the patient's truth is seen, because the stripped copy has none
+            original = m.sm2.NormalisedBase.narrow
+
+            def peeking(self, patient, converted):
+                out = original(self, patient, converted)
+                n = len(patient.get('truth', {}).get('events', []))
+                return {**out, 'events': [{**e, 'evidence': {**e.get('evidence', {}), 'peek': n}} if e['kind'] == 'mention' else e
+                                          for e in out['events']]}
+            with patch.object(m.sm2.NormalisedBase, 'narrow', peeking):
+                self.assertGreater(m.deletion_check(cohort)['differs'], 0)
+            self.assertEqual(m.deletion_check(cohort), {'checked': 1, 'differs': 0})
             self.assertTrue(mt)
 
     def test_the_arms_run_end_to_end_on_the_page_cohort_and_is_sound_against_t(self):
