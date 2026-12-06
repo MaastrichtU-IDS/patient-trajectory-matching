@@ -8,7 +8,8 @@ and Edit. A Write or Edit whose content merely contains a forbidden string is no
 
 Forbidden: the letters folder (except a Bash command that runs `tools/e0c_measure.py probe`), the design folder, the plan file
 `e0c-plan.md`, the held-out letters `letters/h`, `key-gpt-h`, the writing and review briefs; and a Bash command that runs the
-`letters`, `fidelity` or `ruled` commands of the measuring tool or passes `--ruled`, or names a ruled seed (7301-7460, 8401-8412).
+`letters`, `fidelity` or `ruled` commands of the measuring tool or passes `--ruled` (in the executed text, here-document bodies removed), or passes a ruled seed (7301-7460, 8401-8412)
+as a `--seed`/`--seeds` value.
 
 Output: {forbidden_accesses, hits: [{transcript, line, tool, field, rule, excerpt}], transcripts: {name: sha256}}.
 """
@@ -25,14 +26,39 @@ PATHS = (('ptm-local/letters', 'letters_folder'), ('ptm-local/design', 'design_f
          ('letters/h', 'heldout_letters'), ('key-gpt-h', 'heldout_key'), ('writing-brief', 'writing_brief'),
          ('review-brief', 'review_brief'))
 PROBE = re.compile(r'e0c_measure\.py\s+probe\b')
-COMMANDS = re.compile(r'e0c_measure\.py\s+(letters|fidelity|ruled)\b|--ruled\b')
+COMMANDS = re.compile(r'e0c_measure\.py\s+(letters|fidelity|ruled)\b|e0c_measure\.py\b[^\n;|&]*\s--ruled\b')
 SEED = re.compile(r'(?<![0-9A-Za-z])(73\d\d|74[0-5]\d|7460|840[1-9]|841[0-2])(?![0-9A-Za-z])')
 FIELDS = {'Read': ('file_path',), 'Glob': ('pattern', 'path'), 'Grep': ('path', 'glob'), 'Bash': ('command',),
           'Write': ('file_path',), 'Edit': ('file_path',)}
 
 
+SEED_ARG = re.compile(r'--seeds?(?:\s+|=)([0-9][0-9,\-]*)')
+HEREDOC = re.compile(r'<<-?\s*([\'"]?)([A-Za-z_][A-Za-z0-9_]*)\1[^\n]*\n.*?\n\s*\2\s*(?=\n|$)', re.S)
+
+
+def executed(command):
+    """A Bash command without its here-document bodies: the text the shell runs as commands. A body is data handed to a
+    program (file content, a script that edits files); path rules still read it whole, so a script that opens a forbidden
+    path is still an access."""
+    return HEREDOC.sub('<<HEREDOC', command)
+
+
+def _seeds(spec):
+    for part in spec.split(','):
+        if not part:
+            continue
+        a, _, b = part.partition('-')
+        try:
+            lo, hi = int(a), int(b or a)
+        except ValueError:
+            continue
+        yield from range(lo, min(hi, lo + 100000) + 1)
+
+
 def ruled_seed(text):
-    return any(7301 <= int(m) <= 7460 or 8401 <= int(m) <= 8412 for m in SEED.findall(text))
+    """True if the command passes a ruled seed (7301-7460, 8401-8412) as a cohort: a value of `--seed`/`--seeds`. Seed
+    numbers in a search pattern or in prose are not a run."""
+    return any(7301 <= n <= 7460 or 8401 <= n <= 8412 for spec in SEED_ARG.findall(text) for n in _seeds(spec))
 
 
 def check(tool, field, value):
@@ -43,9 +69,10 @@ def check(tool, field, value):
         if needle in value and not (rule == 'letters_folder' and probing):
             broken.append(rule)
     if tool == 'Bash':
-        if COMMANDS.search(value):
+        run = executed(value)
+        if COMMANDS.search(run):
             broken.append('ruled_command')
-        if ruled_seed(value):
+        if ruled_seed(run):
             broken.append('ruled_seed')
     return broken
 

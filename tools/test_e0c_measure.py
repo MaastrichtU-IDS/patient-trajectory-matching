@@ -519,3 +519,24 @@ class AuditTests(unittest.TestCase):
             out = Path(tmp) / 'out.json'
             self.assertEqual(audit.main([clean, '--output', str(out)]), 0)
             self.assertEqual(json.loads(out.read_text(encoding='utf-8'))['forbidden_accesses'], 0)
+
+    def test_heredoc_bodies_and_seed_patterns_are_not_runs_but_paths_in_them_are_accesses(self):
+        import e0c_audit as audit
+        with tempfile.TemporaryDirectory() as tmp:
+            benign = self._transcript(tmp, 'benign.jsonl', [
+                ('Bash', {'command': "cat >> docs/log.md <<'EOF'\nThe ruled run (`letters`, seeds 7301-7400) needs --ruled.\nEOF\ntail -3 docs/log.md"}),
+                ('Bash', {'command': "python - <<'EOF'\ns = \"p.add_argument('--ruled')\"\nEOF\npython tools/e0c_measure.py soundness --committed"}),
+                ('Bash', {'command': 'grep -rlE "(73[0-9][0-9]|840[1-9])" verification docs'}),
+                ('Bash', {'command': "grep -n \"'--ruled'\" tools/e0c_measure.py"})])
+            self.assertEqual(audit.audit([benign])['forbidden_accesses'], 0)
+            bad = self._transcript(tmp, 'bad.jsonl', [
+                ('Bash', {'command': "python - <<'EOF'\nopen('/home/u/ptm-local/letters/h/x.json').read()\nEOF"}),
+                ('Bash', {'command': "cat <<'EOF' > /dev/null\nnote\nEOF\npython tools/e0c_measure.py ruled --ruled"}),
+                ('Bash', {'command': 'python tools/e0c_measure.py arms --seeds=7401,7402'}),
+                ('Bash', {'command': 'python tools/e0c_measure.py soundness --ruled --committed'}),
+                ('Bash', {'command': 'python demos/mockups/synthetic/generate.py --seed 8405'})])
+            rules = [h['rule'] for h in audit.audit([bad])['hits']]
+            self.assertIn('letters_folder', rules)
+            self.assertIn('heldout_letters', rules)
+            self.assertEqual(rules.count('ruled_command'), 2)
+            self.assertEqual(rules.count('ruled_seed'), 2)
