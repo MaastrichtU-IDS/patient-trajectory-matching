@@ -91,13 +91,14 @@ def data_files(root=None):
 # The data folder by glob, E3d's artifact set (E5a's and E3b's, the translator, the narrowing, the parity builder, the linker, the
 # served builder and trajectory store, its request writer `e3d_requests.cjs`), the two new modules, the tool and the generator.
 ARTIFACTS = tuple(sorted(set(e3d.ARTIFACTS) | set(data_files()) | {
-    'tools/e0c_measure.py', 'patterns/mention_time2.py', 'patterns/synthetic_mentions2.py', 'tools/extract_cldr_e0c.py',
+    'tools/e0c_measure.py', 'tools/e0c_audit.py', 'patterns/mention_time2.py', 'patterns/synthetic_mentions2.py',
+    'tools/extract_cldr_e0c.py',
     'tools/e0_measure.py', 'tools/e1d_evaluate.py', 'tools/e3d_measure.py', 'patterns/mention_link.py',
     'patterns/mention_layer.py', 'patterns/synthetic_mentions.py', 'patterns/synthetic_ingest.py',
     'patterns/store_conditions_gene.py', 'demos/mockups/synthetic/generate.py'}))
 # Latency is structural: from the merge base with origin/main this branch may change only these paths.
 ALLOWED_CHANGES = (
-    'tools/e0c_measure.py', 'tools/test_e0c_measure.py', 'tools/extract_cldr_e0c.py', *REPORTS.values(),
+    'tools/e0c_measure.py', 'tools/test_e0c_measure.py', 'tools/e0c_audit.py', 'tools/extract_cldr_e0c.py', *REPORTS.values(),
     'patterns/mention_time2.py', 'patterns/test_mention_time2.py', 'patterns/synthetic_mentions2.py',
     *data_files(), 'patterns/data/mention_time2/blind-r2.json',
     # import allow-lists and importer checks of earlier increments (bound by no report; additions only)
@@ -498,8 +499,14 @@ def letter_rows(root, tmp, defect_name=None):
         return [r for case in build_cases_h(root, tmp) for r in time_rows(case)]
 
 
+def need_ruled(args, what):
+    if not getattr(args, 'ruled', False):
+        raise SystemExit(f'{what} reads the ruled letter set, once, in the ruled run: pass --ruled')
+
+
 def letters(args):
     """Rules 2 to 5 on the ruled set (arm GT, v2). NOT run before the ruled run."""
+    need_ruled(args, 'letters')
     root = Path(args.letters)
     with tempfile.TemporaryDirectory(prefix='e0c-letters-') as tmp:
         cases = build_cases_h(root, tmp)
@@ -578,6 +585,7 @@ def fidelity_ok(row):
 
 
 def fidelity(args):
+    need_ruled(args, 'fidelity')
     root = Path(args.letters)
     key, _, digests = load_set_h(root)
     rows = []
@@ -716,7 +724,7 @@ def rules_of(parts):
     sound, defect, lett = parts['soundness'], parts['defects'], parts['letters']
     res = lett['results']
     rules = {
-        '1_generator_soundness': bool(sound['met']),
+        '1_generator_soundness': bool(sound['met'] and sound.get('pooled', {}).get('narrowed', 0) > 0),
         '2_held_out_soundness': bool(lett['rules']['soundness']),
         '3_non_vacuity': bool(lett['rules']['non_vacuity']),
         '4_scorer_sees_misses': bool(lett['rules']['scorer_sees_misses'] and defect['met']),
@@ -725,14 +733,15 @@ def rules_of(parts):
         '6_composition_and_default': bool(parts['composition']),
         '7_reproducible': all(parts['reruns'].get(k) for k in ('soundness', 'letters', 'arms')),
         '8_no_stale_provenance': parts['stale'] == 0,
-        '9_structure': bool(parts['structure']['met']),
+        '9_structure': bool(parts['structure']['met'] and parts.get('clean_worktree', False)),
         '10_leakage_audit': bool(parts['leakage_audit']['met']),
         '11_fidelity': bool(parts['fidelity']['met']),
         'd_arms_sound': bool(parts['arms']['met'])}
     languages_short = [l for l in LANGUAGES if res.get(l, NO_ROWS)['pins'] < MIN_PINS_PER_LANGUAGE]
     met = all(rules.values())
     decisions = {'ship_as_option_off_by_default': met,
-                 'D_norm2_eligible': bool(met and parts['secondary_misses'] == 0 and parts['arms']['decisions']['D_norm2_arms_part']['met']),
+                 'D_norm2_eligible': bool(met and parts['secondary_misses'] == 0 and parts.get('secondary_rows', 0) > 0
+                                          and parts['arms']['decisions']['D_norm2_arms_part']['met']),
                  'languages_short_of_the_pin_floor': languages_short,
                  'secondary_heldout_misses': parts['secondary_misses']}
     return {'rules': rules, 'met': met, 'decisions': decisions}
@@ -753,7 +762,41 @@ def run_tests(names):
     import re
     ran = next((int(m.group(1)) for line in tail for m in [re.match(r'Ran (\d+) tests?', line)] if m), 0)
     skipped = next((int(m.group(1)) for line in tail for m in [re.search(r'skipped=(\d+)', line)] if m), 0)
-    return {'targets': list(names), 'ran': ran, 'skipped': skipped, 'ok': done.returncode == 0 and ran > 0}
+    # a skipped test (no DuckDB) is not a pass: rules 5 and 6 are unmet unless every target ran
+    return {'targets': list(names), 'ran': ran, 'skipped': skipped, 'ok': done.returncode == 0 and ran > 0 and skipped == 0}
+
+
+BLIND_DIR = Path.home() / 'ptm-local/e0c/blind'
+
+
+def lexicon_check(blind_dir=None, root=None):
+    """Rule 10's lexicon half, computed here: blind-r1.json and blind-r2.json are byte-identical to the deliveries, the CLDR extract
+    is the pinned release, dev-refusals.json is empty, and the pins in `LEXICON_DIGESTS` are the files' sha256 values."""
+    data = Path(root or ROOT) / mt2.LEXICON_DIR
+    delivered = Path(blind_dir or BLIND_DIR)
+    checks = {}
+    for name, delivery in (('blind-r1.json', 'delivery-r1.json'), ('blind-r2.json', 'delivery-r2.json')):
+        given = delivered / delivery
+        checks[f'{name}_is_the_delivery'] = bool(given.is_file() and (data / name).is_file()
+                                                 and sha256_bytes(given.read_bytes()) == sha256_bytes((data / name).read_bytes()))
+    try:
+        pin = json.loads((data / 'cldr-pin.json').read_text(encoding='utf-8'))
+        extract = json.loads((data / mt2.CLDR_FILE).read_text(encoding='utf-8'))
+        checks['cldr_is_the_pinned_release'] = extract.get('release') == pin.get('release') == '49.0.0'
+        checks['dev_refusals_empty'] = json.loads((data / 'dev-refusals.json').read_text(encoding='utf-8')) == []
+    except (OSError, ValueError):
+        checks.setdefault('cldr_is_the_pinned_release', False)
+        checks.setdefault('dev_refusals_empty', False)
+    checks['pins_equal_the_files'] = (mt2.lexicon_digests()
+                                      == {f'{mt2.LEXICON_DIR}/{k}': v for k, v in mt2.LEXICON_DIGESTS.items()})
+    return {'checks': checks, 'met': all(checks.values())}
+
+
+def leakage_input(path, blind_dir=None):
+    """Rule 10: the audit result's 0 forbidden accesses, and the lexicon match computed by this tool."""
+    audit = audit_input(path)
+    lexicons = lexicon_check(blind_dir)
+    return {**audit, 'lexicons': lexicons, 'met': bool(audit['met'] and lexicons['met'])}
 
 
 def audit_input(path):
@@ -767,9 +810,15 @@ def audit_input(path):
         got = json.loads(raw.decode('utf-8'))
     except ValueError:
         return {'path': str(path), 'sha256': sha256_bytes(raw), 'met': False, 'why': 'the audit result is not JSON'}
-    ok = got.get('forbidden_accesses') == 0 and got.get('lexicon_digests_match') is True
+    ok = got.get('forbidden_accesses') == 0 and isinstance(got.get('transcripts'), (dict, list)) and bool(got.get('transcripts'))
     return {'path': Path(path).name, 'sha256': sha256_bytes(raw), 'forbidden_accesses': got.get('forbidden_accesses'),
-            'lexicon_digests_match': got.get('lexicon_digests_match'), 'transcripts': len(got.get('transcripts', [])), 'met': ok}
+            'transcripts': len(got.get('transcripts', [])), 'met': ok}
+
+
+def worktree_clean():
+    """Rule 9 is computed from a clean worktree: no modified or untracked file (an untracked `.claude/` in the main checkout counts)."""
+    done = subprocess.run(['git', 'status', '--porcelain'], cwd=ROOT, capture_output=True, text=True)
+    return done.returncode == 0 and not done.stdout.strip()
 
 
 def rerun_digest(argv):
@@ -799,7 +848,7 @@ def ruled(args):
         raise SystemExit('ruled runs the ruled seeds and the ruled letters, once: pass --ruled')
     out = {k: str(ROOT / REPORTS[k]) for k in ('soundness', 'defects', 'letters', 'arms', 'fidelity')}
     node = args.node or os.environ.get('NODE') or NODE_DEFAULT
-    parts = {'leakage_audit': audit_input(args.audit_result)}
+    parts = {'leakage_audit': leakage_input(args.audit_result), 'clean_worktree': worktree_clean()}
     parts['soundness'] = soundness_report(ruled_namespace(args, committed=True, output=out['soundness']))   # plus the page cohort (rule 1)
     parts['defects'] = defects(ruled_namespace(args, output=out['defects']))
     letters(ruled_namespace(args, output=out['letters']))
@@ -818,7 +867,7 @@ def ruled(args):
     parts['fidelity'] = json.loads(Path(out['fidelity']).read_text(encoding='utf-8'))
     parts['reruns'] = {
         'soundness': rerun_digest(['soundness', '--committed', '--ruled']) == parts['soundness']['result_sha256'],
-        'letters': rerun_digest(['letters', '--letters', args.letters]) == parts['letters']['result_sha256'],
+        'letters': rerun_digest(['letters', '--ruled', '--letters', args.letters]) == parts['letters']['result_sha256'],
         'arms': rerun_digest(['arms', '--ruled', '--node', node]) == parts['arms']['result_sha256']}
     parts['structure'] = structure_report()
     subprocess.run(['git', 'add', *[REPORTS[k] for k in ('soundness', 'defects', 'letters', 'arms', 'fidelity')]], cwd=ROOT,
@@ -828,6 +877,7 @@ def ruled(args):
     with tempfile.TemporaryDirectory(prefix='e0c-ruled-') as tmp:
         secondary = secondary_rows(Path(args.letters), tmp)
     parts['secondary_misses'] = sum(r['miss'] for r in secondary['gpt_heldout'])
+    parts['secondary_rows'] = len(secondary['gpt_heldout'])
     verdict = rules_of(parts)
     verdict.update(profile='e0c-ruled-verdict-1.0', lexicons=mt2.lexicon_digests(), artifacts=artifacts(),
                    evidence={'rule5_tests': parts['rule5_tests'], 'rule6_tests': parts['rule6_tests'], 'leakage_audit': parts['leakage_audit'],
@@ -931,8 +981,9 @@ def main(argv=None):
         p = sub.add_parser(name)
         p.add_argument('--letters', default=str(LETTERS))
         p.add_argument('--output')
+        if name != 'probe':
+            p.add_argument('--ruled', action='store_true', help='the ruled letter set (the ruled run only)')
         if name == 'ruled':
-            p.add_argument('--ruled', action='store_true')
             p.add_argument('--node')
             p.add_argument('--audit-result', dest='audit_result', help='rule 10: the audit script\'s result JSON')
     for name in ('arms', 'deletion'):

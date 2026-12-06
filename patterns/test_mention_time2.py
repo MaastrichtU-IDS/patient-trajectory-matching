@@ -421,7 +421,7 @@ class RoleTests(unittest.TestCase):
             self.assertEqual(read('Weight on 12 May 2021.', 'Weight', kind), {'reason': 'kind_unsupported'})
 
     def test_attribution_an_expression_times_only_the_only_time_taking_mention(self):
-        text = 'On 12 May 2021 she had a seizure under valproate.'
+        text = 'On 12 May 2021 she had a seizure and valproate.'
         got = read(text, 'a seizure', others=[('valproate', 'medication')])
         self.assertEqual(span_of(got), ('2021-05-12', '2021-05-12'))
         self.assertEqual(read(text, 'valproate', 'medication', others=[('a seizure', 'phenotype')]), {'reason': 'role_refused'})
@@ -661,7 +661,7 @@ class RoundTwoTests(unittest.TestCase):
 
     def test_the_file_is_pinned_and_read(self):
         self.assertIn('blind-r2.json', mt2.LEXICON_DIGESTS)
-        self.assertIn('blind-r2.json', mt2.lexicon_digests())
+        self.assertIn('patterns/data/mention_time2/blind-r2.json', mt2.lexicon_digests())
         self.assertEqual(mt2._R2['unit_days']['en'][0], 'day')
         self.assertTrue(mt2._R2_UNITS)
 
@@ -879,7 +879,7 @@ class ReviewCp2RegressionTests(unittest.TestCase):
         text = 'Her mother had febrile seizures at 2 years, and she had febrile seizures too.'
         got = read(text, 'febrile seizures', F, occurrence=1, others=[('febrile seizures', F)])
         self.assertIn('reason', got)
-        self.assertEqual(read('On 12 May 2021 she had a seizure under valproate.', 'a seizure', F,
+        self.assertEqual(read('On 12 May 2021 she had a seizure and valproate.', 'a seizure', F,
                               others=[('valproate', M)])['bound'], 'pin')
         # H7: "despite" says the seizures were already going on, so a phenotype with it refuses
         self.assertIn('reason', read('On 12 May 2021 she had a seizure despite valproate.', 'a seizure', F, others=[('valproate', M)]))
@@ -901,6 +901,150 @@ class ReviewCp2RegressionTests(unittest.TestCase):
 
     def test_h8_start_with_a_real_start_still_pins(self):
         self.assertEqual(read('Valproate started on 12 May 2022.', 'Valproate', M)['bound'], 'pin')
+
+
+# Checkpoint 4: every reproducer of the third review (review-cp3, N1-N6 and S1-S3), the missing nl/fr H5 and H6 cases and cp1's
+# "consented", with Dutch and French counterparts. Each must refuse.
+PR = 'procedure'
+REVIEW_CP3_CASES = [
+ # N1 bare seasons
+ ('Zij is geboren in 2015. In de zomer kreeg zij haar eerste koortsstuip.', 'koortsstuip', F, ()),
+ ('In de winter ontstond ataxie.', 'ataxie', F, ()),
+ ('In het voorjaar ontstond ataxie.', 'ataxie', F, ()),
+ ('In de zomer werd valproaat gestart.', 'valproaat', M, ()),
+ ('During the summer valproate was started.', 'valproate', M, ()),
+ ('Over the winter she developed ataxia.', 'ataxia', F, ()),
+ ('Valproate was started the winter before.', 'Valproate', M, ()),
+ ("Pendant l'été le valproate a été débuté.", 'valproate', M, ()),
+ ("Earlier in the summer she developed ataxia.", 'ataxia', F, ()),
+ # N2
+ ('Valproate was started because her seizures worsened in March 2021.', 'Valproate', M, (('seizures', F),)),
+ ('Valproate was started because her seizures became more frequent in March 2021.', 'Valproate', M, (('seizures', F),)),
+ ('Valproate was started as her absences became daily in March 2021.', 'Valproate', M, (('absences', F),)),
+ ('Valproaat werd gestart omdat de aanvallen in maart 2021 toenamen.', 'Valproaat', M, (('aanvallen', F),)),
+ ('Levetiracetam werd toegevoegd omdat de aanvallen in mei 2022 toenamen.', 'Levetiracetam', M, (('aanvallen', F),)),
+ ('Le valproate a été débuté car les crises se sont aggravées en mars 2021.', 'valproate', M, (('crises', F),)),
+ ('Valproate was started for episodes that began in March 2021.', 'Valproate', M, ()),
+ ('Le valproate a été débuté pour des épisodes apparus en mars 2021.', 'valproate', M, ()),
+ ('Valproaat werd gestart voor episodes die in maart 2021 begonnen.', 'Valproaat', M, ()),
+ # N3
+ ('An EEG was requested in March 2023.', 'EEG', PR, ()),
+ ('An MRI brain was requested in March 2023.', 'MRI brain', PR, ()),
+ ('An MRI was arranged in March 2023.', 'MRI', PR, ()),
+ ('We ordered an echocardiogram in March 2023.', 'echocardiogram', PR, ()),
+ ('She was referred for an EEG in March 2023.', 'EEG', PR, ()),
+ ('She was on the waiting list for an MRI in March 2023.', 'MRI', PR, ()),
+ ('Een EEG werd in maart 2023 aangevraagd.', 'EEG', PR, ()),
+ ('Une IRM a été demandée en mars 2023.', 'IRM', PR, ()),
+ ('Un EEG a été prescrit en mars 2023.', 'EEG', PR, ()),
+ ('The EEG was repeated in March 2023.', 'EEG', PR, ()),
+ ('The EEG was reviewed in March 2023.', 'EEG', PR, ()),
+ ('The MRI was discussed at the March 2023 MDT.', 'MRI', PR, ()),
+ ('The MRI report was received in March 2023.', 'MRI', PR, ()),
+ ('The EEG report dated 12 April 2021 was normal.', 'EEG', PR, ()),
+ ('The MRI was reported on 12 April 2021.', 'MRI', PR, ()),
+ ('Het MRI-verslag van 12 april 2021 was normaal.', 'MRI', PR, ()),
+ ("Le compte rendu de l'IRM du 12 avril 2021 était normal.", 'IRM', PR, ()),
+ ('Valproate was started by the GP in a letter dated 12 April 2021.', 'Valproate', M, ()),
+ ('Valproate was started as per the letter of 12 April 2021.', 'Valproate', M, ()),
+ ('Valproate was started (see letter of 12 April 2021).', 'Valproate', M, ()),
+ ('As described in my letter of 12 April 2021, valproate was started.', 'valproate', M, ()),
+ ('Valproaat werd gestart volgens de brief van 12 april 2021.', 'Valproaat', M, ()),
+ ('Le valproate a été débuté selon le courrier du 12 avril 2021.', 'valproate', M, ()),
+ # N4
+ ('Emma, born on 10 March 2015, has hypotonia.', 'hypotonia', F, ()),
+ ('Emma (born 10/03/2015) has developmental delay.', 'developmental delay', F, ()),
+ ('Emma (DOB 10/03/2015) has developmental delay.', 'developmental delay', F, ()),
+ ('Emma, geboren op 10 maart 2015, heeft hypotonie.', 'hypotonie', F, ()),
+ ('Emma (geb. 10-03-2015) heeft een ontwikkelingsachterstand.', 'ontwikkelingsachterstand', F, ()),
+ ('Emma, née le 10 mars 2015, présente une hypotonie.', 'hypotonie', F, ()),
+ ('Emma, born in 2015, was started on valproate.', 'valproate', M, ()),
+ ('Date of birth: 10/03/2015\nHypotonia and developmental delay are her main problems.', 'Hypotonia', F, ()),
+ ('Emma, geboren in 2015, kreeg valproaat.', 'valproaat', M, ()),
+ # N5
+ ('She was referred by Dr. Smith in March 2021 because of seizures.', 'seizures', F, ()),
+ ('She was referred by Dr. Smith in March 2021 with absences.', 'absences', F, ()),
+ ("She was admitted to St. Mary's in March 2021 with seizures.", 'seizures', F, ()),
+ ('She was seen by Prof. Jansen in 2020 for developmental delay.', 'developmental delay', F, ()),
+ ('Zij werd verwezen door dr. Jansen in maart 2021 vanwege absences.', 'absences', F, ()),
+ ('Elle a été adressée par le Dr. Martin en mars 2021 pour des absences.', 'absences', F, ()),
+ # N6
+ ('Infantile spasms were treated with vigabatrin in March 2022.', 'Infantile spasms', F, (('vigabatrin', M),)),
+ ('Infantile spasms were treated with ACTH in March 2022.', 'Infantile spasms', F, ()),
+ ('Her seizures were treated with valproate in 2021.', 'seizures', F, (('valproate', M),)),
+ ('Her seizures responded to valproate in 2021.', 'seizures', F, (('valproate', M),)),
+ ('De infantiele spasmen werden in maart 2022 behandeld met vigabatrine.', 'spasmen', F, (('vigabatrine', M),)),
+ ('Haar aanvallen werden in 2021 behandeld met valproaat.', 'aanvallen', F, (('valproaat', M),)),
+ ('Les spasmes infantiles ont été traités par vigabatrin en mars 2022.', 'spasmes', F, (('vigabatrin', M),)),
+ ('Ses crises ont été traitées par valproate en 2021.', 'crises', F, (('valproate', M),)),
+ ('She was hospitalised for her seizures in March 2022.', 'seizures', F, ()),
+ ('She was hospitalized with seizures in March 2022.', 'seizures', F, ()),
+ ('She was reviewed in March 2022 for her known developmental delay.', 'developmental delay', F, ()),
+ ('She was followed up in March 2022 for developmental delay.', 'developmental delay', F, ()),
+ ('She attended clinic in March 2022 with developmental delay.', 'developmental delay', F, ()),
+ ('She came to clinic in March 2022 because of ataxia.', 'ataxia', F, ()),
+ ('Elle a été revue en mars 2022 pour son retard de développement.', 'retard de développement', F, ()),
+ ('Elle a été suivie en 2022 pour un retard de développement.', 'retard de développement', F, ()),
+ ('Her seizures were investigated in 2021.', 'seizures', F, ()),
+ ('She was investigated for ataxia in 2022.', 'ataxia', F, ()),
+ ('She had seizures on valproate in 2022.', 'seizures', F, (('valproate', M),)),
+ ('Elle a eu des crises sous valproate en 2022.', 'crises', F, (('valproate', M),)),
+ ('Zij had aanvallen onder valproaat in 2022.', 'aanvallen', F, (('valproaat', M),)),
+ ('Absences were captured on EEG in March 2021.', 'Absences', F, (('EEG', PR),)),
+ ('Absences werden in maart 2021 op het EEG vastgelegd.', 'Absences', F, (('EEG', PR),)),
+ ('Des absences ont été enregistrées à l\'EEG en mars 2021.', 'absences', F, (('EEG', PR),)),
+ # S1-S3
+ ('A new sample for SCN1A was sent in 2022.', 'SCN1A', G, ()),
+ ('A second sample for SCN1A was sent in 2022.', 'SCN1A', G, ()),
+ ('Les crises ont débuté en 2021, voire avant.', 'crises', F, ()),
+ ('Valproate was started at the turn of the year 2021.', 'Valproate', M, ()),
+ ('Rond de jaarwisseling van 2021 werd valproaat gestart.', 'valproaat', M, ()),
+ ('Le valproate a été débuté au tournant de l\'année 2021.', 'valproate', M, ()),
+ # nl/fr H5/H6, consented, transferred
+ ('Haar moeder had koortsstuipen op de leeftijd van 2 jaar, en zij had ook koortsstuipen.', 'koortsstuipen', F, (('koortsstuipen', F),)),
+ ("Sa mère a eu des convulsions fébriles à l'âge de 2 ans, et elle a aussi eu des convulsions fébriles.", 'convulsions fébriles', F, (('convulsions fébriles', F),)),
+ ('Oudertesten voor de SCN1A-variant werden in maart 2022 verstuurd.', 'SCN1A-variant', G, ()),
+ ('Le prélèvement des parents pour le variant SCN1A a été envoyé en mars 2022.', 'variant SCN1A', G, ()),
+ ("L'analyse de ségrégation du variant SCN1A a été envoyée en 2022.", 'variant SCN1A', G, ()),
+ ('Her parents consented for SCN1A testing in March 2024.', 'SCN1A', G, ()),
+ ('Haar ouders gaven toestemming voor SCN1A-onderzoek in maart 2024.', 'SCN1A', G, ()),
+ ('Ses parents ont consenti au test SCN1A en mars 2024.', 'SCN1A', G, ()),
+ ('In 2022 she was transferred to us with Dravet syndrome diagnosed in Belgium.', 'Dravet syndrome', D, ()),
+]
+
+
+class ReviewCp3RegressionTests(unittest.TestCase):
+    def test_every_reproducer_of_the_third_review_refuses(self):
+        for text, word, kind, others in REVIEW_CP3_CASES:
+            occurrence = 1 if ('koortsstuipen op' in text or 'convulsions fébriles à' in text) else 0
+            got = read(text, word, kind, on='2023-06-15', birth='2015-03-10', previous='2022-12-01', others=list(others),
+                       occurrence=occurrence)
+            self.assertIn('reason', got, text)
+
+    def test_the_controls_still_read(self):
+        for text, word, kind in (('An EEG was performed in March 2023.', 'EEG', PR), ('Her 2021 EEG was normal.', 'EEG', PR),
+                                 ('Valproate was started on 12 May 2022.', 'Valproate', M),
+                                 ('Seizures began in the winter of 2021.', 'Seizures', F)):
+            got = read(text, word, kind, on='2023-06-15', birth='2015-03-10')
+            self.assertEqual(got['bound'], 'pin', text)
+
+    def test_n1_only_qualified_seasons_are_read(self):
+        for text, word in (('Seizures began last winter.', 'Seizures'), ("Les crises ont débuté l'hiver dernier.", 'crises'),
+                           ('De aanvallen begonnen de afgelopen zomer.', 'aanvallen')):
+            self.assertNotEqual(read(text, word, PR).get('reason'), 'unparsed_time_token', text)
+        for text, word in (('In de zomer ontstond ataxie.', 'ataxie'), ("L'été, elle a présenté des crises.", 'crises'),
+                           ('In the summer she developed ataxia.', 'ataxia')):
+            self.assertIn('reason', read(text, word, F), text)
+
+    def test_n4_n5_the_birth_date_and_a_cut_clause_never_time_a_mention(self):
+        self.assertEqual(read('Valproate was started on 10 March 2016.', 'Valproate', M, birth='2015-03-10')['bound'], 'pin')
+        self.assertIn('reason', read('Valproate was started, born 10 March 2015.', 'Valproate', M))
+        self.assertIn('reason', read('Date of birth: 10/03/2015\nHypotonia is her main problem.', 'Hypotonia', F))
+
+    def test_t_a_the_lexicon_digests_are_keyed_by_repository_path(self):
+        for key in mt2.lexicon_digests():
+            self.assertTrue(key.startswith('patterns/data/mention_time2/'), key)
+            self.assertTrue((ROOT / key).is_file(), key)
 
 
 class DefectTests(unittest.TestCase):
@@ -951,7 +1095,7 @@ class DefectTests(unittest.TestCase):
 
 class DataTests(unittest.TestCase):
     def test_the_lexicon_digests_pin_each_file(self):
-        self.assertEqual(mt2.lexicon_digests(), mt2.LEXICON_DIGESTS)
+        self.assertEqual(mt2.lexicon_digests(), {f'patterns/data/mention_time2/{k}': v for k, v in mt2.LEXICON_DIGESTS.items()})
         self.assertEqual(set(mt2.LEXICON_DIGESTS), set(mt2.LEXICON_FILES))
 
     def test_the_cldr_pin_licence_and_extract(self):
@@ -1095,7 +1239,7 @@ class BaseTests(unittest.TestCase):
         self.assertEqual(prov['converter_sha256'], si.synthetic_provenance(_STATE['cohort'], {})['converter_sha256'])
         norm = prov['mention_normaliser']
         self.assertEqual(set(norm['modules']), set(sm2.MODULES))
-        self.assertEqual(norm['lexicons'], mt2.LEXICON_DIGESTS)
+        self.assertEqual(norm['lexicons'], {f'patterns/data/mention_time2/{k}': v for k, v in mt2.LEXICON_DIGESTS.items()})
         counts = norm['counts']
         self.assertEqual(sum(v for k, v in counts.items() if k.startswith(('normalised_', 'fallback_'))), 2444)
         self.assertEqual(sum(v for k, v in counts.items() if k.startswith('bound_')),

@@ -112,7 +112,7 @@ class FirewallTests(unittest.TestCase):
         the repository and not read here.)"""
         import re
         pattern = re.compile(r'(?<![0-9A-Za-z])(73\d\d|74[0-5]\d|7460|840[1-9]|841[0-2])(?![0-9A-Za-z])')
-        allowed = {'tools/e0c_measure.py', 'tools/test_e0c_measure.py', 'docs/decisions/engine-increment-log.md'}
+        allowed = {'tools/e0c_measure.py', 'tools/test_e0c_measure.py', 'tools/e0c_audit.py', 'docs/decisions/engine-increment-log.md'}
         found = {}
         for folder in ('verification', 'docs', 'tools', 'patterns', 'demos'):
             for path in sorted((ROOT / folder).rglob('*')):
@@ -202,13 +202,14 @@ class ScoringTests(unittest.TestCase):
 def _good_parts():
     results = {l: {'pins': 40, 'misses': 0} for l in m.LANGUAGES}
     results['all'] = {'pins': 120, 'misses': 0}
-    return {'soundness': {'met': True}, 'defects': {'met': True},
+    return {'soundness': {'met': True, 'pooled': {'narrowed': 100}}, 'defects': {'met': True},
             'letters': {'results': results, 'rules': {'soundness': True, 'non_vacuity': True, 'scorer_sees_misses': True,
                                                       'truth_free_on_letter_patients': True}},
             'deletion': {'checked': 5, 'differs': 0}, 'ast_truth_free': True, 'composition': True,
             'reruns': {'soundness': True, 'letters': True, 'arms': True}, 'stale': 0, 'structure': {'met': True},
             'leakage_audit': {'met': True}, 'fidelity': {'met': True},
-            'arms': {'met': True, 'decisions': {'D_norm2_arms_part': {'met': True}}}, 'secondary_misses': 0}
+            'arms': {'met': True, 'decisions': {'D_norm2_arms_part': {'met': True}}}, 'secondary_misses': 0,
+            'secondary_rows': 30, 'clean_worktree': True}
 
 
 class RuledVerdictTests(unittest.TestCase):
@@ -233,11 +234,13 @@ class RuledVerdictTests(unittest.TestCase):
                   '10_leakage_audit': lambda p: p['leakage_audit'].update(met=False),
                   '11_fidelity': lambda p: p['fidelity'].update(met=False),
                   'd_arms_sound': lambda p: p['arms'].update(met=False)}
+        breaks['1_generator_soundness_with_nothing_narrowed'] = lambda p: p['soundness']['pooled'].update(narrowed=0)
+        breaks['9_structure_from_a_dirty_worktree'] = lambda p: p.update(clean_worktree=False)
         for rule, breaker in breaks.items():
             parts = _good_parts()
             breaker(parts)
             got = m.rules_of(parts)
-            self.assertFalse(got['rules'][rule], rule)
+            self.assertFalse(got['rules'][rule.replace('_with_nothing_narrowed', '').replace('_from_a_dirty_worktree', '')], rule)
             self.assertFalse(got['met'], rule)
             self.assertFalse(got['decisions']['ship_as_option_off_by_default'], rule)
 
@@ -251,14 +254,13 @@ class RuledVerdictTests(unittest.TestCase):
     def test_rule_10_reads_the_audit_result_file_and_fails_without_it(self):
         with tempfile.TemporaryDirectory() as tmp:
             good = Path(tmp) / 'audit-result.json'
-            good.write_text(json.dumps({'forbidden_accesses': 0, 'transcripts': ['a', 'b'], 'lexicon_digests_match': True}), encoding='utf-8')
+            good.write_text(json.dumps({'forbidden_accesses': 0, 'transcripts': {'a': 'x', 'b': 'y'}}), encoding='utf-8')
             got = m.audit_input(str(good))
             self.assertTrue(got['met'])
             self.assertEqual(got['sha256'], m.sha256_bytes(good.read_bytes()))
             self.assertEqual(got['transcripts'], 2)
             bad = Path(tmp) / 'bad.json'
-            for body in ({'forbidden_accesses': 1, 'lexicon_digests_match': True}, {'forbidden_accesses': 0, 'lexicon_digests_match': False},
-                         {'forbidden_accesses': 0}):
+            for body in ({'forbidden_accesses': 1, 'transcripts': {'a': 'x'}}, {'forbidden_accesses': 0}, {'forbidden_accesses': 0, 'transcripts': {}}):
                 bad.write_text(json.dumps(body), encoding='utf-8')
                 self.assertFalse(m.audit_input(str(bad))['met'], body)
             bad.write_text('not json', encoding='utf-8')
@@ -299,6 +301,49 @@ class RuledVerdictTests(unittest.TestCase):
         self.assertLess(body.index("'git', 'add'"), body.index('check_report_provenance'))
         self.assertTrue(all(m.REPORTS[k].startswith('verification/e0c-') for k in ('soundness', 'defects', 'letters', 'arms', 'fidelity', 'ruled')))
         self.assertIn('PYTHONHASHSEED', source)   # the reruns are other processes
+
+    def test_d_norm2_needs_secondary_rows(self):
+        parts = _good_parts()
+        parts['secondary_rows'] = 0
+        got = m.rules_of(parts)
+        self.assertTrue(got['met'])
+        self.assertFalse(got['decisions']['D_norm2_eligible'])
+
+    def test_a_skipped_test_is_not_a_pass(self):
+        class Done:
+            returncode = 0
+            stdout = ''
+            stderr = 'Ran 3 tests in 0.1s\n\nOK (skipped=1)\n'
+        with patch.object(m.subprocess, 'run', return_value=Done()):
+            got = m.run_tests(('x.y',))
+        self.assertEqual((got['ran'], got['skipped'], got['ok']), (3, 1, False))
+
+    def test_the_lexicon_check_is_computed_here(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            blind = Path(tmp)
+            data = m.ROOT / m.mt2.LEXICON_DIR
+            (blind / 'delivery-r1.json').write_bytes((data / 'blind-r1.json').read_bytes())
+            (blind / 'delivery-r2.json').write_bytes((data / 'blind-r2.json').read_bytes())
+            got = m.lexicon_check(blind)
+            self.assertTrue(got['met'], got)
+            (blind / 'delivery-r2.json').write_bytes(b'[]')
+            got = m.lexicon_check(blind)
+            self.assertFalse(got['met'])
+            self.assertFalse(got['checks']['blind-r2.json_is_the_delivery'])
+            self.assertFalse(m.lexicon_check(Path(tmp) / 'absent')['met'])
+
+    def test_letters_and_fidelity_refuse_without_ruled(self):
+        for name in ('letters', 'fidelity'):
+            with self.assertRaises(SystemExit):
+                m.main([name])
+
+    def test_the_lexicon_digest_keys_are_paths_a_provenance_check_finds(self):
+        import check_report_provenance as crp
+        for key in m.mt2.lexicon_digests():
+            self.assertTrue((m.ROOT / key).is_file(), key)
+        found = crp.artifact_maps({'lexicon_digests': m.mt2.lexicon_digests()}, [])
+        self.assertEqual(len(found), 1)
+        self.assertTrue(all(crp.repository_path(k) for k in found[0]))
 
     def test_d_norm2_needs_the_secondary_and_the_arms_part_and_a_short_language_is_named(self):
         parts = _good_parts()
@@ -437,3 +482,40 @@ class StructureTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class AuditTests(unittest.TestCase):
+    """tools/e0c_audit.py on invented transcripts."""
+
+    def _transcript(self, tmp, name, uses):
+        lines = [json.dumps({'message': {'content': [{'type': 'tool_use', 'name': n, 'input': i}]}}) for n, i in uses]
+        path = Path(tmp) / name
+        path.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+        return str(path)
+
+    def test_forbidden_accesses_are_counted_and_content_is_not_an_access(self):
+        import e0c_audit as audit
+        with tempfile.TemporaryDirectory() as tmp:
+            clean = self._transcript(tmp, 'clean.jsonl', [
+                ('Read', {'file_path': '/r/patterns/mention_time2.py'}),
+                ('Bash', {'command': 'python tools/e0c_measure.py probe --letters ~/ptm-local/letters'}),
+                ('Write', {'file_path': '/r/notes.md', 'content': 'never open ptm-local/design or e0c-plan.md; seed 7301'}),
+                ('Bash', {'command': 'python tools/e0c_measure.py soundness --seeds 5201'})])
+            self.assertEqual(audit.audit([clean])['forbidden_accesses'], 0)
+            dirty = self._transcript(tmp, 'dirty.jsonl', [
+                ('Read', {'file_path': '/home/u/ptm-local/design/extraction/e0c-plan.md'}),
+                ('Glob', {'pattern': '*', 'path': '/home/u/ptm-local/letters/h'}),
+                ('Grep', {'path': '/home/u/ptm-local/letters', 'glob': 'key-gpt-h*'}),
+                ('Bash', {'command': 'cat ~/ptm-local/letters/a.json'}),
+                ('Bash', {'command': 'python tools/e0c_measure.py fidelity'}),
+                ('Bash', {'command': 'python tools/e0c_measure.py soundness --seeds 7301-7310'}),
+                ('Read', {'file_path': '/home/u/ptm-local/e0c/blind/writing-brief-r1.md'})])
+            got = audit.audit([clean, dirty])
+            self.assertGreaterEqual(got['forbidden_accesses'], 7)
+            self.assertEqual(set(got['transcripts']), {'clean.jsonl', 'dirty.jsonl'})
+            self.assertEqual(got['transcripts']['clean.jsonl'], m.sha256_bytes(Path(clean).read_bytes()))
+            self.assertTrue({h['rule'] for h in got['hits']} >= {'design_folder', 'plan_file', 'letters_folder', 'ruled_command', 'ruled_seed',
+                                                                  'writing_brief'})
+            out = Path(tmp) / 'out.json'
+            self.assertEqual(audit.main([clean, '--output', str(out)]), 0)
+            self.assertEqual(json.loads(out.read_text(encoding='utf-8'))['forbidden_accesses'], 0)
