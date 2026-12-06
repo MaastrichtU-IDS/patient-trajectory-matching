@@ -888,6 +888,17 @@ class ReviewCp2RegressionTests(unittest.TestCase):
         self.assertIn('reason', read('The seizures began once a year.', 'seizures', F))
         self.assertEqual(read('The seizures began three weeks ago.', 'seizures', F)['rule'], 'weeks_ago')
 
+    def test_r13_a_confirmation_is_an_upper_bound_and_a_diagnosis_made_is_a_pin(self):
+        for text, word in (('Dravet syndrome was genetically confirmed in March 2022.', 'Dravet syndrome'),
+                           ('Dravet syndroom werd bevestigd in maart 2022.', 'Dravet syndroom'),
+                           ('Syndrome de Dravet confirmé en mars 2022.', 'Syndrome de Dravet')):
+            got = read(text, word, D)
+            self.assertEqual((got['bound'], got['earliest'], got['latest'][:10]), ('upper', mt2.OPEN, '2022-03-31'), text)
+        for text, word in (('Dravet syndrome was diagnosed in March 2022.', 'Dravet syndrome'),
+                           ('Gediagnosticeerd met Dravet syndroom in maart 2022.', 'Dravet syndroom'),
+                           ('Syndrome de Dravet diagnostiqué en mars 2022.', 'Syndrome de Dravet')):
+            self.assertEqual(read(text, word, D)['bound'], 'pin', text)
+
     def test_h8_start_with_a_real_start_still_pins(self):
         self.assertEqual(read('Valproate started on 12 May 2022.', 'Valproate', M)['bound'], 'pin')
 

@@ -521,6 +521,7 @@ _MED_NOT_STARTED = _words([r'not (?:been )?(?:started|begun|commenced|done|initi
 _DX_MADE_WORDS = _words([r'diagnos\w*', r'confirm\w*', r'establish\w*', r'gediagnosticeerd', r'vastgesteld', r'bevestigd',
                          r'gesteld', r'aangetoond', r'diagnostiqu\w*', r'établi\w*', r'posé', r'retenu', r'found to have',
                          r'identified as'])
+_DX_CONFIRM = _words([r'confirm\w*', r'bevestig\w*', r'bevestigd', r'confirmé\w*', r'confirmation'])
 _DX_NOUN = _words([], ('diagnosis_noun',))
 _NON_AGE = _words([], ('non_age_at_n',))  # "at {N} months on ...", read from the start of an age
 _CUR_AGE = _words([], ('current_age_descriptor',))
@@ -1377,6 +1378,8 @@ def normalise(text, span, letter, birth_date, previous=None, *, kind=None, other
         return {'reason': why}
     if _refuses(kind, low, expr):
         return {'reason': 'role_refused'}
+    if kind == 'diagnosis' and role == 'pin' and _DX_CONFIRM.search(low):
+        role = 'state'  # R13: a confirmation comes at or after the diagnosis, so the date is an upper bound
     clause_text = text[lo:hi]
     if kind == 'diagnosis' and _place_after_preposition(clause_text, [(s - lo, e - lo)] + [(a, b) for a, b, _ in inside]):
         return {'reason': 'role_refused'}

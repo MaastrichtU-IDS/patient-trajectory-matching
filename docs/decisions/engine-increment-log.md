@@ -7646,7 +7646,7 @@ Tripwire: 0 anchored-template results under `drop30` not borne out by Tr, so not
 **Open points for the review.**
 1. **Non-vacuity (rule 3) is at risk in all three languages, French and Dutch most.** At the development rates 240 scored mentions per language would give about 26 pins in English, 9 in Dutch and 0 in French against a floor of 30. The refusals of checkpoints 2 and 3 and Y0 account for it; no narrowing is added to recover them.
 2. Round 2's and the reviewers' refusals cost coverage by design (nl "voor", "diagnosed" and "confirmed" for phenotypes, any "letter"/"report" word in a phenotype clause).
-3. Plan-level, not changed: "confirmed" is a diagnosis pin cue; `since_previous_visit` uses the previous letter's date, so a start between the visit and a later-dated letter would be missed.
+3. "Confirmed" (confirmed, bevestigd, confirmé, "genetically confirmed") now gives an upper bound, not a pin (R13); diagnosed, diagnosis made, established, gesteld, posé keep pins. `since_previous_visit` uses the previous letter's date and is left as disclosed, because the letters are dated on their visit day.
 4. `ruled` takes rule 10 from the audit-result file the coordinator provides, and rule 6's 300-digest check from `patterns.test_execution_store`; it has not been run end to end.
 5. The "started and stopped on D" gap of checkpoint 2 no longer exists: the clause refuses in en, nl and fr.
 
