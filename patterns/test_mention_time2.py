@@ -879,8 +879,8 @@ class ReviewCp2RegressionTests(unittest.TestCase):
         text = 'Her mother had febrile seizures at 2 years, and she had febrile seizures too.'
         got = read(text, 'febrile seizures', F, occurrence=1, others=[('febrile seizures', F)])
         self.assertIn('reason', got)
-        self.assertEqual(read('On 12 May 2021 she had a seizure and valproate.', 'a seizure', F,
-                              others=[('valproate', M)])['bound'], 'pin')
+        # R15 supersedes the plan example: a phenotype with any other mention in its clause refuses
+        self.assertIn('reason', read('On 12 May 2021 she had a seizure and valproate.', 'a seizure', F, others=[('valproate', M)]))
         # H7: "despite" says the seizures were already going on, so a phenotype with it refuses
         self.assertIn('reason', read('On 12 May 2021 she had a seizure despite valproate.', 'a seizure', F, others=[('valproate', M)]))
 
@@ -1045,6 +1045,49 @@ class ReviewCp3RegressionTests(unittest.TestCase):
         for key in mt2.lexicon_digests():
             self.assertTrue(key.startswith('patterns/data/mention_time2/'), key)
             self.assertTrue((ROOT / key).is_file(), key)
+
+
+# Ruling R15: a phenotype with any other mention in its clause, or after "for her", refuses; an approximator before an absolute date
+# refuses; an academic or school year with one year refuses. Dutch and French counterparts included.
+REVIEW_R15_CASES = [
+ ('Genetic testing for her developmental delay was sent in 2021.', 'developmental delay', F, (('Genetic testing', G),)),
+ ('Genetische testen voor haar ontwikkelingsachterstand werden in 2021 verstuurd.', 'ontwikkelingsachterstand', F, (('Genetische testen', G),)),
+ ('Un test génétique pour son retard de développement a été envoyé en 2021.', 'retard de développement', F, (('test génétique', G),)),
+ ('An MRI for her ataxia was done in 2021.', 'ataxia', F, (('MRI', PR),)),
+ ('Valproate for her seizures was started in March 2021.', 'seizures', F, (('Valproate', M),)),
+ ('She was seen for her developmental delay in 2021.', 'developmental delay', F, ()),
+ ('Zij werd gezien voor haar ontwikkelingsachterstand in 2021.', 'ontwikkelingsachterstand', F, ()),
+ ('Elle a été vue pour son retard de développement en 2021.', 'retard de développement', F, ()),
+ ('Valproate was started around 2020.', 'Valproate', M, ()),
+ ('Seizures began around 2020.', 'Seizures', F, ()),
+ ('Valproate was started around March 2020.', 'Valproate', M, ()),
+ ('Valproate was started approximately in 2020.', 'Valproate', M, ()),
+ ('Valproate was started circa 2020.', 'Valproate', M, ()),
+ ('Valproate was started about 12 March 2020.', 'Valproate', M, ()),
+ ('Valproaat werd rond 2020 gestart.', 'Valproaat', M, ()),
+ ('Valproaat werd ongeveer in maart 2020 gestart.', 'Valproaat', M, ()),
+ ('Valproaat werd omstreeks 2020 gestart.', 'Valproaat', M, ()),
+ ('Le valproate a été débuté vers 2020.', 'valproate', M, ()),
+ ('Le valproate a été débuté environ en mars 2020.', 'valproate', M, ()),
+ ("Le valproate a été débuté aux alentours de 2020.", 'valproate', M, ()),
+ ('Valproate was started in the academic year 2020.', 'Valproate', M, ()),
+ ('Valproate was started in the school year 2020.', 'Valproate', M, ()),
+ ('Valproaat werd gestart in het schooljaar 2020.', 'Valproaat', M, ()),
+ ("Le valproate a été débuté pendant l'année scolaire 2020.", 'valproate', M, ()),
+]
+
+
+class R15RegressionTests(unittest.TestCase):
+    def test_every_r15_reproducer_refuses(self):
+        for text, word, kind, others in REVIEW_R15_CASES:
+            got = read(text, word, kind, on='2023-06-15', birth='2015-03-10', previous='2022-12-01', others=list(others))
+            self.assertIn('reason', got, text)
+
+    def test_the_written_hull_and_the_relative_approximation_still_read(self):
+        for text, word, kind in (('Valproate was started in the academic year 2020-2021.', 'Valproate', M),
+                                 ('Valproate was started in 2020.', 'Valproate', M),
+                                 ('Seizures began about 3 weeks ago.', 'Seizures', F)):
+            self.assertNotIn('reason', read(text, word, kind, on='2023-06-15', birth='2015-03-10'), text)
 
 
 class DefectTests(unittest.TestCase):

@@ -1402,6 +1402,10 @@ def normalise(text, span, letter, birth_date, previous=None, *, kind=None, other
         return {'reason': 'unparsed_time_token'}
     if expr.anchor == 'calendar' and _BIRTH_BEFORE.search(low[:expr.start]):
         return {'reason': 'not_a_date'}  # N4: the date of birth
+    if expr.anchor == 'calendar' and expr.rule in ('year', 'month', 'date') and _APPROX_ABS.search(low[:expr.start]):
+        return {'reason': 'vague'}  # R15
+    if _SCHOOL_YEAR.search(low[max(0, expr.start - 30):expr.end]):
+        return {'reason': 'not_a_date'}  # R15
     if '\n' in text[min(s, lo + expr.start):max(e, lo + expr.end)]:
         return {'reason': 'not_a_date'}  # N4: a header's date, a line apart from the mention
     near = text[lo:hi][max(0, expr.start - 40):expr.end + 40]
@@ -1424,6 +1428,8 @@ def normalise(text, span, letter, birth_date, previous=None, *, kind=None, other
     got = _combine(role, kind, expr)
     if got is None:
         return {'reason': 'role_refused'}
+    if kind == 'phenotype' and _DEFECT != 'whole_clause' and (inside or _PURPOSE_POSS.search(low[:s - lo])):
+        return {'reason': 'several_mentions'}  # R15: any other mention, cued or not; or "for her <phenotype>"
     if _DEFECT != 'whole_clause':
         for a, b, k in inside:
             if k not in KINDS:
@@ -1441,6 +1447,16 @@ def normalise(text, span, letter, birth_date, previous=None, *, kind=None, other
         first = None if first is None else first - timedelta(days=widen)
         last = None if last is None else last + timedelta(days=widen)
     return _out(first, last, expr.rule, expr.anchor, text[lo + expr.start:lo + expr.end], bound, letter_days[1])
+
+
+# R15: an approximator right before an absolute year, month-year or full date ("around 2020"): the range is not the written one
+_APPROX_ABS = re.compile(r"(?<![\w])(?:around|about|approximately|approx\.?|circa|c\.|ca\.?|roughly|rond|omstreeks|ongeveer|vers|environ|"
+                         r"aux alentours de)\s*(?:(?:in|en|op|de|het|le|au)\s+)?$")
+# R15: an academic or school year followed by one year ("academic year 2020") is the start of a span, not a date
+_SCHOOL_YEAR = re.compile(r"(?<![\w])(?:academic year|school year|schooljaar|ann[ée]e scolaire)\s*(?:of|van|de|d'|in|:)?\s*\d{4}"
+                          r"(?!\s*[-\u2013/]\s*\d)")
+# R15: a phenotype introduced by a purpose preposition and a possessive ("for her developmental delay")
+_PURPOSE_POSS = re.compile(r"(?<![\w])(?:for|voor|pour)\s+(?:her|his|their|its|zijn|haar|hun|son|sa|ses|leur|leurs|the child's|de)\s+$")
 
 
 _MONTH_WORD = re.compile(r'(?<!\w)(?:' + _alt(w for w in MONTH_OF if len(w.rstrip('.')) >= 3) + r')(?!\w)')
