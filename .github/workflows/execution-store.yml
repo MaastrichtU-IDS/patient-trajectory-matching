@@ -45,6 +45,8 @@ jobs:
       # generated, not committed (as in mockups.yml).
       - name: Generate the synthetic cohort the server serves
         run: python demos/mockups/synthetic/generate.py
+      # E0c: normalised_v2's normaliser, its data and the converter base (patterns), and the measuring tool (invented fixtures).
+      - run: python -m unittest -v patterns.test_mention_time2 tools.test_e0c_measure
       - run: python -m unittest -v tools.test_extraction tools.test_e1_evaluate tools.test_e1_measure tools.test_e3_measure tools.test_e5_measure tools.test_e1d_evaluate tools.test_e3d_measure
       - run: python -m unittest -v tools.test_d52_tools
       - run: python -m unittest -v tools.test_d54_census

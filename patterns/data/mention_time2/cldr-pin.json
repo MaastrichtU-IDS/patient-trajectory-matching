@@ -1,0 +1,11 @@
+{
+ "archive_members_read": [
+  "LICENSE",
+  "cldr-dates-full/main/{en,nl,fr}/ca-gregorian.json",
+  "cldr-rbnf/rbnf/{en,nl,fr}-SpelloutRules.txt"
+ ],
+ "archive_sha256": "3b1f5d684d29c541d3acf91fe834b3fe36ae0f34775e3ee50e93558bf14ca174",
+ "archive_url": "https://github.com/unicode-org/cldr-json/releases/download/49.0.0/cldr-49.0.0-json-full.zip",
+ "extraction": "tools/extract_cldr_e0c.py",
+ "release": "49.0.0"
+}

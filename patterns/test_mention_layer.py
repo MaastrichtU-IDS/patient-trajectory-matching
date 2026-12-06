@@ -115,7 +115,10 @@ class DefaultTests(unittest.TestCase):
                    # E5a: the anchored arms' tool and its tests
                    'tools/e5_measure.py', 'tools/test_e5_measure.py',
                    # E1d: the challenge-set evaluator and its tests read the layer path and the generator's wrapper
-                   'tools/e1d_evaluate.py', 'tools/test_e1d_evaluate.py'}
+                   'tools/e1d_evaluate.py', 'tools/test_e1d_evaluate.py',
+                   # E0c: normalised_v2 composes with the layer and the converter's wrapper; its tool and tests read them
+                   'patterns/synthetic_mentions2.py', 'patterns/test_mention_time2.py', 'tools/e0c_measure.py',
+                   'tools/test_e0c_measure.py'}
         seen = 0
         for path in sorted(ROOT.rglob('*.py')):
             rel = path.relative_to(ROOT)

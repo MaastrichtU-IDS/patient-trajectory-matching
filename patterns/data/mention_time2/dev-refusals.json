@@ -1,0 +1,9 @@
+[
+ {
+  "kind": "guard",
+  "guard": "yearless_month",
+  "letter": "G01-V4",
+  "miss_category": "yearless_month_wrong_year",
+  "note": "a month named without a year (\"in July\", \"in August\") placed in the latest such month before the letter missed twice in this letter; yearless months are refused (a day and a month, \"12 May\", is unaffected)"
+ }
+]
