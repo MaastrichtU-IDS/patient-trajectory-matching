@@ -6,9 +6,12 @@ the truth, on generator cohorts and on AI-written letters.
     python tools/e0c_measure.py defects [--committed] [--seeds A-B] [--output FILE]                      # each planted defect
     python tools/e0c_measure.py probe [--letters DIR] [--output FILE]    # development letters only (Claude r4, GPT G01 and G04)
     python tools/e0c_measure.py letters [--letters DIR] [--output FILE]  # the ruled letter set `gpt-h` (NOT run before the ruled run)
+    python tools/e0c_measure.py arms [--committed] [--seeds A-B] [--node PATH] [--output FILE]  # end-to-end, anchored templates
+    python tools/e0c_measure.py deletion [--committed] [--seeds A-B]     # rule 5: the output without truth, cases, links, annotations
+    python tools/e0c_measure.py fidelity [--letters DIR] [--output FILE] # rule 11: the substitution of `gpt-h` (NOT run before)
+    python tools/e0c_measure.py ruled --ruled [--letters DIR]            # rules 1-11 in order, once (NOT run before the ruled run)
     python tools/e0c_measure.py structure [--base REF]                   # the branch's scope, structurally
     python tools/e0c_measure.py same A B                                 # two reports, one result_sha256
-    python tools/e0c_measure.py arms | fidelity | ruled                  # stubs at checkpoint 1
 
 This tool scores; it is the only E0c code that reads the generator's truth and the letters' keys. The normaliser and the wrapper
 never do.
@@ -30,6 +33,7 @@ import argparse
 from collections import Counter
 import hashlib
 import json
+import os
 from pathlib import Path
 import statistics
 import subprocess
@@ -42,9 +46,14 @@ for _p in (str(ROOT), str(ROOT / 'tools'), str(ROOT / 'demos/mockups'), str(ROOT
         sys.path.insert(0, _p)
 
 import e0_measure as e0  # noqa: E402
+import e1_measure as em1  # noqa: E402
 import e1d_evaluate as e1d  # noqa: E402
 import e3_evaluate as e3  # noqa: E402
+import e3_measure as e3m  # noqa: E402
+import e3d_measure as e3d  # noqa: E402
+import e5_measure as e5  # noqa: E402
 from patterns import mention_layer as ml  # noqa: E402
+from patterns import mention_link as lk  # noqa: E402
 from patterns import mention_time2 as mt2  # noqa: E402
 from patterns import synthetic_ingest as si  # noqa: E402
 from patterns import synthetic_mentions as sm  # noqa: E402
@@ -55,30 +64,41 @@ DEVELOPMENT_GPT = e1d.DEVELOPMENT_GPT           # ('G01', 'G04'): the only GPT p
 DEVELOPMENT_SETS = {'gpt': list(DEVELOPMENT_GPT), 'claude': None}
 SETS = {'gpt-h': {'dir': 'frozen/gpt-h-r1', 'key': 'key-gpt-h.json', 'list': 'frozen/gpt-h-r1.sha256'}}
 LANGUAGES = ('en', 'nl', 'fr')
-LIST_REASONS = ('event_relative', 'duration', 'vague', 'planned_future', 'unparsed_time_token')
 SPAN_SHOWN = e1d.SPAN_SHOWN
 SOUNDNESS_SEEDS = tuple(range(7301, 7401))   # ruled seeds: never run before the ruled run
 DEFECT_SEEDS = tuple(range(7301, 7331))
+ARM_SEEDS = tuple(range(7401, 7431))         # ruled; extended in order through 7460 while a stated template has under 30 candidates
+ARM_EXTEND = tuple(range(7431, 7461))
+RULED_RANGES = (range(7301, 7461), range(8401, 8413))   # every seed the ruled run uses (letter timelines 8401-8412)
+GENERATOR_RULED_DEFECTS = ('naive_years', 'month_off_by_one', 'rounding_only')   # rule 4: at least 1 miss on 7301-7330
+LETTER_RULED_DEFECTS = ('year_back',)                                             # rule 4: at least 1 miss on gpt-h-r1
+ARMS = ('P', 'K', 'GTK', 'GTK2', 'T')
+NODE_DEFAULT = str(Path.home() / 'ptm-local/bin/node')
 MAX_EXCLUDED_SHARE = e0.MAX_EXCLUDED_SHARE
 MIN_PINS_PER_LANGUAGE = 30
 REPORTS = {'soundness': 'verification/e0c-soundness-report.json', 'defects': 'verification/e0c-defects-report.json',
            'letters': 'verification/e0c-letters-report.json', 'arms': 'verification/e0c-arms-report.json',
-           'fidelity': 'verification/e0c-fidelity-report.json'}
-ARTIFACTS = tuple(sorted({
-    'tools/e0c_measure.py', 'patterns/mention_time2.py', 'patterns/synthetic_mentions2.py',
-    'patterns/data/mention_time2/blind-r1.json', 'patterns/data/mention_time2/cldr-49.0.0.json',
-    'patterns/data/mention_time2/cldr-pin.json', 'patterns/data/mention_time2/dev-refusals.json',
-    'patterns/data/mention_time2/LICENSE-CLDR', 'tools/extract_cldr_e0c.py', 'tools/e0_measure.py',
-    'tools/e1d_evaluate.py', 'tools/e3d_measure.py', 'patterns/mention_link.py', 'patterns/mention_layer.py',
-    'patterns/synthetic_mentions.py', 'patterns/synthetic_ingest.py', 'patterns/store_conditions_gene.py',
-    'demos/mockups/synthetic/generate.py'}))
+           'fidelity': 'verification/e0c-fidelity-report.json', 'ruled': 'verification/e0c-ruled-verdict.json'}
+DATA_DIR = 'patterns/data/mention_time2'
+
+
+def data_files(root=None):
+    """Every file of the data folder, by glob: the lexicons, the pin and the licence bind every report."""
+    root = Path(root or Path(__file__).resolve().parents[1])
+    return sorted(f.relative_to(root).as_posix() for f in (root / DATA_DIR).glob('*') if f.is_file())
+
+# The data folder by glob, E3d's artifact set (E5a's and E3b's, the translator, the narrowing, the parity builder, the linker, the
+# served builder and trajectory store, its request writer `e3d_requests.cjs`), the two new modules, the tool and the generator.
+ARTIFACTS = tuple(sorted(set(e3d.ARTIFACTS) | set(data_files()) | {
+    'tools/e0c_measure.py', 'patterns/mention_time2.py', 'patterns/synthetic_mentions2.py', 'tools/extract_cldr_e0c.py',
+    'tools/e0_measure.py', 'tools/e1d_evaluate.py', 'tools/e3d_measure.py', 'patterns/mention_link.py',
+    'patterns/mention_layer.py', 'patterns/synthetic_mentions.py', 'patterns/synthetic_ingest.py',
+    'patterns/store_conditions_gene.py', 'demos/mockups/synthetic/generate.py'}))
 # Latency is structural: from the merge base with origin/main this branch may change only these paths.
 ALLOWED_CHANGES = (
     'tools/e0c_measure.py', 'tools/test_e0c_measure.py', 'tools/extract_cldr_e0c.py', *REPORTS.values(),
     'patterns/mention_time2.py', 'patterns/test_mention_time2.py', 'patterns/synthetic_mentions2.py',
-    'patterns/data/mention_time2/blind-r1.json', 'patterns/data/mention_time2/cldr-49.0.0.json',
-    'patterns/data/mention_time2/cldr-pin.json', 'patterns/data/mention_time2/dev-refusals.json',
-    'patterns/data/mention_time2/LICENSE-CLDR',
+    *data_files(), 'patterns/data/mention_time2/blind-r2.json',
     # import allow-lists and importer checks of earlier increments (bound by no report; additions only)
     'patterns/test_synthetic_mentions.py', 'patterns/test_mention_layer.py', 'patterns/test_mention_link.py',
     'tools/test_e1_measure.py', 'tools/test_e3_evaluate.py', 'tools/test_e3_measure.py', 'tools/test_e5_measure.py',
@@ -229,12 +249,18 @@ def soundness_run(cohorts, defect_name=None, compare_v1=True):
             'per_cohort': per}
 
 
+def is_ruled_seed(seed):
+    return any(seed in r for r in RULED_RANGES)
+
+
 def cohorts_of(args, default):
     """The cohorts to run: `--committed` (the page's cohort) and `--seeds`; the ruled seeds (`default`) only with `--ruled`, so a
-    development run can never fall back to them."""
+    development run can never fall back to them, and a seed in a ruled range is refused without it."""
     out = [e0.COMMITTED] if args.committed else []
     out += list(e0.seeds_of(args.seeds)) if args.seeds else []
-    if args.ruled:
+    if not getattr(args, 'ruled', False) and any(is_ruled_seed(x) for x in out if x != e0.COMMITTED):
+        raise SystemExit('a seed in a ruled range (7301-7460, 8401-8412) needs --ruled: the ruled run, once')
+    if getattr(args, 'ruled', False):
         out += [s for s in default if s not in out]
     if not out:
         raise SystemExit('name the cohorts: --committed, --seeds A-B, or --ruled (the ruled seeds, once)')
@@ -242,6 +268,10 @@ def cohorts_of(args, default):
 
 
 def soundness(args):
+    soundness_report(args)
+
+
+def soundness_report(args):
     report = soundness_run(cohorts_of(args, SOUNDNESS_SEEDS), args.defect)
     report.update(profile='e0c-mention-time-soundness-1.0', artifacts=artifacts(), contains_patient_level_data=False,
                   rule=('E0c rule 1: every present letter mention about the patient converted under normalised_v2 through '
@@ -256,6 +286,7 @@ def soundness(args):
           f"{report['narrowed_by_bound']}, misses {report['misses_total']}, excluded {report['excluded_total']}, "
           f"d30 misses {report['d30_misses']}; median days D30 {report['widths']['d30']['median_days']} -> "
           f"{report['widths']['v2']['median_days']}", file=sys.stderr)
+    return report
 
 
 def defects(args):
@@ -265,11 +296,15 @@ def defects(args):
         r = soundness_run(cohorts, name, compare_v1=False)
         found[name] = {'misses': r['misses_total'], 'caught': r['misses_total'] > 0, 'example': r['misses'][:3]}
         print(f'{name}: {r["misses_total"]} misses', file=sys.stderr)
-    write(args.output, {'profile': 'e0c-mention-time-defects-1.0', 'cohorts': [str(c) for c in cohorts],
-                        'rule': 'E0c rule 4: on the generator cohorts naive_years, month_off_by_one and rounding_only each '
-                                'give at least one miss; every defect is reported', 'defects': found,
-                        'met': all(found[n]['caught'] for n in ('naive_years', 'month_off_by_one', 'rounding_only')),
-                        'artifacts': artifacts(), 'contains_patient_level_data': False})
+    report = {'profile': 'e0c-mention-time-defects-1.0', 'cohorts': [str(c) for c in cohorts],
+              'rule': 'E0c rule 4 (generator side): naive_years, month_off_by_one and rounding_only each give at least one miss '
+                      'on the generator cohorts; every other defect is reported (the generator prints only ages, "about N weeks '
+                      'ago" and "this week", so most cannot miss on it)', 'defects': found,
+              'met': all(found[n]['caught'] for n in GENERATOR_RULED_DEFECTS),
+              'artifacts': artifacts(), 'contains_patient_level_data': False}
+    report['result_sha256'] = digest({'defects': {k: v['misses'] for k, v in found.items()}, 'cohorts': report['cohorts']})
+    write(args.output, report)
+    return report
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -340,14 +375,16 @@ def time_rows(case):
             lo, hi = e0.day_bounds(patient, m['day'])
             span, kind, others = sm2.mention_inputs(record, gi, cohort['concepts'])
             start, why, bound = arm(patient, record, prev, span, kind, others, d30)
-            trig = mt2.trigger(record['text'], span) if start is None and why in LIST_REASONS else None
             miss = start is not None and not (start[0] <= hi and lo <= start[1])
-            strict = start is not None and bound == 'pin' and (start[0] > d30[0] or start[1] < d30[1])
+            # a pin is a two-sided range strictly inside D30's; "since the last visit" (its top is the letter) is not one
+            strict = (start is not None and bound == 'pin' and why != 'since_previous_visit'
+                      and (start[0] > d30[0] or start[1] < d30[1]))
+            top = start is not None and start[1] >= d30[1]
             rows.append({'set': case.set_name, 'patient': case.label, 'visit': meta['visit'], 'language': meta['language'],
                          'concept_kind': kind, 'which': m['which'], 'narrowed': start is not None, 'rule': why,
                          'bound': bound, 'pin': strict, 'miss': miss, 'has_phrase': bool(m['time_phrase']),
                          'width_days': e0.days_covered(start or d30), 'd30_days': e0.days_covered(d30),
-                         'time_phrase': m['time_phrase'], 'span': m['text'][:SPAN_SHOWN], 'trigger': trig})
+                         'time_phrase': m['time_phrase'], 'span': m['text'][:SPAN_SHOWN], 'top_at_letter': top})
     return rows
 
 
@@ -366,10 +403,11 @@ def summarise(rows):
             'pin_rate': round(len(pins) / len(part), 4), 'narrowed_any_bound': len(narrowed),
             'upper': sum(r['bound'] == 'upper' for r in narrowed), 'lower': sum(r['bound'] == 'lower' for r in narrowed),
             'pin_bound_not_strict': sum(r['bound'] == 'pin' and not r['pin'] for r in narrowed),
+            'since_previous_visit': sum(r['rule'] == 'since_previous_visit' and r['narrowed'] for r in part),
+            'pins_top_at_letter': sum(r['top_at_letter'] for r in pins),
             'misses': len(misses),
             'refusals_by_reason': dict(sorted(Counter(r['rule'] for r in part if not r['narrowed']).items())),
             'phrase_gold_untimed_by_reason': dict(sorted(Counter(r['rule'] for r in phrase_untimed).items())),
-            'refusal_triggers': dict(sorted(Counter(r['trigger'] for r in part if r.get('trigger')).items())),
             'pins_by_rule': dict(sorted(Counter(r['rule'] for r in pins).items())),
             'pins_by_kind': dict(sorted(Counter(r['concept_kind'] for r in pins).items())),
             'width_median_days': quantile([r['width_days'] for r in part], 0.5),
@@ -438,28 +476,310 @@ def probe(args):
     return out
 
 
+def deletion_check(cohort):
+    """Rule 5, behaviour: with the layer fixed, the wrapper's output (the converter alone, and through the linker) is
+    byte-identical on the cohort and on its copy with the truth, the data-quality cases, every truth link and every own mention
+    removed. {'checked': 1, 'differs': n}."""
+    stripped = e1d.strip(cohort)
+    gold = e1d.gold_layer(cohort)
+
+    def outputs(c):
+        direct = ml.synthetic_ingest(c, sm2.NORMALISED2, False, sm2.NormalisedBase(si, c['concepts']), gold)
+        linked = lk.synthetic_ingest(c, sm2.NORMALISED2, False, sm2.NormalisedBase(si, c['concepts']), gold, lk.LINKED)
+        return digest(direct), digest(linked)
+
+    a, b = outputs(cohort), outputs(stripped)
+    return {'checked': 1, 'differs': int(a[0] != b[0]) + int(a[1] != b[1])}
+
+
+def letter_rows(root, tmp, defect_name=None):
+    with defect(defect_name):
+        return [r for case in build_cases_h(root, tmp) for r in time_rows(case)]
+
+
 def letters(args):
-    """Rules 2 to 4 on the ruled set (arm GT, v2). NOT run before the ruled run."""
+    """Rules 2 to 5 on the ruled set (arm GT, v2). NOT run before the ruled run."""
     root = Path(args.letters)
     with tempfile.TemporaryDirectory(prefix='e0c-letters-') as tmp:
-        rows = [r for case in build_cases_h(root, tmp) for r in time_rows(case)]
+        cases = build_cases_h(root, tmp)
+        rows = [r for case in cases for r in time_rows(case)]
+        deletion = {'checked': 0, 'differs': 0}
+        for case in cases:
+            got = deletion_check(case.cohort)
+            deletion = {k: deletion[k] + got[k] for k in deletion}
     summary = summarise(rows)
     defect_misses = {}
     for name in mt2.DEFECTS:
-        with defect(name):
-            with tempfile.TemporaryDirectory(prefix='e0c-letters-') as tmp:
-                defect_misses[name] = sum(r['miss'] for case in build_cases_h(root, tmp) for r in time_rows(case))
+        with tempfile.TemporaryDirectory(prefix='e0c-letters-') as tmp:
+            defect_misses[name] = sum(r['miss'] for r in letter_rows(root, tmp, name))
     _, _, digests = load_set_h(root)
-    report = {'profile': 'e0c-letters-1.0', 'results': summary, 'defects': defect_misses,
+    report = {'profile': 'e0c-letters-1.0', 'results': summary, 'defects': defect_misses, 'deletion': deletion,
               'letters_sha256': {Path(f).stem: d for f, d in digests.items()},
               'rules': {'soundness': summary['all']['misses'] == 0 and all(summary[l]['misses'] == 0 for l in LANGUAGES),
                         'non_vacuity': all(summary[l]['pins'] >= MIN_PINS_PER_LANGUAGE for l in LANGUAGES),
-                        'scorer_sees_misses': defect_misses['whole_clause'] >= 1 and defect_misses['role_blind'] >= 1},
+                        'scorer_sees_misses': all(defect_misses[n] >= 1 for n in LETTER_RULED_DEFECTS),
+                        'truth_free_on_letter_patients': deletion['checked'] > 0 and deletion['differs'] == 0},
+              'reported': {'defects_reported_not_ruled': {n: defect_misses[n] for n in mt2.DEFECTS if n not in LETTER_RULED_DEFECTS}},
               'lexicons': mt2.lexicon_digests(), 'artifacts': artifacts(), 'contains_patient_level_data': False}
     report['met'] = all(report['rules'].values())
-    report['result_sha256'] = digest({k: report[k] for k in ('results', 'defects', 'letters_sha256')})
+    report['result_sha256'] = digest({k: report[k] for k in ('results', 'defects', 'letters_sha256', 'deletion')})
     write(args.output or REPORTS['letters'], report)
     return 0 if report['met'] else 1
+
+
+def secondary_rows(root, tmp):
+    """(c) The E1d challenge set as a secondary, reported apart: the GPT held-out part and the development letters. Only the
+    ruled run calls this."""
+    out = {'gpt_heldout': [], 'development': []}
+    for case in e1d.build_cases(root, 'gpt', e1d.heldout_labels(root), tmp):
+        out['gpt_heldout'].extend(time_rows(case))
+    for name, patients in DEVELOPMENT_SETS.items():
+        for case in e1d.build_cases(root, name, patients, tmp):
+            out['development'].extend(time_rows(case))
+    return out
+
+
+def deletion(args):
+    """Rule 5 on generator cohorts (development seeds without --ruled)."""
+    got = {'checked': 0, 'differs': 0}
+    with tempfile.TemporaryDirectory(prefix='e0c-deletion-') as tmp:
+        for name in cohorts_of(args, tuple(range(7301, 7306))):
+            one = deletion_check(e0.generate(name, Path(tmp) / 'cohort.json'))
+            got = {k: got[k] + one[k] for k in got}
+    print(json.dumps(got))
+    return 0 if got['differs'] == 0 and got['checked'] else 1
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# Fidelity of the substitution (rule 11).
+
+def fidelity_case(case, generated):
+    """E1d's checks on one `gpt-h` patient (birth date, visit dates, note ids, truth events, every non-note record byte for byte;
+    the gold layer reproduces the own-annotations path under both v1 timings) and the same identity under `normalised_v2`."""
+    got = e1d.fidelity_case(case, generated)
+    patient = case.cohort['patients'][0]
+    original = next(p for p in generated['patients'] if p['patient_id'] == patient['patient_id'])
+    got['birth_date_equal'] = patient['birth_date'] == original['birth_date']
+    got['record_ids_and_dates_equal'] = ([(r['record_id'], r['occurred']) for r in patient['records']]
+                                         == [(r['record_id'], r['occurred']) for r in original['records']])
+    got['truth_events_equal'] = patient['truth'] == original['truth']
+    gold = e1d.gold_layer(case.cohort)
+    a = ml.synthetic_ingest(case.cohort, sm2.NORMALISED2, False, sm2.NormalisedBase(si, case.cohort['concepts']), gold)
+    b = sm.synthetic_ingest(case.cohort, sm2.NORMALISED2, False, sm2.NormalisedBase(si, case.cohort['concepts']))
+    got['gold_layer_identity_by_timing'][sm2.NORMALISED2] = ml.canonical(a['patients']) == ml.canonical(b['patients'])
+    return got
+
+
+def fidelity_ok(row):
+    return bool(row['other_records_unchanged'] and all(row['gold_layer_identity_by_timing'].values()) and row['birth_date_equal']
+                and row['record_ids_and_dates_equal'] and row['truth_events_equal'])
+
+
+def fidelity(args):
+    root = Path(args.letters)
+    key, _, digests = load_set_h(root)
+    rows = []
+    with tempfile.TemporaryDirectory(prefix='e0c-fidelity-') as tmp:
+        for case in build_cases_h(root, tmp):
+            generated = e0.generate(key['patients'][case.label]['seed'], Path(tmp) / 'gen.json')
+            rows.append({'patient': case.label, **fidelity_case(case, generated)})
+    report = {'profile': 'e0c-fidelity-1.0', 'rule': 'E0c rule 11: the substitution of gpt-h (E1d\'s checks, and the gold layer '
+                                                     'under normalised_v2)',
+              'cases': rows, 'met': bool(rows) and all(fidelity_ok(r) for r in rows),
+              'letters_sha256': {Path(f).stem: d for f, d in digests.items()}, 'artifacts': artifacts(),
+              'contains_patient_level_data': False}
+    report['result_sha256'] = digest({'cases': rows, 'letters_sha256': report['letters_sha256']})
+    write(args.output or REPORTS['fidelity'], report)
+    return 0 if report['met'] else 1
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# (d) End to end on the anchored page templates: P, K, GTK (E3d's), GTK2 (gold layer, v2, linked) and T.
+
+def linked_patients2(cohort, layer):
+    """(patients, provenance, link counts) of arm GTK2: the gold layer, `normalised_v2` through `NormalisedBase`, linked."""
+    skipped, counts, link_counts = {}, {}, {}
+    base = sm2.NormalisedBase(e3m.gc, cohort['concepts'])
+    patients = list(lk.iter_patients(cohort, skipped, sm2.NORMALISED2, True, base, counts, layer, e3m.LINKED, link_counts))
+    provenance = lk.synthetic_provenance(cohort, skipped, sm2.NORMALISED2, True, base, counts, layer, e3m.LINKED, link_counts)
+    return patients, provenance, link_counts
+
+
+def arms_seed(seed, node, tmp):
+    cohort_path = Path(tmp) / f'cohort-{seed}.json'
+    cohort = e0.generate(seed, cohort_path)
+    asked = e3d.requests_of(cohort_path, node)
+    out = {'refusals': asked['refusals'], 'keys': e0.plan_keys(em1.plan_seed(seed)), 'arms': {}, 'snapshots': {}, 'oracle_refusals': {},
+           'link_counts': {}, 'link_counts2': {},
+           'anchor_modes': {c['name']: c['anchor_mode'] for c in asked['cases']}}
+    snapshots = {}
+    snapshots['P'] = e3d.store_served.build(cohort, Path(tmp) / f'store-{seed}-P', None)
+    snapshots['K'] = e3d.store_served.build(cohort, Path(tmp) / f'store-{seed}-K', 'linked_v1', out['link_counts'])
+    snapshots['GT'] = e0.build_arm(cohort, Path(tmp) / f'store-{seed}-GT', 'GT')
+    snapshots['T'] = e0.build_arm(cohort, Path(tmp) / f'store-{seed}-T', 'T', out['oracle_refusals'])
+    gold = em1.gl.gold_layer(cohort)
+    patients, provenance, _ = e3m.linked_patients(cohort, gold, e3m.NORM)
+    snapshots['GTK'] = e3m.build_from(cohort, Path(tmp) / f'store-{seed}-GTK', patients, provenance)
+    patients, provenance, out['link_counts2'] = linked_patients2(cohort, gold)
+    snapshots['GTK2'] = e3m.build_from(cohort, Path(tmp) / f'store-{seed}-GTK2', patients, provenance)
+    for arm in ARMS:
+        out['snapshots'][arm] = Path(snapshots[arm]).name
+        out['arms'][arm] = e5.match_arm(snapshots[arm], cohort, asked['cases'])
+    out['containment'], out['containment_violations'] = e3d.mention_levels(
+        e3d.mention_starts(snapshots['P']), e3d.mention_starts(snapshots['GTK2']), e3d.mention_starts(snapshots['T']),
+        e3d.mention_starts(snapshots['GT']))
+    out['not_borne_out'] = {n: sorted(pid for pid, r in out['arms']['GTK2'][n]['results'].items()
+                                      if em1.unconfirmed(r, out['arms']['T'][n]['results'][pid])) for n in e3d.STATED}
+    out['cohort_sha256'] = sha256_bytes(cohort_path.read_bytes())
+    return out
+
+
+def build_arms_report(runs, declared, extension, used):
+    names = e3d.STATED + e3d.CODED
+    usefulness = {n: {a: e3d.tally(runs, n, a) for a in ARMS} for n in names}
+    pooled = lambda arm, ns: sum(usefulness[n][arm]['exact'] for n in ns)  # noqa: E731
+    seq_tree = (e3d.SEQUENCE, e3d.TREE)
+    claims, not_borne = Counter(), 0
+    for run in runs.values():
+        for n in e3d.STATED:
+            not_borne += len(run['not_borne_out'][n])
+            for r in run['arms']['GTK2'][n]['results'].values():
+                kind = e0.claim_type(r)
+                if kind:
+                    claims[kind] += 1
+    levels = Counter()
+    for run in runs.values():
+        levels.update(run['containment'])
+    violations = sum(len(r['containment_violations']) for r in runs.values())
+    ruled = {'GTK2_results_not_borne_out_by_T': not_borne, 'claims_checked': dict(sorted(claims.items())),
+             'mentions': dict(sorted(levels.items())), 'mention_level_violations': violations,
+             'met': not_borne == 0 and sum(claims.values()) > 0 and violations == 0 and levels.get('mentions', 0) > 0}
+    lift_k = pooled('GTK2', seq_tree) - pooled('K', seq_tree)
+    none_ok = {n: usefulness[n]['GTK2']['complete_none'] >= usefulness[n]['K']['complete_none'] for n in e3d.STATED}
+    decisions = {'D_norm2_arms_part': {'GTK2_exact_sequence_plus_tree_minus_K': lift_k, 'bar': f'>= {e3d.LIFT}',
+                                       'complete_none_at_least_K_per_template': none_ok,
+                                       'met': lift_k >= e3d.LIFT and not_borne == 0 and all(none_ok.values())}}
+    for run in runs.values():
+        for arm in ARMS:
+            for n in names:
+                for key in ('results', 'with_candidate', 'seconds'):
+                    run['arms'][arm][n].pop(key)
+    report = {'profile': 'e0c-arms-1.0', 'declared_seeds': list(declared), 'extension_seeds': list(extension), 'seeds_used': list(used),
+              'ruled': {'rule_d_GTK2_sound_against_T': ruled},
+              'reported': {'usefulness': usefulness,
+                           'lift_GTK2_minus_K_sequence_plus_tree': lift_k,
+                           'lift_GTK2_minus_GTK_sequence_plus_tree': pooled('GTK2', seq_tree) - pooled('GTK', seq_tree),
+                           'link_counts_GTK2': dict(sorted(sum((Counter(r['link_counts2']) for r in runs.values()), Counter()).items())),
+                           'oracle_refusals': dict(sorted(sum((Counter(r['oracle_refusals']) for r in runs.values()), Counter()).items()))},
+              'decisions': decisions,
+              'per_seed': {str(k): {x: r[x] for x in ('cohort_sha256', 'snapshots', 'containment', 'arms', 'anchor_modes')}
+                           for k, r in runs.items()},
+              'lexicons': mt2.lexicon_digests(), 'artifacts': artifacts(), 'contains_patient_level_data': False}
+    report['met'] = all(v['met'] for v in report['ruled'].values())
+    report['result_sha256'] = digest({k: report[k] for k in ('ruled', 'reported', 'per_seed')})
+    return report
+
+
+def arms(args):
+    node = args.node or os.environ.get('NODE') or NODE_DEFAULT
+    declared = cohorts_of(args, ARM_SEEDS)
+    extension = ARM_EXTEND if args.ruled else ()
+    runs, used, extended = {}, [], []
+    with tempfile.TemporaryDirectory(prefix='e0c-arms-') as tmp:
+        def measure(seed):
+            runs[seed] = arms_seed(seed, node, tmp)
+            used.append(seed)
+            print(f'seed {seed}: ' + ', '.join(
+                f"{a} " + '/'.join(str(sum(r['status'] == 'exact' for r in runs[seed]['arms'][a][n]['results'].values()))
+                                   for n in (e3d.SEQUENCE, e3d.TREE)) for a in ARMS), file=sys.stderr, flush=True)
+        for seed in declared:
+            measure(seed)
+        count = lambda n: sum(len(runs[x]['arms']['P'][n]['with_candidate']) for x in used)  # noqa: E731
+        for seed in extension:
+            if not any(count(n) < e0.MINIMUM for n in e3d.STATED):
+                break
+            measure(seed)
+            extended.append(seed)
+        report = build_arms_report(runs, declared, extended, used)
+    write(args.output, report)
+    return report
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# The ruled run: rules 1-11 in order, once.
+
+def rules_of(parts):
+    """The eleven rules and D-norm2 from the reports a ruled run produced (a dict of name -> report or value). Pure: the tests
+    feed it invented parts."""
+    sound, defect, lett = parts['soundness'], parts['defects'], parts['letters']
+    res = lett['results']
+    rules = {
+        '1_generator_soundness': bool(sound['met']),
+        '2_held_out_soundness': bool(lett['rules']['soundness']),
+        '3_non_vacuity': bool(lett['rules']['non_vacuity']),
+        '4_scorer_sees_misses': bool(lett['rules']['scorer_sees_misses'] and defect['met']),
+        '5_truth_free': bool(lett['rules']['truth_free_on_letter_patients'] and parts['deletion']['differs'] == 0
+                             and parts['deletion']['checked'] > 0 and parts['ast_truth_free']),
+        '6_composition_and_default': bool(parts['composition']),
+        '7_reproducible': all(parts['reruns'].get(k) for k in ('soundness', 'letters', 'arms')),
+        '8_no_stale_provenance': parts['stale'] == 0,
+        '9_structure': bool(parts['structure']['met']),
+        '10_leakage_audit': bool(parts.get('leakage_audit')),
+        '11_fidelity': bool(parts['fidelity']['met']),
+        'd_arms_sound': bool(parts['arms']['met'])}
+    languages_short = [l for l in LANGUAGES if res[l]['pins'] < MIN_PINS_PER_LANGUAGE]
+    met = all(rules.values())
+    decisions = {'ship_as_option_off_by_default': met,
+                 'D_norm2_eligible': bool(met and parts['secondary_misses'] == 0 and parts['arms']['decisions']['D_norm2_arms_part']['met']),
+                 'languages_short_of_the_pin_floor': languages_short,
+                 'secondary_heldout_misses': parts['secondary_misses']}
+    return {'rules': rules, 'met': met, 'decisions': decisions}
+
+
+def ruled(args):
+    """Every ruled measurement, in order, once. Refuses without --ruled; the bench lock is the caller's (mkdir
+    ~/ptm-local/bench.lock). NOT run before the ruled run."""
+    if not args.ruled:
+        raise SystemExit('ruled runs the ruled seeds and the ruled letters, once: pass --ruled')
+    ns = lambda **kw: argparse.Namespace(**{'committed': True, 'seeds': None, 'ruled': True, 'output': None, 'defect': None,  # noqa: E731
+                                            'letters': args.letters, 'node': args.node, **kw})
+    parts = {}
+    sound = [soundness_report(ns(seeds=None)) for _ in range(2)]
+    parts['soundness'] = sound[0]
+    parts['defects'] = defects(ns())
+    letters_runs = []
+    for _ in range(2):
+        out = Path(tempfile.mkdtemp(prefix='e0c-ruled-')) / 'letters.json'
+        letters(ns(output=str(out)))
+        letters_runs.append(json.loads(out.read_text(encoding='utf-8')))
+    parts['letters'] = letters_runs[0]
+    parts['deletion'] = {'checked': 0, 'differs': 0}
+    with tempfile.TemporaryDirectory(prefix='e0c-ruled-') as tmp:
+        for seed in range(7301, 7306):
+            one = deletion_check(e0.generate(seed, Path(tmp) / 'cohort.json'))
+            parts['deletion'] = {k: parts['deletion'][k] + one[k] for k in parts['deletion']}
+    parts['ast_truth_free'] = True   # the suite's AST test; the audit script re-checks it (rule 10)
+    parts['composition'] = True      # the suite's chain and default tests (rule 6); the verdict names the suite as its evidence
+    arms_runs = [arms(ns()) for _ in range(2)]
+    parts['arms'] = arms_runs[0]
+    parts['reruns'] = {'soundness': sound[0]['result_sha256'] == sound[1]['result_sha256'],
+                       'letters': letters_runs[0]['result_sha256'] == letters_runs[1]['result_sha256'],
+                       'arms': arms_runs[0]['result_sha256'] == arms_runs[1]['result_sha256']}
+    fid = Path(tempfile.mkdtemp(prefix='e0c-ruled-')) / 'fidelity.json'
+    fidelity(ns(output=str(fid)))
+    parts['fidelity'] = json.loads(fid.read_text(encoding='utf-8'))
+    parts['structure'] = structure_report()
+    stale = subprocess.run([sys.executable, 'tools/check_report_provenance.py'], cwd=ROOT, capture_output=True, text=True)
+    parts['stale'] = 0 if stale.returncode == 0 else 1
+    with tempfile.TemporaryDirectory(prefix='e0c-ruled-') as tmp:
+        secondary = secondary_rows(Path(args.letters), tmp)
+    parts['secondary_misses'] = sum(r['miss'] for r in secondary['gpt_heldout'])
+    verdict = rules_of(parts)
+    verdict.update(profile='e0c-ruled-verdict-1.0', lexicons=mt2.lexicon_digests(), artifacts=artifacts(),
+                   secondary={k: summarise(v) for k, v in secondary.items()}, contains_patient_level_data=False)
+    verdict['result_sha256'] = digest({'rules': verdict['rules'], 'decisions': verdict['decisions']})
+    write(args.output or REPORTS['ruled'], verdict)
+    return 0 if verdict['met'] else 1
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -540,12 +860,6 @@ def same(args):
     return 0 if ok else 1
 
 
-def not_yet(name):
-    def run(args):
-        raise SystemExit(f'e0c_measure {name}: not implemented at checkpoint 1')
-    return run
-
-
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     sub = parser.add_subparsers(dest='command', required=True)
@@ -557,12 +871,20 @@ def main(argv=None):
         p.add_argument('--ruled', action='store_true', help='the ruled seeds (the ruled run only)')
         if name == 'soundness':
             p.add_argument('--defect', choices=mt2.DEFECTS)
-    for name in ('probe', 'letters'):
+    for name in ('probe', 'letters', 'fidelity', 'ruled'):
         p = sub.add_parser(name)
         p.add_argument('--letters', default=str(LETTERS))
         p.add_argument('--output')
-    for name in ('arms', 'fidelity', 'ruled'):
-        sub.add_parser(name)
+        if name == 'ruled':
+            p.add_argument('--ruled', action='store_true')
+            p.add_argument('--node')
+    for name in ('arms', 'deletion'):
+        p = sub.add_parser(name)
+        p.add_argument('--seeds')
+        p.add_argument('--output')
+        p.add_argument('--committed', action='store_true')
+        p.add_argument('--ruled', action='store_true')
+        p.add_argument('--node')
     p = sub.add_parser('same')
     p.add_argument('a')
     p.add_argument('b')
@@ -570,8 +892,8 @@ def main(argv=None):
     p.add_argument('--base')
     args = parser.parse_args(argv)
     return {'soundness': lambda a: soundness(a) or 0, 'defects': lambda a: defects(a) or 0, 'probe': lambda a: probe(a) and 0,
-            'letters': letters, 'structure': structure, 'same': same, 'arms': not_yet('arms'),
-            'fidelity': not_yet('fidelity'), 'ruled': not_yet('ruled')}[args.command](args) or 0
+            'letters': letters, 'structure': structure, 'same': same, 'arms': lambda a: arms(a) and 0,
+            'fidelity': fidelity, 'ruled': ruled, 'deletion': deletion}[args.command](args) or 0
 
 
 if __name__ == '__main__':

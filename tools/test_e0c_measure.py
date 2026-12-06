@@ -30,7 +30,7 @@ from patterns import synthetic_ingest as si  # noqa: E402
 def row(**kw):
     base = {'set': 'x', 'patient': 'P', 'visit': 'V1', 'language': 'en', 'concept_kind': 'phenotype', 'which': 'a',
             'narrowed': False, 'rule': 'no_expression', 'bound': None, 'pin': False, 'miss': False, 'has_phrase': False,
-            'width_days': 10, 'd30_days': 100, 'time_phrase': '', 'span': 'seizure', 'trigger': None}
+            'width_days': 10, 'd30_days': 100, 'time_phrase': '', 'span': 'seizure', 'top_at_letter': False}
     base.update(kw)
     return base
 
@@ -64,12 +64,13 @@ class FirewallTests(unittest.TestCase):
         users = {}
         for fn in [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)]:
             names = {n.id for n in ast.walk(fn) if isinstance(n, ast.Name)} | {n.attr for n in ast.walk(fn) if isinstance(n, ast.Attribute)}
-            for banned in ('load_set_h', 'build_cases_h'):
+            for banned in ('load_set_h', 'build_cases_h'):   # `secondary_rows` (the ruled run's) goes through E1d's own loader
                 if banned in names and fn.name != banned:
                     users.setdefault(banned, set()).add(fn.name)
-        self.assertEqual(users.get('load_set_h'), {'build_cases_h', 'letters'})
-        self.assertEqual(users.get('build_cases_h'), {'letters'})
+        self.assertEqual(users.get('load_set_h'), {'build_cases_h', 'letters', 'fidelity'})
+        self.assertEqual(users.get('build_cases_h'), {'letters', 'letter_rows', 'fidelity'})
         self.assertEqual(set(m.SETS), {'gpt-h'})
+        self.assertIn('secondary_rows', {n.name for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)})
 
     def test_ruled_seeds_are_unused(self):
         """A run names its cohorts; the ruled seeds enter only with --ruled."""
@@ -90,11 +91,43 @@ class FirewallTests(unittest.TestCase):
             with self.assertRaises(SystemExit), patch('sys.stderr', io.StringIO()):
                 m.main(argv)
 
-    def test_the_stubs_refuse(self):
-        for name in ('arms', 'fidelity', 'ruled'):
-            with self.assertRaises(SystemExit) as caught:
+    def test_a_ruled_range_seed_needs_the_ruled_flag(self):
+        for seeds in ('7301', '7330-7331', '7460', '8401', '8412', '7401-7402'):
+            with self.assertRaises(SystemExit, msg=seeds):
+                m.cohorts_of(argparse.Namespace(committed=True, seeds=seeds, ruled=False), ())
+        got = m.cohorts_of(argparse.Namespace(committed=False, seeds='7461', ruled=False), ())   # just outside every ruled range
+        self.assertEqual(got, [7461])
+        with self.assertRaises(SystemExit) as caught:
+            m.main(['ruled'])
+        self.assertIn('--ruled', str(caught.exception))
+        for name in ('arms', 'deletion'):
+            with self.assertRaises(SystemExit), patch('sys.stderr', io.StringIO()):
                 m.main([name])
-            self.assertIn('not implemented', str(caught.exception))
+            with self.assertRaises(SystemExit):
+                m.main([name, '--seeds', '7410'])
+
+    def test_no_ruled_seed_is_named_as_a_seed_outside_the_tool_and_its_test(self):
+        """Plan 5: none of 7301-7460 and 8401-8412 appears as a seed in verification/, docs/, tools/, patterns/ or the page tools
+        (E3d's pattern), save in this tool, its test and the E0c log entry that declares them. (`~/ptm-local/design/` is outside
+        the repository and not read here.)"""
+        import re
+        pattern = re.compile(r'(?<![0-9A-Za-z])(73\d\d|74[0-5]\d|7460|840[1-9]|841[0-2])(?![0-9A-Za-z])')
+        allowed = {'tools/e0c_measure.py', 'tools/test_e0c_measure.py', 'docs/decisions/engine-increment-log.md'}
+        found = {}
+        for folder in ('verification', 'docs', 'tools', 'patterns', 'demos'):
+            for path in sorted((ROOT / folder).rglob('*')):
+                rel = path.relative_to(ROOT).as_posix()
+                if (not path.is_file() or rel in allowed or 'node_modules' in path.parts or '__pycache__' in path.parts
+                        or path.suffix not in ('.py', '.json', '.md', '.cjs', '.js', '.txt', '.html', '.sh', '.yml', '.yaml')):
+                    continue
+                try:
+                    text = path.read_text(encoding='utf-8')
+                except UnicodeDecodeError:
+                    continue
+                for line in text.splitlines():
+                    if re.search('seed', line, re.I) and pattern.search(line):
+                        found.setdefault(rel, []).append(line.strip()[:80])
+        self.assertEqual(found, {})
 
 
 class ScoringTests(unittest.TestCase):
@@ -118,19 +151,22 @@ class ScoringTests(unittest.TestCase):
                 row(narrowed=True, pin=False, bound='upper', rule='date', has_phrase=True),
                 row(narrowed=True, pin=False, bound='lower', rule='since_age'),
                 row(narrowed=True, pin=True, bound='pin', rule='date', miss=True, time_phrase='in May', span='A seizure'),
-                row(rule='vague', has_phrase=True, trigger='vague:recently'),
+                row(rule='vague', has_phrase=True),
+                row(narrowed=True, pin=False, bound='pin', rule='since_previous_visit', top_at_letter=True),
                 row(language='nl', narrowed=True, pin=True, bound='pin', rule='age_months'),
                 row(language='fr', rule='event_relative')]
         s = m.summarise(rows)
         self.assertEqual(set(s), {'all', 'en', 'nl', 'fr'})
         a = s['all']
-        self.assertEqual((a['scored'], a['pins'], a['upper'], a['lower'], a['misses'], a['pin_bound_not_strict']), (8, 3, 1, 1, 1, 1))
+        self.assertEqual((a['scored'], a['pins'], a['upper'], a['lower'], a['misses'], a['pin_bound_not_strict']), (9, 3, 1, 1, 1, 2))
+        self.assertEqual(a['since_previous_visit'], 1)   # its own bound class, never a pin
+        self.assertEqual(a['pins_top_at_letter'], 0)
         self.assertEqual(a['refusals_by_reason'], {'event_relative': 1, 'vague': 1})
         self.assertEqual(a['phrase_gold_untimed_by_reason'], {'vague': 1})
-        self.assertEqual(a['refusal_triggers'], {'vague:recently': 1})
+        self.assertNotIn('refusal_triggers', a)
         self.assertEqual(a['miss_list'][0]['time_phrase'], 'in May')
         self.assertEqual(s['nl']['pins'], 1)
-        self.assertEqual(a['pin_rate'], 0.375)
+        self.assertEqual(a['pin_rate'], 0.3333)
 
     def test_a_miss_list_never_carries_more_than_the_shown_span(self):
         self.assertEqual(m.SPAN_SHOWN, 60)
@@ -161,6 +197,100 @@ class ScoringTests(unittest.TestCase):
     def test_the_digest_is_stable_and_order_free(self):
         self.assertEqual(m.digest({'a': 1, 'b': [1, 2]}), m.digest({'b': [1, 2], 'a': 1}))
         self.assertNotEqual(m.digest({'a': 1}), m.digest({'a': 2}))
+
+
+def _good_parts():
+    results = {l: {'pins': 40, 'misses': 0} for l in m.LANGUAGES}
+    results['all'] = {'pins': 120, 'misses': 0}
+    return {'soundness': {'met': True}, 'defects': {'met': True},
+            'letters': {'results': results, 'rules': {'soundness': True, 'non_vacuity': True, 'scorer_sees_misses': True,
+                                                      'truth_free_on_letter_patients': True}},
+            'deletion': {'checked': 5, 'differs': 0}, 'ast_truth_free': True, 'composition': True,
+            'reruns': {'soundness': True, 'letters': True, 'arms': True}, 'stale': 0, 'structure': {'met': True},
+            'leakage_audit': True, 'fidelity': {'met': True},
+            'arms': {'met': True, 'decisions': {'D_norm2_arms_part': {'met': True}}}, 'secondary_misses': 0}
+
+
+class RuledVerdictTests(unittest.TestCase):
+    """The eleven rules and D-norm2 from invented parts; nothing of the ruled data is read."""
+
+    def test_all_rules_met_gives_the_option_and_the_default_switch_eligibility(self):
+        got = m.rules_of(_good_parts())
+        self.assertTrue(got['met'])
+        self.assertEqual(len(got['rules']), 12)
+        self.assertEqual((got['decisions']['ship_as_option_off_by_default'], got['decisions']['D_norm2_eligible']), (True, True))
+
+    def test_each_rule_fails_alone(self):
+        breaks = {'1_generator_soundness': lambda p: p['soundness'].update(met=False),
+                  '2_held_out_soundness': lambda p: p['letters']['rules'].update(soundness=False),
+                  '3_non_vacuity': lambda p: p['letters']['rules'].update(non_vacuity=False),
+                  '4_scorer_sees_misses': lambda p: p['defects'].update(met=False),
+                  '5_truth_free': lambda p: p['deletion'].update(differs=1),
+                  '6_composition_and_default': lambda p: p.update(composition=False),
+                  '7_reproducible': lambda p: p['reruns'].update(letters=False),
+                  '8_no_stale_provenance': lambda p: p.update(stale=1),
+                  '9_structure': lambda p: p['structure'].update(met=False),
+                  '10_leakage_audit': lambda p: p.update(leakage_audit=False),
+                  '11_fidelity': lambda p: p['fidelity'].update(met=False),
+                  'd_arms_sound': lambda p: p['arms'].update(met=False)}
+        for rule, breaker in breaks.items():
+            parts = _good_parts()
+            breaker(parts)
+            got = m.rules_of(parts)
+            self.assertFalse(got['rules'][rule], rule)
+            self.assertFalse(got['met'], rule)
+            self.assertFalse(got['decisions']['ship_as_option_off_by_default'], rule)
+
+    def test_d_norm2_needs_the_secondary_and_the_arms_part_and_a_short_language_is_named(self):
+        parts = _good_parts()
+        parts['secondary_misses'] = 1
+        got = m.rules_of(parts)
+        self.assertTrue(got['met'])
+        self.assertFalse(got['decisions']['D_norm2_eligible'])
+        parts = _good_parts()
+        parts['arms']['decisions']['D_norm2_arms_part']['met'] = False
+        self.assertFalse(m.rules_of(parts)['decisions']['D_norm2_eligible'])
+        parts = _good_parts()
+        parts['letters']['results']['nl']['pins'] = 12
+        self.assertEqual(m.rules_of(parts)['decisions']['languages_short_of_the_pin_floor'], ['nl'])
+
+
+class DevelopmentRunTests(unittest.TestCase):
+    """Behavioural checks on development cohorts only (the generator's page cohort and seed 5201)."""
+
+    def test_the_deletion_check_holds_on_a_development_cohort_and_a_leak_is_seen(self):
+        from patterns import mention_time2 as mt
+        with tempfile.TemporaryDirectory() as tmp:
+            cohort = m.e0.generate(5201, Path(tmp) / 'c.json')
+            self.assertEqual(m.deletion_check(cohort), {'checked': 1, 'differs': 0})
+            # a control: a stripper that keeps a truth-dependent difference in the notes is seen
+            real = m.e1d.strip
+
+            def leaky(c):
+                out = real(c)
+                note = next(r for r in out['patients'][0]['records'] if 'text' in r)
+                note['occurred'] = {k: '2019-04-01' + v[10:] for k, v in note['occurred'].items()}
+                return out
+            with patch.object(m.e1d, 'strip', leaky):
+                self.assertGreater(m.deletion_check(cohort)['differs'], 0)
+            self.assertTrue(mt)
+
+    def test_the_arms_run_end_to_end_on_the_page_cohort_and_is_sound_against_t(self):
+        try:
+            import duckdb  # noqa: F401
+        except ImportError:
+            self.skipTest('no duckdb')
+        node = Path(m.NODE_DEFAULT)
+        if not node.exists():
+            self.skipTest('no node')
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / 'arms.json'
+            args = argparse.Namespace(committed=True, seeds=None, ruled=False, output=str(out), node=str(node))
+            report = m.arms(args)
+            self.assertTrue(report['met'])
+            self.assertEqual(set(report['per_seed'][str(m.e0.COMMITTED)]['arms']), set(m.ARMS))
+            self.assertEqual(report['ruled']['rule_d_GTK2_sound_against_T']['GTK2_results_not_borne_out_by_T'], 0)
+            self.assertIn('D_norm2_arms_part', report['decisions'])
 
 
 class StructureTests(unittest.TestCase):

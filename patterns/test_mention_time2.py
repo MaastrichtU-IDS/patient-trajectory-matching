@@ -47,7 +47,7 @@ def letter(day_text):
     return {'earliest': f'{day_text}T00:00', 'latest': f'{day_text}T23:59'}
 
 
-def read(text, mention, kind='phenotype', on='2021-06-15', birth='2019-03-10', previous=None, others=(), occurrence=0):
+def read(text, mention, kind='procedure', on='2021-06-15', birth='2019-03-10', previous=None, others=(), occurrence=0):
     """The normaliser on `text` for the `occurrence`-th match of `mention`; `others` is [(text, kind)]."""
     s = -1
     for _ in range(occurrence + 1):
@@ -115,18 +115,23 @@ class DateTests(unittest.TestCase):
         self.assertEqual(span_of(read(month_first.replace('03/04', '05/05'), 'seizure')), ('2021-05-05', '2021-05-05'))
         self.assertEqual(span_of(read(month_first.replace('03/04', '23/04'), 'seizure')), ('2021-04-23', '2021-04-23'))
 
-    def test_a_day_and_month_without_a_year_is_the_latest_such_day_on_or_before_the_letter(self):
-        self.assertEqual(span_of(read('A seizure on 12 May.', 'seizure')), ('2021-05-12', '2021-05-12'))
-        self.assertEqual(span_of(read('A seizure on 12 July.', 'seizure')), ('2020-07-12', '2020-07-12'))
-        self.assertEqual(span_of(read('Een aanval op 12 juli.', 'aanval')), ('2020-07-12', '2020-07-12'))
-        self.assertEqual(span_of(read('Une crise le 15 juin.', 'crise')), ('2021-06-15', '2021-06-15'))
-        self.assertEqual(span_of(read('A seizure on 29 February.', 'seizure')), ('2020-02-29', '2020-02-29'))
-        self.assertEqual(read('A seizure on 12 July.', 'seizure')['rule'], 'date_yearless')
+    def test_every_yearless_date_is_refused_whatever_else_the_letter_says(self):
+        """Y0: a day and month, or a month, without a year is never placed (the checkpoint-1 Y1 convention is superseded)."""
+        for text, word in (('A seizure on 12 May.', 'seizure'), ('A seizure on 12 July.', 'seizure'),
+                           ('Een aanval op 12 juli.', 'aanval'), ('Une crise le 15 juin.', 'crise'),
+                           ('A seizure on 29 February.', 'seizure'), ('A seizure in March.', 'seizure'),
+                           ('A seizure in August.', 'seizure'), ('A seizure in early August.', 'seizure'),
+                           ('Een aanval in augustus.', 'aanval'), ('Une crise en mars.', 'crise'),
+                           ('Seen in 2021. A seizure on 12 May.', 'seizure'), ('A seizure on 12 May, as in 2019.', 'seizure'),
+                           ('A seizure on May 12.', 'seizure'), ('A seizure in 2019, then in August.', 'seizure')):
+            self.assertEqual(read(text, word), {'reason': 'yearless'}, text)
+        self.assertEqual(span_of(read('A seizure on 12 May 2021.', 'seizure')), ('2021-05-12', '2021-05-12'))
 
-    def test_yearless_dates_are_refused_when_another_year_is_named_nearby(self):
-        self.assertEqual(read('A seizure on 12 May, as in 2019.', 'seizure'), {'reason': 'yearless_conflict'})
-        self.assertEqual(read('Seen in 2019. A seizure on 12 May.', 'seizure'), {'reason': 'yearless_conflict'})
-        self.assertEqual(span_of(read('Seen in 2021. A seizure on 12 May.', 'seizure')), ('2021-05-12', '2021-05-12'))
+    def test_the_planted_yearless_defect_places_the_date_in_the_year_before_the_letter(self):
+        self.addCleanup(mt2._scan.cache_clear)
+        with patch.object(mt2, '_DEFECT', 'yearless_previous_year'):
+            got = read('A seizure on 12 May.', 'seizure')
+        self.assertEqual((span_of(got), got['rule']), (('2020-05-12', '2020-05-12'), 'date_yearless'))
 
     def test_months_with_a_year_and_their_parts(self):
         for text, word in (('A seizure in August 2020.', 'seizure'), ('A seizure in early August 2020.', 'seizure'),
@@ -136,20 +141,6 @@ class DateTests(unittest.TestCase):
                            ('Une crise à la mi-août 2020.', 'crise'), ('Een aanval in augustus 2020.', 'aanval')):
             got = read(text, word)
             self.assertEqual((span_of(got), got['rule']), (('2020-08-01', '2020-08-31'), 'month'), text)
-
-    def test_a_month_without_a_year_follows_the_stated_convention_when_the_guard_is_off(self):
-        self.addCleanup(mt2._scan.cache_clear)
-        mt2._scan.cache_clear()
-        # the development refusals switch the yearless month off (dev-refusals.json); with the guard off the rule reads
-        with patch.object(mt2, '_GUARDS', set()):
-            self.assertEqual(span_of(read('A seizure in March.', 'seizure')), ('2021-03-01', '2021-03-31'))
-            self.assertEqual(span_of(read('A seizure in August.', 'seizure')), ('2020-08-01', '2020-08-31'))
-            # the letter's own month: the hull with a year before
-            self.assertEqual(span_of(read('A seizure in June.', 'seizure')), ('2020-06-01', '2021-06-30'))
-            self.assertEqual(read('A seizure in August.', 'seizure')['rule'], 'month_yearless')
-            self.assertEqual(read('A seizure in 2019, then in August.', 'seizure'), {'reason': 'yearless_conflict'})
-        mt2._scan.cache_clear()
-        self.assertEqual(read('A seizure in March.', 'seizure'), {'reason': 'dev_refusal'})
 
     def test_years_and_calendar_periods(self):
         self.assertEqual(span_of(read('A seizure in 2020.', 'seizure')), ('2020-01-01', '2020-12-31'))
@@ -237,12 +228,17 @@ class RelativeTests(unittest.TestCase):
         self.assertEqual(read('A seizure in the summer.', 'seizure'), {'reason': 'unparsed_time_token'})
 
     def test_since_the_previous_visit(self):
-        for text, word in (('A seizure since the last visit.', 'seizure'), ('Een aanval sinds het vorige consult.', 'aanval'),
-                           ('Une crise depuis la dernière consultation.', 'crise')):
-            got = read(text, word, previous='2021-01-04')
+        for text, word in (('Valproate was started since the last visit.', 'Valproate'),
+                           ('Valproaat werd gestart sinds het vorige consult.', 'Valproaat'),
+                           ('Valproate a été débuté depuis la dernière consultation.', 'Valproate')):
+            got = read(text, word, 'medication', previous='2021-01-04')
             self.assertEqual((span_of(got), got['rule'], got['anchor']),
                              (('2021-01-04', '2021-06-15'), 'since_previous_visit', 'previous_letter'), text)
-            self.assertEqual(read(text, word), {'reason': 'no_previous_letter'}, text)
+            self.assertEqual(read(text, word, 'medication'), {'reason': 'no_previous_letter'}, text)
+        # a phenotype or procedure never reads it: "since the last visit" is a state, not an onset
+        for kind in ('phenotype', 'procedure'):
+            self.assertEqual(read('A seizure since the last visit.', 'seizure', kind, previous='2021-01-04'),
+                             {'reason': 'role_refused'})
 
     def test_event_relative_expressions_are_refused(self):
         for text, word in (('A seizure two weeks later.', 'seizure'), ('Een aanval na vier weken.', 'aanval'), ('Une crise après deux semaines.', 'crise'),
@@ -308,18 +304,22 @@ class AgeTests(unittest.TestCase):
         got = read('A seizure before the age of 2.', 'seizure')
         self.assertEqual((got['bound'], got['earliest'], got['rule']), ('upper', mt2.OPEN, 'before_age'))
         self.assertGreaterEqual(days(got)[1], 3 * 365 - 1)
-        got = read('A seizure since the age of 2.', 'seizure')
+        got = read('Valproate started since the age of 2.', 'Valproate', 'medication')
         self.assertEqual((got['bound'], got['latest'][:10], got['rule']), ('lower', '2021-06-15', 'since_age'))
         self.assertLessEqual(days(got)[0], 1.5 * 365)
 
-    def test_a_since_construction_is_a_state_that_began_then(self):
-        got = read('Seizures for the past 3 months.', 'Seizures')
-        self.assertEqual((got['bound'], got['rule']), ('lower', 'since_n_units'))
-        for text, word in (('Aanvallen sinds 3 maanden.', 'Aanvallen'), ('Des crises depuis 3 mois.', 'crises')):
-            self.assertEqual(read(text, word)['bound'], 'lower', text)
+    def test_a_since_construction_is_a_state_that_began_then_so_a_phenotype_or_procedure_refuses_it(self):
+        for kind in ('phenotype', 'procedure'):
+            for text, word in (('Seizures for the past 3 months.', 'Seizures'), ('Aanvallen sinds 3 maanden.', 'Aanvallen'),
+                               ('Des crises depuis 3 mois.', 'crises'), ('Seizures since 12 May 2021.', 'Seizures'),
+                               ('A seizure since the age of 2.', 'seizure')):
+                self.assertEqual(read(text, word, kind), {'reason': 'role_refused'}, (kind, text))
         got = read('Valproate for the past 3 months.', 'Valproate', 'medication')
         self.assertEqual(got, {'reason': 'role_refused'})
-        got = read('Seizures since 12 May 2021.', 'Seizures')
+        got = read('Valproate started since the age of 2.', 'Valproate', 'medication')
+        self.assertEqual((got['bound'], got['latest'][:10], got['rule']), ('lower', '2021-06-15', 'since_age'))
+        with patch.object(mt2, '_DEFECT', 'phenotype_role_blind'):
+            got = read('Seizures since 12 May 2021.', 'Seizures', 'phenotype')
         self.assertEqual((got['bound'], got['earliest'][:10]), ('lower', '2021-05-12'))
 
 
@@ -393,7 +393,7 @@ class RoleTests(unittest.TestCase):
         for text, word in (('Gediagnosticeerd met Dravet syndroom op 12 mei 2021.', 'Dravet syndroom'),
                            ('Syndrome de Dravet diagnostiqué le 12 mai 2021.', 'Syndrome de Dravet')):
             self.assertEqual(read(text, word, 'diagnosis')['bound'], 'pin', text)
-        got = read('Known with Dravet syndrome since 12 May 2021.', 'Dravet syndrome', 'diagnosis')
+        got = read('Dravet syndrome since 12 May 2021.', 'Dravet syndrome', 'diagnosis')
         self.assertEqual((got['bound'], got['latest'][:10]), ('upper', '2021-05-12'))
         for text in ('Suspected Dravet syndrome on 12 May 2021.', 'Dravet syndrome on 12 May 2021.'):
             self.assertEqual(read(text, 'Dravet syndrome', 'diagnosis'), {'reason': 'role_refused'}, text)
@@ -402,8 +402,11 @@ class RoleTests(unittest.TestCase):
         got = read('The exome sample was sent on 12 May 2021, with SCN1A variant.', 'SCN1A variant', 'gene')
         self.assertEqual(got['bound'], 'pin')
         self.assertEqual(read('Valproate a été arrêté le 12 mai 2021.', 'Valproate', 'medication')['bound'], 'upper')
-        got = read('The SCN1A variant result was received on 12 May 2021.', 'SCN1A variant', 'gene')
-        self.assertEqual((got['bound'], got['latest'][:10]), ('upper', '2021-05-12'))
+        # round 2's gen_performed words ("result", "result received") and diagnosis_noun forms ("known with") refuse
+        self.assertEqual(read('The SCN1A variant result was received on 12 May 2021.', 'SCN1A variant', 'gene'),
+                         {'reason': 'role_refused'})
+        self.assertEqual(read('Known with Dravet syndrome since 12 May 2021.', 'Dravet syndrome', 'diagnosis'),
+                         {'reason': 'role_refused'})
         self.assertEqual(read('SCN1A variant on 12 May 2021.', 'SCN1A variant', 'gene'), {'reason': 'role_refused'})
 
     def test_phenotypes_and_procedures_are_the_event_and_a_stop_is_refused(self):
@@ -416,14 +419,14 @@ class RoleTests(unittest.TestCase):
             self.assertEqual(read('Weight on 12 May 2021.', 'Weight', kind), {'reason': 'kind_unsupported'})
 
     def test_attribution_an_expression_times_only_the_only_time_taking_mention(self):
-        text = 'On 12 May she had a seizure despite valproate.'
+        text = 'On 12 May 2021 she had a seizure despite valproate.'
         got = read(text, 'a seizure', others=[('valproate', 'medication')])
         self.assertEqual(span_of(got), ('2021-05-12', '2021-05-12'))
         self.assertEqual(read(text, 'valproate', 'medication', others=[('a seizure', 'phenotype')]), {'reason': 'role_refused'})
-        text = 'On 12 May she had a seizure and ataxia.'
+        text = 'On 12 May 2021 she had a seizure and ataxia.'
         self.assertEqual(read(text, 'a seizure', others=[('ataxia', 'phenotype')]), {'reason': 'several_mentions'})
         # the same concept twice is one
-        text = 'A seizure on 12 May 2021, and again a seizure.'
+        text = 'A seizure on 12 May 2021, and a seizure.'
         self.assertEqual(span_of(read(text, 'A seizure', others=[('a seizure', 'phenotype')])), ('2021-05-12', '2021-05-12'))
         # a mention in another clause does not share
         text = 'A seizure on 12 May 2021. Also ataxia.'
@@ -454,15 +457,245 @@ class RoleTests(unittest.TestCase):
                  ('A seizure since the last visit.', 'A seizure'), ('A seizure on 31-02-2021.', 'A seizure'),
                  ('Seen on 04/20/2021. A seizure on 03/04/2021.', 'A seizure'),
                  ('A seizure on 12 May, as in 2019.', 'A seizure'), ('A seizure two weeks later.', 'A seizure'),
+                 ('A seizure before March 2024.', 'A seizure'), ('A seizure at 6 months on valproate.', 'A seizure'),
                  ('A seizure over three weeks (3 weeks ago).', 'A seizure'), ('A seizure recently.', 'A seizure'),
                  ('A seizure and 12 other things.', 'A seizure'), ('Weight on 12 May 2021.', 'Weight'),
                  ('If a seizure occurs in 2 weeks.', 'a seizure'), ('A seizure in March.', 'A seizure')]
         for text, word in cases:
             kind = 'measurement' if word == 'Weight' else 'medication' if word == 'Valproate' else 'phenotype'
             reached.add(read(text, word, kind).get('reason'))
-        reached.add(read('On 12 May she had a seizure and ataxia.', 'a seizure', others=[('ataxia', 'phenotype')]).get('reason'))
+        reached.add(read('On 12 May 2021 she had a seizure and ataxia.', 'a seizure', others=[('ataxia', 'phenotype')]).get('reason'))
         self.assertEqual(set(mt2.REASONS) - reached, set())
         self.assertEqual(reached - set(mt2.REASONS), set())
+
+
+class ReviewRegressionTests(unittest.TestCase):
+    """The independent review's reproducers (checkpoint 1, hazards 1-11), each with Dutch and French counterparts: every one of
+    them was a miss or a coverage hazard, and each is now a refusal or, for the controls, still a pin. L = 2024-06-15,
+    B = 2018-03-10, P = 2023-12-01."""
+    L, B, P = '2024-06-15', '2018-03-10', '2023-12-01'
+
+    def go(self, text, word, kind='phenotype', on=None, **kw):
+        return read(text, word, kind, on=on or self.L, birth=self.B, previous=kw.pop('previous', self.P), **kw)
+
+    def refused(self, cases, kind='phenotype', on=None):
+        for text, word in cases:
+            self.assertIn('reason', self.go(text, word, kind, on), text)
+
+    def test_1_age_units_are_read_as_their_unit_or_refused_never_as_years(self):
+        on = '2028-06-15'
+        for text, word in (('Seizures began at 6 weeks.', 'Seizures'), ('Seizures began at 6 weeks of age.', 'Seizures'),
+                           ('Seizures began at the age of 6 weeks.', 'Seizures'), ('Seizures began at 6 wks.', 'Seizures'),
+                           ('CDKL5-related seizures began at 3 weeks of age.', 'seizures'),
+                           ('Infantiele spasmen begonnen op de leeftijd van 6 weken.', 'spasmen'),
+                           ('De aanvallen begonnen op 6 weken.', 'aanvallen')):
+            got = self.go(text, word, on=on)
+            self.assertEqual(got['rule'], 'age_weeks', text)
+            self.assertLess(days(got, self.B)[1], 80, text)
+        for text, word in (('Seizures began at 6 mo.', 'Seizures'), ('Seizures began at 6 mths.', 'Seizures'),
+                           ('Seizures began at 6 m.', 'Seizures'), ('De aanvallen begonnen op 6 mnd.', 'aanvallen'),
+                           ('Les crises ont débuté à 6 mois.', 'crises')):
+            got = self.go(text, word, on=on)
+            self.assertEqual(got['rule'], 'age_months', text)
+            self.assertLess(days(got, self.B)[1], 300, text)
+        # a decimal, a range, a year;month form, a number with a word after it: refused, not read as years
+        self.refused([('Seizures began at 6-9 months.', 'Seizures'), ('Seizures began at 2.5 years.', 'Seizures'),
+                      ('Seizures began at 1.5 years.', 'Seizures'), ('Seizures began at 2;3 years.', 'Seizures'),
+                      ('De aanvallen begonnen op 2,5 jaar.', 'aanvallen'), ('De aanvallen begonnen op 2;3.', 'aanvallen'),
+                      ('Les crises ont débuté à 2,5 ans.', 'crises'), ('Les crises ont débuté à 6 semaines.', 'crises'),
+                      ('At the age of 2 she was admitted.', 'admitted')], on=on)
+        self.assertEqual(self.go('Seizures began at 4 years.', 'Seizures', on=on)['rule'], 'age_years')
+
+    def test_1_every_week_age_holds_its_day_under_truncation_and_rounding(self):
+        for day in range(7, 300):
+            for n in {day // 7, round(day / 7)}:
+                got = self.go(f'Seizures began at {n} weeks.', 'Seizures', on='2024-06-15')
+                lo, hi = days(got, self.B)
+                self.assertTrue(lo <= day <= hi, (day, n, lo, hi))
+
+    def test_2_a_limit_word_before_a_time_refuses(self):
+        for text, word in (('Ataxia appeared before March 2024.', 'Ataxia'), ('Ataxia appeared after 2021.', 'Ataxia'),
+                           ('Ataxia was seen until March 2024.', 'Ataxia'), ('By March 2024 she had developed ataxia.', 'ataxia'),
+                           ('Ataxia present from March 2024.', 'Ataxia'), ('Ataxia present as of March 2024.', 'Ataxia'),
+                           ('Ataxia since at least March 2024.', 'Ataxia'), ('Ataxie voor maart 2024.', 'Ataxie'),
+                           ('Ataxie vóór maart 2024.', 'Ataxie'), ('Ataxie na maart 2024.', 'Ataxie'),
+                           ('Ataxie tot maart 2024.', 'Ataxie'), ('Ataxie vanaf maart 2024.', 'Ataxie'),
+                           ('Ataxie avant mars 2024.', 'Ataxie'), ('Ataxie après mars 2024.', 'Ataxie'),
+                           ("Ataxie jusqu'en mars 2024.", 'Ataxie'), ('Ataxia before the 12th of March 2024.', 'Ataxia')):
+            for kind in ('phenotype', 'procedure'):
+                self.assertEqual(self.go(text, word, kind), {'reason': 'limit_word'}, (kind, text))
+        self.assertEqual(self.go('Ataxia in March 2024.', 'Ataxia', 'procedure')['rule'], 'month')
+
+    def test_5_a_comparative_before_an_ago_refuses(self):
+        for text, word in (('Ataxia more than 2 years ago.', 'Ataxia'), ('Ataxia at least 2 years ago.', 'Ataxia'),
+                           ('Ataxia upwards of 2 years ago.', 'Ataxia'), ('Ataxia > 2 years ago.', 'Ataxia'),
+                           ('Ataxia less than 3 weeks ago.', 'Ataxia'), ('Ataxia up to 3 weeks ago.', 'Ataxia'),
+                           ('Ataxia < 3 weeks ago.', 'Ataxia'), ('Ataxia under a year ago.', 'Ataxia'),
+                           ('Ataxia over a year ago.', 'Ataxia'), ('Ataxie meer dan 2 jaar geleden.', 'Ataxie'),
+                           ('Ataxie minstens 2 jaar geleden.', 'Ataxie'), ('Ataxie ten minste 2 jaar geleden.', 'Ataxie'),
+                           ('Ataxie langer dan 2 jaar geleden.', 'Ataxie'), ('Ataxie al 2 jaar geleden.', 'Ataxie'),
+                           ('Ataxie minder dan 3 weken geleden.', 'Ataxie'), ('Ataxie il y a plus de 2 ans.', 'Ataxie'),
+                           ('Ataxie il y a moins de 3 semaines.', 'Ataxie'), ('Ataxie il y a au moins 2 ans.', 'Ataxie')):
+            self.assertIn('reason', self.go(text, word, 'procedure'), text)
+        self.assertEqual(self.go('Ataxia 3 weeks ago.', 'Ataxia', 'procedure')['rule'], 'weeks_ago')
+
+    def test_3_a_phenotype_is_pinned_only_where_the_clause_says_nothing_of_now_change_or_a_lasting_state(self):
+        self.refused([('She is a 6-year-old girl with Dravet syndrome and developmental delay.', 'developmental delay'),
+                      ('Une fillette de 6 ans avec un retard de développement.', 'retard de développement'),
+                      ('Een meisje van 6 jaar oud met een ontwikkelingsachterstand.', 'ontwikkelingsachterstand'),
+                      ('On examination today she has hypotonia.', 'hypotonia'), ('This year she has had hypotonia.', 'hypotonia'),
+                      ('Bij onderzoek vandaag heeft zij hypotonie.', 'hypotonie'),
+                      ("À l'examen aujourd'hui elle présente une hypotonie.", 'hypotonie'),
+                      ('Her seizures worsened in May 2024.', 'seizures'), ('Seizure frequency increased in March 2024', 'Seizure'),
+                      ('The seizures recurred in April 2024.', 'seizures'), ('Her last seizure was on 12 May 2024.', 'seizure'),
+                      ('He had a further seizure on 12 May 2024.', 'seizure'), ('Seizures resolved in 2023.', 'Seizures'),
+                      ('Hypotonia already present in March 2024.', 'Hypotonia'),
+                      ('Ses crises se sont aggravées en mai 2024.', 'crises'), ('De aanvallen namen toe in mei 2024.', 'aanvallen'),
+                      ('Since the last visit her seizures have improved.', 'seizures'),
+                      ('Seizures well controlled since March 2024.', 'Seizures'),
+                      ('In the last 2 weeks she has had daily seizures.', 'seizures'),
+                      ('Seizures more frequent for 3 months now.', 'Seizures'), ('Sinds 3 maanden dagelijks aanvallen.', 'aanvallen'),
+                      ('No further seizures since the age of 4.', 'seizures'), ('Seizure-free since January 2024.', 'Seizure'),
+                      ('Depuis 3 mois, des crises quotidiennes.', 'crises')])
+        # controls: an onset stays a pin
+        for text, word, rule in (('Seizures began in March 2024.', 'Seizures', 'month'),
+                                 ('Seizures began on 12 May 2024.', 'Seizures', 'date'),
+                                 ('De aanvallen begonnen in mei 2023.', 'aanvallen', 'month'),
+                                 ('Les crises ont débuté en mai 2023.', 'crises', 'month'),
+                                 ('Seizures began at 8 months.', 'Seizures', 'age_months')):
+            self.assertEqual(self.go(text, word)['rule'], rule, text)
+
+    def test_3_the_phenotype_refusals_are_the_planted_defect_phenotype_role_blind(self):
+        self.addCleanup(mt2._scan.cache_clear)
+        text, word = 'Her seizures worsened in May 2024.', 'seizures'
+        self.assertIn('reason', self.go(text, word))
+        with patch.object(mt2, '_DEFECT', 'phenotype_role_blind'):
+            got = self.go(text, word)
+            self.assertEqual((got['rule'], got['bound']), ('month', 'pin'))
+            self.assertEqual(self.go('She is a 6-year-old girl with ataxia.', 'ataxia')['rule'], 'age_years')
+
+    def test_4_a_noun_diagnosis_is_not_the_day_it_was_made(self):
+        for text, word in (('She is a 6-year-old girl with a diagnosis of Dravet syndrome.', 'Dravet syndrome'),
+                           ('Referred in March 2024 with a diagnosis of Dravet syndrome.', 'Dravet syndrome'),
+                           ('The diagnosis of Dravet syndrome was revised to GEFS+ in March 2024.', 'Dravet syndrome'),
+                           ('We discussed the diagnosis of Dravet syndrome on 3 June 2024.', 'Dravet syndrome'),
+                           ('Dravet syndrome was confirmed on genetic testing sent in March 2024.', 'Dravet syndrome'),
+                           ('Diagnose Dravet-syndroom in maart 2024.', 'Dravet-syndroom'),
+                           ('Diagnostic de syndrome de Dravet en mars 2024.', 'syndrome de Dravet'),
+                           ('Het syndroom van Dravet werd herzien in maart 2024.', 'syndroom van Dravet')):
+            self.assertIn('reason', self.go(text, word, 'diagnosis'), text)
+        for text, word in (('Dravet syndrome was diagnosed in March 2024.', 'Dravet syndrome'),
+                           ('Dravet-syndroom werd gediagnosticeerd in maart 2024.', 'Dravet-syndroom'),
+                           ('Syndrome de Dravet diagnostiqué en mars 2024.', 'Syndrome de Dravet')):
+            self.assertEqual(self.go(text, word, 'diagnosis')['bound'], 'pin', text)
+
+    def test_6_two_roles_in_one_clause_refuse_whatever_stands_between_the_cues(self):
+        for text in ('Valproate started at another hospital was stopped in March 2024.',
+                     'Valproate started by her GP was stopped in March 2024.',
+                     'Valproate was started elsewhere and has now been weaned in March 2024.',
+                     'Valproate was started and stopped on 12 May 2024.',
+                     'Valproaat gestart door de huisarts werd gestopt in maart 2024.',
+                     'Valproaat werd elders gestart en is nu afgebouwd in maart 2024.',
+                     'Valproate débuté ailleurs a été arrêté en mars 2024.',
+                     'Valproate a été débuté puis arrêté le 12 mai 2024.'):
+            self.assertIn('reason', self.go(text, 'Valproate' if text.startswith('Valproate') else 'Valproaat', 'medication'), text)
+        self.assertEqual(self.go('Valproate was started in March 2024.', 'Valproate', 'medication')['bound'], 'pin')
+        self.assertEqual(self.go('Valproate was stopped in March 2024.', 'Valproate', 'medication')['bound'], 'upper')
+        self.assertEqual(self.go('Valproaat werd gestopt in maart 2024.', 'Valproaat', 'medication')['bound'], 'upper')
+        # diagnoses and genetic tests too
+        self.assertEqual(self.go('Known with Dravet syndrome, diagnosed in March 2024.', 'Dravet syndrome', 'diagnosis'),
+                         {'reason': 'role_refused'})
+        self.assertEqual(self.go('SCN1A sample sent in March 2024, result came back.', 'SCN1A', 'gene'), {'reason': 'role_refused'})
+
+    def test_7_a_request_or_a_performance_is_not_the_sample_day(self):
+        for text, word in (('Genetic testing for SCN1A was requested in March 2024.', 'SCN1A'),
+                           ('SCN1A was ordered in March 2024.', 'SCN1A'), ('Referred for SCN1A testing in March 2024.', 'SCN1A'),
+                           ('Consented for SCN1A in March 2024.', 'SCN1A'), ('SCN1A werd aangevraagd in maart 2024.', 'SCN1A'),
+                           ('SCN1A testing was performed in March 2024.', 'SCN1A'),
+                           ('SCN1A testing was done in March 2024.', 'SCN1A'), ('SCN1A a été réalisé en mars 2024.', 'SCN1A'),
+                           ('SCN1A werd uitgevoerd in maart 2024.', 'SCN1A'), ('SCN1A a été demandé en mars 2024.', 'SCN1A')):
+            self.assertIn('reason', self.go(text, word, 'gene'), text)
+        self.assertEqual(self.go('The SCN1A sample was sent in March 2024.', 'SCN1A', 'gene')['bound'], 'pin')
+
+    def test_8_a_number_that_is_not_the_age_at_the_finding_refuses(self):
+        self.refused([('At 6 months on valproate seizures persisted.', 'seizures'), ("Seizures began at 3 months' follow-up.", 'Seizures'),
+                      ('Seizures began at 3 months of follow-up.', 'Seizures'), ('Seizures began at 6 months post-op.', 'Seizures'),
+                      ('Seizures began at 6 months after surgery.', 'Seizures'), ('Seizures began at 6 months into treatment.', 'Seizures'),
+                      ('Aanvallen begonnen op 6 maanden na operatie.', 'Aanvallen'),
+                      ('Crises débutées à 6 mois sous valproate.', 'Crises'), ('Crises débutées à 6 mois après la chirurgie.', 'Crises')])
+        self.assertEqual(self.go('Seizures began at 6 months of age.', 'Seizures')['rule'], 'age_months')
+        self.assertEqual(self.go('Seizures began at 6 months of life.', 'Seizures')['rule'], 'age_months')
+
+    def test_9_a_month_followed_by_a_count_is_not_a_date(self):
+        self.refused([('In March 3 seizures occurred.', 'seizures'), ('In June 4 seizures were recorded.', 'seizures'),
+                      ('In mei 2 aanvallen.', 'aanvallen'), ('En mai 2 crises.', 'crises'),
+                      ('Since March 2 seizures have occurred.', 'seizures'), ('In March 2024 3 seizures occurred.', 'seizures')],
+                     'procedure')
+
+    def test_10_the_yearless_gaps_close_under_y0(self):
+        self.refused([('She was seen in clinic on 03/04/2019. On 12 May she had her first seizure.', 'seizure'),
+                      ('She was seen in clinic on 2019-04-03. On 12 May she had her first seizure.', 'seizure'),
+                      ("She had a seizure in '19.", 'seizure'), ('She had a seizure in ’19.', 'seizure')], 'procedure')
+        self.assertEqual(self.go('She was admitted 3 years ago.', 'admitted', 'procedure')['rule'], 'years_ago')
+
+    def test_11_a_prescription_or_a_plan_is_not_a_start(self):
+        for text in ('Valproate was prescribed in March 2024; she started it in May.', 'Valproate was prescribed in March 2024.',
+                     'Starting valproate in March 2024 was discussed but not done.', 'Valproate was considered in March 2024.',
+                     'Valproaat werd voorgeschreven in maart 2024.', 'Valproate a été prescrit en mars 2024.',
+                     'Valproaat werd besproken in maart 2024.', 'Le démarrage du valproate a été discuté en mars 2024.'):
+            self.assertIn('reason', self.go(text, 'Valproate' if 'Valproate' in text else 'valproate' if 'valproate' in text
+                                            else 'Valproaat', 'medication'), text)
+
+    def test_the_refusals_come_before_any_narrowing_so_the_other_lists_stay_empty_of_additions(self):
+        # a round-2 list can only refuse or identify a unit: the loose reader fills a number and wildcards, nothing else
+        self.assertTrue(mt2._loose('more than {N}').startswith('(?<!\\w)more'))
+        self.assertIsNotNone(mt2._words([r'never'], ()).search('she never did'))
+
+
+class RoundTwoTests(unittest.TestCase):
+    """The second blind round (`blind-r2.json`, digest-pinned): its lists only refuse or identify a unit, never narrow otherwise."""
+
+    def test_the_file_is_pinned_and_read(self):
+        self.assertIn('blind-r2.json', mt2.LEXICON_DIGESTS)
+        self.assertIn('blind-r2.json', mt2.lexicon_digests())
+        self.assertEqual(mt2._R2['unit_days']['en'][0], 'day')
+        self.assertTrue(mt2._R2_UNITS)
+
+    def test_unit_words_it_names_are_read_as_units_and_the_risky_ones_are_not(self):
+        for text, word in (('A seizure at 6 wks.', 'seizure'), ('Een aanval op 6 wkn.', 'aanval'), ('Een aanval op 6 weken.', 'aanval')):
+            got = read(text, word)
+            self.assertEqual((got['rule'], got['earliest'][:10], got['latest'][:10]), ('age_weeks', '2019-04-17', '2019-04-27'), text)
+        self.assertEqual(read('A seizure at 6 mnd.', 'seizure')['rule'], 'age_months')
+        # single letters, "mon" (Monday), French "sa" and UK fractions are not units here: the number stays uncovered and refuses
+        for text, word in (('A seizure at 6 w.', 'seizure'), ('Une crise à 32 SA.', 'crise'), ('A seizure at 6/52.', 'seizure'),
+                           ('A seizure at 3/12.', 'seizure')):
+            self.assertIn('reason', read(text, word), text)
+        # a word two units claim ("jr": Dutch years, French days) is not read in either
+        self.assertNotIn('jr', mt2._R2_UNITS)
+        self.assertNotIn('sa', mt2._R2_UNITS)
+        self.assertNotIn('m', mt2._R2_UNITS)
+
+    def test_gestational_and_corrected_ages_are_never_a_postnatal_age(self):
+        for text, word in (('A seizure at 32 weeks gestation.', 'seizure'), ('A seizure at 38 weken AD.', 'aanval'),
+                           ('Een aanval bij 38 weken zwangerschapsduur.', 'aanval'), ('Une crise à 32 SA.', 'crise'),
+                           ('A seizure at 6 weeks corrected age.', 'seizure'), ('A seizure at 6 months corrected.', 'seizure'),
+                           ('Een aanval op 6 maanden gecorrigeerd.', 'aanval'), ('Une crise à 6 mois corrigés.', 'crise')):
+            word = 'seizure' if 'seizure' in text else 'aanval' if 'aanval' in text else 'crise'
+            self.assertIn('reason', read(text, word), text)
+        got = read('A seizure at 6 months of age.', 'seizure')
+        self.assertEqual(got['rule'], 'age_months')
+
+    def test_a_number_after_a_month_name_that_is_neither_a_day_nor_a_year_refuses(self):
+        for text, word in (('A seizure in March 3 times.', 'seizure'), ('Een aanval in maart 3 keer.', 'aanval'),
+                           ('Une crise en mars 3 fois.', 'crise')):
+            self.assertIn('reason', read(text, word), text)
+        self.assertEqual(read('A seizure in March 2021.', 'seizure')['rule'], 'month')
+
+    def test_hedged_since_and_present_state_words_refuse(self):
+        for text, word, kind in (('Ataxia since at least March 2021.', 'Ataxia', 'phenotype'),
+                                 ('Ataxia momenteel sinds maart 2021.', 'Ataxia', 'phenotype'),
+                                 ('Ataxie actuellement, depuis mars 2021.', 'Ataxie', 'phenotype')):
+            self.assertIn('reason', read(text, word, kind), text)
 
 
 class DefectTests(unittest.TestCase):
@@ -480,6 +713,8 @@ class DefectTests(unittest.TestCase):
                                ('2020-06-01', '2020-06-01'), {'previous': '2021-01-04'}),
         'naive_years': ('A seizure at 4 years.', 'seizure', 'phenotype', ('2022-12-01', '2022-12-01'), {}),
         'month_off_by_one': ('A seizure at 8 months.', 'seizure', 'phenotype', ('2019-11-01', '2019-11-01'), {}),
+        'phenotype_role_blind': ('Her seizures worsened in May 2021.', 'seizures', 'phenotype', ('2020-01-01', '2020-01-01'), {}),
+        'year_back': ('A seizure on 12 May 2021.', 'seizure', 'procedure', ('2021-05-12', '2021-05-12'), {}),
     }
 
     def meets(self, got, truth):

@@ -180,7 +180,7 @@ class RequestTests(unittest.TestCase):
 class StructureTests(unittest.TestCase):
     def test_no_module_imports_this_tool_and_no_earlier_importer_check_is_tripped(self):
         # E3d's tool builds on this one by design (and on E3b's and E1c's), as E5a's does on E3b's; the served builder imports the linker.
-        self.assertEqual(sorted(set(em.importers()) - {'tools/e3d_measure.py'}), [])
+        self.assertEqual(sorted(set(em.importers()) - {'tools/e3d_measure.py', 'tools/e0c_measure.py'}), [])
         self.assertEqual(sorted((set(em1.importers()) | set(e3.importers())) - em.IMPORTERS_OF_EARLIER
                                 - {'tools/e1d_evaluate.py', 'demos/mockups/store_served.py', 'tools/e3d_measure.py',
                                    'tools/e0c_measure.py'}), [])

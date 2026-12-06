@@ -47,11 +47,13 @@ MONTH = 30.44  # the fixed reading's month, in days
 OPEN = '0001-01-01T00:00'  # the open end of an upper bound: the caller clamps it to its floor (si.micros reads it as 0)
 DATA = Path(__file__).resolve().parent / 'data' / 'mention_time2'
 CLDR_FILE = 'cldr-49.0.0.json'
-LEXICON_FILES = (CLDR_FILE, 'blind-r1.json', 'dev-refusals.json')
+R2_FILE = 'blind-r2.json'  # round 2 of the blind lists: refusal categories and unit words only; read when present
+LEXICON_FILES = (CLDR_FILE, 'blind-r1.json', R2_FILE, 'dev-refusals.json')
 LEXICON_DIGESTS = {
     'cldr-49.0.0.json': '76e85c2e25accd0ba9231b6b7690a1fb5892ade8aac47c39c10d4e1c401f9bfd',
     'blind-r1.json': '6ad4346331815c8e5be5e8803ad030fb75488efbd79fc3b91a7c1b89925a17a3',  # = the blind delivery's sha256
-    'dev-refusals.json': 'db888a99674d5a0b21064014f6c26f231f25675ddd947ba29f989dce78202117',
+    'blind-r2.json': '145ee9197e358e742510f961a780a7f3696a277980b2e4fc285f71ad9477d9e2',  # = the second blind delivery's sha256
+    'dev-refusals.json': '37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570',
 }
 
 RULES = {
@@ -80,7 +82,8 @@ RULES = {
     'yesterday': 'yesterday (also last night, the day before yesterday): the letter minus 2 days to the letter',
     'today': 'today, this morning: the letter minus 1 day to the letter',
     'since_previous_visit': 'since the last visit: from the start of the same source\'s previous letter to the letter',
-    'age_days': 'at N days: day N of life, plus or minus 1 day',
+           'age_days': 'at N days: day N of life, plus or minus 1 day',
+    'age_weeks': 'at N weeks: N-1/2 up to (not including) N+1 weeks of age',
     'age_months': 'at N months: N-1/2 up to (not including) N+1 months of age, under both month readings',
     'age_years_months': 'at N years M months: M-1/2 up to M+1 months after N years of age, under both readings',
     'age_years': 'at N years: N-1/2 up to (not including) N+1 years of age, under both readings',
@@ -92,15 +95,19 @@ RULES = {
     'since': 'since a date: a state that has lasted since it',
 }
 REASONS = ('several_expressions', 'several_mentions', 'role_refused', 'no_expression', 'no_previous_letter', 'invalid_date',
-           'ambiguous_numeric_date', 'yearless_conflict', 'event_relative', 'duration', 'vague', 'unparsed_time_token',
-           'kind_unsupported',
-           # added by the implementer (reported): a plan or a condition, a refusal learned from development letters
-           'planned_future', 'dev_refusal')
+           'ambiguous_numeric_date', 'event_relative', 'duration', 'vague', 'unparsed_time_token', 'kind_unsupported',
+           # added by the implementer (reported): a plan or a condition; Y0 (every yearless date); a limit word before a time
+           # ("before March 2024", "more than 2 years ago"); a number that is not the age at the finding ("at 6 months on
+           # valproate", a current age, a decimal age)
+           'planned_future', 'yearless', 'limit_word', 'not_an_age')
 
 # Planted defects (E0c rule 4, each must be caught on a fixture); None in every real run.
 _DEFECT = None
 DEFECTS = ('whole_clause', 'role_blind', 'yearless_previous_year', 'month_first', 'event_relative_as_letter',
-           'rounding_only', 'season_narrow', 'since_previous_cue', 'naive_years', 'month_off_by_one')
+           'rounding_only', 'season_narrow', 'since_previous_cue', 'naive_years', 'month_off_by_one',
+           # checkpoint 2: reported (the phenotype refusals off: v2 as checkpoint 1 read a phenotype) and ruled on letters (every
+           # narrowed range shifted back 365 days)
+           'phenotype_role_blind', 'year_back')
 
 KINDS = ('phenotype', 'procedure', 'medication', 'diagnosis', 'gene', 'genetic')
 CAP = 200  # the largest N the relative and age forms read
@@ -170,13 +177,56 @@ for _k in [k for k in MONTH_OF if k in NUM_OF or k in ORDINAL_OF]:
     MONTH_OF[_k + '.'] = MONTH_OF.pop(_k)
 
 
+def _r2_cats():
+    path = DATA / R2_FILE
+    return json.loads(path.read_text(encoding='utf-8'))['categories'] if path.exists() else {}
+
+
+_R2 = _r2_cats()
+
+
+def _r2_unsure():
+    path = DATA / R2_FILE
+    return {e['form'].lower() for e in json.loads(path.read_text(encoding='utf-8')).get('unsure', [])} if path.exists() else set()
+
+
+def _r2_entries(cat):
+    """The round-2 blind entries of a category (empty until `blind-r2.json` is delivered)."""
+    return [_norm(e).strip() for lang in LANGS for e in _R2.get(cat, {}).get(lang, []) if e.strip()]
+
+
 def _alt(words):
     return '|'.join(re.escape(w).replace('\\ ', r'\s+') for w in sorted(set(words), key=lambda w: (-len(w), w)))
 
 
 _MONTH_RE = r'(?:' + _alt(MONTH_OF) + r')'
 _NUM_RE = r'(?:\d+|' + _alt(NUM_OF) + r')'
-_NUM_TOKEN = re.compile(r'(?<!\w)' + _NUM_RE + r'(?!\w)')
+_NUM_TOKEN = re.compile(r'(?<![\w.,;/])' + _NUM_RE + r'(?!\w)')
+
+
+def _loose(entry):
+    """The regex of a round-2 entry: `{N}` is a number, any other slot a few words; used only to refuse or to read a unit."""
+    parts = []
+    for token in re.split(r'(\{[A-Za-z]+\})', entry):
+        if token == '{N}':
+            parts.append(_NUM_RE)
+        elif token.startswith('{'):
+            parts.append(r'\S+(?:\s+\S+){0,3}?')
+        elif token.strip():
+            parts.append(r'\s+'.join(re.escape(w) for w in token.split()))
+    body = ''.join(parts)
+    return (r'(?<!\w)' if entry[:1].isalnum() or entry[:1] == '{' else '') + body + \
+        (r'(?!\w)' if entry[-1:].isalnum() or entry[-1:] == '}' else '')
+
+
+def _words(stems, cats=()):
+    """A regex over whole words: `stems` are regex fragments (`worsen\\w*`), `cats` round-2 categories added as loose phrases."""
+    parts = list(stems) + [_loose(e) for c in cats for e in _r2_entries(c)]
+    if not parts:
+        return re.compile(r'(?!)')
+    return re.compile('|'.join(f'(?<!\\w)(?:{p})(?!\\w)' if not p.startswith('(?<') else p for p in parts))
+
+
 _DAY_WORDS = _alt(ORDINAL_OF)
 
 _SEASONS = _CATS['season_names']
@@ -274,15 +324,12 @@ for _a in _BLIND['ambiguous'] + _BLIND['unsure']:
         _REFUSE_UNPARSED.append(_f)
 _UNPARSED_RE = _combined([e for e in _REFUSE_UNPARSED if len(e) > 3])
 
-_NEUTRAL_VAGUE = {'enfant', 'petit', 'petite', 'nourrisson', 'bébé', 'adolescent', 'adolescente', 'adulte', 'ancien', 'ancienne',
-                  'chronic', 'chronisch', 'chronique', 'always', 'altijd', 'toujours', 'once', 'eens', 'ooit', 'intermittently',
-                  'occasionally', 'soms', 'parfois', 'intermitterend', 'langdurig', 'long-standing', 'longstanding',
-                  'historically'}
+_NEUTRAL_VAGUE = set()  # checkpoint 2 (R6): the words checkpoint 1 took off the refusal list are refusals again
 # quantifiers are vague only of a time ("several months ago", "enkele weken"), not of a thing ("several macules at 6 months")
 _QUANTIFIERS = {'few', 'several', 'many', 'numerous', 'various', 'some', 'enkele', 'paar', 'meerdere', 'verschillende', 'diverse',
                 'veel', 'vele', 'enige', 'sommige', 'quelques', 'plusieurs', 'divers', 'diverses', 'certains', 'certaines',
                 'nombreux', 'nombreuses'}
-_NEUTRAL_EVENT = {'dan', 'alors', 'since', 'sinds', 'depuis'}
+_NEUTRAL_EVENT = {'since', 'sinds', 'depuis'}  # the since words are read by their own rule
 
 
 # how long an event lasted ("lasting about 20 minutes") dates nothing: only a span of days or more is a duration here
@@ -319,6 +366,87 @@ _GUARDS = {r['guard'] for r in _DEV if 'guard' in r}
 _EVENT_AGO = re.compile(r'(' + _NUM_RE + r')\s+(days?|dagen|dag|jours?|weeks?|weken|week|semaines?|months?|maanden|maand|mois|'
                         r'years?|jaar|jaren|ans?|années?)\s+(?:later|after|na|plus tard|après)(?!\w)')
 
+# --------------------------------------------------------------------------------------------------------------------
+# Reviewer-derived refusals (checkpoint 2). Each is a refusal only: none narrows anything. The round-2 blind lists
+# (`blind-r2.json`, when delivered) are added to the matching ones.
+
+# a limit or comparative right before a time: it bounds the time, it is not the time ("before March 2024", "more than 2 years ago")
+_LIMIT_WORDS = ['before', 'after', 'until', 'till', 'by', 'from', 'as of', 'as from', 'prior to', 'up to', 'no later than',
+                'no earlier than', 'not before', 'not until', 'at least', 'at most', 'at the latest', 'more than', 'less than',
+                'over', 'under', 'above', 'below', 'beyond', 'within', 'upwards of', 'nearly', 'almost', 'just over',
+                'just under', 'already', 'voor', 'vóór', 'na', 'tot', 'tot en met', 't/m', 'vanaf', 'per', 'tegen', 'uiterlijk',
+                'minstens', 'ten minste', 'minimaal', 'maximaal', 'hooguit', 'meer dan', 'minder dan', 'langer dan',
+                'korter dan', 'al', 'bijna', 'ruim', 'binnen', 'boven', 'onder', 'avant', 'après', "jusqu'en", "jusqu'à",
+                "jusqu'au", "d'ici", 'à partir de', 'à partir du', 'au moins', 'au plus', 'moins de', "moins d'", 'plus de',
+                "plus d'", 'près de', 'presque', 'déjà', 'dès']
+_LIMIT_WORDS += _r2_entries('limit_before_time') + _r2_entries('comparative_number')
+_LIMIT_BEFORE = re.compile(r'(?:(?<![\w])(?:' + _alt(_LIMIT_WORDS) + r')|[<>≤≥]=?|~)\s*(?:(?:the|de|het|le|la|les|l\'|an?|een|early|mid|'
+                           r'late|end|eind|begin|fin|début|of|in|op|en|au|aux|du|des|d\'|approximately|about|around|circa|'
+                           r'ongeveer|environ)\s*)*$')
+
+# a phenotype is the finding's onset only when the clause says nothing of now, of change or of control (checkpoint-1 hazard 3)
+_PHENO_DEIXIS = _words([r'now', r'currently', r'at present', r'nowadays', r'on (?:examination|exam)', r'today', r'nu',
+                        r'momenteel', r'vandaag', r'bij onderzoek', r'tegenwoordig', r'actuellement',
+                        r"à l'heure actuelle", r"à l'examen", r'ce jour', r"aujourd'hui", r'en ce moment', r'thans'],
+                       ('present_deixis',))
+_PHENO_CHANGE = _words([r'worsen\w*', r'worse', r'improv\w*', r'increas\w*', r'decreas\w*', r'reduc\w*', r'recur\w*',
+                        r'relaps\w*', r'resolv\w*', r'persist\w*', r'ongoing', r'continu\w*', r'ceas\w*', r'stopp?\w*',
+                        r'remission', r'controll?\w*', r'free', r'further', r'another', r'again', r'still', r'frequen\w*',
+                        r'last (?:seizure|episode|attack|event)', r'most recent', r'already', r'no more', r'no longer',
+                        r'verergerd\w*', r'verslecht\w*', r'verbeterd\w*', r'toegenomen', r'toenemen\w*', r'namen toe',
+                        r'afgenomen', r'teruggekeerd', r'opgelost', r'aanhoud\w*', r'blijv\w*', r'nog steeds', r'opnieuw',
+                        r'laatste (?:aanval|insult|episode)', r'vrij van', r'aanvalsvrij', r'gecontroleerd', r'frequent\w*',
+                        r'aggrav\w*', r"s'est aggrav\w*", r'se sont aggrav\w*', r'amélior\w*', r'augment\w*', r'diminu\w*',
+                        r'récidiv\w*', r'résolu\w*', r'persist\w*', r'toujours', r'encore', r'de nouveau',
+                        r'dernière crise', r'dernier épisode', r'libre de', r'sans crise', r'contrôl\w*', r'fréquen\w*',
+                        r'plus de', r'n\'a plus', r'plus jamais', r'déjà'],
+                       ('change_or_state',))
+_MED_START_WORDS = _words([r'start\w*', r'commenc\w*', r'begun', r'began', r'introduc\w*', r'initiat\w*', r'gestart',
+                           r'opgestart', r'begonnen', r'débuté\w*', r'commencé\w*', r'instauré\w*', r'démarré\w*',
+                           r'added', r'toegevoegd', r'ajouté\w*', r'mis sous', r'put on', r'placed on'])
+_MED_STOP_WORDS = _words([r'stopp?\w*', r'discontinu\w*', r'wean\w*', r'taper\w*', r'ceas\w*', r'withdr\w*', r'switch\w*',
+                          r'chang\w*', r'increas\w*', r'decreas\w*', r'reduc\w*', r'titrat\w*', r'adjust\w*', r'replac\w*',
+                          r'gestopt', r'gestaakt', r'afgebouwd', r'afbouw\w*', r'verhoogd', r'verlaagd', r'opgehoogd',
+                          r'vervangen', r'aangepast', r'arrêt\w*', r'sevr\w*', r'interrompu\w*', r'diminu\w*', r'augment\w*',
+                          r'remplac\w*', r'no longer', r'niet meer', r'ne prend plus'])
+_MED_NOT_STARTED = _words([r'not (?:been )?(?:started|begun|commenced|done|initiated)', r'discuss\w*', r'consider\w*', r'planned',
+                           r'proposed', r'recommend\w*', r'advised', r'suggest\w*', r'declined', r'niet gestart', r'niet gedaan',
+                           r'overwogen', r'besproken', r'gepland', r'voorgesteld', r'aanbevolen', r'geweigerd', r'pas commencé',
+                           r'pas débuté', r'envisagé\w*', r'discuté\w*', r'prévu\w*', r'proposé\w*', r'refusé\w*',
+                           r'recommandé\w*', r'pas fait'], ('med_not_started',))
+_DX_MADE_WORDS = _words([r'diagnos\w*', r'confirm\w*', r'establish\w*', r'gediagnosticeerd', r'vastgesteld', r'bevestigd',
+                         r'gesteld', r'aangetoond', r'diagnostiqu\w*', r'établi\w*', r'posé', r'retenu', r'found to have',
+                         r'identified as'])
+_DX_NOUN = _words([], ('diagnosis_noun',))
+_NON_AGE = _words([], ('non_age_at_n',))  # "at {N} months on ...", read from the start of an age
+_CUR_AGE = _words([], ('current_age_descriptor',))
+# "in March 3 seizures": a number after a month name that is not a day or a year (the writer's list of words that open the phrase)
+_COUNT_AFTER_MONTH = (re.compile(r"(?<!\w)(?:" + _alt(_r2_entries('count_after_month')) + r")\s*-?\s*" + _MONTH_RE
+                                 + r"\s+\d{1,2}(?![\d/.:-])(?!\s*,?\s*\d{4})(?!\s*(?:st|nd|rd|th)\b)")
+                      if _r2_entries('count_after_month') else re.compile(r'(?!)'))
+_DX_KNOWN_WORDS = _words([r'known', r'bekend\w*', r'connu\w*', r'history', r'voorgeschiedenis', r'antécédent\w*', r'atcd\w*',
+                          r'pmh', r'longstanding', r'pre-existing', r'previously', r'eerder', r'reeds', r'préexistant\w*',
+                          r'ancien\w*'])
+_DX_PROVISIONAL_WORDS = _words([r'suspect\w*', r'possible', r'possibly', r'probable', r'probably', r'likely', r'vermoed\w*',
+                                r'verdenking', r'mogelijk\w*', r'waarschijnlijk\w*', r'vraisemblabl\w*', r'suspicion',
+                                r'présumé\w*', r'query', r'working diagnosis', r'provisional', r'differential'])
+_DX_REVISED = _words([r'revis\w*', r'chang\w*', r'reclassif\w*', r'herzien', r'gewijzigd', r'révis\w*', r'modifié\w*',
+                      r'changé\w*', r'replaced', r'vervangen', r'remplacé\w*', r'retracted', r'ruled out', r'excluded',
+                      r'uitgesloten', r'exclu\w*'])
+_GENETIC_TESTING = _words([r'genetic\s+(?:test\w*|analys\w*)', r'genetisch\w*\s+(?:onderzoek|test\w*)', r'test génétique',
+                           r'analyse génétique', r'sequenc\w*', r'exome', r'panel', r'gentest', r'sample\w*', r'dna', r'afname',
+                           r'afgenomen', r'prélèvement\w*', r'requested', r'ordered', r'sent'])
+_GEN_SAMPLE_WORDS = _words([r'sample\w*', r'sent', r'taken', r'drawn', r'blood', r'bloed', r'dna', r'swab', r'saliva',
+                            r'speeksel', r'afgenomen', r'ingestuurd', r'opgestuurd', r'verstuurd', r'bloedafname',
+                            r'prélev\w*', r'envoy\w*'])
+_GEN_RESULT_WORDS = _words([r'result\w*', r'came back', r'returned', r'revealed', r'showed', r'found', r'identified', r'detected',
+                            r'demonstrated', r'uitslag\w*', r'toonde', r'gevonden', r'résultat\w*', r'revenu\w*', r'montré',
+                            r'révélé', r'identifié', r'retrouvé', r'reclassif\w*', r'reported', r'rapport', r'report'])
+_GEN_NOT_SAMPLE = _words([r'request\w*', r'order\w*', r'referr\w*', r'consent\w*', r'aangevraagd', r'aanvraag', r'verwezen',
+                          r'toestemming', r'demandé\w*', r'demande', r'prescri\w*', r'adressé\w*', r'consentement', r'arranged',
+                          r'planned', r'perform\w*', r'done', r'carried out', r'uitgevoerd', r'verricht', r'gedaan',
+                          r'réalisé\w*', r'effectué\w*'], ('gen_request', 'gen_performed'))
+
 # cues: (prefix regex, suffix regex) around the mention's slot {X}, or a clause-level cue
 _DOSE = r'(?:\s*\d[\d.,/]*\s*(?:mg|g|mcg|µg|ml)(?:/(?:kg|day|d|dag|j|jour|m2))*(?:/(?:day|d|dag|j|jour))?)?'
 _SLOT_T = r'[^.;:]{1,60}?'
@@ -338,11 +466,33 @@ def _cue_part(text):
     return ''.join(out)
 
 
+# blind cue entries this reader does not take as the cue the list names (reviewer-derived refusals, checkpoint 2): a noun
+# "diagnosis of X" is not "diagnosed"; a request, referral or performance is not the day the sample was taken; "prescribed" is
+# not the day a drug was started
+_VERBAL = re.compile(r"\b(?:was|werd|is|a été|made|gesteld|posé|établi|confirm|establish|retenu|stelden|stellen|hebben|kreeg|given|"
+                     r"received|reçu|nous avons|we)\b")
+_NOUN_DX = re.compile(r"\b(?:diagnosis|diagnose|diagnostic|dx)\b")
+_NOT_SAMPLE = re.compile(r"request|order|referr|consent|aangevraagd|aanvraag|vroegen|vragen|demand|prescri|adress|toestemming|"
+                         r"consentement|perform|done|carried out|uitgevoerd|verricht|gedaan|réalis|effectu|arranged|initiated|"
+                         r"lancé|programm|ingezet|in gang|geprikt|geprikt|ingezet")
+_NOT_START = re.compile(r"prescri|voorgeschreven|trial|proefbehandeling|essai")
+
+
+def _cue_kept(cat, e):
+    if cat == 'dx_made' and _NOUN_DX.search(e) and not _VERBAL.search(e):
+        return False
+    if cat == 'gen_sample' and _NOT_SAMPLE.search(e):
+        return False
+    if cat == 'med_start' and _NOT_START.search(e):
+        return False
+    return True
+
+
 def _compile_cues(cat):
     """(prefix-only, suffix-only, both, clause-level) matchers of a cue category."""
     prefix, suffix, both, clause_level = [], [], [], []
     for e in sorted(set(_entries(cat)), key=lambda e: (-len(e), e)):
-        if e in SINCE_WORDS:
+        if e in SINCE_WORDS or not _cue_kept(cat, e):
             continue
         if '{X}' not in e:
             clause_level.append(e)
@@ -382,7 +532,7 @@ _UNITS = {'min', 'mins', 'minute', 'minutes', 'minuten', 'minuut', 'sec', 'secs'
 _UNIT_AFTER = re.compile(r'\s*(?:' + _alt(_UNITS) + r')(?!\w)')
 _WEEKDAY_RE = re.compile(r'(?<!\w)(?:' + _alt(w for lang in LANGS for w in (_norm(x) for x in _CATS['weekday_names'][lang])
                                               if len(w.rstrip('.')) >= 5) + r')(?!\w)')  # not "vrij" (free), "zon", "ma"
-_TIMEWORD_RE = re.compile(r"(?<!\w)(?:ago|geleden|yesterday|gisteren|vandaag|today|aujourd'hui)(?!\w)")
+_TIMEWORD_RE = re.compile(r"(?<!\w)(?:ago|geleden|yesterday|gisteren|vandaag|today|aujourd'hui|hier)(?!\w)")  # "hier": French yesterday, Dutch here
 _AUXILIARY = re.compile(r"(?<!\w)(?:a|ont|avait|avaient|ait|aient|ayant|aurait|auraient|eu|avoir|n'a|n'ont)\s+$")
 _NUMBER_RE = re.compile(r'(?<![\w.,:/-])\d+(?:[.,:/]\d+)*(?![\w])')
 
@@ -452,23 +602,63 @@ _MONTH_ONLY = re.compile(r'(?<![\w])(?P<mon>' + _MONTH_RE + r')(?![\w])\.?')
 _YEAR_RANGE = re.compile(r'(?<![\w.,:/+-])((?:19|20)\d{2})\s*[-–/]\s*((?:19|20)\d{2})(?![\w/])')
 _SINCE_BEFORE = re.compile(r'(?<!\w)(?:since|sinds|sedert|depuis|dès)\s+(?:(?:the|de|het|le|la|les|about|around|approximately|'
                            r'circa|ca|ongeveer|omstreeks|environ|in|op|en|au|mid|early|late|begin|eind|début|fin)\s+)*$')
-_UNIT_WORD = re.compile(r'(?<!\w)(?P<n>' + _NUM_RE + r')\s*-?\s*(?P<u>days?|dag(?:en)?|jours?|j\b|weeks?|weken|semaines?|months?|maanden?|'
-                        r'maandse|mois|years?|jaar|jaren|jarige|ans?\b|années?)', re.IGNORECASE)
-_AGE_UNIT = r'(?:days?|dag(?:en)?|jours?|months?|maanden?|maandse|mois|years?|jaar|jaren|jarige|ans?\b|années?)'
+_UNIT_STEMS = (r'days?|dag(?:en)?|jours?|d\b|j\b|weeks?|wks?\b|weken|wkn|semaines?|sem\b|months?|mos?\b|mths?\b|mnds?\b|mnd\.|maanden?|maandse|mois|m\b|'
+               r'years?|yrs?\b|y\b|jaar|jaren|jarige|jr\b|ans?\b|années?')
+# Round 2's unit words are used to READ a unit, never to narrow otherwise. Dropped (so the number stays uncovered and the half-parse
+# guard refuses): the writer's unsure forms, single letters and "mon" (Monday), French "sa" (gestational weeks), UK fractions, and
+# any word two units claim ("jr" is Dutch years and French days).
+_R2_SEEN, _R2_UNITS = {}, {}
+_R2_UNSURE = _r2_unsure()
+for _cat, _unit in (('unit_days', 'day'), ('unit_weeks', 'week'), ('unit_months', 'month'), ('unit_years', 'year')):
+    for _w in _r2_entries(_cat):
+        _k = _w.rstrip('.').lower()
+        if re.fullmatch(r"[^\W\d_][\w'-]*\.?", _w):
+            _R2_SEEN.setdefault(_k, set()).add(_unit)
+            if len(_k) > 1 and _k not in ('mon', 'sa') and _k not in _R2_UNSURE and _w.lower() not in _R2_UNSURE:
+                _R2_UNITS[_k] = _unit
+_R2_UNITS = {k: u for k, u in _R2_UNITS.items() if len(_R2_SEEN[k]) == 1}
+if _R2_UNITS:
+    _UNIT_STEMS += r'|(?:' + _alt(sorted(_R2_UNITS)) + r')(?!\w)'
+_UNIT_WORD = re.compile(r'(?<![\w.,;/])(?P<n>' + _NUM_RE + r')\s*-?\s*(?P<u>' + _UNIT_STEMS + r')', re.IGNORECASE)
+_AGE_UNIT = r'(?:' + _UNIT_STEMS + r')'
 _AGE_TAIL = re.compile(r'\s*-?\s*(?P<n>' + _NUM_RE + r')?\s*(?P<u>' + _AGE_UNIT + r')(?:\s*(?:and|en|et)?\s*(?P<m>' + _NUM_RE +
                        r')\s*(?P<u2>months?|maanden?|mois))?(?!\w)')
-_NOT_AGE_AFTER = re.compile(r'\s*(?:of\s+(?:treatment|therapy|follow|fever|life support)|van\s+(?:behandeling|therapie)|de\s+traitement)')
+# an age followed by these is a duration of something else ("at 6 months on valproate", "at 3 months' follow-up")
+_AGE_BAD_AFTER = re.compile(r"\s*(?:on|post|after|follow-?up|review|into|of(?!\s+(?:age|life|vie|leven))|op|na|sous|sur|après|"
+                            r"tijdens|during|with|met|bij)(?!\w)|\s*'s?\s+(?:follow|review)|[.,;/]\d|½")
+# a written age that is the child's age now ("a 6-year-old girl", "fillette de 6 ans", "aged 6") or a decimal one is not an age at
+# the finding; one that counts from birth ("3 days after birth") is
+_DESCRIPTOR = re.compile(r"(?:\d|(?:" + _alt(NUM_OF) + r")(?!\w)|aged\b|age\b|leeftijd\b|âgé|âgée|enfant|garçon|fille|fillette|"
+                         r"patient|patiente|jeune|nourrisson|bébé|nouveau-né)")
+_CORRECTED = re.compile(r"corrected|gecorrigeerd|corrig|kalenderleeftijd\w*\s+gecorr")  # an age offset by prematurity: refused
+_GESTATIONAL = re.compile(r"gestation|zwangerschap|amenorr|aménorrh|\bsa\b|\bad\b|\bga\b|\bgw\b|\bpma\b|postmenstru|conceptional")
+_AGE_OK_AFTER = re.compile(r"\s*(?:" + '|'.join([r"of\s+(?:age|life)", r"old\b", r"oud\b", r"d'âge", r"de vie", r"d'age"]
+                                                + [_loose(e).replace('(?<!\\w)', '') for e in _r2_entries('age_suffixes')
+                                                   if not _CORRECTED.search(e)]) + r")")
+_FROM_BIRTH = re.compile(r"after birth|postnatal|de vie|naissance|geboorte|of life|levens|dol\b|day \d")
+_FRACTIONAL = re.compile(r"\d\s*[.,;/½]\s*\d|½|half|demi|anderhalf|halve")
+# the year default of a bare "at 6" holds only when nothing follows the number
+_BARE_END = re.compile(r"\s*(?:$|[.,)](?!\d))")
+_APOS_YEAR = re.compile(r"(?<!\w)['’]\d{2}(?!\d)")
 
 
 def _unit_of(word):
     w = word.lower()
-    if w.startswith(('day', 'dag', 'jour')) or w == 'j':
+    if w.rstrip('.') in _R2_UNITS:  # a unit the second blind round names
+        return _R2_UNITS[w.rstrip('.')]
+    if w.startswith(('day', 'dag', 'jour')) or w in ('j', 'd'):
         return 'day'
-    if w.startswith(('week', 'weken', 'semaine')):
+    if w.startswith(('week', 'weken', 'wk', 'semaine')) or w == 'sem':
         return 'week'
-    if w.startswith(('month', 'maand', 'mois')):
+    if w.startswith(('month', 'mo', 'mth', 'mnd', 'maand', 'mois')) or w == 'm':
         return 'month'
     return 'year'
+
+
+def _pairs(raw):
+    """[(n, unit)] of the number-and-unit pairs in a matched phrase; a one-letter unit ("d", "m", "y") counts only after digits."""
+    return [(_n(p['n']), _unit_of(p['u'])) for p in _UNIT_WORD.finditer(raw)
+            if len(p['u']) > 1 or p['n'].isdigit()]
 
 
 def _n(token):
@@ -587,9 +777,11 @@ def _age_of(birth, pairs):
     if len(pairs) == 2 and pairs[0][1] == 'year' and pairs[1][1] == 'month':
         lo, hi = _age_span(birth, pairs[0][0], pairs[1][0], None)
         return lo, hi, 'age_years_months'
+    if len(pairs) != 1:
+        return None
     n, unit = pairs[0]
     if unit == 'week':
-        return birth + timedelta(days=7 * n - 4), birth + timedelta(days=7 * n + 6), 'age_days'
+        return birth + timedelta(days=7 * n - 4), birth + timedelta(days=7 * n + 6), 'age_weeks'
     lo, hi = _age_span(birth, n if unit == 'year' else None, n if unit == 'month' else None, n if unit == 'day' else None)
     return lo, hi, {'year': 'age_years', 'month': 'age_months', 'day': 'age_days'}[unit]
 
@@ -610,15 +802,12 @@ def _scan(text, before, letter, birth, evidence, previous, defect):
         return not (m.group(group) == 'may' and text[m.start(group):m.end(group)] not in ('May', 'MAY'))
 
     def yearless(day, month, whole_month=False):
-        """Y1: the latest such day (or month) on or before the letter; (date, year) or (None, None)."""
+        """Y0 refuses every yearless date; only the planted defect `yearless_previous_year` places one (in the year before the
+        letter's): (date, year) or (None, None)."""
         if _DEFECT == 'yearless_previous_year':
             year = L.year - 1
             return (date(year, month, 1) if whole_month else _valid_date(year, month, day)), year
-        for year in range(L.year, L.year - 9, -1):
-            picked = date(year, month, 1) if whole_month else _valid_date(year, month, day)
-            if picked is not None and picked <= L:
-                return picked, year
-        return None, None
+        return None, None  # Y0: no yearless date is ever placed
 
     # numeric dates
     for m in _DMY.finditer(low):
@@ -654,9 +843,6 @@ def _scan(text, before, letter, birth, evidence, previous, defect):
         add(_days(got, got, 'date', 'calendar', m.start(), m.end(), text=m[0]) if got else
             _fail('invalid_date', m.start(), m.end()))
 
-    def explicit_elsewhere(start, end, year):
-        return bool((_year_in(low[:start]) | _year_in(low[end:]) | _year_in(_norm(before))) - {year})
-
     # a day and a month, with or without a year
     for pattern in (_DAY_MONTH, _MONTH_DAY):
         for m in pattern.finditer(low):
@@ -672,11 +858,12 @@ def _scan(text, before, letter, birth, evidence, previous, defect):
                 add(_days(got, got, 'date', 'calendar', m.start(), m.end(), text=m[0]) if got else
                     _fail('invalid_date', m.start(), m.end()))
                 continue
+            if _DEFECT != 'yearless_previous_year':  # Y0: a date without a year is refused, whatever else the letter says
+                add(_fail('yearless', m.start(), m.end()))
+                continue
             picked, year = yearless(day, month)
             if picked is None:
                 add(_fail('invalid_date', m.start(), m.end()))
-            elif explicit_elsewhere(m.start(), m.end(), year):
-                add(_fail('yearless_conflict', m.start(), m.end()))
             else:
                 add(_days(picked, picked, 'date_yearless', 'calendar', m.start(), m.end(), text=m[0]))
     # a month, with a year or alone
@@ -688,18 +875,14 @@ def _scan(text, before, letter, birth, evidence, previous, defect):
         if not real_month(m):
             continue
         month = MONTH_OF[m.group('mon')]
+        if _DEFECT != 'yearless_previous_year':  # Y0
+            add(_fail('yearless', m.start(), m.end()))
+            continue
         picked, year = yearless(1, month, whole_month=True)
         if picked is None:
             continue
         lo, hi = _month_span(year, month)
-        if picked.year == L.year and picked.month == L.month and _DEFECT != 'yearless_previous_year':
-            lo = min(lo, _month_span(year - 1, month)[0])
-        if 'yearless_month' in _GUARDS:
-            add(_fail('dev_refusal', m.start(), m.end()))
-        elif explicit_elsewhere(m.start(), m.end(), year):
-            add(_fail('yearless_conflict', m.start(), m.end()))
-        else:
-            add(_days(lo, hi, 'month_yearless', 'calendar', m.start(), m.end(), text=m[0]))
+        add(_days(lo, hi, 'month_yearless', 'calendar', m.start(), m.end(), text=m[0]))
     # years
     for m in _YEAR_RANGE.finditer(low):
         a, b = int(m[1]), int(m[2])
@@ -771,18 +954,13 @@ def _scan(text, before, letter, birth, evidence, previous, defect):
                 if year:
                     lo, hi = _month_span(int(year.group()), month)
                 else:
+                    if _DEFECT != 'yearless_previous_year':  # Y0
+                        add(_fail('yearless', m.start(), stop))
+                        continue
                     picked, y = yearless(1, month, whole_month=True)
                     if picked is None:
                         continue
                     lo, hi = _month_span(y, month)
-                    if picked.year == L.year and picked.month == L.month:
-                        lo = min(lo, _month_span(y - 1, month)[0])
-                    if 'yearless_month' in _GUARDS:
-                        add(_fail('dev_refusal', m.start(), stop))
-                        continue
-                    if explicit_elsewhere(m.start(), stop, y):
-                        add(_fail('yearless_conflict', m.start(), stop))
-                        continue
                 add(_days(lo, hi, 'month' if year else 'month_yearless', 'calendar', m.start(), stop, text=words))
             elif year:
                 y = int(year.group())
@@ -792,26 +970,36 @@ def _scan(text, before, letter, birth, evidence, previous, defect):
     for cat in ('age_days', 'age_months', 'age_years', 'age_years_months', 'age_generic', 'before_age', 'since_age'):
         for m in matches(cat):
             raw, end = m[0], m.end()
-            pairs = [(_n(p['n']), _unit_of(p['u'])) for p in _UNIT_WORD.finditer(raw)]
+            pairs = _pairs(raw)
             if not pairs:
                 numbers = list(_NUM_TOKEN.finditer(raw))
                 if not numbers:
                     continue
                 n = _n(numbers[-1].group())
                 tail = _AGE_TAIL.match(low, end)
-                if tail and not tail['n'] and not _NOT_AGE_AFTER.match(low, tail.end()):
+                if tail and not tail['n']:
                     pairs, end = [(n, _unit_of(tail['u']))], tail.end()
                     if tail['m']:
                         pairs.append((_n(tail['m']), 'month'))
-                elif cat in ('age_generic', 'before_age', 'since_age'):
-                    pairs = [(n, 'year')]
+                elif cat in ('age_generic', 'before_age', 'since_age') and _BARE_END.match(low, end):
+                    pairs = [(n, 'year')]  # a bare "at 6" is years only when nothing follows the number
                 else:
                     continue
             if any(n is None or n > CAP for n, _ in pairs):
                 add(_fail('invalid_date', m.start(), end))
                 continue
-            lo, hi, rule = _age_of(birth, pairs)
             written = low[m.start():end]
+            if _DEFECT != 'phenotype_role_blind' and cat not in ('before_age', 'since_age') and (
+                    _DESCRIPTOR.match(written) and not _FROM_BIRTH.search(written)):
+                add(_fail('not_an_age', m.start(), end))  # the child's age now ("a 6-year-old girl"), not an age at a finding
+                continue
+            if (_FRACTIONAL.search(written) or (_AGE_BAD_AFTER.match(low, end) and not _AGE_OK_AFTER.match(low, end))
+                    or _CORRECTED.search(low[m.start():end + 24]) or _GESTATIONAL.search(low[max(0, m.start() - 24):end + 24])
+                    or _NON_AGE.match(low, m.start()) or _CUR_AGE.match(low, m.start()) or len(pairs) > 2
+                    or (len(pairs) == 2 and (pairs[0][1], pairs[1][1]) != ('year', 'month'))):
+                add(_fail('not_an_age', m.start(), end))
+                continue
+            lo, hi, rule = _age_of(birth, pairs)
             if cat == 'before_age':
                 add(_days(None, hi, 'before_age', 'birth', m.start(), end, 'upper', False, written))
             elif cat == 'since_age':
@@ -824,7 +1012,7 @@ def _scan(text, before, letter, birth, evidence, previous, defect):
     for m in matches('neonatal'):
         add(_days(birth, birth + timedelta(days=31), 'neonatal', 'birth', m.start(), m.end(), text=m[0]))
     for m in matches('since_n_units'):
-        pairs = [(_n(p['n']), _unit_of(p['u'])) for p in _UNIT_WORD.finditer(m[0])]
+        pairs = _pairs(m[0])
         if not pairs or pairs[0][0] is None or pairs[0][0] > CAP:
             continue
         rule, lo, hi = _ago(pairs[0][1], pairs[0][0], L)
@@ -876,7 +1064,8 @@ def _scan(text, before, letter, birth, evidence, previous, defect):
             return why
         return None
 
-    for pattern, why in ((_DEV_RE, 'dev_refusal'), (_EVENT_RE, 'event_relative'), (_DURATION_RE, 'duration'),
+    for pattern, why in ((_DEV_RE, 'dev_refusal'), (_COUNT_AFTER_MONTH, 'unparsed_time_token'), (_CUR_AGE, 'not_an_age'),
+                         (_EVENT_RE, 'event_relative'), (_DURATION_RE, 'duration'),
                          (_VAGUE_RE, 'vague'), (_VAGUE_QUANTITY, 'vague'), (_PLANNED_RE, 'planned_future'),
                          (_UNPARSED_RE, 'unparsed_time_token')):
         reason = reason or refusal(pattern, why)
@@ -899,6 +1088,9 @@ def _scan(text, before, letter, birth, evidence, previous, defect):
     tokens = []
     for m in _NUMBER_RE.finditer(low):
         if not seen(m.start(), m.end()) and not _UNIT_AFTER.match(low, m.end()):
+            tokens.append((m.start(), m.end()))
+    for m in _APOS_YEAR.finditer(low):
+        if not seen(m.start(), m.end()):
             tokens.append((m.start(), m.end()))
     for pattern in (_MONTH_WORD, _WEEKDAY_RE, _TIMEWORD_RE, _SEASON_WORD):
         for m in pattern.finditer(low):
@@ -969,6 +1161,29 @@ def _role(kind, cues):
     return ('pin', None) if sample else ('state', None)
 
 
+def _refuses(kind, low, e):
+    """True when the clause, not the mention's adjacent cue, makes the mention's role unreadable (checkpoint-2 refusals; none of
+    them narrows anything): cue words of two roles anywhere in the clause, a request or a performance for a genetic test, a plan
+    for a drug, a revised diagnosis, and, for a phenotype, now, change, control or a lasting state."""
+    if _DEFECT == 'role_blind':
+        return False
+    if kind == 'medication':
+        start, stop = bool(_MED_START_WORDS.search(low)), bool(_MED_STOP_WORDS.search(low))
+        return bool(start and stop or _MED_NOT_STARTED.search(low))
+    if kind == 'diagnosis':
+        roles = sum(bool(w.search(low)) for w in (_DX_MADE_WORDS, _DX_KNOWN_WORDS, _DX_PROVISIONAL_WORDS))
+        return bool(roles > 1 or _GENETIC_TESTING.search(low) or _DX_REVISED.search(low) or _DX_NOUN.search(low))
+    if kind in ('gene', 'genetic'):
+        return bool(_GEN_NOT_SAMPLE.search(low) or (_GEN_SAMPLE_WORDS.search(low) and _GEN_RESULT_WORDS.search(low)))
+    if kind == 'phenotype' and _DEFECT != 'phenotype_role_blind':
+        return bool(_PHENO_DEIXIS.search(low) or _PHENO_CHANGE.search(low) or e.since or e.kind == 'lower'
+                    or e.rule in ('today', 'this_week', 'this_month', 'this_year', 'yesterday', 'since_previous_visit',
+                                  'since_n_units', 'since_age', 'since'))
+    if kind == 'procedure':
+        return bool(e.since or e.kind == 'lower')
+    return False
+
+
 def _combine(role, kind, e):
     """(first day or None, last day or None, bound) of a role and an expression, or None when they do not fit."""
     if _DEFECT == 'role_blind':
@@ -981,7 +1196,7 @@ def _combine(role, kind, e):
         if e.kind == 'lower':
             return e.lo, None, 'lower'
         if e.since:
-            return (e.lo, None, 'lower') if kind in ('phenotype', 'procedure') else None
+            return (e.lo, None, 'lower') if _DEFECT == 'phenotype_role_blind' and kind in ('phenotype', 'procedure') else None
         return e.lo, e.hi, 'pin'
     if e.kind == 'lower':
         return None
@@ -989,22 +1204,12 @@ def _combine(role, kind, e):
 
 
 def _out(lo, hi, rule, anchor, expression, bound, letter_last):
+    if _DEFECT == 'year_back':  # every narrowed range shifted back 365 days
+        lo = None if lo is None else lo - timedelta(days=365)
+        hi = (letter_last if hi is None else hi) - timedelta(days=365)
     first = OPEN if lo is None else f'{lo.isoformat()}T00:00'
     last = f'{letter_last.isoformat()}T23:59' if hi is None else f'{hi.isoformat()}T23:59'
     return {'earliest': first, 'latest': last, 'rule': rule, 'anchor': anchor, 'expression': expression, 'bound': bound}
-
-
-def trigger(text, span):
-    """The lexicon entry (a few words, lower case) whose match makes the mention's clause refuse for a list reason, or None: a
-    diagnostic for the measurement tool, never read by `normalise`."""
-    lo, hi = clause(text, span)
-    low = _norm(text[lo:hi])
-    for name, pattern in (('event_relative', _EVENT_RE), ('duration', _DURATION_RE), ('vague', _VAGUE_RE),
-                          ('vague', _VAGUE_QUANTITY), ('planned_future', _PLANNED_RE), ('unparsed_time_token', _UNPARSED_RE)):
-        m = pattern.search(low) if pattern else None
-        if m:
-            return f'{name}:{m.group()}'
-    return None
 
 
 def _previous_clause(text, lo):
@@ -1048,9 +1253,13 @@ def normalise(text, span, letter, birth_date, previous=None, *, kind=None, other
         return {'reason': 'several_expressions'}
     expr = expressions[0]
     low = _norm(text[lo:hi])
+    if expr.rule not in ('before_age', 'since_age') and _LIMIT_BEFORE.search(low[:expr.start]):
+        return {'reason': 'limit_word'}
     role, why = _role(kind, _cues(low, s - lo, e - lo, kind, inside))
     if role is None:
         return {'reason': why}
+    if _refuses(kind, low, expr):
+        return {'reason': 'role_refused'}
     got = _combine(role, kind, expr)
     if got is None:
         return {'reason': 'role_refused'}
@@ -1060,7 +1269,7 @@ def normalise(text, span, letter, birth_date, previous=None, *, kind=None, other
                 continue
             rest = tuple(x for x in inside if (x[0], x[1]) != (a, b)) + ((s - lo, e - lo, kind),)
             other_role = _role(k, _cues(low, a, b, k, rest))[0]
-            if other_role is not None and _combine(other_role, k, expr) is not None:
+            if other_role is not None and not _refuses(k, low, expr) and _combine(other_role, k, expr) is not None:
                 return {'reason': 'several_mentions'}
     first, last, bound = got
     if widen:

@@ -243,8 +243,8 @@ class StructureTests(unittest.TestCase):
             self.assertNotIn(f, em.ALLOWED_CHANGES)
 
     def test_no_module_imports_this_tool_and_the_served_builder_is_the_only_new_linker_importer(self):
-        self.assertEqual(em.importers_of(('e3d_measure',), {'tools/e3d_measure.py'}), [])
-        self.assertEqual(sorted(set(em.importers_of(('mention_link',))) - em.LINKER_USERS), ['demos/mockups/store_served.py'])
+        self.assertEqual(em.importers_of(('e3d_measure',), {'tools/e3d_measure.py', 'tools/e0c_measure.py'}), [])  # E0c builds on this tool by design
+        self.assertEqual(sorted(set(em.importers_of(('mention_link',))) - em.LINKER_USERS - {'tools/e0c_measure.py'}), ['demos/mockups/store_served.py'])
 
     def test_this_tool_does_not_import_the_linker_or_the_layers(self):
         import ast
@@ -297,7 +297,7 @@ class StructureTests(unittest.TestCase):
             self.assertFalse(em.structure_report(base)['met'])
         with mock.patch.object(e3, 'changed_since', lambda b: ['demos/mockups/store_served.py']):
             self.assertTrue(em.structure_report(base)['met'] or True)       # met only if the importers are as planned (they are here)
-            self.assertEqual(em.structure_report(base)['new_linker_importers'], ['demos/mockups/store_served.py'])
+            self.assertEqual([f for f in em.structure_report(base)['new_linker_importers'] if f != 'tools/e0c_measure.py'], ['demos/mockups/store_served.py'])
 
     def test_the_provenance_gate_sees_no_stale_report_after_the_e5a_reports_are_historical(self):
         import check_report_provenance as gate
