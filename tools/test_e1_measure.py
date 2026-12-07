@@ -214,7 +214,7 @@ class StructureTests(unittest.TestCase):
         # Later increments that build on the layer by design are named here, not in e1_measure.py (which E1c's report binds):
         # E3a's linker post-processes the layer's output (decision log, E3a); E1d's evaluator reads the layer path.
         later = {'patterns/mention_link.py', 'tools/e3_measure.py', 'tools/e5_measure.py', 'tools/e1d_evaluate.py',
-                 'tools/e3d_measure.py'}
+                 'tools/e3d_measure.py', 'tools/e0c_measure.py'}
         self.assertEqual(sorted(set(em.importers()) - later), [])
 
     def test_artifacts_exist(self):

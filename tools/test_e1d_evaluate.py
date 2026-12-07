@@ -549,18 +549,20 @@ class DevelopmentRunTests(unittest.TestCase):
 
 class StructureTests(unittest.TestCase):
     def test_no_module_imports_this_tool(self):
-        self.assertEqual(d.importers(), [])
+        self.assertEqual(sorted(set(d.importers()) - {'tools/e0c_measure.py'}), [])
 
     def test_the_earlier_importer_checks_are_tripped_only_by_this_tool(self):
         import e1_measure
         import e3_measure
         self.assertEqual(sorted(set(e1_measure.importers()) - {'patterns/mention_link.py', 'tools/e3_measure.py',
                                                                 'tools/e5_measure.py', 'tools/e1d_evaluate.py',
-                                                                'tools/e3d_measure.py'}), [])
+                                                                'tools/e3d_measure.py', 'tools/e0c_measure.py'}), [])
         self.assertEqual(sorted(set(e3_measure.importers()) - {'tools/e5_measure.py', 'tools/e1d_evaluate.py',
-                                                                      'demos/mockups/store_served.py', 'tools/e3d_measure.py'}), [])
+                                                                      'demos/mockups/store_served.py', 'tools/e3d_measure.py',
+                                                                      'tools/e0c_measure.py'}), [])
         self.assertEqual(sorted(set(e3.importers()) - {'tools/e3_measure.py', 'tools/e5_measure.py', 'tools/e1d_evaluate.py',
-                                                       'demos/mockups/store_served.py', 'tools/e3d_measure.py'}), [])
+                                                       'demos/mockups/store_served.py', 'tools/e3d_measure.py',
+                                                       'tools/e0c_measure.py'}), [])
 
     def test_artifacts_exist_and_bind_every_file_of_the_extractor_and_the_linker(self):
         for f in d.ARTIFACTS:

@@ -1,0 +1,528 @@
+{
+ "rules": {
+  "1_generator_soundness": true,
+  "2_held_out_soundness": true,
+  "3_non_vacuity": true,
+  "4_scorer_sees_misses": true,
+  "5_truth_free": true,
+  "6_composition_and_default": true,
+  "7_reproducible": true,
+  "8_no_stale_provenance": true,
+  "9_structure": true,
+  "10_leakage_audit": true,
+  "11_fidelity": false,
+  "d_arms_sound": true
+ },
+ "met": false,
+ "decisions": {
+  "ship_as_option_off_by_default": false,
+  "D_norm2_eligible": false,
+  "languages_short_of_the_pin_floor": [],
+  "secondary_heldout_misses": 0
+ },
+ "profile": "e0c-ruled-verdict-1.0",
+ "lexicons": {
+  "patterns/data/mention_time2/cldr-49.0.0.json": "76e85c2e25accd0ba9231b6b7690a1fb5892ade8aac47c39c10d4e1c401f9bfd",
+  "patterns/data/mention_time2/blind-r1.json": "6ad4346331815c8e5be5e8803ad030fb75488efbd79fc3b91a7c1b89925a17a3",
+  "patterns/data/mention_time2/blind-r2.json": "145ee9197e358e742510f961a780a7f3696a277980b2e4fc285f71ad9477d9e2",
+  "patterns/data/mention_time2/dev-refusals.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+ },
+ "artifacts": {
+  "demos/mockups/d47_page.cjs": "3e6a0733b531b95301145f118cab37eb1d1eaac5fef775bb2c6bb424038a2686",
+  "demos/mockups/e0_requests.cjs": "e4381a461a9a32cfa064c246a8b72978edd9a047a9c1b116f29770e3760ec9a0",
+  "demos/mockups/e3d_requests.cjs": "661af01445c831160de0fa05a55ae4aef6bece673b0fa48eb62518f112917285",
+  "demos/mockups/e5_requests.cjs": "e563c3cb0abd35ac4ebd940d63b124ebdb1f4d52a221c0364096bc949ee00511",
+  "demos/mockups/index_anchor_reference.py": "2be2df4c11654b0f0a375fa0f614ddbeba7608c47b9ffc8f9598b726e9e60991",
+  "demos/mockups/index_hull.py": "3557d6f7bf59cb6cf9375c21a5019b11832c3ebf14dcc2a52e20437043726c1f",
+  "demos/mockups/index_simplify.py": "dde90aae8881e0f203faf2929f45f8b92e07f71f623d17fee0e569f4c113c19f",
+  "demos/mockups/match_worker.py": "9d9256a16fd26262b35766a91f74407962debee978295898cbae6c6956aaadd6",
+  "demos/mockups/option_sweep.js": "b4b66e9e323b17fb4909cdc6e47d5832e497e639d6c23b9aa871814d3be6616c",
+  "demos/mockups/server.py": "afd341b9f46b66f8858ea9cb8b8e0ba8b3d6a062b628513611649d3c38bf0e33",
+  "demos/mockups/shared/core.js": "fdb71a31b6dfd43282ee607587d583a418b45042f0310d27d513430308b809cc",
+  "demos/mockups/store_parity.py": "45c8de14a85b6fad4b42ef0fbce067f051a402338eb613c3200c2b49dc904bed",
+  "demos/mockups/store_query.py": "daf8097bdef6348c860bc328ff118dd3fda5422bc11b5a802bfabfef884568f3",
+  "demos/mockups/store_served.py": "a02dea89b1a8b1183e19d7585d4992e6a00b1f3cd3716c23a4af7926cfc3039b",
+  "demos/mockups/store_trajectory.py": "25b36a9bb8c500f7b0a35673c277f7bb14ed3237e814d3b9067fb1eac3af1d43",
+  "demos/mockups/synthetic/generate.py": "4a26cfa1f3f7fc17a1c58f8d1ea527a3e306ef11d26b4f1239da4cb11b8d3804",
+  "demos/mockups/trajectory/app.js": "4dc9bdbe04167c45e023729b5ab60cc4b484303a18ae8a7aff8daffea6679149",
+  "demos/mockups/trajectory/store_request.js": "1f0062087aa0c268bcc1fa60646d7e99da62a8006d83c25d75fb1bc617d7558e",
+  "patterns/data/mention_time2/LICENSE-CLDR": "220ba0e1c43b99530d2d5bdb892a99dca0989414f51ab695ecd90163eaa1ec3b",
+  "patterns/data/mention_time2/blind-r1.json": "6ad4346331815c8e5be5e8803ad030fb75488efbd79fc3b91a7c1b89925a17a3",
+  "patterns/data/mention_time2/blind-r2.json": "145ee9197e358e742510f961a780a7f3696a277980b2e4fc285f71ad9477d9e2",
+  "patterns/data/mention_time2/cldr-49.0.0.json": "76e85c2e25accd0ba9231b6b7690a1fb5892ade8aac47c39c10d4e1c401f9bfd",
+  "patterns/data/mention_time2/cldr-pin.json": "9b457482fe4f30b094463ae9ba6731077fc55f7f3aac03124e97d7d24f27cd5a",
+  "patterns/data/mention_time2/dev-refusals.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+  "patterns/execution_store.py": "f0d4f571a84c813f2bcbec93252c2120d791bcf8da5fecae1f076a078cb1abff",
+  "patterns/mention_layer.py": "34c1b463e1145db107533fa7bcfe9d3ef19597e12cf25b38c3349408d3f7fdb2",
+  "patterns/mention_link.py": "703fdb8d7d7756e75f22086c8698b3875a9c3ed63a95a1347a8e9d746f9760b7",
+  "patterns/mention_time.py": "bb779fdf0559560fed0fd33113fada4bdb52d495520c011986b2c3932cc9c982",
+  "patterns/mention_time2.py": "2919aeab0d79c048623836f46667a26b1e470cd3fea3a8873a4c3021a23cf1b9",
+  "patterns/store_conditions.py": "89319858350209606a1833c8ed2635510346e0aba17ec9c8b9f2fe42c159a895",
+  "patterns/store_conditions_coded.py": "e66ee91491433512f2c11d6a0149c356a5f5ae943b25d17402642ece00bce3ed",
+  "patterns/store_conditions_counts.py": "db08318aeb4050f71bb372356b05b8eb433c62a0fcd50938c8ba1df3dcbb9fcf",
+  "patterns/store_conditions_gene.py": "35da9259b7d2a0f93dcd1ffd255e3fe6eb8d6a9ac7ed4e753434f1caedb689c6",
+  "patterns/synthetic_ingest.py": "d378756c60efcac713b3ad7283511f7f7bdb63c797e225aa1b364279dc015108",
+  "patterns/synthetic_mentions.py": "6231d82f9992367b1846b0a17ce81330cc6b3f2a7272fbeb78319a8b9c4f844e",
+  "patterns/synthetic_mentions2.py": "5c797557d383a1f2742a22f48ce8a2836955dc72b85b093b13612c1864ac422b",
+  "patterns/temporal_stn.py": "e0daa63c5c10fab8bcc089e0fa615c2d48f177bdc38b8057e27a2f480ddafe9e",
+  "patterns/trajectory_graph.py": "0e983c63310d769f0cef26c0f2637cc7b77a6fe85eeec4353e275951f8276182",
+  "patterns/trajectory_graph_worlds.py": "9293895e4fbd96e3f7de01c6c6ac881c90d264c13aece2a0e78769e2f15bc6be",
+  "patterns/trajectory_times.py": "07e01e290f48839a89bb15b0fad041c9021c1cec709d8dd128b15ecee375233b",
+  "schemas/mention-layer-1.0.schema.json": "44880f3105c38cf6149255b2aaf3aaac87ed67aae77832a0d4fdbafa189648e5",
+  "tools/d52_measure.py": "b7db89596b66fb97a504804d5f3749a7bfad970a9a378905ca5bb7f62fbd7dbb",
+  "tools/e0_measure.py": "9986b0f31d78a605dd45bc5eba7cf198e874fb7bbf302c440fa3820ed6f67300",
+  "tools/e0c_audit.py": "6882c897d2eee1a8aea7131f9b37e20ab855cfeb499d5be7ee379388a61d0020",
+  "tools/e0c_measure.py": "b625840b6ce89b32a891a0f06ff4af69b377bd9b7798a3b04808c47fa39e5167",
+  "tools/e1_gold_layer.py": "c11082ffbf2737241e1c6f4ce28cb1bdc831b149474177c988a92394eb9850b3",
+  "tools/e1_measure.py": "db7e93378f9f3fb5949e3007e18aa70a92269849e21be0691c5b2644b6674ed6",
+  "tools/e1d_evaluate.py": "d3624d5c0fd366c0429c0eea92508a8a9c337ed6f925553f140bd1e06ba4341a",
+  "tools/e3_evaluate.py": "570e54274b88b8468b9244b59b48b6b6c7a5eb98633c1abe73f293c2b869f414",
+  "tools/e3_measure.py": "f7bdbc31b593f4454aec29bab54a6eaa73615b94ca224bd42ee9fd4af0f8e0d0",
+  "tools/e3d_measure.py": "d43c156d1c8e0800b66fc6f44fbb0648173f3ebbaa5995c7663d61771a033362",
+  "tools/e5_measure.py": "af1feedf6be54098629672db8290792cea17548467293d39946fdd892e54fdef",
+  "tools/extract_cldr_e0c.py": "ed7fb7e75b8c05dbb5a343cf30e07376bc70b5d0463d17a287bdd394db47a1c8",
+  "tools/extract_mentions2.py": "433e2893a92800776ca6b3990b7b31cb8861457066209eb17c21e89256f568d7",
+  "tools/extraction/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tools/extraction/context.py": "1de22fbd1ee683faed3b6dc56584436f729aef685b2833e8f497f3be36270d32",
+  "tools/extraction/data/NOTICE.md": "6dfbb21d6da6dd6b223d787c59301f9c763f27e77cdb9f34091cdd1dffb1b3f7",
+  "tools/extraction/data/blind_additions.json": "42fa21b896b47192c96d7f300c766040830397f710b9581fa9374d5bb88449ab",
+  "tools/extraction/data/informed_additions.json": "488b01afb432c148ccd24f545844358be15755aba50fd2f309f65bd64581afd3",
+  "tools/extraction/data/lexicon.json": "72baa8e3ee9ed8821a4d3cf6d709dd56bf19b8e52fcea891a888c8ea0ba10bb5",
+  "tools/extraction/data/medspacy/LICENSE": "80b1290359b935266e8bd343b2ed2eefc0d1996ed927811bc0972a32276c9a56",
+  "tools/extraction/data/medspacy/en_context_rules.json": "5a0096af3761232288475a2b1f8cfbcc1aa2b3eb50c92b8bd12f8032cafec7c2",
+  "tools/extraction/data/medspacy/en_section_patterns.json": "20b0997d6c5ce2fdaca8889a71e9a10d44887f737853b4dace47d141168667e1",
+  "tools/extraction/data/medspacy/nl_context_rules.json": "ad214c65e718cf6b789f1344960ed9c2310f462ac225a1f677c445e30e0210e2",
+  "tools/extraction/data/operational_additions.json": "8b34e32117c74d96bf109bb5fcda976e4e3045d3229389486238ef357e5d4bb6",
+  "tools/extraction/engine.py": "711a1f852e4b24153457c457255d2e286d8a0b2dbd81f95497c8b081cb4216d6",
+  "tools/extraction/lexicon.py": "b4efbdcaa3a81a8d750e54fcdaf20d86bf99bea83c4ffb71fb94a3cf700251df",
+  "tools/extraction/pins/hgnc.json": "304531635fdfa1a261bcccdd0c17fe1bb8175b6838dacf390f703e4a31068d05",
+  "tools/extraction/pins/medspacy.json": "eee341e2be7b9b58183374ef0c64d13f7fbd3b266e9f809e9faabe03ef109c1c",
+  "tools/extraction/pins/mondo.json": "e183a98ee650d92eba33124a24f235f6ac361d509b7db1da8453b20393959405",
+  "tools/extraction/pins/orphadata.json": "3a057b0874adc51fc4224d7a0f2940d07ff9264f3508385a6f851367c9562dd6",
+  "tools/extraction/pins/wikidata.json": "2b5762c678f3171bc9835699bdff12639dc5cf3cb30e41eb83a116e1d3360b93",
+  "tools/extraction/textproc.py": "6c8762706db1d752806fea8f7dd8440f5829e27388b4e9eb02aa33b22eba7667",
+  "tools/extraction2/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tools/extraction2/data/blind_additions_2.json": "04b015864989aee0350bd0f9b59f048e3db54a3b7f83bfde824c5190a51bc917",
+  "tools/extraction2/engine2.py": "2da914d84f3b2993af9538849c9e7833819e84ce5796d7d460ab462cce8b0bd1"
+ },
+ "evidence": {
+  "rule5_tests": {
+   "targets": [
+    "patterns.test_mention_time2.TruthFreeTests"
+   ],
+   "ran": 3,
+   "skipped": 0,
+   "ok": true
+  },
+  "rule6_tests": {
+   "targets": [
+    "patterns.test_mention_time2.BaseTests.test_it_composes_with_the_layer_and_linker_chain_unchanged",
+    "patterns.test_mention_time2.BaseTests.test_any_other_timing_is_the_inner_bases_output_byte_for_byte",
+    "patterns.test_mention_time2.StoreTests.test_the_default_build_is_the_converters_and_the_v2_one_differs",
+    "patterns.test_execution_store.MatcherScalingTests.test_output_is_byte_identical_to_the_matcher_before_chunking"
+   ],
+   "ran": 4,
+   "skipped": 0,
+   "ok": true
+  },
+  "leakage_audit": {
+   "path": "audit-result.json",
+   "sha256": "fb34decd184a58d4b653de650d5f635f9cdcbf347f3d7f077d9aa692d48d7f97",
+   "forbidden_accesses": 0,
+   "transcripts": 6,
+   "met": true,
+   "lexicons": {
+    "checks": {
+     "blind-r1.json_is_the_delivery": true,
+     "blind-r2.json_is_the_delivery": true,
+     "cldr_is_the_pinned_release": true,
+     "dev_refusals_empty": true,
+     "pins_equal_the_files": true
+    },
+    "met": true
+   }
+  },
+  "reruns": {
+   "soundness": true,
+   "letters": true,
+   "arms": true
+  },
+  "stale_reports": 0
+ },
+ "secondary": {
+  "gpt_heldout": {
+   "all": {
+    "scored": 417,
+    "with_time_phrase": 390,
+    "pins": 42,
+    "pin_rate": 0.1007,
+    "narrowed_any_bound": 43,
+    "upper": 1,
+    "lower": 0,
+    "pin_bound_not_strict": 0,
+    "since_previous_visit": 0,
+    "pins_top_at_letter": 0,
+    "misses": 0,
+    "refusals_by_reason": {
+     "event_relative": 56,
+     "no_expression": 46,
+     "not_an_age": 4,
+     "planned_future": 2,
+     "role_refused": 110,
+     "several_expressions": 54,
+     "several_mentions": 8,
+     "unparsed_time_token": 7,
+     "vague": 4,
+     "yearless": 83
+    },
+    "phrase_gold_untimed_by_reason": {
+     "event_relative": 53,
+     "no_expression": 35,
+     "not_an_age": 3,
+     "planned_future": 1,
+     "role_refused": 100,
+     "several_expressions": 54,
+     "several_mentions": 8,
+     "unparsed_time_token": 7,
+     "vague": 3,
+     "yearless": 83
+    },
+    "pins_by_rule": {
+     "date": 9,
+     "month": 33
+    },
+    "pins_by_kind": {
+     "diagnosis": 13,
+     "gene": 1,
+     "medication": 2,
+     "phenotype": 11,
+     "procedure": 15
+    },
+    "width_median_days": 1523.0,
+    "d30_median_days": 1740.0,
+    "miss_list": []
+   },
+   "en": {
+    "scored": 209,
+    "with_time_phrase": 192,
+    "pins": 21,
+    "pin_rate": 0.1005,
+    "narrowed_any_bound": 21,
+    "upper": 0,
+    "lower": 0,
+    "pin_bound_not_strict": 0,
+    "since_previous_visit": 0,
+    "pins_top_at_letter": 0,
+    "misses": 0,
+    "refusals_by_reason": {
+     "event_relative": 28,
+     "no_expression": 19,
+     "not_an_age": 1,
+     "planned_future": 1,
+     "role_refused": 61,
+     "several_expressions": 34,
+     "several_mentions": 2,
+     "unparsed_time_token": 2,
+     "vague": 4,
+     "yearless": 36
+    },
+    "phrase_gold_untimed_by_reason": {
+     "event_relative": 27,
+     "no_expression": 14,
+     "role_refused": 53,
+     "several_expressions": 34,
+     "several_mentions": 2,
+     "unparsed_time_token": 2,
+     "vague": 3,
+     "yearless": 36
+    },
+    "pins_by_rule": {
+     "date": 1,
+     "month": 20
+    },
+    "pins_by_kind": {
+     "diagnosis": 9,
+     "gene": 1,
+     "medication": 2,
+     "phenotype": 3,
+     "procedure": 6
+    },
+    "width_median_days": 1635.0,
+    "d30_median_days": 1892.0,
+    "miss_list": []
+   },
+   "nl": {
+    "scored": 154,
+    "with_time_phrase": 144,
+    "pins": 10,
+    "pin_rate": 0.0649,
+    "narrowed_any_bound": 11,
+    "upper": 1,
+    "lower": 0,
+    "pin_bound_not_strict": 0,
+    "since_previous_visit": 0,
+    "pins_top_at_letter": 0,
+    "misses": 0,
+    "refusals_by_reason": {
+     "event_relative": 22,
+     "no_expression": 22,
+     "not_an_age": 1,
+     "role_refused": 37,
+     "several_expressions": 16,
+     "several_mentions": 2,
+     "yearless": 43
+    },
+    "phrase_gold_untimed_by_reason": {
+     "event_relative": 20,
+     "no_expression": 16,
+     "not_an_age": 1,
+     "role_refused": 35,
+     "several_expressions": 16,
+     "several_mentions": 2,
+     "yearless": 43
+    },
+    "pins_by_rule": {
+     "date": 1,
+     "month": 9
+    },
+    "pins_by_kind": {
+     "diagnosis": 3,
+     "phenotype": 5,
+     "procedure": 2
+    },
+    "width_median_days": 1392.0,
+    "d30_median_days": 1740.0,
+    "miss_list": []
+   },
+   "fr": {
+    "scored": 54,
+    "with_time_phrase": 54,
+    "pins": 11,
+    "pin_rate": 0.2037,
+    "narrowed_any_bound": 11,
+    "upper": 0,
+    "lower": 0,
+    "pin_bound_not_strict": 0,
+    "since_previous_visit": 0,
+    "pins_top_at_letter": 0,
+    "misses": 0,
+    "refusals_by_reason": {
+     "event_relative": 6,
+     "no_expression": 5,
+     "not_an_age": 2,
+     "planned_future": 1,
+     "role_refused": 12,
+     "several_expressions": 4,
+     "several_mentions": 4,
+     "unparsed_time_token": 5,
+     "yearless": 4
+    },
+    "phrase_gold_untimed_by_reason": {
+     "event_relative": 6,
+     "no_expression": 5,
+     "not_an_age": 2,
+     "planned_future": 1,
+     "role_refused": 12,
+     "several_expressions": 4,
+     "several_mentions": 4,
+     "unparsed_time_token": 5,
+     "yearless": 4
+    },
+    "pins_by_rule": {
+     "date": 7,
+     "month": 4
+    },
+    "pins_by_kind": {
+     "diagnosis": 1,
+     "phenotype": 3,
+     "procedure": 7
+    },
+    "width_median_days": 779.0,
+    "d30_median_days": 1273.0,
+    "miss_list": []
+   }
+  },
+  "development": {
+   "all": {
+    "scored": 262,
+    "with_time_phrase": 185,
+    "pins": 15,
+    "pin_rate": 0.0573,
+    "narrowed_any_bound": 16,
+    "upper": 1,
+    "lower": 0,
+    "pin_bound_not_strict": 0,
+    "since_previous_visit": 0,
+    "pins_top_at_letter": 1,
+    "misses": 0,
+    "refusals_by_reason": {
+     "duration": 1,
+     "event_relative": 33,
+     "no_expression": 72,
+     "not_an_age": 1,
+     "planned_future": 1,
+     "role_refused": 34,
+     "several_expressions": 33,
+     "several_mentions": 5,
+     "unparsed_time_token": 2,
+     "vague": 14,
+     "yearless": 50
+    },
+    "phrase_gold_untimed_by_reason": {
+     "duration": 1,
+     "event_relative": 29,
+     "no_expression": 15,
+     "not_an_age": 1,
+     "role_refused": 31,
+     "several_expressions": 27,
+     "several_mentions": 4,
+     "unparsed_time_token": 1,
+     "vague": 11,
+     "yearless": 50
+    },
+    "pins_by_rule": {
+     "month": 10,
+     "neonatal": 1,
+     "weeks_ago": 1,
+     "year": 3
+    },
+    "pins_by_kind": {
+     "diagnosis": 3,
+     "medication": 1,
+     "phenotype": 6,
+     "procedure": 5
+    },
+    "width_median_days": 1476.0,
+    "d30_median_days": 1518.0,
+    "miss_list": []
+   },
+   "en": {
+    "scored": 137,
+    "with_time_phrase": 108,
+    "pins": 12,
+    "pin_rate": 0.0876,
+    "narrowed_any_bound": 12,
+    "upper": 0,
+    "lower": 0,
+    "pin_bound_not_strict": 0,
+    "since_previous_visit": 0,
+    "pins_top_at_letter": 0,
+    "misses": 0,
+    "refusals_by_reason": {
+     "duration": 1,
+     "event_relative": 12,
+     "no_expression": 29,
+     "not_an_age": 1,
+     "role_refused": 21,
+     "several_expressions": 17,
+     "several_mentions": 4,
+     "vague": 8,
+     "yearless": 32
+    },
+    "phrase_gold_untimed_by_reason": {
+     "duration": 1,
+     "event_relative": 12,
+     "no_expression": 9,
+     "not_an_age": 1,
+     "role_refused": 18,
+     "several_expressions": 13,
+     "several_mentions": 4,
+     "vague": 6,
+     "yearless": 32
+    },
+    "pins_by_rule": {
+     "month": 9,
+     "neonatal": 1,
+     "year": 2
+    },
+    "pins_by_kind": {
+     "diagnosis": 3,
+     "medication": 1,
+     "phenotype": 3,
+     "procedure": 5
+    },
+    "width_median_days": 1248.0,
+    "d30_median_days": 1316.0,
+    "miss_list": []
+   },
+   "nl": {
+    "scored": 78,
+    "with_time_phrase": 41,
+    "pins": 3,
+    "pin_rate": 0.0385,
+    "narrowed_any_bound": 4,
+    "upper": 1,
+    "lower": 0,
+    "pin_bound_not_strict": 0,
+    "since_previous_visit": 0,
+    "pins_top_at_letter": 1,
+    "misses": 0,
+    "refusals_by_reason": {
+     "event_relative": 17,
+     "no_expression": 34,
+     "planned_future": 1,
+     "role_refused": 3,
+     "several_expressions": 7,
+     "several_mentions": 1,
+     "unparsed_time_token": 2,
+     "yearless": 9
+    },
+    "phrase_gold_untimed_by_reason": {
+     "event_relative": 13,
+     "no_expression": 5,
+     "role_refused": 3,
+     "several_expressions": 7,
+     "unparsed_time_token": 1,
+     "yearless": 9
+    },
+    "pins_by_rule": {
+     "month": 1,
+     "weeks_ago": 1,
+     "year": 1
+    },
+    "pins_by_kind": {
+     "phenotype": 3
+    },
+    "width_median_days": 1476.0,
+    "d30_median_days": 1659.0,
+    "miss_list": []
+   },
+   "fr": {
+    "scored": 47,
+    "with_time_phrase": 36,
+    "pins": 0,
+    "pin_rate": 0.0,
+    "narrowed_any_bound": 0,
+    "upper": 0,
+    "lower": 0,
+    "pin_bound_not_strict": 0,
+    "since_previous_visit": 0,
+    "pins_top_at_letter": 0,
+    "misses": 0,
+    "refusals_by_reason": {
+     "event_relative": 4,
+     "no_expression": 9,
+     "role_refused": 10,
+     "several_expressions": 9,
+     "vague": 6,
+     "yearless": 9
+    },
+    "phrase_gold_untimed_by_reason": {
+     "event_relative": 4,
+     "no_expression": 1,
+     "role_refused": 10,
+     "several_expressions": 7,
+     "vague": 5,
+     "yearless": 9
+    },
+    "pins_by_rule": {},
+    "pins_by_kind": {},
+    "width_median_days": 1985.0,
+    "d30_median_days": 1985.0,
+    "miss_list": []
+   }
+  }
+ },
+ "contains_patient_level_data": false,
+ "result_sha256": "66b13261693f58fc53d938b7f4b0b93f94796df8147704c62763a3f92550a224"
+}
