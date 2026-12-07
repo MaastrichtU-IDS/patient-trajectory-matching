@@ -5,7 +5,8 @@ the wheel:  python -I check_installed_package.py CHECKOUT WHEEL EXPECTED.json
 
 1. The wheel's file list must match: the ``patterns/`` modules are derived from the checkout
    (tracked ``patterns/*.py`` without ``test_*`` and ``verify_*``, ``_resources.py``, the
-   requirements files, ``reference_oracle.py``), so a new module needs no edit here; only the
+   requirements files, tracked data files under ``patterns/data/``, ``reference_oracle.py``), so a
+   new module or data file needs no edit here; only the
    bundled contracts are a committed list. Every wheel file must also be byte-identical to
    its checkout source, with ``patterns/_contracts/...`` mapped back to ``schemas/`` and
    ``ontology/``.
@@ -34,6 +35,9 @@ tracked = subprocess.run(['git', 'ls-files', 'patterns/*.py'], cwd=checkout, cap
 modules = {n for n in tracked if n.count('/') == 1 and not n.split('/')[1].startswith(('test_', 'verify_'))}
 modules.add('patterns/_resources.py')   # may still be untracked when the check runs
 modules.update(f'patterns/{p.name}' for p in (checkout / 'patterns').glob('requirements*.txt'))
+# data files a module reads at run time (tracked, under patterns/data/), e.g. pinned lexicons
+modules.update(n for n in subprocess.run(['git', 'ls-files', 'patterns/data'], cwd=checkout, capture_output=True,
+                                         text=True, check=True).stdout.split())
 modules.add('reference_oracle.py')
 contracts = {n for n in json.loads(expected_path.read_text())['files'] if n.startswith('patterns/_contracts/')}
 if not any(n.startswith('patterns/_contracts/schemas/') for n in contracts):
