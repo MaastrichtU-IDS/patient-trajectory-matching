@@ -123,6 +123,11 @@ class ReportProvenanceTests(unittest.TestCase):
         mapping = {'tools/x.py': digest, 'tools/data/medspacy/LICENSE': digest}
         self.assertEqual(gate.artifact_maps({'artifacts': mapping}, []), [mapping])
         self.assertFalse(gate.repository_path('tools/data/README'))
+        # ...and a dash-qualified licence (E0c's patterns/data/mention_time2/LICENSE-CLDR hid 76 bindings per report).
+        qualified = {'patterns/x.py': digest, 'patterns/data/mention_time2/LICENSE-CLDR': digest}
+        self.assertEqual(gate.artifact_maps({'artifacts': qualified}, []), [qualified])
+        self.assertTrue(gate.repository_path('patterns/data/NOTICE-ICU'))
+        self.assertFalse(gate.repository_path('patterns/data/README-old'))
 
     def test_a_map_naming_a_missing_file_is_still_a_map(self):
         """A moved file must not make its map invisible: that is how a gate passes with
