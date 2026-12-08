@@ -82,11 +82,75 @@ jobs:
           wait_for /api/health 30
           wait_for /api/ready 120   # the synthetic store, the match worker and its spare
           echo
-          # Memory, recorded for every image (an image-rollout precondition since E3d): each process's peak address space
-          # (VmPeak) and peak resident size (VmHWM). Match workers run under PTM_MATCH_WORKER_MAX_MIB (RLIMIT_AS, Linux).
-          docker exec "$name" sh -c 'for p in /proc/[0-9]*; do c=$(tr "\000" " " < "$p/cmdline" 2>/dev/null) || continue; [ -n "$c" ] || continue; echo "== ${p#/proc/} $(printf %s "$c" | cut -c1-150)"; grep -E "^(VmPeak|VmHWM):" "$p/status"; done' || true
+          # E0d rule 8, memory after the page's templates. Every page template under stated findings is answered through the
+          # hosted match endpoint (the requests written by the page's own translator, `e3d_requests.cjs --set templates`, run by
+          # the runner's node over the cohort read from the image, posted as `e5_measure.server_spec` bodies); then each process's
+          # peak address space (VmPeak) and peak resident size (VmHWM) are read and recorded (an image-rollout precondition since
+          # E3d; match workers run under PTM_MATCH_WORKER_MAX_MIB, RLIMIT_AS). The step fails unless (a) at least 2 match_worker
+          # processes are found before and after the requests, (b) every POST returns 200 with results, (c) the worker PIDs are
+          # the same before and after (no kill and respawn hidden by the spare), (d) status.mention_time is normalised_v2 and
+          # (e) status.snapshot_id is the K2 id of verification/e0d-fidelity-report.json in this checkout (`k2_snapshot_id`; the
+          # id is platform-independent, so this checks that the image builds the measured store, lexicons included). A worker's
+          # VmPeak cannot pass RLIMIT_AS (the allocation fails first), so (b) and (c) are what catch an allocation failure. The
+          # reads are not masked: a failed read fails the step. Until the ruled run writes the fidelity report, (e) fails by name.
+          docker exec "$name" cat demos/mockups/data/synthetic-paediatric-rare.json > cohort.json
+          node demos/mockups/e3d_requests.cjs --cohort cohort.json --set templates > templates.json
+          NAME="$name" python3 - <<'PY'
+          import json, os, subprocess, urllib.request
+          name = os.environ['NAME']
+          LIST = ('for p in /proc/[0-9]*; do [ -r "$p/status" ] && [ -r "$p/cmdline" ] || continue; '
+                  'c=$(tr "\\000" " " < "$p/cmdline"); [ -n "$c" ] || continue; '
+                  'echo "== ${p#/proc/} $(printf %s "$c" | cut -c1-150)"; grep -E "^(VmPeak|VmHWM):" "$p/status"; done; echo "== end"')
+          def processes():
+              text = subprocess.run(['docker', 'exec', name, 'sh', '-c', LIST], check=True, capture_output=True, text=True).stdout
+              assert text.rstrip().endswith('== end'), text[-500:]
+              out, current = {}, None
+              for line in text.splitlines():
+                  if line.startswith('== ') and line != '== end':
+                      pid, _, cmd = line[3:].partition(' ')
+                      current = out.setdefault(int(pid), {'cmd': cmd})
+                  elif current is not None and line.startswith(('VmPeak:', 'VmHWM:')):
+                      key, value = line.split(':', 1)
+                      current[key] = int(value.split()[0]) // 1024   # MiB
+              return out
+          def workers(procs):
+              return sorted(p for p, v in procs.items() if 'match_worker' in v['cmd'] and '--store-query' not in v['cmd'])
+          def get(path):
+              with urllib.request.urlopen('http://localhost:8080' + path, timeout=60) as response:
+                  assert response.status == 200, (path, response.status)
+                  return json.load(response)
+          def post(body):
+              request = urllib.request.Request('http://localhost:8080/api/trajectory-store/match', json.dumps(body).encode(),
+                                               {'Content-Type': 'application/json'})
+              with urllib.request.urlopen(request, timeout=60) as response:   # any status other than 2xx raises HTTPError
+                  return response.status, json.load(response)
+          before = processes()
+          assert len(workers(before)) >= 2, ('(a) match workers before', {p: v['cmd'] for p, v in before.items()})
+          templates = json.load(open('templates.json'))
+          cases = [c for c in templates['cases'] if c['name'].endswith('stated findings')]
+          assert len(cases) == 4, [c['name'] for c in cases]
+          assert templates['refusals'] == {'event frequency, stated findings': 'FREE_TEXT_COUNT_UNSUPPORTED'}, templates['refusals']
+          for c in cases:
+              status, answer = post({k: c[k] for k in ('query', 'conditions', 'windows', 'index', 'index_anchor') if c.get(k) is not None})
+              assert status == 200 and answer.get('results') and 'error' not in answer, ('(b)', c['name'], status, str(answer)[:300])
+          after = processes()
+          assert len(workers(after)) >= 2, ('(a) match workers after', {p: v['cmd'] for p, v in after.items()})
+          assert workers(before) == workers(after), ('(c) worker PIDs changed', workers(before), workers(after))
+          store = get('/api/trajectory-store/status')
+          assert store.get('available') is True, store
+          assert store.get('mention_time') == 'normalised_v2', ('(d)', store.get('mention_time'))
+          report = 'verification/e0d-fidelity-report.json'
+          assert os.path.isfile(report), '(e) ' + report + ' is missing: the ruled run writes it (rule 5); until then this step fails'
+          expected = json.load(open(report)).get('k2_snapshot_id')
+          assert expected and store.get('snapshot_id') == expected, ('(e) snapshot', store.get('snapshot_id'), expected)
+          for pid, v in sorted(after.items()):
+              role = 'match worker' if pid in workers(after) else 'server' if 'server.py' in v['cmd'] else 'other'
+              print(f"{role} {pid}: VmPeak {v.get('VmPeak')} MiB, VmHWM {v.get('VmHWM')} MiB  ({v['cmd'][:100]})")
+          print('templates answered:', [c['name'] for c in cases], '; built_s', store.get('built_s'), '; snapshot', store.get('snapshot_id'),
+                '; mention_link', store.get('mention_link'), '; mention_time', store.get('mention_time'))
+          PY
           docker exec "$name" env | grep -E '^PTM_MATCH_WORKER_MAX_MIB=' || echo "PTM_MATCH_WORKER_MAX_MIB unset (server default)"
-          curl -sS localhost:8080/api/trajectory-store/status | python3 -c "import json,sys; d=json.load(sys.stdin); print('trajectory store:', {k: d.get(k) for k in ('available', 'mention_link', 'patients')})" || true
+          curl -sS localhost:8080/api/trajectory-store/status | python3 -c "import json,sys; d=json.load(sys.stdin); print('trajectory store:', {k: d.get(k) for k in ('available', 'mention_link', 'mention_time', 'patients', 'built_s')})" || true
           curl -fsS localhost:8080/api/datasets | python3 -c "import json,sys; d=json.load(sys.stdin); assert [x['id'] for x in d['datasets']]==['synthetic-paediatric-rare'], d; assert not d['caller']['owner'], d"
           curl -fsS localhost:8080/api/store/status | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['available'] is False, d"
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' localhost:8080/api/trajectory-graph/match)" = 404

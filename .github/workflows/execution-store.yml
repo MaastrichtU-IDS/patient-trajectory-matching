@@ -50,3 +50,6 @@ jobs:
       - run: python -m unittest -v tools.test_extraction tools.test_e1_evaluate tools.test_e1_measure tools.test_e3_measure tools.test_e5_measure tools.test_e1d_evaluate tools.test_e3d_measure
       - run: python -m unittest -v tools.test_d52_tools
       - run: python -m unittest -v tools.test_d54_census
+      # E0d: the served store times letter mentions with normalised_v2 before linked_v1; the measuring tool's rules on planted
+      # figures, one arms seed on the page cohort and the served fidelity (reads the generated cohort above).
+      - run: python -m unittest -v tools.test_e0d_measure

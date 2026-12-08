@@ -59,8 +59,9 @@ COPY demos/mockups/roadmap/ ./demos/mockups/roadmap/
 COPY demos/mockups/results/index.html demos/mockups/results/results.json ./demos/mockups/results/
 COPY --from=cohort /src/demos/mockups/data/ ./demos/mockups/data/
 
-# The synthetic store is built at startup (about 1.3 s, on a background thread) into PTM_TRAJECTORY_STORE_ROOT, an
-# emptyDir in the pod, so the root filesystem can be read-only. /api/health answers from the first second;
+# The synthetic store is built at startup (about 6 s since E0d times letter mentions from their wording, about 1 s
+# with STORE_TIME = None; on a background thread) into PTM_TRAJECTORY_STORE_ROOT, an emptyDir in the pod, so the
+# root filesystem can be read-only. /api/health answers from the first second;
 # /api/ready answers 200 once every configured dataset is ready.
 USER 10001:10001
 ENV PTM_TRAJECTORY_STORE_ROOT=/tmp/ptm-store \

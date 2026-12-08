@@ -15,8 +15,12 @@
 **The store.** At startup the cohort the page downloads (`data/synthetic-paediatric-rare.json`) is built into a
 store by the converter itself emitting series, with the period label, and with each letter mention linked to the coded
 event it restates (`store_served.build`, E3d: `STORE_LINK` = `linked_v1`; with `None` it is `store_parity.build`, as the
-parity test and D36 build it). The status names the rule from the snapshot's own manifest (`mention_link`), and a store
-whose manifest disagrees with `STORE_LINK` is not served (`STORE_LINK_MISMATCH`). The build takes about a second and goes into a fresh temporary directory, removed when the server
+parity test and D36 build it), each mention first timed from its letter's wording (E0d: `STORE_TIME` = `normalised_v2`,
+E0c's normaliser, before the link; with `None`, D30's range under the link, E3d's store). The status names both rules
+from the snapshot's own manifest (`mention_link`, `mention_time`), and a store whose manifest disagrees with `STORE_LINK`
+or `STORE_TIME` is not served (`STORE_LINK_MISMATCH`, `STORE_TIME_MISMATCH`). In a fresh process the start takes about
+6 s on a development Mac (the normaliser's import about 1.75 s, then a first build of about 4 s; about 1 s with
+`STORE_TIME = None`), and the build goes into a fresh temporary directory, removed when the server
 closes cleanly or on SIGTERM, SIGINT or SIGHUP (never on SIGKILL, which no process can catch); `root` (the server's
 `--trajectory-store-root`) puts that directory somewhere else, never inside this checkout or any git working tree.
 
@@ -63,6 +67,10 @@ PROFILE = 'mockup-trajectory-store-1.0'
 # medication or diagnosis to that record's start; `None` is D30's range alone (the store as served before E3d, the
 # control). The build's provenance carries the rule, so a snapshot says which rule built it (`status.mention_link`).
 STORE_LINK = 'linked_v1'
+# E0d: how the served store times a letter mention before linking it. `normalised_v2` (E0c, `patterns/mention_time2.py`)
+# narrows each mention's start to the range its letter's wording gives, clamped to D30's; `None` is D30's range under the
+# link (E3d's store). It needs `STORE_LINK` (a time without a link is refused); the snapshot names it (`status.mention_time`).
+STORE_TIME = 'normalised_v2'
 COHORT = HERE / 'data' / 'synthetic-paediatric-rare.json'
 SYNTHETIC_DATASET = 'synthetic-paediatric-rare-v0'
 CODE = re.compile(r'[A-Z][A-Z0-9_]*')
@@ -236,11 +244,14 @@ class TrajectoryStore:
                 raise Unavailable('STORE_ROOT_INSIDE_REPOSITORY')
             self.root.mkdir(parents=True, exist_ok=True)
         self._scratch = Path(tempfile.mkdtemp(prefix='ptm-trajectory-store-', dir=self.root))
-        snapshot = store_served.build(cohort, self._scratch / 'store', STORE_LINK)
+        snapshot = store_served.build(cohort, self._scratch / 'store', STORE_LINK, time=STORE_TIME)
         store = es.open_store(snapshot)
         if store_served.rule_of(store) != STORE_LINK:  # E3d: the snapshot must say it was built by the rule served
             store.close()
             raise Unavailable('STORE_LINK_MISMATCH')
+        if store_served.time_of(store) != STORE_TIME:  # E0d: and by the timing rule served
+            store.close()
+            raise Unavailable('STORE_TIME_MISMATCH')
         ids = sorted(pid for pid, in store.query('SELECT patient_id FROM patients'))
         if store.manifest.get('dataset_id') != SYNTHETIC_DATASET or ids != sorted(p['patient_id'] for p in cohort['patients']):
             store.close()
@@ -310,12 +321,15 @@ class TrajectoryStore:
         import store_served
         if store_served.rule_of(store) != STORE_LINK:  # fail closed: what is named is what the manifest says
             return {'profile': PROFILE, 'available': False, 'error': 'STORE_LINK_MISMATCH', 'how_to_build': HOW_TO_BUILD}
+        if store_served.time_of(store) != STORE_TIME:  # E0d: the same for the timing rule
+            return {'profile': PROFILE, 'available': False, 'error': 'STORE_TIME_MISMATCH', 'how_to_build': HOW_TO_BUILD}
         return {'profile': PROFILE, 'available': True, 'snapshot_id': store.snapshot_id,
                 'store_profile': store.manifest.get('profile'), 'dataset_id': store.manifest.get('dataset_id'),
                 'patients': self.patients, 'conditions_profiles': sc.profiles(),
                 'built_s': self.built_s, 'prefill_s': self.prefill_s, 'prefill_keys': self.prefill_keys,
                 **({'prefill_error': self.prefill_error} if self.prefill_error else {}),
-                'mention_link': store_served.rule_of(store), 'series': True, 'per_patient': True}
+                'mention_link': store_served.rule_of(store), 'mention_time': store_served.time_of(store),
+                'series': True, 'per_patient': True}
 
     def match(self, spec):
         """The store's answer to the translated page query, per patient, times in minutes from birth."""

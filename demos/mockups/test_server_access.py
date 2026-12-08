@@ -613,13 +613,16 @@ def trapped(command, mode, record=''):
     return [command[0], '-I', '-c', TRAP, str(ROOT), str(HERE), mode, str(record), *command[2:]]
 
 
-def costly_request(windows, steps=6, relaxations=4, search_budget=10_000_000):
-    """The costliest shape measured (D50): seizure steps cycling first, last and any, chained by `after` 1 to 2 days,
-    with tiny-cost relaxations so every subset of them is tried. About 6.5 s in-process at any search budget."""
+def costly_request(windows, steps=6, relaxations=5, search_budget=10_000_000):
+    """A costly shape within the hosted caps: seizure steps chained by `after` 1 to 2 days, with tiny-cost relaxations
+    so every subset of them is tried. D50's shape cycled first, last and any with 4 relaxations (about 7 s in process
+    on E3d's store); since E0d times letter mentions from their wording it takes about 0.35 s, so every step is `any`
+    and there are 5 relaxations: about 8.6 s in process on the served store and 3.1 s with `STORE_TIME = None`, at the
+    hosted search budget (development Mac)."""
     day = 1440
-    occ = ('first', 'last', 'any')
+    occ = ('any',)
     return {'query': {'profile': 'trajectory-graph-1.0', 'scope': 'any',
-                      'steps': [{'id': f'S{i}', 'concept': 'seizure', 'occurrence': occ[i % 3]} for i in range(steps)],
+                      'steps': [{'id': f'S{i}', 'concept': 'seizure', 'occurrence': occ[i % len(occ)]} for i in range(steps)],
                       'relations': [{'id': f'edge:{i}', 'kind': 'after', 'from': f'S{i}', 'to': f'S{i + 1}',
                                      'min': day, 'max': 2 * day} for i in range(steps - 1)],
                       'relaxations': [{'id': f'gap:{i}', 'kind': 'extend_max', 'relation': f'edge:{i}',
@@ -647,7 +650,7 @@ class HostedStoreBoundTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.client.close()
 
-    def adversarial(self, steps=6, relaxations=4, search_budget=10_000_000):
+    def adversarial(self, steps=6, relaxations=5, search_budget=10_000_000):
         return costly_request(self.windows, steps, relaxations, search_budget)
 
     def test_a_costly_request_is_cut_at_the_time_limit_and_the_store_recovers(self):

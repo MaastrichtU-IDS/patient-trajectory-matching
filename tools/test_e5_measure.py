@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 for p in (str(ROOT), str(ROOT / 'tools'), str(ROOT / 'demos/mockups'), str(ROOT / 'demos/mockups/synthetic')):
@@ -294,8 +295,11 @@ class ArmsRunTests(unittest.TestCase):
         blank = self.report['reported']['usefulness'][NAME]
         self.assertEqual((blank['GT']['exact'], blank['GTK']['exact'], blank['T']['exact']), (39, 39, 39))
 
+    @mock.patch('store_trajectory.STORE_TIME', None)
     def test_fidelity_can_fail(self):
         # A defect in the tool's own path (a narrowed window shifted by a minute) must show as a difference from the server.
+        # E0d: the server now times mentions from their wording (`STORE_TIME`), which narrows this template's windows, so the
+        # premise (the G arm answers it as the server does) holds only on E3d's served store: the test serves that one.
         cases = [c for c in em.requests_of(RequestTests_path(self.tmp), NODE)['cases'] if c['name'] == NAME]
         cohort_path = RequestTests_path(self.tmp)
         cohort = json.loads(cohort_path.read_text(encoding='utf-8'))
