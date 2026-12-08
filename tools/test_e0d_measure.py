@@ -256,6 +256,30 @@ class CensusRuleTests(unittest.TestCase):
         r = ruled['rule_3_4_stated_classified']
         self.assertEqual((r['non_monotone'], r['classes']['coverage_lost'], r['met']), (1, 0, False))
 
+    def test_3_4_a_coverage_lost_row_from_another_class_fails(self):
+        """cp1 S4: the relabelling is checked, not asserted: a classifier that took a more_decided row as coverage_lost fails."""
+        ruled, _ = self.rules()
+        r = ruled['rule_3_4_stated_classified']
+        self.assertEqual((r['coverage_lost_rows_whose_classify_change_was_not_non_monotone'], r['coverage_lost_relabels_only_non_monotone']),
+                         (0, True))
+        real = em.classify
+
+        def wrong(*a):
+            cls = real(*a)
+            return 'coverage_lost' if cls == 'more_decided' else cls
+        with mock.patch.object(em, 'classify', wrong):
+            ruled, _ = self.rules()
+        r = ruled['rule_3_4_stated_classified']
+        self.assertEqual(r['coverage_lost_rows_whose_classify_change_was_not_non_monotone'], 1)
+        self.assertFalse(r['coverage_lost_relabels_only_non_monotone'])
+        self.assertFalse(r['met'])
+
+    def test_3_5_vacuous_rows_are_reported(self):
+        _, reported = self.rules()
+        self.assertEqual(reported['rule_3_5_rows_where_transition_ok_is_vacuous']['rows'], 0)
+        _, reported = self.rules(lambda f: f['answered']['K2'][SEQ]['results'].update(C2=answer('unresolved')))
+        self.assertEqual(reported['rule_3_5_rows_where_transition_ok_is_vacuous']['rows'], 1)
+
     def test_3_4_coverage_tables_that_differ_fail(self):
         def change(f):
             f['facts']['K2'] = (f['facts']['K2'][0], f['facts']['K2'][1], [('C1', 'ehr', 10, 21, 'declared')])
@@ -353,9 +377,32 @@ class V2TinyTests(unittest.TestCase):
         _, none = em.v2_tiny(before, before, random.Random(1), share=0.0)
         self.assertEqual(sum(none.values()), 0)
 
+    def test_the_floor_counts_only_a_shaped_mention_in_the_patient_as_checked(self):
+        """cp1 R2: a decided check counts only if a shaped mention is among the checked patient's events; a coded-only check
+        (its patient has no mention), an undecided result and a whole-source check never count."""
+        em.V2_DECIDED.clear()
+        em.V2_SHAPED_IDS.clear()
+        em.V2_SHAPED_IDS['P1'] = {'m1'}
+        q = {'steps': [{'id': 'S', 'concept': 'x'}]}
+        seen = {'patient_id': 'P1', 'events': [{'id': 'm1', 'concepts': ['x', 'top']}, {'id': 'c1', 'concepts': ['x']}]}
+        coded = {'patient_id': 'P1', 'events': [{'id': 'c1', 'concepts': ['x']}]}
+        other = {'patient_id': 'P1', 'events': [{'id': 'm1', 'concepts': ['y']}]}
+        with mock.patch.object(em.d52, 'check', lambda *a, **k: []), em.v2_harness():
+            for p in (seen, coded, other):
+                em.d52.check({'status': 'exact'}, q, p, None, None, None, None)
+            em.d52.check({'status': 'unresolved'}, q, seen, None, None, None, None)
+            em.d52.check({'status': 'none'}, q, seen, None, None, None, None, whole=True)
+            em.d52.check({'status': 'none'}, q, {'patient_id': 'P2', 'events': seen['events']}, None, None, None, None)
+        self.assertEqual(em.V2_DECIDED['checks'], 2)
+        self.assertEqual(em.V2_DECIDED['checks_shaped_concept_is_a_step'], 1)
+        self.assertEqual(em.V2_DECIDED['checks_of_a_shaped_patient_visible_or_not'], 3)
+        em.V2_SHAPED_IDS.clear()
+        em.V2_DECIDED.clear()
+
     @unittest.skipUnless(have_duckdb(), 'DuckDB is not available')
     def test_the_harness_runs_on_v2_shaped_patients_and_can_fail(self):
         em.V2_SHAPED.clear()
+        em.V2_SHAPED_IDS.clear()
         em.V2_DECIDED.clear()
         with em.v2_harness():
             fails, mismatches, cases, _mix, _shapes, simplified = em.d52.run_snapshot(Path(tempfile.mkdtemp()), 'e0d-test', 0,
@@ -366,6 +413,8 @@ class V2TinyTests(unittest.TestCase):
         self.assertGreater(patients, 0)
         self.assertGreater(sum(shapes[s] for s in ('pin', 'upper', 'lower')), 0)
         self.assertGreater(em.V2_DECIDED['checks'], 0)
+        self.assertLessEqual(em.V2_DECIDED['checks_shaped_concept_is_a_step'], em.V2_DECIDED['checks'])
+        self.assertLess(em.V2_DECIDED['checks'], em.V2_DECIDED['checks_of_a_shaped_patient_visible_or_not'])  # coded-only drops
         import index_hull
         with em.v2_harness():
             broken = em.d52.run_snapshot(Path(tempfile.mkdtemp()), 'e0d-test', 0, patients=30, requests=20, defect='hull_from_hi')
@@ -381,17 +430,24 @@ class LatencyRuleTests(unittest.TestCase):
         return {'ready_s': ready, 'peak_rss_mib': rss, 'built_s': ready - 0.1, 'prefill_s': prefill, 'prefill_error': None,
                 'snapshot_id': sid, 'wall_s': ready + 0.1}
 
-    def startup(self, a, b):
+    def startup(self, a, b, expected=None):
         with mock.patch.object(em, 'startup_child', lambda rule, tmp: b if rule else a):
-            return em.startup_rule(2, Path(tempfile.gettempdir()))
+            return em.startup_rule(2, Path(tempfile.gettempdir()), expected or {'A': 'K', 'B': 'K2'})
 
     def test_6a_bars(self):
         ok = self.startup(self.child(1.0, 150, 'K'), self.child(6.0, 230, 'K2'))
         self.assertTrue(ok['met'])
+        self.assertTrue(ok['sides_built_the_expected_stores'])
         self.assertEqual(ok['order'], ['AB', 'BA'])
         self.assertFalse(self.startup(self.child(1.0, 150, 'K'), self.child(10.5, 230, 'K2'))['met'])     # time to ready
         self.assertFalse(self.startup(self.child(1.0, 200, 'K'), self.child(6.0, 261, 'K2'))['met'])      # absolute RSS
         self.assertFalse(self.startup(self.child(1.0, 140, 'K'), self.child(6.0, 230, 'K2'))['met'])      # ratio 1.64
+        # cp1 S1: a patch that did not take (both sides build K) passes every bar trivially, and must fail.
+        same = self.startup(self.child(1.0, 150, 'K'), self.child(1.0, 150, 'K'))
+        self.assertFalse(same['met'])
+        self.assertFalse(same['sides_built_the_expected_stores'])
+        self.assertFalse(self.startup(self.child(1.0, 150, 'K'), self.child(6.0, 230, 'other'))['met'])   # B is not K2
+        self.assertFalse(self.startup(self.child(1.0, 150, 'other'), self.child(6.0, 230, 'K2'))['met'])  # A is not K
 
     @unittest.skipUnless(have_duckdb(), 'DuckDB is not available')
     def test_6b_prefill_ratio(self):
@@ -457,30 +513,59 @@ class RegenerationTests(unittest.TestCase):
         self.assertFalse(set(em.FROZEN) & {v[2] for v in em.REGENERATED.values()})
 
     def test_regenerate_compares_and_can_fail_without_running_anything(self):
-        calls = []
+        """Run in a scratch root holding copies of the seven committed reports; the mocked tool rewrites its report (as the real
+        one would), writes nothing, or exits 1 (cp1 R1: the last two must fail even though the committed copy is unchanged)."""
+        calls, mode = [], {'write': True, 'code': 0}
+        order = [path for _, _, path in em.REGENERATED.values()]          # `regenerate` runs them in this order
+        committed = {path: (ROOT / path).read_text(encoding='utf-8') for path in order}
 
         def run(argv, cwd=None, **kw):
+            path = order[len(calls) % len(order)]
             calls.append(argv)
-            return subprocess.CompletedProcess(argv, 0)
-        current = lambda path, base: json.loads((ROOT / path).read_text(encoding='utf-8'))  # noqa: E731
+            self.assertFalse((Path(cwd) / path).exists(), 'the committed copy is moved aside before the tool runs')
+            if mode['write']:
+                (Path(cwd) / path).write_text(committed[path], encoding='utf-8')
+            return subprocess.CompletedProcess(argv, mode['code'])
+        current = lambda path, base: json.loads(committed[path])  # noqa: E731
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(em.subprocess, 'run', run), \
                 mock.patch.object(em, 'committed_report', current), mock.patch.object(em.e3, 'merge_base', lambda: ('b' * 40, None)), \
-                mock.patch('sys.stderr', io.StringIO()):
+                mock.patch.object(em, 'artifacts', lambda: {}), mock.patch('sys.stderr', io.StringIO()):
+            root = Path(tmp) / 'root'
+            for path, text in committed.items():
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                (root / path).write_text(text, encoding='utf-8')
             out = Path(tmp) / 'regen.json'
-            self.assertEqual(em.regenerate(argparse.Namespace(node='node', output=str(out))), 0)
-            report = json.loads(out.read_text(encoding='utf-8'))
-            self.assertTrue(report['met'])
-            self.assertEqual(set(report['reports']), set(em.REGENERATED))
-            self.assertEqual(report['result_sha256'], em.result_digest(report))
+            with mock.patch.object(em, 'ROOT', root):
+                self.assertEqual(em.regenerate(argparse.Namespace(node='node', output=str(out))), 0)
+                report = json.loads(out.read_text(encoding='utf-8'))
+                self.assertTrue(report['met'])
+                self.assertTrue(all(v['report_written'] and v['met'] for v in report['reports'].values()))
+                self.assertEqual(set(report['reports']), set(em.REGENERATED))
+                self.assertEqual(report['result_sha256'], em.result_digest(report))
+                self.assertFalse(list(root.rglob('*.before-regenerate')))
 
-            def changed(path, base):
-                r = current(path, base)
-                r['met'] = not r.get('met')
-                return r
-            with mock.patch.object(em, 'committed_report', changed):
+                def changed(path, base):
+                    r = current(path, base)
+                    r['met'] = not r.get('met')
+                    return r
+                with mock.patch.object(em, 'committed_report', changed):
+                    self.assertEqual(em.regenerate(argparse.Namespace(node='node', output=str(out))), 1)
+                self.assertFalse(json.loads(out.read_text(encoding='utf-8'))['met'])
+                # A tool that writes nothing: the committed copy is put back, and the rule fails.
+                mode.update(write=False, code=0)
                 self.assertEqual(em.regenerate(argparse.Namespace(node='node', output=str(out))), 1)
-            self.assertFalse(json.loads(out.read_text(encoding='utf-8'))['met'])
-        self.assertEqual(len(calls), 2 * len(em.REGENERATED))
+                silent = json.loads(out.read_text(encoding='utf-8'))
+                self.assertFalse(silent['met'])
+                self.assertTrue(all(not v['report_written'] and not v['met'] for v in silent['reports'].values()))
+                self.assertEqual({p: (root / p).read_text(encoding='utf-8') for p in committed}, committed)
+                self.assertFalse(list(root.rglob('*.before-regenerate')))
+                # A tool that exits 1, even having written an equal report: the rule fails.
+                mode.update(write=True, code=1)
+                self.assertEqual(em.regenerate(argparse.Namespace(node='node', output=str(out))), 1)
+                crashed = json.loads(out.read_text(encoding='utf-8'))
+                self.assertFalse(crashed['met'])
+                self.assertTrue(all(v['results_equal'] and not v['met'] for v in crashed['reports'].values()))
+        self.assertEqual(len(calls), 4 * len(em.REGENERATED))
         self.assertTrue(all(c[1] in ('tools/e3d_measure.py', 'tools/e0c_measure.py') for c in calls))
         import check_report_provenance as gate
         self.assertEqual(gate.artifact_maps(report, [])[:0], [])
@@ -565,7 +650,7 @@ class ImportAndStructureTests(unittest.TestCase):
         step = image[start:image.index('docker exec "$name" env', start)]
         self.assertNotIn('|| true', step)
         for needed in ('e3d_requests.cjs', '--set templates', 'verification/e0d-fidelity-report.json', 'k2_snapshot_id',
-                       "mention_time", 'match_worker', 'VmPeak', 'VmHWM', 'built_s'):
+                       "mention_time", 'match_worker', 'VmPeak', 'VmHWM', 'built_s', 'VmPeak or VmHWM not read'):
             self.assertIn(needed, step)
         store = (ROOT / '.github/workflows/execution-store.yml').read_text(encoding='utf-8')
         self.assertGreater(store.index('tools.test_e0d_measure'), store.index('Generate the synthetic cohort the server serves'))

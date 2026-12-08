@@ -86,7 +86,7 @@ STARTUP_S, STARTUP_RSS_MIB, STARTUP_RSS_RATIO = 10.0, 260.0, 1.60   # rule 6a
 PREFILL_RATIO = 1.30                                        # rule 6b
 MATCH_RATIO, MATCH_SECONDS = 1.25, 1.0                      # rule 7b, 7c
 DECIDED_FLOOR = 1000                                        # rule 2a
-V2_SHARE = 0.5                                              # rule 2: the share of the remaining harness mentions v2_tiny narrows
+V2_SHARE = 1.0     # rule 2: the share of the remaining harness mentions v2_tiny narrows (cp1 R2: 1.0, was 0.5)
 CLASSES = e3d.CLASSES + ('coverage_lost',)
 DATA_DIR = 'patterns/data/mention_time2'
 NODE_DEFAULT = str(Path.home() / 'ptm-local/bin/node')
@@ -345,10 +345,11 @@ def inside_k(k, k2):
     return dict(out), violations
 
 
-def v2_timed(snapshot, p_starts):
-    """(timed by v2, narrowed by v2 below D30's range, by bound) from a snapshot's own rows: a mention event whose evidence carries
-    `mention_time` (the normaliser's timing, written by `NormalisedBase`) and, for `narrowed`, whose start differs from P's."""
-    timed, narrowed, by_bound = 0, 0, Counter()
+def v2_timed(snapshot, k_starts, p_starts):
+    """(timed by v2, narrowed by v2, by bound) from a snapshot's own rows: a mention event whose evidence carries `mention_time`
+    (the normaliser's timing, written by `NormalisedBase`) and, for `narrowed`, whose start differs from K's (the same build
+    without v2; cp1 S3: compared with P's, a mention the link alone narrowed would count). `differs_from_P` is reported."""
+    timed, narrowed, from_p, by_bound = 0, 0, 0, Counter()
     with es.open_store(snapshot) as store:
         for pid, eid, lo, hi, evidence in store.query(
                 "SELECT p.patient_id, e.event_id, e.start_lo, e.start_hi, ev.evidence FROM events e JOIN patients p USING (patient_idx) "
@@ -358,8 +359,9 @@ def v2_timed(snapshot, p_starts):
                 continue
             timed += 1
             by_bound[timing.get('bound')] += 1
-            narrowed += (lo, hi) != tuple(p_starts[(pid, eid)])
-    return {'timed': timed, 'narrowed': narrowed, 'by_bound': dict(sorted(by_bound.items()))}
+            narrowed += (lo, hi) != tuple(k_starts[(pid, eid)])
+            from_p += (lo, hi) != tuple(p_starts[(pid, eid)])
+    return {'timed': timed, 'narrowed': narrowed, 'differs_from_P': from_p, 'by_bound': dict(sorted(by_bound.items()))}
 
 
 # Arms (rules 1 and 4).
@@ -393,7 +395,7 @@ def arms_seed(seed, node, tmp):
     out['containment_violations'] += inside_violations
     # Rule 1c: K2's events and starts equal GTK2's.
     out['K2_equals_GTK2'] = e3d.all_starts(snapshots['K2']) == e3d.all_starts(snapshots['GTK2'])
-    out['v2'] = v2_timed(snapshots['K2'], starts['P'])
+    out['v2'] = v2_timed(snapshots['K2'], starts['K'], starts['P'])
     arms_run = {'K': out['arms']['K2'], 'T': out['arms']['T']}
     out['misses'] = e3d.misses_of(cohort, gold, asked['cases'], arms_run, {'K': bound['K2']})   # world-classified, diagnostic only
     # Rule 4b: K2's coverage_lost among its candidates, by rule 3.4's function, with the identical-tables assertion per seed.
@@ -602,6 +604,7 @@ def census_rules(asked, answered, starts, mentions, facts, same_requests, catalo
               'to_other_undecided': Counter(), 'to_undecided_relaxed': Counter(), 'window_only_strictly_narrower': 0, 'window_only_same_window_view_differs': 0,
               'binding_only_witness_changed': 0, 'binding_only_view_differs': 0, 'coverage_lost_by_request': Counter(),
               'checked_against_T': 0, 'not_borne_out_by_T': 0, 'coverage_lost_T_equal': 0, 'coverage_lost_T_differs': 0,
+              'coverage_lost_from_another_class': 0, 'vacuous_T': Counter(),
               'not_borne_out_examples': [], 'non_monotone_examples': [], 'newly_not_comparable': [],
               'newly_excluded_patients': []}
     same_code_refusals, refusals_differ, patient_set_mismatches = Counter(), Counter(), []
@@ -669,10 +672,16 @@ def census_rules(asked, answered, starts, mentions, facts, same_requests, catalo
                 stated['newly_not_comparable'].append(f'{name}: {pid}')
             if cls == 'coverage_lost':   # rule 3.5: `transition_ok` is vacuous on not_comparable, so T's status and reason must equal
                 stated['coverage_lost_by_request'][name] += 1
+                # cp1 S4: computed, not asserted: the row's own `classify_change` class must have been non_monotone.
+                stated['coverage_lost_from_another_class'] += (
+                    e3d.classify_change(kr, q, kw, k2w, starts['K'], starts['K2'], pid) != 'non_monotone')
                 same = (tv['status'], tv.get('reason')) == (qv['status'], qv.get('reason'))
                 stated['coverage_lost_T_equal' if same else 'coverage_lost_T_differs'] += 1
                 continue
             stated['checked_against_T'] += 1
+            if qv['status'] in e0.NO_CLAIM:   # cp1 S5: K2 claims nothing here, so `transition_ok` passes whatever T says (reported)
+                same = (tv['status'], tv.get('reason')) == (qv['status'], qv.get('reason'))
+                stated['vacuous_T'][f"K2 {qv['status']}/{qv.get('reason')}; T {'equal' if same else 'differs'}"] += 1
             if not e0.transition_ok(qv, tv):
                 stated['not_borne_out_by_T'] += 1
                 if len(stated['not_borne_out_examples']) < 5:
@@ -711,10 +720,13 @@ def census_rules(asked, answered, starts, mentions, facts, same_requests, catalo
                                        'window_only_same_window_view_differs': stated['window_only_same_window_view_differs'],
                                        'binding_only_witness_changed': stated['binding_only_witness_changed'],
                                        'binding_only_view_differs': stated['binding_only_view_differs'],
-                                       'coverage_lost_relabels_only_non_monotone': True,
+                                       'coverage_lost_rows_whose_classify_change_was_not_non_monotone':
+                                           stated['coverage_lost_from_another_class'],
+                                       'coverage_lost_relabels_only_non_monotone': stated['coverage_lost_from_another_class'] == 0,
                                        'coverage_tables_identical': tables_identical,
                                        'met': classes['non_monotone'] == 0 and stated['compared_results'] > 0
-                                       and stated['changed_results'] > 0 and tables_identical},
+                                       and stated['changed_results'] > 0 and tables_identical
+                                       and stated['coverage_lost_from_another_class'] == 0},
         'rule_3_5_changes_borne_out_by_T': {'checked': stated['checked_against_T'], 'not_borne_out': stated['not_borne_out_by_T'],
                                             'coverage_lost': lost, 'coverage_lost_T_status_and_reason_equal': stated['coverage_lost_T_equal'],
                                             'coverage_lost_T_differs': stated['coverage_lost_T_differs'],
@@ -735,6 +747,10 @@ def census_rules(asked, answered, starts, mentions, facts, same_requests, catalo
         'newly_not_comparable': {'count': len(stated['newly_not_comparable']), 'first_50': sorted(stated['newly_not_comparable'])[:50]},
         'newly_excluded': sorted(stated['newly_excluded_patients'])[:50],
         'not_borne_out_examples': stated['not_borne_out_examples'], 'non_monotone_examples': stated['non_monotone_examples'],
+        'rule_3_5_rows_where_transition_ok_is_vacuous': {
+            'rows': sum(stated['vacuous_T'].values()), 'by_K2_status_and_T': dict(stated['vacuous_T'].most_common()),
+            'note': 'changed rows (coverage_lost aside) whose K2 is unresolved or not_comparable: K2 claims nothing, so the T check '
+                    'cannot fail on them; T\'s status and reason compared, reported with no bar (cp1 S5)'},
         'coverage_lost_cause': 'the default store\'s COVERAGE_RULE (a source covers a step if any period merely meets the window), E5b\'s '
                                'open finding; reported per request with no bar'}
     return ruled, reported
@@ -858,6 +874,7 @@ def fidelity(args):
 # Worlds and defects (rule 2): D52d's harness, E3d's linked post-pass, then v2's shapes.
 
 V2_SHAPED = {}       # patient id -> Counter of the shapes v2_tiny gave its mentions (the last draw of that id, the one kept)
+V2_SHAPED_IDS = {}   # patient id -> the event ids v2_tiny shaped (the same last draw)
 V2_DECIDED = Counter()
 
 
@@ -889,21 +906,33 @@ def v2_tiny(patient, before, rng, share=V2_SHARE):
 
 def v2_harness():
     """D52d's harness with each tiny patient linked (`e3d.link_tiny`) and then given v2's shapes (`v2_tiny`, from a generator seeded
-    by one draw of the harness's own), and `check` counting the decided checks of a patient with a v2-shaped mention."""
+    by one draw of the harness's own), and `check` counting the decided checks that can exercise a shape (cp1 R2): a shaped
+    mention is **among the events of the patient the checker checks** (a coded-only request's checked patient,
+    `d52.engine_patient(p, coded=True)`, has no mention, and its store excludes mentions too, so it never counts). Reported beside
+    it: the checks whose shaped mention also carries a query step's concept, and the earlier count (any decided check of a patient
+    with a shaped mention, visible or not), named for what it is."""
     real_patient, real_check = d52.tiny_patient, d52.check
 
     def tiny_patient(rng, pid, stress=False):
         p, statics = real_patient(rng, pid, stress)
         local = random.Random(rng.getrandbits(64))
-        shaped, shapes = v2_tiny(e3d.link_tiny(p), p, local)
+        linked = e3d.link_tiny(p)
+        shaped, shapes = v2_tiny(linked, p, local)
         V2_SHAPED[pid] = shapes
+        V2_SHAPED_IDS[pid] = {e['event_id'] for e, f in zip(shaped['events'], linked['events']) if e['start'] != f['start']}
         return shaped, statics
 
     def check(result, query, patient, spec, statics, Anchored, horizon, mentions=frozenset(), whole=False):
-        shapes = V2_SHAPED.get(patient['patient_id'])
-        if not whole and shapes and sum(shapes[s] for s in ('pin', 'upper', 'lower')) and \
-                result['status'] in ('exact', 'possible', 'relaxed', 'none'):
-            V2_DECIDED['checks'] += 1
+        if not whole and result['status'] in ('exact', 'possible', 'relaxed', 'none'):
+            shaped_ids = V2_SHAPED_IDS.get(patient['patient_id'], set())
+            if shaped_ids:
+                V2_DECIDED['checks_of_a_shaped_patient_visible_or_not'] += 1
+            visible = [e for e in patient['events'] if e['id'] in shaped_ids]
+            if visible:
+                V2_DECIDED['checks'] += 1
+                concepts = {s.get('concept') for s in query.get('steps', [])}
+                if any(concepts & set(e['concepts']) for e in visible):
+                    V2_DECIDED['checks_shaped_concept_is_a_step'] += 1
         return real_check(result, query, patient, spec, statics, Anchored, horizon, mentions, whole)
 
     return mock.patch.multiple(d52, tiny_patient=tiny_patient, check=check)
@@ -922,6 +951,7 @@ def worlds(args):
     output = output_for(args, 'worlds')
     cases = args.cases or WORLDS_CASES
     V2_SHAPED.clear()
+    V2_SHAPED_IDS.clear()
     V2_DECIDED.clear()
     e3d.LINKED_PATIENTS.clear()
     with v2_harness():
@@ -930,16 +960,22 @@ def worlds(args):
     decided = V2_DECIDED['checks'] // forms
     shapes, patients = v2_shape_counts()
     report.update(profile=PROFILES['worlds'], v2_shaped_patients=patients, v2_shapes=shapes, v2_decided_cases=decided, v2_share=V2_SHARE,
+                  v2_decided_cases_shaped_concept_is_a_query_step=V2_DECIDED['checks_shaped_concept_is_a_step'] // forms,
+                  v2_decided_cases_of_a_shaped_patient_visible_or_not=V2_DECIDED['checks_of_a_shaped_patient_visible_or_not'] // forms,
                   rule=('E3d rule 2 with the shape replaced: D52d\'s harness, linked (E3d\'s post-pass) and then v2-shaped (pins, upper and '
-                        'lower bounds nested in the mention\'s range): 0 failing cases, H1 = H3 and H3 = H3s wherever both are decided, and '
-                        f'at least {DECIDED_FLOOR:,} decided cases of a patient with a v2-shaped mention'),
+                        'lower bounds nested in the mention\'s range, on every mention left unlinked and wider than a day): 0 failing cases, '
+                        'H1 = H3 and H3 = H3s wherever both are decided, and '
+                        f'at least {DECIDED_FLOOR:,} decided cases in which a v2-shaped mention is among the events of the patient as '
+                        'checked (so no coded-only case counts)'),
                   met=report['failing_cases'] == 0 and report['h1_h3_mismatches'] == 0 and report['h3_h3s_mismatches'] == 0
                   and decided >= DECIDED_FLOOR, artifacts=artifacts(), contains_patient_level_data=False)
     report['timings_seconds'] = {'worlds': report.pop('seconds')}
     report['result_sha256'] = result_digest(report)
     write(output, report)
     print(f"worlds: {report['cases']} cases, {report['failing_cases']} failing, {report['h1_h3_mismatches']} H1/H3 and "
-          f"{report['h3_h3s_mismatches']} H3/H3s mismatches, v2 decided cases {decided}, shapes {shapes}; met {report['met']}",
+          f"{report['h3_h3s_mismatches']} H3/H3s mismatches, v2 decided cases {decided} (concept a step "
+          f"{report['v2_decided_cases_shaped_concept_is_a_query_step']}; any decided check of a shaped patient "
+          f"{report['v2_decided_cases_of_a_shaped_patient_visible_or_not']}), shapes {shapes}; met {report['met']}",
           file=sys.stderr)
     return 0 if report['met'] else 1
 
@@ -950,6 +986,7 @@ def defects(args):
     output = output_for(args, 'defects')
     cases = args.cases or DEFECT_CASES
     V2_SHAPED.clear()
+    V2_SHAPED_IDS.clear()
     e3d.LINKED_PATIENTS.clear()
     runs = {}
     with v2_harness():
@@ -1027,8 +1064,16 @@ def median(values):
     return statistics.median(values)
 
 
-def startup_rule(pairs, tmp):
-    """Rule 6a: `pairs` ABBA pairs of fresh processes, A = `STORE_TIME=None` (K), B = 'normalised_v2' (K2)."""
+def expected_ids(cohort, tmp):
+    """{'A': K's snapshot id, 'B': K2's}, built in this process (rule 6a checks that each side's children built its store)."""
+    return {'A': Path(store_served.build(cohort, tmp / 'id-a', LINK)).name,
+            'B': Path(store_served.build(cohort, tmp / 'id-b', LINK, time=TIME)).name}
+
+
+def startup_rule(pairs, tmp, expected):
+    """Rule 6a: `pairs` ABBA pairs of fresh processes, A = `STORE_TIME=None` (K), B = 'normalised_v2' (K2). `expected` is
+    {'A': K's id, 'B': K2's id}; `met` needs every child of a side to have built that side's store, and the two to differ (cp1
+    S1: a patch that did not take would build K on both sides and pass every bar trivially)."""
     got, order = {'A': [], 'B': []}, []
     for i in range(pairs):
         sides = ('A', 'B') if i % 2 == 0 else ('B', 'A')
@@ -1046,10 +1091,13 @@ def startup_rule(pairs, tmp):
            'median_wall_s': {s: round(median([x['wall_s'] for x in v]), 3) for s, v in got.items()},
            'prefill_errors': sorted({x['prefill_error'] for v in got.values() for x in v if x['prefill_error']}),
            'snapshot_ids': {s: sorted({x['snapshot_id'] for x in v}) for s, v in got.items()},
+           'expected_snapshot_ids': dict(expected),
            'bars': {'median_ready_s_B': STARTUP_S, 'median_peak_rss_mib_B': STARTUP_RSS_MIB, 'peak_rss_ratio_B_over_A': STARTUP_RSS_RATIO}}
+    out['sides_built_the_expected_stores'] = (expected['A'] != expected['B']
+                                              and out['snapshot_ids'] == {'A': [expected['A']], 'B': [expected['B']]})
     out['met'] = (out['median_ready_s']['B'] <= STARTUP_S and out['median_peak_rss_mib']['B'] <= STARTUP_RSS_MIB
                   and out['median_pair_ratio_peak_rss_B_over_A'] <= STARTUP_RSS_RATIO and not out['prefill_errors']
-                  and all(len(v) == 1 for v in out['snapshot_ids'].values()))
+                  and out['sides_built_the_expected_stores'])
     return out
 
 
@@ -1176,7 +1224,7 @@ def latency(args):
               'runs': args.runs}
     with tempfile.TemporaryDirectory(prefix='e0d-latency-') as tmp:
         tmp = Path(tmp)
-        startup = startup_rule(args.pairs, tmp)
+        startup = startup_rule(args.pairs, tmp, expected_ids(cohort, tmp))
         warm = warm_rule(cohort, args.pairs, tmp)
         match = match_rule(cohort, node, args.runs, tmp)
     report['ruled'] = {'rule_6a_startup': startup, 'rule_6b_prefill': warm, 'rule_7_match_cost': match}
@@ -1256,20 +1304,32 @@ def regenerate(args):
     out = {}
     for name, (tool, argv, path) in REGENERATED.items():
         old = committed_report(path, base)
+        target = ROOT / path
+        aside = target.with_name(target.name + '.before-regenerate')   # cp1 R1: the old file is never read as the new one
+        if target.exists():
+            target.replace(aside)
         started = time.perf_counter()
-        done = subprocess.run([sys.executable, tool, *[a.format(node=node, path=str(ROOT / path)) for a in argv]], cwd=ROOT)
+        done = subprocess.run([sys.executable, tool, *[a.format(node=node, path=str(target)) for a in argv]], cwd=ROOT)
         seconds = round(time.perf_counter() - started)
-        new = json.loads((ROOT / path).read_text(encoding='utf-8')) if (ROOT / path).is_file() else None
+        written = target.is_file()
+        new = json.loads(target.read_text(encoding='utf-8')) if written else None
+        if aside.exists():
+            if written:
+                aside.unlink()
+            else:
+                aside.replace(target)      # put the committed copy back; the rule still fails (no report written)
         equal, diff = (False, ['no report']) if old is None or new is None else regeneration_equal(old, new, name)
-        out[name] = {'exit_code': done.returncode, 'results_equal': equal, 'differences': diff,
+        out[name] = {'exit_code': done.returncode, 'report_written': written, 'results_equal': equal, 'differences': diff,
                      'committed_result_sha256': (old or {}).get('result_sha256'), 'regenerated_result_sha256': (new or {}).get('result_sha256'),
                      'regenerated_met': (new or {}).get('met')}
-        print(f'{name}: exit {done.returncode}, results equal {equal} ({seconds} s)', file=sys.stderr, flush=True)
+        out[name]['met'] = done.returncode == 0 and written and equal
+        print(f'{name}: exit {done.returncode}, written {written}, results equal {equal} ({seconds} s)', file=sys.stderr, flush=True)
         out[name]['seconds'] = seconds
     report = {'profile': PROFILES['regenerate'], 'base': base,
-              'rule': 'each report regenerated by its own tool on its own seeds: E3d\'s every field equal except artifacts, result_sha256, '
-                      'timings and the census merge base; E0c\'s result_sha256 equal and every field equal except artifacts',
-              'reports': out, 'met': all(v['results_equal'] for v in out.values()), 'artifacts': artifacts(),
+              'rule': 'each report regenerated by its own tool on its own seeds, the tool exiting 0 and writing the report anew (the '
+                      'committed copy is moved aside first): E3d\'s every field equal except artifacts, result_sha256, timings and the '
+                      'census merge base; E0c\'s result_sha256 equal and every field equal except artifacts',
+              'reports': out, 'met': bool(out) and all(v['met'] for v in out.values()), 'artifacts': artifacts(),
               'contains_patient_level_data': False}
     report['timings_seconds'] = {n: v.pop('seconds') for n, v in out.items()}
     report['result_sha256'] = result_digest(report)
