@@ -657,10 +657,10 @@ class Server(ThreadingHTTPServer):
     def server_close(self):
         super().server_close()
         for dataset in self.registry.datasets:
+            if dataset.matcher is not None:  # its children first: they read the snapshot the service removes (D50c)
+                dataset.matcher.close()
             if dataset.kind == 'synthetic-trajectory':
                 dataset.service.close()
-            if dataset.matcher is not None:
-                dataset.matcher.close()
             dataset.on_open = None  # a fetch finishing after close starts no workers
 
 
@@ -780,8 +780,8 @@ def serve(host='127.0.0.1', port=8090, mimic_store=None, mimic_d_items=None, dem
         if dataset.kind == 'synthetic-trajectory':
             dataset.service.start()      # built now, on its own thread
             if match_time_limit:         # hosted: matches in a child process with a hard time limit
-                dataset.matcher = match_worker.IsolatedMatcher(
-                    dataset.service.cohort_path, root, match_time_limit, memory_mib=worker_mib, on_event=log_event).start()
+                dataset.matcher = match_worker.IsolatedMatcher(   # each child opens the snapshot built just above (D50c)
+                    dataset.service, root, match_time_limit, memory_mib=worker_mib, on_event=log_event).start()
         elif dataset.optional:
             dataset.start_fetch(fetch_and_build or mimic_demo_fetch.prepare, log_event)  # reused, or fetched and built
         elif hosted:

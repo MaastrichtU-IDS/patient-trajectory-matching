@@ -265,7 +265,9 @@ what it may return. The hosting design is in [docs/hosting-plan.md](../../docs/h
   public datasets only. On any other address, a non-public dataset without a realm means the server refuses to start.
 - **Hosted** (any non-loopback bind): the anonymous engine route is off (the page uses the store, and falls back to
   the browser if the engine is chosen), only page asset types are served with no directory listings, and MIMIC
-  stores open at startup. Synthetic-store matches run in a child process (`match_worker.py`, with a spare kept built) killed after
+  stores open at startup. Synthetic-store matches run in a child process (`match_worker.py`, with a spare kept started;
+  since D50c each child opens the server's own built and checked snapshot, read-only and pinned to its snapshot id, and
+  builds nothing, so a spare's replacement is ready in about 0.3 s whatever the build costs) killed after
   `PTM_MATCH_TIME_LIMIT` seconds (default 2, at most 30; `503 MATCH_TIME_LIMIT`; a crash is `503 MATCH_WORKER_FAILED`;
   each kill is logged as `match_killed`), a match waits at most 3 s in all before `503 BUSY`, searches are clamped to 1,000 attempts per
   patient (a search that reaches it is `unresolved`, `SEARCH_BUDGET_EXHAUSTED`), and requests are capped at 6 steps, 8
