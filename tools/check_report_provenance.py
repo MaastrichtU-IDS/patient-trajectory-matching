@@ -204,6 +204,7 @@ EXTERNAL_ROOTS = {'icu', 'hosp'}
 # `tools/extraction/data/medspacy/LICENSE`) failed the shape test and the WHOLE map was silently skipped, so the
 # report went unchecked (found 2026-12-01).
 SUFFIXLESS_FILES = {'LICENSE', 'NOTICE', 'COPYING', 'Makefile', 'Dockerfile'}
+# ...and their dash-qualified forms (LICENSE-CLDR, NOTICE-ICU): one such key once hid a whole map again (E0c, 2026-12-08).
 
 
 def repository_path(key):
@@ -215,7 +216,8 @@ def repository_path(key):
     if not isinstance(key, str) or not key or key.startswith('/') or '://' in key:
         return False
     path = pathlib.PurePosixPath(key)
-    return ('..' not in path.parts and (bool(path.suffix) or path.name in SUFFIXLESS_FILES)
+    return ('..' not in path.parts and (bool(path.suffix) or path.name in SUFFIXLESS_FILES
+                                        or path.name.split('-', 1)[0] in SUFFIXLESS_FILES)
             and path.parts[0] not in EXTERNAL_ROOTS)
 
 
