@@ -226,7 +226,7 @@
   "demos/mockups/index_simplify.py": "dde90aae8881e0f203faf2929f45f8b92e07f71f623d17fee0e569f4c113c19f",
   "demos/mockups/match_worker.py": "92d5153a51d28430f1f9676c77906671c5e8119edd840828f837344a909561cc",
   "demos/mockups/option_sweep.js": "b4b66e9e323b17fb4909cdc6e47d5832e497e639d6c23b9aa871814d3be6616c",
-  "demos/mockups/server.py": "9710d93d0e131b4e0ee321d104bfa18e6c19628b8e46efc62ac6819ab51b014a",
+  "demos/mockups/server.py": "d9a253ad9c00dc2ca7bb9dbc8511184d6f45c008020dac17167de09b451d24c6",
   "demos/mockups/shared/core.js": "fdb71a31b6dfd43282ee607587d583a418b45042f0310d27d513430308b809cc",
   "demos/mockups/store_parity.py": "45c8de14a85b6fad4b42ef0fbce067f051a402338eb613c3200c2b49dc904bed",
   "demos/mockups/store_query.py": "daf8097bdef6348c860bc328ff118dd3fda5422bc11b5a802bfabfef884568f3",
@@ -284,5 +284,5 @@
  },
  "contains_patient_level_data": false,
  "met": true,
- "result_sha256": "339a6700ed61582155f85126564751a52dd30e5c852b6fe6f731fc89edf42a39"
+ "result_sha256": "1c6f4b8a3571f3c95994f96a6bf199aa85c0e1eba98ffadd8fd8320abd1d68e5"
 }

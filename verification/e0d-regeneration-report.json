@@ -10,7 +10,7 @@
    "results_equal": true,
    "differences": [],
    "committed_result_sha256": "fb817b4857d2a7359acaca57496d68cf182f6467a5fa9d339cd540d272e203de",
-   "regenerated_result_sha256": "1b94346ffd48637ce1327b22777cda86004118dd06df838c0a34a0692bcf88f0",
+   "regenerated_result_sha256": "1340e77f6069b27eccaf7b32b065a75fbfa96da2b949ed74826ec86a384580b6",
    "regenerated_met": true,
    "met": true
   },
@@ -21,7 +21,7 @@
    "results_equal": true,
    "differences": [],
    "committed_result_sha256": "b1e5453d17ec71b81ec6c535a0615e07fa2d85df489ada0e4d78881e8405db94",
-   "regenerated_result_sha256": "339a6700ed61582155f85126564751a52dd30e5c852b6fe6f731fc89edf42a39",
+   "regenerated_result_sha256": "1c6f4b8a3571f3c95994f96a6bf199aa85c0e1eba98ffadd8fd8320abd1d68e5",
    "regenerated_met": true,
    "met": true
   },
@@ -32,7 +32,7 @@
    "results_equal": true,
    "differences": [],
    "committed_result_sha256": "37583a471df96769bc6f823e0bea33b3324216fff193ac0f48ef69ee3f11d75b",
-   "regenerated_result_sha256": "0bc1b0e069764d195d51dc2847096406f6491ce15febf09081538eda16b893c0",
+   "regenerated_result_sha256": "017e39f0bab4f26dd6876617bcb1d1e70faff3638eb5ef6f1948341154b5656d",
    "regenerated_met": true,
    "met": true
   },
@@ -43,7 +43,7 @@
    "results_equal": true,
    "differences": [],
    "committed_result_sha256": "5c728179eaf20eedaae0ff7e32b4ee39839e6546f2e60277127a8a61375ffc77",
-   "regenerated_result_sha256": "468d41be439d81c637e4177b09d4e06a0550f3a771f4be1c02294938a1c5e4e8",
+   "regenerated_result_sha256": "63293535ecb54ccef906cb561aaaf8c5f65b8f8bed1a94035d6574c5287edf77",
    "regenerated_met": true,
    "met": true
   },
@@ -92,7 +92,7 @@
   "demos/mockups/index_simplify.py": "dde90aae8881e0f203faf2929f45f8b92e07f71f623d17fee0e569f4c113c19f",
   "demos/mockups/match_worker.py": "92d5153a51d28430f1f9676c77906671c5e8119edd840828f837344a909561cc",
   "demos/mockups/option_sweep.js": "b4b66e9e323b17fb4909cdc6e47d5832e497e639d6c23b9aa871814d3be6616c",
-  "demos/mockups/server.py": "9710d93d0e131b4e0ee321d104bfa18e6c19628b8e46efc62ac6819ab51b014a",
+  "demos/mockups/server.py": "d9a253ad9c00dc2ca7bb9dbc8511184d6f45c008020dac17167de09b451d24c6",
   "demos/mockups/shared/core.js": "fdb71a31b6dfd43282ee607587d583a418b45042f0310d27d513430308b809cc",
   "demos/mockups/store_parity.py": "45c8de14a85b6fad4b42ef0fbce067f051a402338eb613c3200c2b49dc904bed",
   "demos/mockups/store_query.py": "daf8097bdef6348c860bc328ff118dd3fda5422bc11b5a802bfabfef884568f3",
@@ -128,7 +128,7 @@
   "tools/e0_measure.py": "9986b0f31d78a605dd45bc5eba7cf198e874fb7bbf302c440fa3820ed6f67300",
   "tools/e0c_audit.py": "6882c897d2eee1a8aea7131f9b37e20ab855cfeb499d5be7ee379388a61d0020",
   "tools/e0c_measure.py": "b625840b6ce89b32a891a0f06ff4af69b377bd9b7798a3b04808c47fa39e5167",
-  "tools/e0d_measure.py": "66ed28ea53bbe7ae1d2b1e20719db40aaf225abf4f94dc536c0359da955d3ca8",
+  "tools/e0d_measure.py": "4e0ac5eb152e54274774af75f4b7b0d24f24a182709e3532088cb16181d2dfea",
   "tools/e1_gold_layer.py": "c11082ffbf2737241e1c6f4ce28cb1bdc831b149474177c988a92394eb9850b3",
   "tools/e1_measure.py": "db7e93378f9f3fb5949e3007e18aa70a92269849e21be0691c5b2644b6674ed6",
   "tools/e1d_evaluate.py": "d3624d5c0fd366c0429c0eea92508a8a9c337ed6f925553f140bd1e06ba4341a",
@@ -163,13 +163,13 @@
  },
  "contains_patient_level_data": false,
  "timings_seconds": {
-  "e3d-arms": 232,
+  "e3d-arms": 231,
   "e3d-census": 128,
   "e3d-worlds": 53,
-  "e3d-defects": 863,
-  "e0c-soundness": 383,
-  "e0c-defects": 1329,
-  "e0c-arms": 383
+  "e3d-defects": 862,
+  "e0c-soundness": 385,
+  "e0c-defects": 1348,
+  "e0c-arms": 385
  },
- "result_sha256": "5db311723977198de8682f95fa8decf46cc07f2029059af3f82e5b06143c1d74"
+ "result_sha256": "9351e99cb59ee2d1496fba3d0ad45aa95bc52a42f75e5d6b0ed435a15c0ccb1e"
 }
