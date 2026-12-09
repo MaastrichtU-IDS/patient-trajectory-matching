@@ -538,18 +538,37 @@ def max_index_relations(steps):
     relations per user step (`within`: `index:scope`, then `index:scope-start` and `index:scope-end`, or a merged
     `index:scope-start`; `from_start` 2; `after` 1) and at most H + 1 eligibility relations (`index:followed` and
     `index:born` or `index:ordered` with an event end, one more `index:ordered` only when the two bounds are two hidden
-    steps; with one hidden step 1 or 2). So 3U + H + 1 = 3 * steps - 2H + 1, at most 3 * steps - 1 (H = 1)."""
+    steps; with one hidden step 1 or 2). So 3U + H + 1 = 3 * steps - 2H + 1, at most 3 * steps - 1 (H = 1). That
+    maximum needs a window that places no period (one event for both bounds, the end before the start); a window that
+    can place one reaches at most 3 * steps - 2 (D50d review, I1)."""
     return max(0, 3 * steps - 1)
+
+
+def index_relations(data):
+    """How many of a store request's relations are in the shape the page's translator writes for an index period
+    (D50d review, L1): an id starting with `index:`, kind `after`, in a request with an `index` block, from or to
+    START, END or a step that block names. Every relation `indexRewrite` writes has that shape; any other counts as
+    the user's."""
+    index = data.get('index') if isinstance(data, dict) else None
+    query = data.get('query') if isinstance(data, dict) else None
+    if not isinstance(index, dict) or not isinstance(query, dict) or not isinstance(query.get('relations'), list):
+        return 0
+    anchors = {'START', 'END'} | {side['step'] for side in (index.get('start'), index.get('end'))
+                                  if isinstance(side, dict) and isinstance(side.get('step'), str)}
+    return sum(1 for r in query['relations']
+               if isinstance(r, dict) and isinstance(r.get('id'), str) and r['id'].startswith(INDEX_RELATION_PREFIX)
+               and r.get('kind') == 'after' and any(isinstance(end, str) and end in anchors for end in (r.get('from'), r.get('to'))))
 
 
 def check_size(data, hosted=False):
     """`data`, after checking that a match request's query is within the step, relation and relaxation caps (lower
     when hosted). The stores and the engine check shape; this bounds the work any one request can ask for.
 
-    Relations the page's translator writes for an index period (ids `index:...`, D52d) are bounded by the request's
-    step count (`max_index_relations`), and the others by the relation cap (D50d): the anchored templates carry up to
-    12 of the first and 4 of the second. Any caller may label a relation `index:`, so the relations of a request are at
-    most the relation cap plus 3 * the step cap - 1 (25 hosted); the time limit bounds the work they ask for."""
+    Relations in the shape the page's translator writes for an index period (`index_relations`: ids `index:...`,
+    D52d) are bounded by the request's step count (`max_index_relations`), and the others by the relation cap (D50d):
+    the anchored templates carry up to 12 of the first and 4 of the second. Any caller may send that shape, so the
+    relations of a request are at most the relation cap plus 3 * the step cap - 1 (25 hosted); the time limit bounds
+    the work they ask for."""
     steps, relations, relaxations = ((HOSTED_MAX_STEPS, HOSTED_MAX_RELATIONS, HOSTED_MAX_RELAXATIONS) if hosted
                                      else (MAX_STEPS, MAX_RELATIONS, MAX_RELATIONS))
     query = data.get('query') if isinstance(data, dict) else None
@@ -558,8 +577,7 @@ def check_size(data, hosted=False):
         if step_count > steps:
             raise SizeError('TOO_MANY_STEPS')
         if isinstance(query.get('relations'), list):
-            index = sum(1 for r in query['relations']
-                        if isinstance(r, dict) and isinstance(r.get('id'), str) and r['id'].startswith(INDEX_RELATION_PREFIX))
+            index = index_relations(data)
             if len(query['relations']) - index > relations:
                 raise SizeError('TOO_MANY_RELATIONS')
             if index > max_index_relations(step_count):

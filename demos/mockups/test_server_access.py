@@ -669,14 +669,15 @@ def sized(steps, index, user):
                       'steps': [{'id': s, 'concept': 'seizure', 'occurrence': 'any'} for s in ids[:steps]],
                       'relations': [after(f'index:scope:{i}', i) for i in range(index)] + [after(f'edge:{i}', i) for i in range(user)],
                       'relaxations': []},
-            'conditions': None, 'windows': {}}
+            'conditions': None, 'windows': {}, 'index': {'rule': 'index_anchor_v1', 'start': {'step': 'S0', 'offset': 0}, 'end': None}}
 
 
 class IndexRelationCapTests(unittest.TestCase):
     """D50d: since D52d the page writes an anchored request's scope and eligibility as `index:` relations (Graph: 12, beside
     4 of the user's), so the hosted cap of 8 relations refused every anchored template and the page matched in the
     browser. The user's relations are capped as before; the `index:` ones by what the translator can write for the
-    request's step count (3 * steps - 1); any caller can label a relation `index:`, so that is all they buy."""
+    request's step count (3 * steps - 1); any caller can label a relation `index:`, so that is all they buy. Since the
+    review's L1 only the translator's shape counts as `index:` (`after`, an index block, from or to START, END or its step)."""
 
     def test_every_page_request_is_within_the_caps_hosted_and_locally(self):
         templates = page_requests('templates')
@@ -729,6 +730,43 @@ class IndexRelationCapTests(unittest.TestCase):
             self.assertEqual(str(caught.exception), 'TOO_MANY_INDEX_RELATIONS', steps)
         with self.assertRaises(server.SizeError):
             server.check_size(sized(server.MAX_STEPS, server.max_index_relations(server.MAX_STEPS) + 1, 0))
+
+    def test_page_requests_index_relations_all_have_the_translators_shape(self):
+        # L1: every `index:` relation the page writes is `after`, in a request with an index block, from or to START, END or
+        # a step of that block, so index_relations counts them all.
+        for case in page_requests('templates')['cases'] + page_requests('census')['cases']:
+            body = page_body(case)
+            self.assertEqual(server.index_relations(body), sum(map(is_index, body['query']['relations'])), case['name'])
+
+    def test_index_labelled_relations_not_in_the_translators_shape_are_the_users(self):
+        # D50d review, L1: the allowance is for the translator's shape only; anything else counts against the user's cap.
+        full = lambda: sized(server.HOSTED_MAX_STEPS, 0, server.HOSTED_MAX_RELATIONS)
+        shaped = {'id': 'index:scope:S3', 'kind': 'after', 'from': 'START', 'to': 'S3', 'min': 0}
+        variants = {'during': (lambda b: b['query']['relations'].append({**shaped, 'kind': 'during'})),
+                    'no kind': (lambda b: b['query']['relations'].append({k: v for k, v in shaped.items() if k != 'kind'})),
+                    'no index block': (lambda b: (b.pop('index'), b['query']['relations'].append(shaped))),
+                    'index block not a dict': (lambda b: (b.update(index=['S0']), b['query']['relations'].append(shaped))),
+                    'neither START, END nor an index step': (lambda b: b['query']['relations'].append(
+                        {**shaped, 'from': 'S1', 'to': 'S3'})),
+                    'a step the index block does not name': (lambda b: b['query']['relations'].append(
+                        {**shaped, 'from': 'S2', 'to': 'S3'}))}
+        for name, change in variants.items():
+            body = full()
+            change(body)
+            with self.assertRaises(server.SizeError, msg=name) as caught:
+                server.check_size(body, hosted=True)
+            self.assertEqual(str(caught.exception), 'TOO_MANY_RELATIONS', name)
+            self.assertEqual(server.index_relations(body), 0, name)
+        body = full()
+        body['query']['relations'].append(shaped)
+        server.check_size(body, hosted=True)   # the translator's shape: the allowance, not the user's cap
+        self.assertEqual(server.index_relations(body), 1)
+        # From or to the block's step counts (the scope-start shape), as does a relation to END.
+        body = full()
+        body['query']['relations'] += [{**shaped, 'id': 'index:scope-start:S3', 'from': 'S0'},
+                                       {**shaped, 'id': 'index:followed', 'from': 'S3', 'to': 'END'}]
+        self.assertEqual(server.index_relations(body), 2)
+        server.check_size(body, hosted=True)
 
     def test_spoofed_index_ids_cannot_pass_the_bound(self):
         # However a request labels its relations, it carries at most the relation cap plus 3 * the step cap - 1.
