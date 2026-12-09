@@ -48,11 +48,13 @@ spec:
       containers:
         - name: server
           # PINNED: a version tag AND its digest, never `latest`. Deploy a new build by a reviewed one-line change
-          # here (hosting plan, "The image"). Published from tag mockups-v0.2.3 of the app repo (main ce72c9f;
-          # check and publish passed; the tag resolves anonymously to this digest). 0.2.3: the served trajectory store
-          # times stated letter mentions by their link to a coded record (linked_v1, E3d, #212); the image copies the
-          # store modules and the linker's section patterns (#213).
-          image: ghcr.io/maastrichtu-ids/patient-trajectory-matching/mockups:0.2.3@sha256:79629ee4ef3ad5418f095e1199160a421971b2f9c67cfe6f2bdad35a444c6a93
+          # here (hosting plan, "The image"). Published from tag mockups-v0.2.4 of the app repo (main e889a30;
+          # check and publish passed; the tag resolves anonymously to this digest). 0.2.4 (#220): the served store times
+          # stated letter mentions from their wording (normalised_v2, E0d) before linking them; match workers open the
+          # server's snapshot instead of rebuilding it (D50c); the hosted relation cap counts the user's relations (D50d)
+          # and the image copies index_hull/index_simplify, so the page's anchored templates reach the store again
+          # (both broken on hosted copies since D52d, 2026-11-21: they were matched in the browser).
+          image: ghcr.io/maastrichtu-ids/patient-trajectory-matching/mockups:0.2.4@sha256:951910f40ee3ed96d48ef21a752b01c4796a959627777725a1b657bf772fb912
           imagePullPolicy: IfNotPresent
           ports:
             - { containerPort: 8080, name: http }
@@ -100,6 +102,8 @@ spec:
           # and 268 MiB of address space at one, four and six CPUs, inside its 400 MiB limit (PTM_MATCH_WORKER_MAX_MIB).
           # 0.2.3 (E3d's linked store), measured by the image check (GitHub runner, four CPUs): 287 and 293 MiB of address
           # space, 142 MiB resident, for the active worker and its spare; the server 144 MiB resident.
+          # 0.2.4 (E0d; workers open the server's snapshot, D50c), measured by the image check: 284 and 283 MiB of address
+          # space, 136 and 128 MiB resident, for the workers; the server 205 MiB resident, its store built in about 11-16 s.
           # Phase 2: when the volume holds no verified store, the MIMIC-IV demo's store is built in a child process
           # (mimic_demo_fetch.py) at the lowest CPU priority: 858 MiB peak resident in a Linux container, address
           # space limited to 1,600 MiB (BUILD_MAX_MIB). Once it is open, two MIMIC match workers (active and spare,
