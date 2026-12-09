@@ -515,8 +515,9 @@ class RegenerationTests(unittest.TestCase):
     def test_regenerate_compares_and_can_fail_without_running_anything(self):
         """Run in a scratch root holding copies of the seven committed reports; the mocked tool rewrites its report (as the real
         one would), writes nothing, or exits 1 (cp1 R1: the last two must fail even though the committed copy is unchanged)."""
-        calls, mode = [], {'write': True, 'code': 0}
+        calls, mode = [], {'write': True, 'wrong_code': False}
         order = [path for _, _, path in em.REGENERATED.values()]          # `regenerate` runs them in this order
+        names = list(em.REGENERATED)
         committed = {path: (ROOT / path).read_text(encoding='utf-8') for path in order}
 
         def run(argv, cwd=None, **kw):
@@ -525,7 +526,8 @@ class RegenerationTests(unittest.TestCase):
             self.assertFalse((Path(cwd) / path).exists(), 'the committed copy is moved aside before the tool runs')
             if mode['write']:
                 (Path(cwd) / path).write_text(committed[path], encoding='utf-8')
-            return subprocess.CompletedProcess(argv, mode['code'])
+            expected = em.EXPECTED_EXIT.get(names[(len(calls) - 1) % len(order)], 0)
+            return subprocess.CompletedProcess(argv, (1 - expected) if mode['wrong_code'] else expected)
         current = lambda path, base: json.loads(committed[path])  # noqa: E731
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(em.subprocess, 'run', run), \
                 mock.patch.object(em, 'committed_report', current), mock.patch.object(em.e3, 'merge_base', lambda: ('b' * 40, None)), \
@@ -552,15 +554,16 @@ class RegenerationTests(unittest.TestCase):
                     self.assertEqual(em.regenerate(argparse.Namespace(node='node', output=str(out))), 1)
                 self.assertFalse(json.loads(out.read_text(encoding='utf-8'))['met'])
                 # A tool that writes nothing: the committed copy is put back, and the rule fails.
-                mode.update(write=False, code=0)
+                mode.update(write=False, wrong_code=False)
                 self.assertEqual(em.regenerate(argparse.Namespace(node='node', output=str(out))), 1)
                 silent = json.loads(out.read_text(encoding='utf-8'))
                 self.assertFalse(silent['met'])
                 self.assertTrue(all(not v['report_written'] and not v['met'] for v in silent['reports'].values()))
                 self.assertEqual({p: (root / p).read_text(encoding='utf-8') for p in committed}, committed)
                 self.assertFalse(list(root.rglob('*.before-regenerate')))
-                # A tool that exits 1, even having written an equal report: the rule fails.
-                mode.update(write=True, code=1)
+                # A tool that exits other than its success status (1 where 0 is success; 0 for E0c's defects, whose success is 1),
+                # even having written an equal report: the rule fails.
+                mode.update(write=True, wrong_code=True)
                 self.assertEqual(em.regenerate(argparse.Namespace(node='node', output=str(out))), 1)
                 crashed = json.loads(out.read_text(encoding='utf-8'))
                 self.assertFalse(crashed['met'])
@@ -570,6 +573,19 @@ class RegenerationTests(unittest.TestCase):
         import check_report_provenance as gate
         self.assertEqual(gate.artifact_maps(report, [])[:0], [])
         self.assertFalse([k for k in report['reports'] if gate.repository_path(k)])     # keys are names, never paths
+
+
+    def test_e0c_defects_cli_exits_1_on_success_as_expected_exit_says(self):
+        """cp1 R3: E0c's CLI returns `defects`' report dict from `main`, so it exits 1 on success; every other regenerated command
+        exits 0. Shown on E0c's unchanged `main` with the commands stubbed to return what the real ones return."""
+        code = ('import sys\nsys.path[:0] = [sys.argv[1] + "/tools", sys.argv[1]]\nimport e0c_measure as m\n'
+                'm.defects = lambda args: {"met": True}\nm.soundness = lambda args: None\nm.arms = lambda args: {"met": True}\n'
+                'sys.exit(m.main([sys.argv[2], "--ruled", "--output", "/dev/null"]))\n')
+        for name in ('e0c-defects', 'e0c-soundness', 'e0c-arms'):
+            command = em.REGENERATED[name][1][0]
+            done = subprocess.run([sys.executable, '-c', code, str(ROOT), command], capture_output=True, text=True)
+            self.assertEqual(done.returncode, em.EXPECTED_EXIT.get(name, 0), name)
+        self.assertEqual(em.EXPECTED_EXIT, {'e0c-defects': 1})
 
 
 class ImportAndStructureTests(unittest.TestCase):
