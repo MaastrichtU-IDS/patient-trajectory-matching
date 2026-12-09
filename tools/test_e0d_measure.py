@@ -588,6 +588,22 @@ class RegenerationTests(unittest.TestCase):
         self.assertEqual(em.EXPECTED_EXIT, {'e0c-defects': 1})
 
 
+@unittest.skipUnless(have_duckdb() and e3d.SERVED.is_file(), 'needs DuckDB and the generated page cohort')
+class GoldLayerIdentityTests(unittest.TestCase):
+    def test_k2_is_the_gold_layer_chain(self):
+        """E0c's GTK2 arm (gold layer, v2, linked) and the served K2 (own annotations, v2, linked) hold the same events and starts
+        on the page cohort, built exactly as the tool's rule 1(c) builds them (moved from test_store_served.py: a page-directory
+        test may not import the layer, patterns/test_mention_layer.py; the tool reaches it through e3d_measure)."""
+        cohort = json.loads(e3d.SERVED.read_text(encoding='utf-8'))
+        with tempfile.TemporaryDirectory() as tmp:
+            k2 = e3d.store_served.build(cohort, Path(tmp) / 'k2', 'linked_v1', time='normalised_v2')
+            gtk2 = e3d.store_served.build(e3d.em1.ml.with_layer(cohort, e3d.em1.gl.gold_layer(cohort)), Path(tmp) / 'gtk2',
+                                          'linked_v1', time='normalised_v2')
+            starts = e3d.all_starts(k2)
+            self.assertTrue(starts)
+            self.assertEqual(starts, e3d.all_starts(gtk2))
+
+
 class ImportAndStructureTests(unittest.TestCase):
     SERVED_MODULES = {'store_trajectory', 'server', 'store_query', 'index_hull', 'index_simplify', 'index_anchor_reference'}
 

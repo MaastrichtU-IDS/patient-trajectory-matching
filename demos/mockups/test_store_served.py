@@ -148,16 +148,6 @@ class ServedStoreTests(unittest.TestCase):
             self.assertIsNone(store_served.time_of(a))
             self.assertNotIn(store_served.LABEL_TIME, a.manifest['labels'])
 
-    def test_k2_is_the_gold_layer_chain(self):
-        """E0c's GTK2 arm (gold layer, v2, linked) and the served K2 (own annotations, v2, linked) hold the same events."""
-        sys.path.insert(0, str(ROOT / 'tools'))
-        import e1_gold_layer as gl
-        from patterns import mention_layer as ml
-        gtk2 = store_served.build(ml.with_layer(self.cohort, gl.gold_layer(self.cohort)), Path(self.tmp.name) / 'gtk2',
-                                  'linked_v1', time='normalised_v2')
-        self.assertEqual(rows(self.k2, EVENTS), rows(gtk2, EVENTS))
-        self.assertEqual(rows(self.k2, MENTIONS), rows(gtk2, MENTIONS))
-
     def test_k2_names_both_rules_and_its_snapshot_differs(self):
         with es.open_store(self.k2) as store:
             self.assertEqual((store_served.rule_of(store), store_served.time_of(store)), ('linked_v1', 'normalised_v2'))
