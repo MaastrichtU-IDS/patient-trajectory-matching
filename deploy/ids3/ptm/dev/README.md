@@ -123,7 +123,7 @@ Bounds (security review of D50): Traefik rate limits (general, and about 1/s for
 a body is read), `PTM_MAX_THREADS`, a 30 s socket timeout, and caps on patients, events, steps and relations.
 Hosted, the anonymous engine route is off, only page asset types are served, and every response carries a
 Content-Security-Policy. Each synthetic-store match runs in a child process killed after `PTM_MATCH_TIME_LIMIT`
-(2 s; a spare is kept built; kills are logged as `match_killed`; a match waits at most 3 s in all, then 503 BUSY), searches are clamped to 1,000 attempts per patient, and requests are capped at 6 steps, 8 relations and 6
+(2 s; a spare is kept built; kills are logged as `match_killed`; a match waits at most 3 s in all, then 503 BUSY), searches are clamped to 1,000 attempts per patient, and requests are capped at 6 steps, 8 relations (the page's own `index:` relations apart, at most 3 per step less 1; D50d) and 6
 relaxations. `allow-traefik-ingress.yaml` admits only Traefik to the pod, and the pod runs on a front-door node.
 Liveness is a TCP probe; readiness is served from threads reserved for the probes.
 

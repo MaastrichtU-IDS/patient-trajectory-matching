@@ -527,18 +527,45 @@ class SizeError(ValueError):
     """A match request above the server's caps on steps, relations or relaxations (400, before any work)."""
 
 
+INDEX_RELATION_PREFIX = 'index:'
+
+
+def max_index_relations(steps):
+    """The most `index:` relations the page's translator (trajectory/store_request.js, `indexRewrite`, D52) writes
+    into a request of `steps` steps, hidden ones included (D50d): 3 * steps - 1, and 0 without steps.
+
+    With U user steps and H hidden steps (1 or 2: there is no rewrite without one), it writes at most 3 scope
+    relations per user step (`within`: `index:scope`, then `index:scope-start` and `index:scope-end`, or a merged
+    `index:scope-start`; `from_start` 2; `after` 1) and at most H + 1 eligibility relations (`index:followed` and
+    `index:born` or `index:ordered` with an event end, one more `index:ordered` only when the two bounds are two hidden
+    steps; with one hidden step 1 or 2). So 3U + H + 1 = 3 * steps - 2H + 1, at most 3 * steps - 1 (H = 1)."""
+    return max(0, 3 * steps - 1)
+
+
 def check_size(data, hosted=False):
     """`data`, after checking that a match request's query is within the step, relation and relaxation caps (lower
-    when hosted). The stores and the engine check shape; this bounds the work any one request can ask for."""
+    when hosted). The stores and the engine check shape; this bounds the work any one request can ask for.
+
+    Relations the page's translator writes for an index period (ids `index:...`, D52d) are bounded by the request's
+    step count (`max_index_relations`), and the others by the relation cap (D50d): the anchored templates carry up to
+    12 of the first and 4 of the second. Any caller may label a relation `index:`, so the relations of a request are at
+    most the relation cap plus 3 * the step cap - 1 (25 hosted); the time limit bounds the work they ask for."""
     steps, relations, relaxations = ((HOSTED_MAX_STEPS, HOSTED_MAX_RELATIONS, HOSTED_MAX_RELAXATIONS) if hosted
                                      else (MAX_STEPS, MAX_RELATIONS, MAX_RELATIONS))
     query = data.get('query') if isinstance(data, dict) else None
     if isinstance(query, dict):
-        if isinstance(query.get('steps'), list) and len(query['steps']) > steps:
+        step_count = len(query['steps']) if isinstance(query.get('steps'), list) else 0
+        if step_count > steps:
             raise SizeError('TOO_MANY_STEPS')
-        for key, cap in (('relations', relations), ('relaxations', relaxations)):
-            if isinstance(query.get(key), list) and len(query[key]) > cap:
-                raise SizeError('TOO_MANY_' + key.upper())
+        if isinstance(query.get('relations'), list):
+            index = sum(1 for r in query['relations']
+                        if isinstance(r, dict) and isinstance(r.get('id'), str) and r['id'].startswith(INDEX_RELATION_PREFIX))
+            if len(query['relations']) - index > relations:
+                raise SizeError('TOO_MANY_RELATIONS')
+            if index > max_index_relations(step_count):
+                raise SizeError('TOO_MANY_INDEX_RELATIONS')
+        if isinstance(query.get('relaxations'), list) and len(query['relaxations']) > relaxations:
+            raise SizeError('TOO_MANY_RELAXATIONS')
     return data
 
 

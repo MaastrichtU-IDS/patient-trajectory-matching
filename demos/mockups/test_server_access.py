@@ -13,6 +13,7 @@ from pathlib import Path
 import shutil
 import socketserver
 import stat
+import subprocess
 import sys
 import tempfile
 import threading
@@ -631,6 +632,118 @@ def costly_request(windows, steps=6, relaxations=5, search_budget=10_000_000):
             'conditions': None, 'windows': windows}
 
 
+NODE = os.environ.get('NODE', 'node')
+PAGE_REQUESTS = {}
+
+
+def page_requests(which):
+    """The trajectory page's own store requests (`e3d_requests.cjs --set templates|census`, the page's translator run by
+    node over the served cohort), cached; the test is skipped without node or the cohort."""
+    if not store_trajectory.COHORT.is_file():
+        raise unittest.SkipTest('run demos/mockups/synthetic/generate.py first')
+    if which not in PAGE_REQUESTS:
+        try:
+            out = subprocess.run([NODE, str(HERE / 'e3d_requests.cjs'), '--cohort', str(store_trajectory.COHORT), '--set', which],
+                                 check=True, capture_output=True, text=True, cwd=ROOT).stdout
+        except OSError:
+            raise unittest.SkipTest('node is not available')
+        PAGE_REQUESTS[which] = json.loads(out)
+    return PAGE_REQUESTS[which]
+
+
+def page_body(case):
+    """A page case as the page (and the image check) posts it: a copy, so a test may change it."""
+    return json.loads(json.dumps({k: case[k] for k in ('query', 'conditions', 'windows', 'index', 'index_anchor')
+                                  if case.get(k) is not None}))
+
+
+def is_index(relation):
+    return relation['id'].startswith(server.INDEX_RELATION_PREFIX)
+
+
+def sized(steps, index, user):
+    """A store request of `steps` steps, `index` relations labelled `index:` and `user` others (shape only)."""
+    ids = [f'S{i}' for i in range(steps)] or ['START']
+    after = lambda rid, i: {'id': rid, 'kind': 'after', 'from': 'START', 'to': ids[i % len(ids)], 'min': 0}
+    return {'query': {'profile': 'trajectory-graph-1.0', 'scope': 'any',
+                      'steps': [{'id': s, 'concept': 'seizure', 'occurrence': 'any'} for s in ids[:steps]],
+                      'relations': [after(f'index:scope:{i}', i) for i in range(index)] + [after(f'edge:{i}', i) for i in range(user)],
+                      'relaxations': []},
+            'conditions': None, 'windows': {}}
+
+
+class IndexRelationCapTests(unittest.TestCase):
+    """D50d: since D52d the page writes an anchored request's scope and eligibility as `index:` relations (Graph: 12, beside
+    4 of the user's), so the hosted cap of 8 relations refused every anchored template and the page matched in the
+    browser. The user's relations are capped as before; the `index:` ones by what the translator can write for the
+    request's step count (3 * steps - 1); any caller can label a relation `index:`, so that is all they buy."""
+
+    def test_every_page_request_is_within_the_caps_hosted_and_locally(self):
+        templates = page_requests('templates')
+        self.assertEqual(len(templates['cases']), 9, [c['name'] for c in templates['cases']])
+        graph = next(c for c in templates['cases'] if c['name'] == 'graph, stated findings')['query']['relations']
+        self.assertEqual((sum(map(is_index, graph)), len(graph)), (12, 16), 'the shape D50d was found on')
+        self.assertGreater(len(graph), server.HOSTED_MAX_RELATIONS, 'refused before D50d')
+        cases = templates['cases'] + page_requests('census')['cases']
+        for case in cases:
+            for hosted in (True, False):
+                server.check_size(page_body(case), hosted=hosted)   # raises SizeError above a cap
+        self.assertGreater(len(cases), 400)
+
+    def test_page_requests_stay_within_the_translators_bound(self):
+        # 3U + H + 1 (U user steps, H hidden ones), at most 3 * steps - 1: the bound max_index_relations states.
+        for case in page_requests('templates')['cases'] + page_requests('census')['cases']:
+            q = case['query']
+            hidden = sum(1 for s in q['steps'] if s['id'] in ('@index_start', '@index_end'))
+            index = sum(map(is_index, q['relations']))
+            self.assertEqual(case['anchor_mode'] == 'index', hidden > 0, case['name'])
+            self.assertLessEqual(index, 3 * (len(q['steps']) - hidden) + hidden + 1 if hidden else 0, case['name'])
+            self.assertLessEqual(index, server.max_index_relations(len(q['steps'])), case['name'])
+
+    def test_too_many_user_relations_are_refused_beside_the_index_relations(self):
+        steps, most = server.HOSTED_MAX_STEPS, server.max_index_relations(server.HOSTED_MAX_STEPS)
+        self.assertEqual(most, 17)
+        server.check_size(sized(steps, most, server.HOSTED_MAX_RELATIONS), hosted=True)
+        with self.assertRaises(server.SizeError) as caught:
+            server.check_size(sized(steps, 0, server.HOSTED_MAX_RELATIONS + 1), hosted=True)
+        self.assertEqual(str(caught.exception), 'TOO_MANY_RELATIONS')
+        with self.assertRaises(server.SizeError) as caught:
+            server.check_size(sized(steps, most, server.HOSTED_MAX_RELATIONS + 1), hosted=True)
+        self.assertEqual(str(caught.exception), 'TOO_MANY_RELATIONS')
+        # A relation without a string id, or not a dict, is the user's (the store refuses it by name).
+        odd = sized(steps, 0, server.HOSTED_MAX_RELATIONS)
+        odd['query']['relations'].append({'id': 7})
+        with self.assertRaises(server.SizeError):
+            server.check_size(odd, hosted=True)
+        local = sized(server.MAX_STEPS, 0, server.MAX_RELATIONS + 1)
+        with self.assertRaises(server.SizeError):
+            server.check_size(local)
+
+    def test_too_many_index_relations_for_the_step_count_are_refused(self):
+        for steps in range(0, server.HOSTED_MAX_STEPS + 1):
+            most = server.max_index_relations(steps)
+            self.assertEqual(most, max(0, 3 * steps - 1))
+            server.check_size(sized(steps, most, 0), hosted=True)
+            with self.assertRaises(server.SizeError) as caught:
+                server.check_size(sized(steps, most + 1, 0), hosted=True)
+            self.assertEqual(str(caught.exception), 'TOO_MANY_INDEX_RELATIONS', steps)
+        with self.assertRaises(server.SizeError):
+            server.check_size(sized(server.MAX_STEPS, server.max_index_relations(server.MAX_STEPS) + 1, 0))
+
+    def test_spoofed_index_ids_cannot_pass_the_bound(self):
+        # However a request labels its relations, it carries at most the relation cap plus 3 * the step cap - 1.
+        most = server.HOSTED_MAX_RELATIONS + server.max_index_relations(server.HOSTED_MAX_STEPS)
+        self.assertEqual(most, 25)
+        for index in range(0, most + 2):
+            body = sized(server.HOSTED_MAX_STEPS, index, most + 1 - index)
+            with self.assertRaises(server.SizeError, msg=index):
+                server.check_size(body, hosted=True)
+        # More steps to raise the index bound are themselves capped.
+        with self.assertRaises(server.SizeError) as caught:
+            server.check_size(sized(server.HOSTED_MAX_STEPS + 1, 0, 0), hosted=True)
+        self.assertEqual(str(caught.exception), 'TOO_MANY_STEPS')
+
+
 @unittest.skipUnless(store_trajectory.COHORT.is_file(), 'run demos/mockups/synthetic/generate.py first')
 class HostedStoreBoundTests(unittest.TestCase):
     """The security re-check's M1 residual: one small request must not hold the synthetic store for long. Hosted, the
@@ -679,6 +792,22 @@ class HostedStoreBoundTests(unittest.TestCase):
                     self.assertEqual(strip(hosted[1]), strip(direct[1]), name)
         finally:
             local.close()
+
+    def test_the_pages_anchored_templates_are_answered_hosted(self):
+        # D50d: posted as the image check posts them (E0d rule 8), every template under both settings, anchored since
+        # D52d, is answered by the hosted store rather than refused (400 TOO_MANY_RELATIONS sent the page to the browser).
+        cases = page_requests('templates')['cases']
+        self.assertEqual(sum(c['anchor_mode'] == 'index' for c in cases), 9)
+        for case in cases:
+            status, body, _ = self.client.call('/api/trajectory-store/match', body=page_body(case))
+            self.assertEqual(status, 200, (case['name'], str(body)[:300]))
+            self.assertTrue(body.get('results') and 'error' not in body, case['name'])
+        # Past the user's cap the server still refuses, index relations or not.
+        graph = page_body(next(c for c in cases if c['name'] == 'graph, stated findings'))
+        user = [r for r in graph['query']['relations'] if not is_index(r)]
+        graph['query']['relations'] += [{**user[0], 'id': f'extra:{i}'} for i in range(server.HOSTED_MAX_RELATIONS + 1 - len(user))]
+        self.assertEqual(self.client.call('/api/trajectory-store/match', body=graph)[:2],
+                         (400, {'error': 'TOO_MANY_RELATIONS', 'by': 'server'}))
 
     def test_hosted_caps_and_the_budget_clamp(self):
         call = lambda body: self.client.call('/api/trajectory-store/match', body=body)[:2]

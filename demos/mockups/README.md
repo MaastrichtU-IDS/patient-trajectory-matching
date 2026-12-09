@@ -271,8 +271,9 @@ what it may return. The hosting design is in [docs/hosting-plan.md](../../docs/h
   `PTM_MATCH_TIME_LIMIT` seconds (default 2, at most 30; `503 MATCH_TIME_LIMIT`; a crash is `503 MATCH_WORKER_FAILED`;
   each kill is logged as `match_killed`), a match waits at most 3 s in all before `503 BUSY`, searches are clamped to 1,000 attempts per
   patient (a search that reaches it is `unresolved`, `SEARCH_BUDGET_EXHAUSTED`), and requests are capped at 6 steps, 8
-  relations, 6 relaxations and a relaxation cost budget of 1. `GET /api/limits` says so, and the trajectory page shows
-  it. The page's own requests never reach these bounds (D50). A realm needs `PTM_OIDC_CLIENT_ID` when hosted.
+  relations, 6 relaxations and a relaxation cost budget of 1. The relations the page writes for an index period (ids
+  `index:...`) are not counted in the 8; they are capped at 3 per step less 1 (D50d). `GET /api/limits` says so, and
+  the trajectory page shows it. The page's own requests never reach these bounds (D50, D50d). A realm needs `PTM_OIDC_CLIENT_ID` when hosted.
 - **Endpoints.** `GET /api/datasets` lists the datasets the caller may use, and whether they are signed in and
   approved. `GET /api/auth-config` tells the page how to sign in. `/api/datasets/<id>/status`, `.../catalogue`
   (aggregate kinds only) and `.../match` address each dataset; `/api/trajectory-store/*` and `/api/store/*` stay as
@@ -283,7 +284,7 @@ what it may return. The hosting design is in [docs/hosting-plan.md](../../docs/h
   hosted; the slot is taken before a body is read; extra matches wait 3 s in all, then get `503 BUSY`), `PTM_MAX_THREADS`
   (requests in flight, default 64; beyond, 4 reserve threads serve only the probes, then `503 BUSY` at once), a
   30 s socket timeout, a 404 for any path holding a NUL byte, and caps on steps (12),
-  relations and relaxations (40 each), and the engine route's patients (500) and events (50,000). With `PTM_LOG_FORMAT=json`, one JSON line per API request: route, status, duration,
+  relations and relaxations (40 each; `index:` relations apart, as hosted), and the engine route's patients (500) and events (50,000). With `PTM_LOG_FORMAT=json`, one JSON line per API request: route, status, duration,
   dataset, kind of caller and the token's subject; never a body, a token, a header or an address. Every response
   carries a Content-Security-Policy (scripts from this origin plus the hashes of the pages' inline scripts, computed
   at startup; `connect-src` self and the realm), `X-Content-Type-Options`, `Referrer-Policy` and `X-Frame-Options`,
