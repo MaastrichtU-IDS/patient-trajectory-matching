@@ -46,8 +46,12 @@ COPY schemas/ ./schemas/
 COPY ontology/ ./ontology/
 # server.py serves its own directory as static files, so only the pages and the server's modules go there.
 # store_*.py: the store modules the server imports (store_query, store_trajectory, store_parity, and E3d's store_served).
+# index_hull.py and index_simplify.py: the anchored-request narrowing and simplification store_trajectory imports for
+# every request with an `index` and for its start's prefill (D52c/D52d). Missing from the image from D52d (2026-11-21)
+# until E0d's rule 8 found it (an ImportError inside the match worker: 500, the page matching in the browser instead);
+# test_server_access's ImageContentsTests checks every local module the server and the worker import is copied.
 COPY demos/mockups/server.py demos/mockups/access.py demos/mockups/datasets.py demos/mockups/match_worker.py demos/mockups/mimic_demo_fetch.py \
-     demos/mockups/store_*.py demos/mockups/index.html ./demos/mockups/
+     demos/mockups/store_*.py demos/mockups/index_hull.py demos/mockups/index_simplify.py demos/mockups/index.html ./demos/mockups/
 # The linker (patterns/mention_link.py, E3a) reads medspaCy's pinned section patterns for current-medication lists; the
 # licence travels with the file.
 COPY tools/extraction/data/medspacy/en_section_patterns.json tools/extraction/data/medspacy/LICENSE ./tools/extraction/data/medspacy/

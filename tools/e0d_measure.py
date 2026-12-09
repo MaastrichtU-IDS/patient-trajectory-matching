@@ -134,7 +134,7 @@ ALLOWED_CHANGES = (
                                             # for readiness (the build is ~6 s); disclosed
     'tools/e0d_measure.py', 'tools/test_e0d_measure.py', 'tools/check_report_provenance.py', 'tools/check_test_counts.py',
     'docs/status.md', 'verification/test-count-report.json', '.github/workflows/execution-store.yml',
-    '.github/workflows/mockups-image.yml', 'deploy/ids3/mockups.Dockerfile', 'demos/mockups/README.md', 'README.md',
+    '.github/workflows/mockups-image.yml', 'deploy/ids3/mockups.Dockerfile', 'deploy/ids3/mockups.Dockerfile.dockerignore', 'demos/mockups/README.md', 'README.md',
     'docs/decisions/engine-increment-log.md', *REPORTS.values(), *(v[2] for v in REGENERATED.values()),
     # D50c (hosted workers open the server's snapshot) rides as the first two commits of the E0d PR (coordinator's ruling), so
     # rule 12, against the merge base with main, sees its files as changed: `git diff --name-only e928342 cf0d804`.

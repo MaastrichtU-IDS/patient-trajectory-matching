@@ -1426,5 +1426,43 @@ class WorkerOpensTheServersSnapshotTests(unittest.TestCase):
         self.assertFalse(snapshot.exists())
 
 
+class ImageContentsTests(unittest.TestCase):
+    """The hosted image copies every local module the server and the match worker import (E0d rule 8 found index_hull.py
+    and index_simplify.py missing from the image since D52d: every anchored request failed inside the worker)."""
+
+    def test_every_local_module_the_server_imports_is_in_the_image(self):
+        import ast
+        import fnmatch
+        import re
+        here = Path(__file__).resolve().parent
+        root = here.parents[1]
+        local = {p.stem for p in here.glob('*.py')}
+
+        def imports(module):
+            out = set()
+            for node in ast.walk(ast.parse((here / f'{module}.py').read_text(encoding='utf-8'))):
+                if isinstance(node, ast.Import):
+                    out |= {a.name.split('.')[0] for a in node.names}
+                elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+                    out.add(node.module.split('.')[0])
+            return out & local
+        seen, todo = set(), ['server', 'match_worker']
+        while todo:
+            module = todo.pop()
+            if module not in seen:
+                seen.add(module)
+                todo += sorted(imports(module) - seen)
+        self.assertIn('index_hull', seen)
+        dockerfile = (root / 'deploy/ids3/mockups.Dockerfile').read_text(encoding='utf-8')
+        copied = set(re.findall(r'demos/mockups/([\w*]+\.py)', dockerfile.replace('\\\n', ' ')))
+        allowed = {line[len('!demos/mockups/'):] for line in
+                   (root / 'deploy/ids3/mockups.Dockerfile.dockerignore').read_text(encoding='utf-8').splitlines()
+                   if line.startswith('!demos/mockups/') and line.endswith('.py')}
+        for module in sorted(seen):
+            name = f'{module}.py'
+            self.assertTrue(any(fnmatch.fnmatch(name, pat) for pat in copied), f'{name} is not copied into the image')
+            self.assertTrue(any(fnmatch.fnmatch(name, pat) for pat in allowed), f'{name} is not in the image allow-list')
+
+
 if __name__ == '__main__':
     unittest.main()
