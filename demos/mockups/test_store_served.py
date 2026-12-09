@@ -373,7 +373,10 @@ class ServedStatusTests(unittest.TestCase):
             self.assertEqual(status['snapshot_id'], Path(k).name)
 
     def test_a_hosted_child_builds_the_same_snapshot_as_the_parent(self):
-        """The match worker's child constructs the same class (`match_worker.child_main`), so it serves the same rule and snapshot."""
+        """The match worker's child runs the same class's start (`match_worker.child_main`, `open_parents_snapshot`) with its one
+        build step replaced (D50c): it opens the parent's snapshot, pinned by id, and builds nothing, so it serves the parent's
+        snapshot and both rules, read from that snapshot's manifest. Here two services started from the constants agree on
+        the snapshot and the rules, which is what the parent hands its children. (The name predates D50c.)"""
         import match_worker
         text = (HERE / 'match_worker.py').read_text(encoding='utf-8')
         self.assertIn('store_trajectory.TrajectoryStore(', text)

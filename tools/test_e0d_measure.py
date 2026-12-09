@@ -618,6 +618,14 @@ class ImportAndStructureTests(unittest.TestCase):
         import check_report_provenance as gate
         self.assertTrue(all(gate.repository_path(f) for f in em.ARTIFACTS))       # the gate reads every binding (#219)
 
+    def test_d50cs_files_are_allowed(self):
+        # D50c rides as the PR's first two commits; rule 12 compares with main's merge base, so its files are allowed.
+        for f in ('demos/mockups/match_worker.py', 'demos/mockups/server.py', 'demos/mockups/test_server_access.py',
+                  'demos/mockups/README.md', 'deploy/ids3/ptm/dev/README.md', 'deploy/ids3/ptm/dev/app.yaml',
+                  'docs/decisions/engine-increment-log.md'):
+            self.assertIn(f, em.ALLOWED_CHANGES)
+            self.assertNotIn(f, em.UNTOUCHED)
+
     def test_the_five_frozen_reports_are_historical(self):
         import check_report_provenance as gate
         for f in em.FROZEN:
@@ -633,10 +641,13 @@ class ImportAndStructureTests(unittest.TestCase):
         if 'skipped' in got:
             self.skipTest(got['skipped'])
         self.assertTrue(got['met'], json.dumps(got, indent=1))
-        with mock.patch.object(em.e3, 'changed_since', lambda b: ['demos/mockups/server.py', 'tools/e0d_measure.py']):
+        with mock.patch.object(em.e3, 'changed_since', lambda b: ['demos/mockups/store_parity.py', 'tools/e0d_measure.py']):
             bad = em.structure_report(base)
         self.assertFalse(bad['met'])
-        self.assertEqual((bad['outside_allowed'], bad['untouched_files_changed']), (['demos/mockups/server.py'], ['demos/mockups/server.py']))
+        self.assertEqual((bad['outside_allowed'], bad['untouched_files_changed']),
+                         (['demos/mockups/store_parity.py'], ['demos/mockups/store_parity.py']))
+        with mock.patch.object(em.e3, 'changed_since', lambda b: ['demos/mockups/trajectory/index.html', 'tools/e0d_measure.py']):
+            self.assertEqual(em.structure_report(base)['outside_allowed'], ['demos/mockups/trajectory/index.html'])
         with mock.patch.object(em, 'normaliser_digests_at', lambda b: {'patterns/mention_time2.py': '0' * 64}):
             self.assertFalse(em.structure_report(base)['met'])
         with mock.patch.object(em.e3d, 'importers_of', lambda names, allowed=(), root=ROOT: ['tools/x.py']):

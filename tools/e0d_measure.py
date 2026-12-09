@@ -130,12 +130,16 @@ ALLOWED_CHANGES = (
     'tools/e0d_measure.py', 'tools/test_e0d_measure.py', 'tools/check_report_provenance.py', 'tools/check_test_counts.py',
     'docs/status.md', 'verification/test-count-report.json', '.github/workflows/execution-store.yml',
     '.github/workflows/mockups-image.yml', 'deploy/ids3/mockups.Dockerfile', 'demos/mockups/README.md', 'README.md',
-    'docs/decisions/engine-increment-log.md', *REPORTS.values(), *(v[2] for v in REGENERATED.values()))
-# Files no part of E0d may change (rule 12): the converters and wrappers, the normaliser, the parity builder, the server, the
-# match worker, the page files, the earlier tools, the generator and the D34 runtime record.
+    'docs/decisions/engine-increment-log.md', *REPORTS.values(), *(v[2] for v in REGENERATED.values()),
+    # D50c (hosted workers open the server's snapshot) rides as the first two commits of the E0d PR (coordinator's ruling), so
+    # rule 12, against the merge base with main, sees its files as changed: `git diff --name-only e928342 cf0d804`.
+    'demos/mockups/match_worker.py', 'demos/mockups/server.py', 'deploy/ids3/ptm/dev/README.md', 'deploy/ids3/ptm/dev/app.yaml')
+# Files no part of E0d may change (rule 12): the converters and wrappers, the normaliser, the parity builder, the page files,
+# the earlier tools, the generator and the D34 runtime record. `server.py` and `match_worker.py` are no longer listed: they
+# change in D50c (the PR's first two commits), not in E0d's own commits.
 UNTOUCHED = ('patterns/mention_time2.py', 'patterns/synthetic_mentions2.py', 'patterns/mention_link.py', 'patterns/mention_layer.py',
              'patterns/synthetic_mentions.py', 'patterns/synthetic_ingest.py', 'patterns/store_conditions_gene.py',
-             'demos/mockups/store_parity.py', 'demos/mockups/server.py', 'demos/mockups/match_worker.py',
+             'demos/mockups/store_parity.py',
              'demos/mockups/shared/core.js', 'demos/mockups/trajectory/app.js', 'demos/mockups/trajectory/store_request.js',
              'demos/mockups/patient-first/app.js', 'tools/e3d_measure.py', 'tools/e0c_measure.py',
              'demos/mockups/synthetic/generate.py', 'patterns/build_record.py', 'patterns/scaling_build_worker.py')
