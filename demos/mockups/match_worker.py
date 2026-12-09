@@ -27,7 +27,8 @@ child as in the server, so the child's answers, content check and refusals are t
 store refuses is named in the start's error (`SNAPSHOT_ID_NOT_EXPECTED`, `SNAPSHOT_FILE_MISMATCH`, ...). The store
 reads the snapshot through views over its Parquet files in an in-memory DuckDB database and never writes to it; many
 children may read it at once. The child never removes it: its own scratch directory under the server's store root
-(the start's log and an empty build directory) is removed when the child is killed or the server closes, and the
+(the start's log, an empty build directory and, through TMPDIR, the store's DuckDB spill directory) is removed when
+the child is killed or the server closes, and the
 server closes its children before its store removes the snapshot. If the snapshot goes while a child runs, the child
 answers `internal` and is killed, and no new child starts (`STORE_CLOSED`).
 
@@ -256,16 +257,21 @@ class IsolatedMatcher:
     def _snapshot(self):
         """The parent's built and checked snapshot, (path, snapshot id), once its build is done (waited for, at most
         store_trajectory.BUILD_WAIT); else Unavailable with the parent's own code. Its files are made read-only here,
-        once, so a child cannot write to them; only the parent's store removes the snapshot, when it closes."""
+        once, so a stray write fails (not a boundary: the same uid could change the mode back). Best effort: on a file
+        system that refuses the mode, it is logged once and the children still start, since each checks every file
+        against the manifest when it opens. Only the parent's store removes the snapshot, when it closes."""
         status = self.store.status()
         opened = self.store._store  # read directly, as datasets.py does: store_trajectory.py is bound by digest (D45)
         if not status.get('available') or opened is None:
             raise self._unavailable(status.get('error') or 'STORE_CLOSED')
         if not self._read_only:
-            for path in Path(opened.path).rglob('*'):
-                if path.is_file():
-                    path.chmod(0o444)
             self._read_only = True
+            try:
+                for path in Path(opened.path).rglob('*'):
+                    if path.is_file():
+                        path.chmod(0o444)
+            except OSError:
+                self.on_event('match_worker_snapshot_not_read_only', reason='SNAPSHOT_CHMOD_FAILED')
         return opened.path, opened.snapshot_id
 
     def _command(self, scratch):
@@ -290,22 +296,31 @@ class IsolatedMatcher:
         raise RuntimeError('INTERNAL_ERROR')
 
     def _launch(self):
-        """A new child with its store opened, or Unavailable('MATCH_WORKER_FAILED')."""
-        self.root.mkdir(parents=True, exist_ok=True)
-        scratch = Path(tempfile.mkdtemp(prefix='ptm-match-worker-', dir=self.root))
+        """A new child with its store opened, or Unavailable('MATCH_WORKER_FAILED'), its reason a fixed code."""
+        try:
+            self.root.mkdir(parents=True, exist_ok=True)
+            scratch = Path(tempfile.mkdtemp(prefix='ptm-match-worker-', dir=self.root))
+        except OSError:
+            raise self._start_failed('WORKER_SPAWN_FAILED') from None
         try:
             command = self._command(scratch)
-        except (RuntimeError, OSError) as error:  # the parent has no store to hand over (its code), or a chmod failed
+        except Exception as error:  # noqa: BLE001 - the parent has no store to hand over (its code), or anything else
             shutil.rmtree(scratch, ignore_errors=True)
-            self._last_error = str(error) if isinstance(error, RuntimeError) else 'WORKER_SNAPSHOT_FAILED'
-            self.on_event('match_worker_start_failed', reason=self._last_error)
-            raise self._unavailable('MATCH_WORKER_FAILED') from None
-        env = {**os.environ, 'MALLOC_ARENA_MAX': '2', 'PTM_MATCH_WORKER_MAX_MIB': str(self.memory_mib or 0)}
+            unavailable = isinstance(error, type(self._unavailable('')))
+            raise self._start_failed(str(error) if unavailable else 'WORKER_SNAPSHOT_FAILED') from None
+        # TMPDIR: the child's temporary files (the store's DuckDB spill directory among them) go into its own scratch,
+        # which a kill removes; `python -I` ignores only PYTHON* variables.
+        env = {**os.environ, 'MALLOC_ARENA_MAX': '2', 'PTM_MATCH_WORKER_MAX_MIB': str(self.memory_mib or 0),
+               'TMPDIR': str(scratch)}
         start_log = scratch / 'start.stderr'
-        with open(start_log, 'wb') as log:
-            process = subprocess.Popen(
-                command,
-                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log, text=True, bufsize=1, env=env)
+        try:
+            with open(start_log, 'wb') as log:
+                process = subprocess.Popen(
+                    command,
+                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log, text=True, bufsize=1, env=env)
+        except OSError:  # no process (fork, file descriptors, disk): named, and the next refill tries again
+            shutil.rmtree(scratch, ignore_errors=True)
+            raise self._start_failed('WORKER_SPAWN_FAILED') from None
         child = _Child(process, scratch)
         try:
             hello = child.read(START_WAIT)
@@ -320,11 +335,17 @@ class IsolatedMatcher:
                     found = []
                 reason = 'WORKER_START_CRASHED' + (f': {found[-1]}' if found else '')
             child.kill()
-            self._last_error = reason
-            self.on_event('match_worker_start_failed', reason=reason)
-            raise self._unavailable('MATCH_WORKER_FAILED')
+            raise self._start_failed(reason)
         self._started_once, self._last_error = True, None
         return child
+
+    def _start_failed(self, reason):
+        """Record and log a failed start (not while closing: a start racing the close is expected to fail); return
+        the Unavailable to raise."""
+        self._last_error = reason
+        if not self._closed:
+            self.on_event('match_worker_start_failed', reason=reason)
+        return self._unavailable('MATCH_WORKER_FAILED')
 
     def _refill(self):
         """Build a spare child on a background thread, unless one exists or is being built."""
@@ -337,15 +358,18 @@ class IsolatedMatcher:
             child = None
             try:
                 child = self._launch()
-            except RuntimeError:  # Unavailable, of either store
+            except RuntimeError:  # Unavailable, of either store: named by _launch
                 pass
-            with self._spare_lock:
-                self._building = False
-                if child is not None and (self._closed or self._spare is not None):
-                    child.kill()
-                elif child is not None:
-                    self._spare = child
-                    self._spare_ready_once = True
+            except Exception:  # noqa: BLE001 - anything else: named, and a later refill tries again
+                self._start_failed('WORKER_SPAWN_FAILED')
+            finally:
+                with self._spare_lock:
+                    self._building = False
+                    if child is not None and (self._closed or self._spare is not None):
+                        child.kill()
+                    elif child is not None:
+                        self._spare = child
+                        self._spare_ready_once = True
         threading.Thread(target=build, name='ptm-match-worker-spare', daemon=True).start()
 
     def _take_spare(self):
@@ -356,13 +380,17 @@ class IsolatedMatcher:
     def start(self):
         """Build the first child and a spare now, in the background, so no match waits for a build."""
         def first():
-            with self._lock:
-                if self._active is None and not self._closed:
-                    try:
-                        self._active = self._launch()
-                    except RuntimeError:  # Unavailable, of either store
-                        pass
-            self._refill()
+            try:
+                with self._lock:
+                    if self._active is None and not self._closed:
+                        try:
+                            self._active = self._launch()
+                        except RuntimeError:  # Unavailable, of either store: named by _launch
+                            pass
+            except Exception:  # noqa: BLE001 - anything else: named; the refill below still runs
+                self._start_failed('WORKER_SPAWN_FAILED')
+            finally:
+                self._refill()
         threading.Thread(target=first, name='ptm-match-worker-start', daemon=True).start()
         return self
 

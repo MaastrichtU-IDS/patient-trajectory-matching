@@ -1167,9 +1167,79 @@ class WorkerOpensTheServersSnapshotTests(unittest.TestCase):
         snapshot = served._store.path
         served.close()
         self.assertFalse(snapshot.exists())
-        with self.assertRaises((RuntimeError, store_trajectory.Unavailable)):
+        with self.assertRaises(RuntimeError) as caught:
             matcher.match(light)
+        self.assertEqual(str(caught.exception), 'INTERNAL_ERROR')  # the worker answered `internal` and was killed
         self.assertEqual(self.refusal(matcher), 'STORE_CLOSED')
+
+    # The security review's lows (D50c), each fixed.
+
+    def events(self, matcher):
+        events = []
+        matcher.on_event = lambda event, **fields: events.append((event, fields))
+        return events
+
+    def test_a_killed_workers_temporary_files_go_with_it(self):
+        # L1: the store's DuckDB spill directory was made in the system temp, and a SIGKILL skips the store's close,
+        # so every kill left one behind (/tmp in the pod is a 512 MiB emptyDir). It now lives in the worker's scratch.
+        matcher = self.ready(self.matcher())
+        child = matcher._active
+        spill = list(child.scratch.glob('execution-store-spill-*'))
+        self.assertEqual(len(spill), 1, list(child.scratch.iterdir()))
+        with mock.patch.object(matcher, 'time_limit', 0.0005):
+            with self.assertRaises(store_trajectory.Unavailable):
+                matcher.match(self.page_like['plain'])
+        self.assertIsNotNone(child.process.poll())
+        self.assertFalse(spill[0].exists())
+
+    def test_a_failed_spawn_is_named_and_the_next_refill_tries_again(self):
+        # L2: an OSError while spawning (fork, file descriptors, disk) killed the spare's thread with `_building` left
+        # set, so no spare was ever started again.
+        matcher = self.ready(self.matcher())
+        events = self.events(matcher)
+        matcher._take_spare().kill()
+        real, calls = match_worker.subprocess.Popen, []
+
+        def popen(*args, **kwargs):
+            calls.append(1)
+            if len(calls) == 1:
+                raise OSError(11, 'Resource temporarily unavailable')
+            return real(*args, **kwargs)
+        with mock.patch.object(match_worker.subprocess, 'Popen', popen):
+            matcher._refill()
+            deadline = time.time() + 30
+            while matcher._building and time.time() < deadline:
+                time.sleep(0.05)
+            self.assertFalse(matcher._building)
+            self.assertIsNone(matcher._spare)
+            self.assertEqual(events, [('match_worker_start_failed', {'reason': 'WORKER_SPAWN_FAILED'})])
+            matcher._refill()
+            deadline = time.time() + 30
+            while matcher._spare is None and time.time() < deadline:
+                time.sleep(0.05)
+        self.assertIsNotNone(matcher._spare)
+        self.assertEqual(len(calls), 2)
+
+    def test_a_snapshot_that_cannot_be_made_read_only_is_logged_once_and_still_served(self):
+        # L3: a store root that refuses chmod made every start fail, for a hardening that is not a boundary.
+        matcher = self.matcher()
+        events = self.events(matcher)
+        with mock.patch.object(Path, 'chmod', side_effect=OSError(1, 'Operation not permitted')):
+            self.ready(matcher)
+        self.assertEqual(events, [('match_worker_snapshot_not_read_only', {'reason': 'SNAPSHOT_CHMOD_FAILED'})])
+        self.assertIn('results', matcher.match(self.page_like['plain']))
+
+    def test_a_start_failing_while_closing_is_not_logged(self):
+        # The review's I2: a start racing the server's close may fail on the removed snapshot; that is not an event.
+        failed = store_trajectory.TrajectoryStore(self.root / 'missing.json', self.root / 'closing').start()
+        self.addCleanup(failed.close)
+        matcher = match_worker.IsolatedMatcher(failed, self.root / 'workers')
+        events = self.events(matcher)
+        self.assertEqual(self.refusal(matcher), 'NO_SYNTHETIC_COHORT')
+        self.assertEqual(len(events), 1)
+        matcher.close()
+        self.assertEqual(self.refusal(matcher), 'NO_SYNTHETIC_COHORT')
+        self.assertEqual(len(events), 1)
 
     def test_the_server_closes_its_workers_before_its_store(self):
         client = Client(server.serve('127.0.0.1', 0, hosted=True, match_time_limit=1.0))
