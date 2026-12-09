@@ -527,18 +527,63 @@ class SizeError(ValueError):
     """A match request above the server's caps on steps, relations or relaxations (400, before any work)."""
 
 
+INDEX_RELATION_PREFIX = 'index:'
+
+
+def max_index_relations(steps):
+    """The most `index:` relations the page's translator (trajectory/store_request.js, `indexRewrite`, D52) writes
+    into a request of `steps` steps, hidden ones included (D50d): 3 * steps - 1, and 0 without steps.
+
+    With U user steps and H hidden steps (1 or 2: there is no rewrite without one), it writes at most 3 scope
+    relations per user step (`within`: `index:scope`, then `index:scope-start` and `index:scope-end`, or a merged
+    `index:scope-start`; `from_start` 2; `after` 1) and at most H + 1 eligibility relations (`index:followed` and
+    `index:born` or `index:ordered` with an event end, one more `index:ordered` only when the two bounds are two hidden
+    steps; with one hidden step 1 or 2). So 3U + H + 1 = 3 * steps - 2H + 1, at most 3 * steps - 1 (H = 1). That
+    maximum needs a window that places no period (one event for both bounds, the end before the start); a window that
+    can place one reaches at most 3 * steps - 2 (D50d review, I1)."""
+    return max(0, 3 * steps - 1)
+
+
+def index_relations(data):
+    """How many of a store request's relations are in the shape the page's translator writes for an index period
+    (D50d review, L1): an id starting with `index:`, kind `after`, in a request with an `index` block, from or to
+    START, END or a step that block names. Every relation `indexRewrite` writes has that shape; any other counts as
+    the user's."""
+    index = data.get('index') if isinstance(data, dict) else None
+    query = data.get('query') if isinstance(data, dict) else None
+    if not isinstance(index, dict) or not isinstance(query, dict) or not isinstance(query.get('relations'), list):
+        return 0
+    anchors = {'START', 'END'} | {side['step'] for side in (index.get('start'), index.get('end'))
+                                  if isinstance(side, dict) and isinstance(side.get('step'), str)}
+    return sum(1 for r in query['relations']
+               if isinstance(r, dict) and isinstance(r.get('id'), str) and r['id'].startswith(INDEX_RELATION_PREFIX)
+               and r.get('kind') == 'after' and any(isinstance(end, str) and end in anchors for end in (r.get('from'), r.get('to'))))
+
+
 def check_size(data, hosted=False):
     """`data`, after checking that a match request's query is within the step, relation and relaxation caps (lower
-    when hosted). The stores and the engine check shape; this bounds the work any one request can ask for."""
+    when hosted). The stores and the engine check shape; this bounds the work any one request can ask for.
+
+    Relations in the shape the page's translator writes for an index period (`index_relations`: ids `index:...`,
+    D52d) are bounded by the request's step count (`max_index_relations`), and the others by the relation cap (D50d):
+    the anchored templates carry up to 12 of the first and 4 of the second. Any caller may send that shape, so the
+    relations of a request are at most the relation cap plus 3 * the step cap - 1 (25 hosted); the time limit bounds
+    the work they ask for."""
     steps, relations, relaxations = ((HOSTED_MAX_STEPS, HOSTED_MAX_RELATIONS, HOSTED_MAX_RELAXATIONS) if hosted
                                      else (MAX_STEPS, MAX_RELATIONS, MAX_RELATIONS))
     query = data.get('query') if isinstance(data, dict) else None
     if isinstance(query, dict):
-        if isinstance(query.get('steps'), list) and len(query['steps']) > steps:
+        step_count = len(query['steps']) if isinstance(query.get('steps'), list) else 0
+        if step_count > steps:
             raise SizeError('TOO_MANY_STEPS')
-        for key, cap in (('relations', relations), ('relaxations', relaxations)):
-            if isinstance(query.get(key), list) and len(query[key]) > cap:
-                raise SizeError('TOO_MANY_' + key.upper())
+        if isinstance(query.get('relations'), list):
+            index = index_relations(data)
+            if len(query['relations']) - index > relations:
+                raise SizeError('TOO_MANY_RELATIONS')
+            if index > max_index_relations(step_count):
+                raise SizeError('TOO_MANY_INDEX_RELATIONS')
+        if isinstance(query.get('relaxations'), list) and len(query['relaxations']) > relaxations:
+            raise SizeError('TOO_MANY_RELAXATIONS')
     return data
 
 
@@ -657,10 +702,10 @@ class Server(ThreadingHTTPServer):
     def server_close(self):
         super().server_close()
         for dataset in self.registry.datasets:
+            if dataset.matcher is not None:  # its children first: they read the snapshot the service removes (D50c)
+                dataset.matcher.close()
             if dataset.kind == 'synthetic-trajectory':
                 dataset.service.close()
-            if dataset.matcher is not None:
-                dataset.matcher.close()
             dataset.on_open = None  # a fetch finishing after close starts no workers
 
 
@@ -780,8 +825,8 @@ def serve(host='127.0.0.1', port=8090, mimic_store=None, mimic_d_items=None, dem
         if dataset.kind == 'synthetic-trajectory':
             dataset.service.start()      # built now, on its own thread
             if match_time_limit:         # hosted: matches in a child process with a hard time limit
-                dataset.matcher = match_worker.IsolatedMatcher(
-                    dataset.service.cohort_path, root, match_time_limit, memory_mib=worker_mib, on_event=log_event).start()
+                dataset.matcher = match_worker.IsolatedMatcher(   # each child opens the snapshot built just above (D50c)
+                    dataset.service, root, match_time_limit, memory_mib=worker_mib, on_event=log_event).start()
         elif dataset.optional:
             dataset.start_fetch(fetch_and_build or mimic_demo_fetch.prepare, log_event)  # reused, or fetched and built
         elif hosted:

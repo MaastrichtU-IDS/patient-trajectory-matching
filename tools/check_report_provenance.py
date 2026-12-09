@@ -177,7 +177,24 @@ HISTORICAL = {'verification/v24-release-manifest.json', 'verification/v25-releas
               # read `fidelity_to_the_server: met false`: true of the new tree, not a refresh of E5a's record. Kept as E5a's
               # record of its own tree; for the current tree `verification/e3d-fidelity-report.json` supersedes it (coordinator's
               # sign-off as delegate, E3d's brief, decision (a), following D39's freeze of D38).
-              'verification/e5a-anchored-arms-report.json', 'verification/e5a-fidelity-page-report.json'}
+              'verification/e5a-anchored-arms-report.json', 'verification/e5a-fidelity-page-report.json',
+              # E0d times the served store's letter mentions under `normalised_v2` before `linked_v1`
+              # (`store_trajectory.STORE_TIME`, `store_served.build(..., time=)`, edited), which E3d's and E0c's reports bind.
+              # Five are frozen as records of their own increments (coordinator's sign-off as delegate, E0d plan section 4.2,
+              # decision (a)); the other seven are regenerated with results equal:
+              # - E3d's fidelity report compares `'linked_v1'` with the served store, which now serves K2, so regenerated it
+              #   would read `met: false`, true of the new tree, not a refresh of E3d's record (E5a's precedent); superseded by
+              #   `verification/e0d-fidelity-report.json`;
+              # - E3d's latency verdict patches `STORE_LINK` on the served class, which now also applies `STORE_TIME` (and
+              #   refuses a time without a link), so it would no longer measure E3d's sides; superseded by
+              #   `verification/e0d-latency-verdict.json`;
+              # - E0c's letters report, fidelity report and ruled verdict need the frozen held-out letter set and the leakage
+              #   audit, a one-time record; re-reading a spent held-out set is the owner's call, not a refresh. The verdict
+              #   records E0c's decision, with rule 11 read as met. Whoever next regenerates E0c's fidelity report must first fix
+              #   its record-list conjunct (E0c's entry). Each as committed on main at e928342.
+              'verification/e3d-fidelity-report.json', 'verification/e3d-latency-verdict.json',
+              'verification/e0c-letters-report.json', 'verification/e0c-fidelity-report.json',
+              'verification/e0c-ruled-verdict.json'}
 
 
 def digests(path):

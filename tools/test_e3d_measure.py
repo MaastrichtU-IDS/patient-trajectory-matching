@@ -243,7 +243,8 @@ class StructureTests(unittest.TestCase):
             self.assertNotIn(f, em.ALLOWED_CHANGES)
 
     def test_no_module_imports_this_tool_and_the_served_builder_is_the_only_new_linker_importer(self):
-        self.assertEqual(em.importers_of(('e3d_measure',), {'tools/e3d_measure.py', 'tools/e0c_measure.py'}), [])  # E0c builds on this tool by design
+        # E0c and E0d build on this tool by design (E0d imports only this tool and reaches the others through it)
+        self.assertEqual(em.importers_of(('e3d_measure',), {'tools/e3d_measure.py', 'tools/e0c_measure.py', 'tools/e0d_measure.py'}), [])
         self.assertEqual(sorted(set(em.importers_of(('mention_link',))) - em.LINKER_USERS - {'tools/e0c_measure.py'}), ['demos/mockups/store_served.py'])
 
     def test_this_tool_does_not_import_the_linker_or_the_layers(self):
@@ -302,6 +303,9 @@ class StructureTests(unittest.TestCase):
     def test_the_provenance_gate_sees_no_stale_report_after_the_e5a_reports_are_historical(self):
         import check_report_provenance as gate
         for f in ('verification/e5a-anchored-arms-report.json', 'verification/e5a-fidelity-page-report.json'):
+            self.assertIn(f, gate.HISTORICAL)
+        # E0d: the served store is K2 (`STORE_TIME`), so E3d's fidelity and latency reports are E3d's records, superseded by E0d's
+        for f in ('verification/e3d-fidelity-report.json', 'verification/e3d-latency-verdict.json'):
             self.assertIn(f, gate.HISTORICAL)
 
 
@@ -395,7 +399,9 @@ class FidelityTests(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory(prefix='e3d-fid-')
         cls.cohort = json.loads(em.SERVED.read_text(encoding='utf-8'))
         cls.cases = [c for c in em.requests_of(em.SERVED, NODE)['cases'] if c['name'] in (NAME, em.CODED[0])]
-        cls.k = em.store_served.build(cls.cohort, Path(cls.tmp.name) / 'k', 'linked_v1')
+        # E0d: the served form is built from the constants (`STORE_LINK`, `STORE_TIME`): plain 'linked_v1' is no longer served
+        import store_trajectory
+        cls.k = em.store_served.build(cls.cohort, Path(cls.tmp.name) / 'k', store_trajectory.STORE_LINK, time=store_trajectory.STORE_TIME)
         cls.p = em.store_served.build(cls.cohort, Path(cls.tmp.name) / 'p', None)
 
     @classmethod

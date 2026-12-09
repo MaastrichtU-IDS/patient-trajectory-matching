@@ -1325,8 +1325,10 @@ class BaseTests(unittest.TestCase):
             self.assertGreaterEqual(e['start'][0], floor)
 
     def test_no_build_benchmark_or_page_module_imports_the_option(self):
+        # E0d (a logic change; the name is now a point-in-time claim of E0c's branch): the served builder imports the wrapper,
+        # inside `build` when `time` is set, so the served store can time mentions under `normalised_v2`. No other module does.
         allowed = {'patterns/synthetic_mentions2.py', 'patterns/test_mention_time2.py', 'tools/e0c_measure.py',
-                   'tools/test_e0c_measure.py'}
+                   'tools/test_e0c_measure.py', 'demos/mockups/store_served.py'}
         for path in sorted([*ROOT.glob('patterns/*.py'), *ROOT.glob('tools/*.py'), *ROOT.glob('demos/mockups/*.py')]):
             rel = path.relative_to(ROOT).as_posix()
             tree = ast.parse(path.read_text(encoding='utf-8'))

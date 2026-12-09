@@ -89,7 +89,8 @@ any volume.
   (built from `deploy/ids3/mockups.Dockerfile`), :8080, one replica, behind the Ingress. Python standard-library
   HTTP server; DuckDB for the store; PyJWT and cryptography for the token check (idle in phase 1). The synthetic store
   is built at start (about 1.3 s) into an `emptyDir`, and the root filesystem is read-only; matches run in a child
-  process with a spare (match_worker.py).
+  process with a spare (match_worker.py), each opening the server's snapshot read-only rather than building its own
+  (D50c).
 - No database, no PVC, no migration, no sidecar.
 - **Keycloak** (phase 2) — not deployed here: the shared user realm `ids-apps` on the platform Keycloak, set up by
   `KEYCLOAK-REALM.md`. Not used in phase 1.
@@ -122,7 +123,7 @@ Bounds (security review of D50): Traefik rate limits (general, and about 1/s for
 a body is read), `PTM_MAX_THREADS`, a 30 s socket timeout, and caps on patients, events, steps and relations.
 Hosted, the anonymous engine route is off, only page asset types are served, and every response carries a
 Content-Security-Policy. Each synthetic-store match runs in a child process killed after `PTM_MATCH_TIME_LIMIT`
-(2 s; a spare is kept built; kills are logged as `match_killed`; a match waits at most 3 s in all, then 503 BUSY), searches are clamped to 1,000 attempts per patient, and requests are capped at 6 steps, 8 relations and 6
+(2 s; a spare is kept built; kills are logged as `match_killed`; a match waits at most 3 s in all, then 503 BUSY), searches are clamped to 1,000 attempts per patient, and requests are capped at 6 steps, 8 relations (the page's own `index:` relations apart, at most 3 per step less 1; D50d) and 6
 relaxations. `allow-traefik-ingress.yaml` admits only Traefik to the pod, and the pod runs on a front-door node.
 Liveness is a TCP probe; readiness is served from threads reserved for the probes.
 
@@ -242,7 +243,7 @@ curl -s https://ptm.k8s.semanticscience.org/api/limits      # hosted, search bud
 | Every bearer request `401 TOKEN_INVALID`, though issuer and audience are right | `azp` is not `ptm-mockups` (token from another client), or `sub` missing (the `basic` scope removed) |
 | `503 MATCH_TIME_LIMIT` for ordinary page queries | the cluster CPU is much slower than measured; raise `PTM_MATCH_TIME_LIMIT` a little and re-measure |
 | Pod stays Pending | no schedulable front-door node (`ids.maastrichtu/front-door=true`), see `app.yaml`'s affinity |
-| Pod never Ready, logs show `match_worker_start_failed` | the match worker cannot start; the event's `reason` says why (for example a store build failure, or an exception class under `PTM_MATCH_WORKER_MAX_MIB`) |
+| Pod never Ready, logs show `match_worker_start_failed` | the match worker cannot start; the event's `reason` says why (for example the server's own store build failure, a snapshot the worker refused such as `SNAPSHOT_FILE_MISMATCH`, or an exception class under `PTM_MATCH_WORKER_MAX_MIB`) |
 | `429` on matches for many people at once | they share one NAT address, and `ptm-match-inflight` allows one match in flight per address; raise its `amount` |
 | Many `503 BUSY` | `PTM_MATCH_CONCURRENCY` or `PTM_MAX_THREADS` too low for real use, or a flood the rate limits let through |
 | Probes fail after `allow-traefik-ingress.yaml` | the pod runs on a node whose cni0 address is not listed (see the file's header) |

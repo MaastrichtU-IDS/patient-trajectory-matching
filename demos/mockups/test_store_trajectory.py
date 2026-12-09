@@ -7,6 +7,7 @@ every refusal is named, that the store is served only for the synthetic cohort t
 lives outside the repository and is removed when the server closes. The MIMIC endpoints' tests are
 `test_store_query.py`, unchanged. Run after `synthetic/generate.py`, with DuckDB installed.
 """
+import copy
 import json
 from pathlib import Path
 import sys
@@ -136,7 +137,8 @@ class TrajectoryStoreTests(unittest.TestCase):
         cls.pids = sorted(p['patient_id'] for p in cls.cohort['patients'])
         cls.births = store_parity.birth_micros(cls.cohort)
         cls.tmp = tempfile.TemporaryDirectory()
-        cls.snapshot = store_served.build(cls.cohort, Path(cls.tmp.name) / 'store', store_trajectory.STORE_LINK)  # E3d: what is served
+        cls.snapshot = store_served.build(cls.cohort, Path(cls.tmp.name) / 'store', store_trajectory.STORE_LINK,  # E3d, E0d: what is served
+                                          time=store_trajectory.STORE_TIME)
 
     @classmethod
     def tearDownClass(cls):
@@ -222,14 +224,23 @@ class TrajectoryStoreTests(unittest.TestCase):
         self.assertTrue(all(d['id'].startswith('derived-step:') for d in points))
         # D38: a gene step's point names the genetic result it comes from and the time of its first report not negative.
         _, body = self.served.post(requests(self.pids)['gene'])
-        genes = [(r['patient_id'], r['witness']['B'], d) for r in body['results'] if 'witness' in r
+        # E0d: on the served store (mentions timed from their wording, then linked) every bound result of this request is exact,
+        # and an exact result carries no witness; so the witness check also reads the same shape within one year (4 results
+        # `possible`, each with a witness, on the page's cohort). Every bound gene point is described; each witnessed one is timed
+        # at its first report not negative.
+        within_a_year = copy.deepcopy(requests(self.pids)['gene'])
+        within_a_year['query']['relations'][0]['max'] = 365 * DAY
+        genes = [(r.get('witness', {}).get('B'), d) for spec in (requests(self.pids)['gene'], within_a_year)
+                 for r in self.served.post(spec)[1]['results']
                  for s, d in (r.get('binding') or {}).items() if s == 'B']
         self.assertTrue(genes)
-        for pid, at, d in genes:
+        self.assertTrue(any(at is not None for at, _ in genes))
+        for at, d in genes:
             self.assertTrue(d['derived'])
             self.assertEqual(d['gene_report']['kind'], 'genetic_result')
             self.assertEqual(d['id'], f"derived-step:B/own@{d['gene_report']['id']}")
-            self.assertEqual(d['gene_report']['finding'], at)  # a gene point is exact: its witness is its time
+            if at is not None:
+                self.assertEqual(d['gene_report']['finding'], at)  # a gene point is exact: its witness is its time
 
     def test_refusals_are_named(self):
         good = requests(self.pids)['plain']
@@ -325,8 +336,8 @@ class TrajectoryStoreTests(unittest.TestCase):
             fewer.write_text(json.dumps(self.cohort))
             store = store_trajectory.TrajectoryStore(fewer, tmp / 'root')
             real_build = store_served.build
-            with mock.patch.object(store_served, 'build', lambda cohort, root, link=None: real_build(
-                    {**cohort, 'patients': cohort['patients'][:-1]}, root, link)):
+            with mock.patch.object(store_served, 'build', lambda cohort, root, link=None, time=None: real_build(
+                    {**cohort, 'patients': cohort['patients'][:-1]}, root, link, time=time)):
                 status = store.start().status()
             store.close()
             self.assertEqual((status['available'], status['error']), (False, 'STORE_NOT_THE_SERVED_COHORT'))

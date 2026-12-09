@@ -10,7 +10,10 @@ import io
 import json
 import os
 from pathlib import Path
+import shutil
 import socketserver
+import stat
+import subprocess
 import sys
 import tempfile
 import threading
@@ -26,8 +29,10 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT))
 import access  # noqa: E402
+import match_worker  # noqa: E402
 import server  # noqa: E402
 import store_query  # noqa: E402
+import store_served  # noqa: E402
 import store_trajectory  # noqa: E402
 from test_access import AUDIENCE, ISSUER, Realm  # noqa: E402
 from test_store_query import FIXTURE, query as mimic_query  # noqa: E402
@@ -581,19 +586,200 @@ class HardeningTests(unittest.TestCase):
             self.assertNotIn('new Function', text, script)
 
 
-def costly_request(windows, steps=6, relaxations=4, search_budget=10_000_000):
-    """The costliest shape measured (D50): seizure steps cycling first, last and any, chained by `after` 1 to 2 days,
-    with tiny-cost relaxations so every subset of them is tried. About 6.5 s in-process at any search budget."""
+# D50c: a synthetic-store worker run as itself, with any store build it would run made to take 6 s more (`slow`) or to
+# fail (`refuse`), and (with a directory) the modules it had loaded written there when it exits normally.
+TRAP = '''
+import atexit, json, os, runpy, sys, time
+from pathlib import Path
+sys.path.insert(0, sys.argv[1]); sys.path.insert(0, sys.argv[2])
+from patterns import execution_store as es
+mode, record = sys.argv[3], sys.argv[4]
+
+class Builder(es.StoreBuilder):
+    def __init__(self, *args, **kwargs):
+        if mode == 'refuse':
+            raise RuntimeError('A_WORKER_BUILT_A_STORE')
+        time.sleep(6)
+        super().__init__(*args, **kwargs)
+es.StoreBuilder = Builder
+if record:
+    atexit.register(lambda: Path(record, str(os.getpid())).write_text(json.dumps(sorted(sys.modules))))
+sys.argv = sys.argv[5:]
+runpy.run_path(sys.argv[0], run_name='__main__')
+'''
+
+
+def trapped(command, mode, record=''):
+    """A worker's command ([python, -I, match_worker.py, *args]) run under TRAP."""
+    return [command[0], '-I', '-c', TRAP, str(ROOT), str(HERE), mode, str(record), *command[2:]]
+
+
+def costly_request(windows, steps=6, relaxations=5, search_budget=10_000_000):
+    """A costly shape within the hosted caps: seizure steps chained by `after` 1 to 2 days, with tiny-cost relaxations
+    so every subset of them is tried. D50's shape cycled first, last and any with 4 relaxations (about 7 s in process
+    on E3d's store); since E0d times letter mentions from their wording it takes about 0.35 s, so every step is `any`
+    and there are 5 relaxations: about 8.6 s in process on the served store and 3.1 s with `STORE_TIME = None`, at the
+    hosted search budget (development Mac)."""
     day = 1440
-    occ = ('first', 'last', 'any')
+    occ = ('any',)
     return {'query': {'profile': 'trajectory-graph-1.0', 'scope': 'any',
-                      'steps': [{'id': f'S{i}', 'concept': 'seizure', 'occurrence': occ[i % 3]} for i in range(steps)],
+                      'steps': [{'id': f'S{i}', 'concept': 'seizure', 'occurrence': occ[i % len(occ)]} for i in range(steps)],
                       'relations': [{'id': f'edge:{i}', 'kind': 'after', 'from': f'S{i}', 'to': f'S{i + 1}',
                                      'min': day, 'max': 2 * day} for i in range(steps - 1)],
                       'relaxations': [{'id': f'gap:{i}', 'kind': 'extend_max', 'relation': f'edge:{i}',
                                        'max': 5 * day, 'cost': '0.01'} for i in range(relaxations)],
                       'budget': '1', 'search_budget': search_budget},
             'conditions': None, 'windows': windows}
+
+
+NODE = os.environ.get('NODE', 'node')
+PAGE_REQUESTS = {}
+
+
+def page_requests(which):
+    """The trajectory page's own store requests (`e3d_requests.cjs --set templates|census`, the page's translator run by
+    node over the served cohort), cached; the test is skipped without node or the cohort."""
+    if not store_trajectory.COHORT.is_file():
+        raise unittest.SkipTest('run demos/mockups/synthetic/generate.py first')
+    if which not in PAGE_REQUESTS:
+        try:
+            out = subprocess.run([NODE, str(HERE / 'e3d_requests.cjs'), '--cohort', str(store_trajectory.COHORT), '--set', which],
+                                 check=True, capture_output=True, text=True, cwd=ROOT).stdout
+        except OSError:
+            raise unittest.SkipTest('node is not available')
+        PAGE_REQUESTS[which] = json.loads(out)
+    return PAGE_REQUESTS[which]
+
+
+def page_body(case):
+    """A page case as the page (and the image check) posts it: a copy, so a test may change it."""
+    return json.loads(json.dumps({k: case[k] for k in ('query', 'conditions', 'windows', 'index', 'index_anchor')
+                                  if case.get(k) is not None}))
+
+
+def is_index(relation):
+    return relation['id'].startswith(server.INDEX_RELATION_PREFIX)
+
+
+def sized(steps, index, user):
+    """A store request of `steps` steps, `index` relations labelled `index:` and `user` others (shape only)."""
+    ids = [f'S{i}' for i in range(steps)] or ['START']
+    after = lambda rid, i: {'id': rid, 'kind': 'after', 'from': 'START', 'to': ids[i % len(ids)], 'min': 0}
+    return {'query': {'profile': 'trajectory-graph-1.0', 'scope': 'any',
+                      'steps': [{'id': s, 'concept': 'seizure', 'occurrence': 'any'} for s in ids[:steps]],
+                      'relations': [after(f'index:scope:{i}', i) for i in range(index)] + [after(f'edge:{i}', i) for i in range(user)],
+                      'relaxations': []},
+            'conditions': None, 'windows': {}, 'index': {'rule': 'index_anchor_v1', 'start': {'step': 'S0', 'offset': 0}, 'end': None}}
+
+
+class IndexRelationCapTests(unittest.TestCase):
+    """D50d: since D52d the page writes an anchored request's scope and eligibility as `index:` relations (Graph: 12, beside
+    4 of the user's), so the hosted cap of 8 relations refused every anchored template and the page matched in the
+    browser. The user's relations are capped as before; the `index:` ones by what the translator can write for the
+    request's step count (3 * steps - 1); any caller can label a relation `index:`, so that is all they buy. Since the
+    review's L1 only the translator's shape counts as `index:` (`after`, an index block, from or to START, END or its step)."""
+
+    def test_every_page_request_is_within_the_caps_hosted_and_locally(self):
+        templates = page_requests('templates')
+        self.assertEqual(len(templates['cases']), 9, [c['name'] for c in templates['cases']])
+        graph = next(c for c in templates['cases'] if c['name'] == 'graph, stated findings')['query']['relations']
+        self.assertEqual((sum(map(is_index, graph)), len(graph)), (12, 16), 'the shape D50d was found on')
+        self.assertGreater(len(graph), server.HOSTED_MAX_RELATIONS, 'refused before D50d')
+        cases = templates['cases'] + page_requests('census')['cases']
+        for case in cases:
+            for hosted in (True, False):
+                server.check_size(page_body(case), hosted=hosted)   # raises SizeError above a cap
+        self.assertGreater(len(cases), 400)
+
+    def test_page_requests_stay_within_the_translators_bound(self):
+        # 3U + H + 1 (U user steps, H hidden ones), at most 3 * steps - 1: the bound max_index_relations states.
+        for case in page_requests('templates')['cases'] + page_requests('census')['cases']:
+            q = case['query']
+            hidden = sum(1 for s in q['steps'] if s['id'] in ('@index_start', '@index_end'))
+            index = sum(map(is_index, q['relations']))
+            self.assertEqual(case['anchor_mode'] == 'index', hidden > 0, case['name'])
+            self.assertLessEqual(index, 3 * (len(q['steps']) - hidden) + hidden + 1 if hidden else 0, case['name'])
+            self.assertLessEqual(index, server.max_index_relations(len(q['steps'])), case['name'])
+
+    def test_too_many_user_relations_are_refused_beside_the_index_relations(self):
+        steps, most = server.HOSTED_MAX_STEPS, server.max_index_relations(server.HOSTED_MAX_STEPS)
+        self.assertEqual(most, 17)
+        server.check_size(sized(steps, most, server.HOSTED_MAX_RELATIONS), hosted=True)
+        with self.assertRaises(server.SizeError) as caught:
+            server.check_size(sized(steps, 0, server.HOSTED_MAX_RELATIONS + 1), hosted=True)
+        self.assertEqual(str(caught.exception), 'TOO_MANY_RELATIONS')
+        with self.assertRaises(server.SizeError) as caught:
+            server.check_size(sized(steps, most, server.HOSTED_MAX_RELATIONS + 1), hosted=True)
+        self.assertEqual(str(caught.exception), 'TOO_MANY_RELATIONS')
+        # A relation without a string id, or not a dict, is the user's (the store refuses it by name).
+        odd = sized(steps, 0, server.HOSTED_MAX_RELATIONS)
+        odd['query']['relations'].append({'id': 7})
+        with self.assertRaises(server.SizeError):
+            server.check_size(odd, hosted=True)
+        local = sized(server.MAX_STEPS, 0, server.MAX_RELATIONS + 1)
+        with self.assertRaises(server.SizeError):
+            server.check_size(local)
+
+    def test_too_many_index_relations_for_the_step_count_are_refused(self):
+        for steps in range(0, server.HOSTED_MAX_STEPS + 1):
+            most = server.max_index_relations(steps)
+            self.assertEqual(most, max(0, 3 * steps - 1))
+            server.check_size(sized(steps, most, 0), hosted=True)
+            with self.assertRaises(server.SizeError) as caught:
+                server.check_size(sized(steps, most + 1, 0), hosted=True)
+            self.assertEqual(str(caught.exception), 'TOO_MANY_INDEX_RELATIONS', steps)
+        with self.assertRaises(server.SizeError):
+            server.check_size(sized(server.MAX_STEPS, server.max_index_relations(server.MAX_STEPS) + 1, 0))
+
+    def test_page_requests_index_relations_all_have_the_translators_shape(self):
+        # L1: every `index:` relation the page writes is `after`, in a request with an index block, from or to START, END or
+        # a step of that block, so index_relations counts them all.
+        for case in page_requests('templates')['cases'] + page_requests('census')['cases']:
+            body = page_body(case)
+            self.assertEqual(server.index_relations(body), sum(map(is_index, body['query']['relations'])), case['name'])
+
+    def test_index_labelled_relations_not_in_the_translators_shape_are_the_users(self):
+        # D50d review, L1: the allowance is for the translator's shape only; anything else counts against the user's cap.
+        full = lambda: sized(server.HOSTED_MAX_STEPS, 0, server.HOSTED_MAX_RELATIONS)
+        shaped = {'id': 'index:scope:S3', 'kind': 'after', 'from': 'START', 'to': 'S3', 'min': 0}
+        variants = {'during': (lambda b: b['query']['relations'].append({**shaped, 'kind': 'during'})),
+                    'no kind': (lambda b: b['query']['relations'].append({k: v for k, v in shaped.items() if k != 'kind'})),
+                    'no index block': (lambda b: (b.pop('index'), b['query']['relations'].append(shaped))),
+                    'index block not a dict': (lambda b: (b.update(index=['S0']), b['query']['relations'].append(shaped))),
+                    'neither START, END nor an index step': (lambda b: b['query']['relations'].append(
+                        {**shaped, 'from': 'S1', 'to': 'S3'})),
+                    'a step the index block does not name': (lambda b: b['query']['relations'].append(
+                        {**shaped, 'from': 'S2', 'to': 'S3'}))}
+        for name, change in variants.items():
+            body = full()
+            change(body)
+            with self.assertRaises(server.SizeError, msg=name) as caught:
+                server.check_size(body, hosted=True)
+            self.assertEqual(str(caught.exception), 'TOO_MANY_RELATIONS', name)
+            self.assertEqual(server.index_relations(body), 0, name)
+        body = full()
+        body['query']['relations'].append(shaped)
+        server.check_size(body, hosted=True)   # the translator's shape: the allowance, not the user's cap
+        self.assertEqual(server.index_relations(body), 1)
+        # From or to the block's step counts (the scope-start shape), as does a relation to END.
+        body = full()
+        body['query']['relations'] += [{**shaped, 'id': 'index:scope-start:S3', 'from': 'S0'},
+                                       {**shaped, 'id': 'index:followed', 'from': 'S3', 'to': 'END'}]
+        self.assertEqual(server.index_relations(body), 2)
+        server.check_size(body, hosted=True)
+
+    def test_spoofed_index_ids_cannot_pass_the_bound(self):
+        # However a request labels its relations, it carries at most the relation cap plus 3 * the step cap - 1.
+        most = server.HOSTED_MAX_RELATIONS + server.max_index_relations(server.HOSTED_MAX_STEPS)
+        self.assertEqual(most, 25)
+        for index in range(0, most + 2):
+            body = sized(server.HOSTED_MAX_STEPS, index, most + 1 - index)
+            with self.assertRaises(server.SizeError, msg=index):
+                server.check_size(body, hosted=True)
+        # More steps to raise the index bound are themselves capped.
+        with self.assertRaises(server.SizeError) as caught:
+            server.check_size(sized(server.HOSTED_MAX_STEPS + 1, 0, 0), hosted=True)
+        self.assertEqual(str(caught.exception), 'TOO_MANY_STEPS')
 
 
 @unittest.skipUnless(store_trajectory.COHORT.is_file(), 'run demos/mockups/synthetic/generate.py first')
@@ -615,7 +801,7 @@ class HostedStoreBoundTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.client.close()
 
-    def adversarial(self, steps=6, relaxations=4, search_budget=10_000_000):
+    def adversarial(self, steps=6, relaxations=5, search_budget=10_000_000):
         return costly_request(self.windows, steps, relaxations, search_budget)
 
     def test_a_costly_request_is_cut_at_the_time_limit_and_the_store_recovers(self):
@@ -644,6 +830,22 @@ class HostedStoreBoundTests(unittest.TestCase):
                     self.assertEqual(strip(hosted[1]), strip(direct[1]), name)
         finally:
             local.close()
+
+    def test_the_pages_anchored_templates_are_answered_hosted(self):
+        # D50d: posted as the image check posts them (E0d rule 8), every template under both settings, anchored since
+        # D52d, is answered by the hosted store rather than refused (400 TOO_MANY_RELATIONS sent the page to the browser).
+        cases = page_requests('templates')['cases']
+        self.assertEqual(sum(c['anchor_mode'] == 'index' for c in cases), 9)
+        for case in cases:
+            status, body, _ = self.client.call('/api/trajectory-store/match', body=page_body(case))
+            self.assertEqual(status, 200, (case['name'], str(body)[:300]))
+            self.assertTrue(body.get('results') and 'error' not in body, case['name'])
+        # Past the user's cap the server still refuses, index relations or not.
+        graph = page_body(next(c for c in cases if c['name'] == 'graph, stated findings'))
+        user = [r for r in graph['query']['relations'] if not is_index(r)]
+        graph['query']['relations'] += [{**user[0], 'id': f'extra:{i}'} for i in range(server.HOSTED_MAX_RELATIONS + 1 - len(user))]
+        self.assertEqual(self.client.call('/api/trajectory-store/match', body=graph)[:2],
+                         (400, {'error': 'TOO_MANY_RELATIONS', 'by': 'server'}))
 
     def test_hosted_caps_and_the_budget_clamp(self):
         call = lambda body: self.client.call('/api/trajectory-store/match', body=body)[:2]
@@ -828,41 +1030,67 @@ class HostedWorkerFloodTests(unittest.TestCase):
         # in the time limit only (0.5 s; still one costly match per 3 s, one at a time, as the spare worker's rebuild
         # takes about a second whatever the limit), every legitimate match is answered, after waiting at most for the
         # one costly match ahead of it.
-        from test_store_trajectory import requests
         client = Client(server.serve('127.0.0.1', 0, hosted=True, match_time_limit=0.5))
         try:
             wait_ready(client)
-            pids = sorted(p['patient_id'] for p in json.loads(store_trajectory.COHORT.read_text())['patients'])
-            light = list(requests(pids).values())[0]
-            heavy = costly_request({pid: {'start': 0, 'end': 3653 * 10 * 1440} for pid in pids})
-            stop = time.time() + 7
-            attack, user = [], []
-
-            def attacker():
-                while time.time() < stop:
-                    started = time.time()
-                    attack.append(client.call('/api/trajectory-store/match', body=heavy)[0])
-                    time.sleep(max(0, 3 - (time.time() - started)))
-
-            def legitimate():
-                while time.time() < stop:
-                    started = time.perf_counter()
-                    status = client.call('/api/trajectory-store/match', body=light)[0]
-                    user.append((status, round(time.perf_counter() - started, 2)))
-                    time.sleep(0.3)
-            threads = [threading.Thread(target=attacker), threading.Thread(target=legitimate)]
-            for t in threads:
-                t.start()
-            for t in threads:
-                t.join(30)
-            self.assertTrue(attack and all(code == 503 for code in attack), attack)
-            # Each legitimate match is answered after at most the one costly match ahead of it, or, on a machine too
-            # slow to rebuild the spare between two costly matches, refused at once (BUSY): never left waiting.
-            self.assertTrue(all(status in (200, 503) for status, _ in user), user)
-            self.assertGreaterEqual(sum(1 for status, _ in user if status == 200), 0.8 * len(user), user)
-            self.assertLess(max(seconds for _, seconds in user), 0.5 + 1.0, user)
+            self.one_client_flood(client)
         finally:
             client.close()
+
+    def test_one_client_cannot_starve_others_however_slow_the_build(self):
+        # D50c: E0d's build takes about 6 s, and with every spare worker rebuilding the store the test above answered 6
+        # of 14 legitimate matches. Here the server's build, and any build a worker would run (SLOW_BUILD), take 6 s
+        # more; the workers open the server's snapshot, so a spare's replacement never pays it, and the bar is the same.
+        real_build = store_served.build
+
+        def slow_build(*args, **kwargs):
+            time.sleep(6)
+            return real_build(*args, **kwargs)
+        command = match_worker.IsolatedMatcher._command
+        with mock.patch.object(store_served, 'build', slow_build), \
+                mock.patch.object(match_worker.IsolatedMatcher, '_command',
+                                  lambda matcher, scratch: trapped(command(matcher, scratch), 'slow')):
+            started = time.perf_counter()
+            client = Client(server.serve('127.0.0.1', 0, hosted=True, match_time_limit=0.5))
+            try:
+                wait_ready(client)
+                self.assertGreater(time.perf_counter() - started, 6, "the server's own build did take 6 s more")
+                self.one_client_flood(client)
+            finally:
+                client.close()
+
+    def one_client_flood(self, client):
+        """One costly match per 3 s, one at a time, for 7 s, beside a legitimate match every 0.3 s; the bars."""
+        from test_store_trajectory import requests
+        pids = sorted(p['patient_id'] for p in json.loads(store_trajectory.COHORT.read_text())['patients'])
+        light = list(requests(pids).values())[0]
+        heavy = costly_request({pid: {'start': 0, 'end': 3653 * 10 * 1440} for pid in pids})
+        stop = time.time() + 7
+        attack, user = [], []
+
+        def attacker():
+            while time.time() < stop:
+                started = time.time()
+                attack.append(client.call('/api/trajectory-store/match', body=heavy)[0])
+                time.sleep(max(0, 3 - (time.time() - started)))
+
+        def legitimate():
+            while time.time() < stop:
+                started = time.perf_counter()
+                status = client.call('/api/trajectory-store/match', body=light)[0]
+                user.append((status, round(time.perf_counter() - started, 2)))
+                time.sleep(0.3)
+        threads = [threading.Thread(target=attacker), threading.Thread(target=legitimate)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(30)
+        self.assertTrue(attack and all(code == 503 for code in attack), attack)
+        # Each legitimate match is answered after at most the one costly match ahead of it, or, on a machine too
+        # slow to rebuild the spare between two costly matches, refused at once (BUSY): never left waiting.
+        self.assertTrue(all(status in (200, 503) for status, _ in user), user)
+        self.assertGreaterEqual(sum(1 for status, _ in user if status == 200), 0.8 * len(user), user)
+        self.assertLess(max(seconds for _, seconds in user), 0.5 + 1.0, user)
 
     def test_a_worker_that_answers_internal_is_killed_and_never_reused(self):
         # D52b's review: a child that answered `internal` (a MemoryError, say) was reused, and stayed broken until a
@@ -898,7 +1126,14 @@ class HostedWorkerFloodTests(unittest.TestCase):
 
     def test_a_failure_after_the_write_kills_the_worker_and_is_named(self):
         import match_worker
-        matcher = match_worker.IsolatedMatcher(store_trajectory.COHORT, time_limit=5).start()
+        served = store_trajectory.TrajectoryStore(store_trajectory.COHORT).start()  # the server's store (D50c)
+        self.addCleanup(served.close)
+        matcher = match_worker.IsolatedMatcher(served, time_limit=5).start()
+        # The children start once the server's build is done, which may be longer than a match's 3 s wait for the
+        # child, so wait for readiness first, as the server's /api/ready does.
+        deadline = time.time() + 120
+        while matcher.state() != 'ready' and time.time() < deadline:
+            time.sleep(0.2)
         try:
             pids = sorted(p['patient_id'] for p in json.loads(store_trajectory.COHORT.read_text())['patients'])
             from test_store_trajectory import requests
@@ -946,6 +1181,287 @@ class HostedWorkerFloodTests(unittest.TestCase):
         self.assertEqual(server.match_time_limit_from(30, hosted=True), 30)
         with self.assertRaises(ValueError):
             server.serve('127.0.0.1', 0, trajectory_store=False, hosted=True, match_time_limit=float('inf'))
+
+
+@unittest.skipUnless(store_trajectory.COHORT.is_file(), 'run demos/mockups/synthetic/generate.py first')
+class WorkerOpensTheServersSnapshotTests(unittest.TestCase):
+    """D50c: a synthetic-store worker opens the snapshot the server has built and checked, pinned to its snapshot id,
+    through TrajectoryStore's own checks, and builds nothing; the snapshot stays the server's."""
+
+    @classmethod
+    def setUpClass(cls):
+        from test_store_trajectory import requests
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.root = Path(cls.tmp.name)
+        cls.served = store_trajectory.TrajectoryStore(store_trajectory.COHORT, cls.root / 'server').start()
+        assert cls.served.status()['available'], cls.served.status()
+        cls.snapshot, cls.snapshot_id = cls.served._store.path, cls.served._store.snapshot_id
+        cohort = json.loads(store_trajectory.COHORT.read_text())
+        cls.pids = sorted(p['patient_id'] for p in cohort['patients'])
+        cls.page_like = requests(cls.pids)
+        # D52: an indexed request (the narrowing and its pre-filled ranges), as test_index_anchor sends it.
+        query = {'profile': 'trajectory-graph-1.0', 'scope': 'any', 'steps': [
+                     {'id': 'A', 'concept': 'seizure', 'occurrence': 'any'},
+                     {'id': '@index_start', 'concept': 'seizure', 'occurrence': 'first'}],
+                 'relations': [{'id': 'index:scope-start:A', 'kind': 'after', 'from': '@index_start', 'to': 'A', 'min': 0},
+                               {'id': 'index:followed', 'kind': 'after', 'from': '@index_start', 'to': 'END', 'min': 1440}],
+                 'relaxations': [], 'budget': '0', 'search_budget': 40000}
+        cls.page_like['indexed'] = {'query': query, 'windows': {pid: {'start': 0, 'end': 10 ** 7} for pid in cls.pids},
+                                    'index': {'rule': 'index_anchor_v1', 'start': {'step': '@index_start', 'offset': 0},
+                                              'end': {'step': '@index_start', 'offset': 1440}}}
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.served.close()
+        cls.tmp.cleanup()
+
+    def matcher(self, mode=None, record=''):
+        matcher = match_worker.IsolatedMatcher(self.served, self.root / 'workers', time_limit=30)
+        if mode:
+            command = matcher._command
+            matcher._command = lambda scratch: trapped(command(scratch), mode, record)
+        self.addCleanup(matcher.close)
+        return matcher
+
+    def ready(self, matcher):
+        matcher.start()
+        deadline = time.time() + 120
+        while matcher.state() != 'ready' and time.time() < deadline:
+            time.sleep(0.1)
+        self.assertEqual(matcher.state(), 'ready', matcher._last_error)
+        return matcher
+
+    def refusal(self, matcher):
+        with self.assertRaises(store_trajectory.Unavailable) as caught:
+            matcher._launch()
+        self.assertEqual(str(caught.exception), 'MATCH_WORKER_FAILED')
+        return matcher._last_error
+
+    def test_a_worker_opens_the_servers_snapshot_builds_nothing_and_answers_as_the_server(self):
+        record = self.root / 'modules'
+        record.mkdir(exist_ok=True)
+        matcher = self.ready(self.matcher('refuse', record))  # any build in a worker would fail its start
+        children = [matcher._active, matcher._spare]
+        for child in children:  # nothing was written in a worker's own directory but its start's log
+            self.assertEqual(sorted(p.name for p in child.scratch.rglob('*') if p.is_file()), ['start.stderr'])
+        # The page's requests (and an indexed one) get the in-process store's answers, field for field.
+        strip = lambda body: {k: v for k, v in body.items() if k != 'elapsed_ms'}  # noqa: E731
+        for name, request in self.page_like.items():
+            self.assertEqual(strip(matcher.match(request)), strip(self.served.match(request)), name)
+        # and its refusals: the server's own (a request's shape) and the store's.
+        for bad in ({'query': {}, 'windows': {'nobody': None}}, {**self.page_like['plain'], 'extra': 1},
+                    {**self.page_like['plain'], 'query': {**self.page_like['plain']['query'], 'scope': 'nowhere'}}):
+            with self.assertRaises(store_trajectory.RequestError) as direct:
+                self.served.match(bad)
+            with self.assertRaises(store_trajectory.RequestError) as through:
+                matcher.match(bad)
+            self.assertEqual((type(through.exception), str(through.exception)),
+                             (type(direct.exception), str(direct.exception)))
+        for child in children:  # stdin closed: each worker exits by itself and records what it loaded
+            child.process.stdin.close()
+            child.process.wait(30)
+        loaded = [set(json.loads(p.read_text())) for p in record.iterdir()]
+        self.assertEqual(len(loaded), 2)
+        for modules in loaded:
+            self.assertIn('store_served', modules)  # its rule labels are read; its build is never run
+            self.assertFalse(modules & {'patterns.mention_time2', 'patterns.synthetic_mentions2'}, 'no normaliser (E0d)')
+
+    def test_a_pin_mismatch_a_tampered_snapshot_or_another_cohort_is_refused(self):
+        matcher = self.matcher()
+        with mock.patch.object(matcher, '_snapshot', return_value=(self.snapshot, '0' * 64)):
+            self.assertEqual(self.refusal(matcher), 'SNAPSHOT_ID_NOT_EXPECTED')
+        copies = self.root / 'copies'
+
+        def copy(name, edit):
+            target = copies / name / self.snapshot_id
+            shutil.copytree(self.snapshot, target)
+            for path in target.rglob('*'):
+                if path.is_file():
+                    path.chmod(0o644)
+            edit(target)
+            return target
+
+        def flip(target):  # one byte of one Parquet file
+            path = sorted(target.rglob('*.parquet'))[0]
+            data = bytearray(path.read_bytes())
+            data[len(data) // 2] ^= 0xFF
+            path.write_bytes(bytes(data))
+
+        def relabel(target):  # the manifest's label naming the link rule (outside the snapshot id)
+            manifest = json.loads((target / 'manifest.json').read_text())
+            manifest['labels'][store_served.LABEL] = 'another_rule'
+            (target / 'manifest.json').write_text(json.dumps(manifest))
+        with mock.patch.object(matcher, '_snapshot', return_value=(copy('flipped', flip), self.snapshot_id)):
+            self.assertEqual(self.refusal(matcher), 'SNAPSHOT_FILE_MISMATCH')
+        with mock.patch.object(matcher, '_snapshot', return_value=(copy('relabelled', relabel), self.snapshot_id)):
+            self.assertEqual(self.refusal(matcher), 'STORE_LINK_MISMATCH')  # TrajectoryStore's own check, in the worker
+        # The worker checks the snapshot holds exactly the cohort the server serves (its own content check).
+        fewer = self.root / 'fewer.json'
+        cohort = json.loads(store_trajectory.COHORT.read_text())
+        fewer.write_text(json.dumps({**cohort, 'patients': cohort['patients'][:-1]}))
+        with mock.patch.object(self.served, 'cohort_path', fewer):
+            self.assertEqual(self.refusal(matcher), 'STORE_NOT_THE_SERVED_COHORT')
+        # A server whose own store failed hands nothing over: its code is the reason.
+        failed = store_trajectory.TrajectoryStore(self.root / 'missing.json', self.root / 'failed').start()
+        self.addCleanup(failed.close)
+        self.assertEqual(self.refusal(match_worker.IsolatedMatcher(failed, self.root / 'workers')), 'NO_SYNTHETIC_COHORT')
+
+    def test_the_servers_snapshot_is_read_only_and_survives_its_workers(self):
+        matcher = self.ready(self.matcher())
+        for path in self.snapshot.rglob('*'):
+            if path.is_file():
+                self.assertEqual(stat.S_IMODE(path.stat().st_mode) & 0o222, 0, path)
+        light = self.page_like['plain']
+        child = matcher._active
+        with mock.patch.object(matcher, 'time_limit', 0.0005):  # killed at the time limit
+            with self.assertRaises(store_trajectory.Unavailable):
+                matcher.match(light)
+        self.assertIsNotNone(child.process.poll())
+        self.assertFalse(child.scratch.exists(), "the worker's own directory is removed")
+        es.open_store(self.snapshot, expected_snapshot_id=self.snapshot_id).close()  # every file as the manifest says
+        self.assertIn('results', matcher.match(light))  # the spare, on the same snapshot
+        matcher.close()
+        es.open_store(self.snapshot, expected_snapshot_id=self.snapshot_id).close()
+        self.assertIn('results', self.served.match(light))
+
+    def test_a_removed_snapshot_fails_closed(self):
+        # The server's store removes its snapshot when it closes. The server closes its workers first, but if the
+        # snapshot goes while a worker runs, no answer is given from it and no new worker starts.
+        served = store_trajectory.TrajectoryStore(store_trajectory.COHORT, self.root / 'removed').start()
+        self.addCleanup(served.close)
+        matcher = match_worker.IsolatedMatcher(served, self.root / 'workers', time_limit=30)
+        self.addCleanup(matcher.close)
+        self.ready(matcher)
+        light = self.page_like['plain']
+        self.assertIn('results', matcher.match(light))
+        snapshot = served._store.path
+        served.close()
+        self.assertFalse(snapshot.exists())
+        with self.assertRaises(RuntimeError) as caught:
+            matcher.match(light)
+        self.assertEqual(str(caught.exception), 'INTERNAL_ERROR')  # the worker answered `internal` and was killed
+        self.assertEqual(self.refusal(matcher), 'STORE_CLOSED')
+
+    # The security review's lows (D50c), each fixed.
+
+    def events(self, matcher):
+        events = []
+        matcher.on_event = lambda event, **fields: events.append((event, fields))
+        return events
+
+    def test_a_killed_workers_temporary_files_go_with_it(self):
+        # L1: the store's DuckDB spill directory was made in the system temp, and a SIGKILL skips the store's close,
+        # so every kill left one behind (/tmp in the pod is a 512 MiB emptyDir). It now lives in the worker's scratch.
+        matcher = self.ready(self.matcher())
+        child = matcher._active
+        spill = list(child.scratch.glob('execution-store-spill-*'))
+        self.assertEqual(len(spill), 1, list(child.scratch.iterdir()))
+        with mock.patch.object(matcher, 'time_limit', 0.0005):
+            with self.assertRaises(store_trajectory.Unavailable):
+                matcher.match(self.page_like['plain'])
+        self.assertIsNotNone(child.process.poll())
+        self.assertFalse(spill[0].exists())
+
+    def test_a_failed_spawn_is_named_and_the_next_refill_tries_again(self):
+        # L2: an OSError while spawning (fork, file descriptors, disk) killed the spare's thread with `_building` left
+        # set, so no spare was ever started again.
+        matcher = self.ready(self.matcher())
+        events = self.events(matcher)
+        matcher._take_spare().kill()
+        real, calls = match_worker.subprocess.Popen, []
+
+        def popen(*args, **kwargs):
+            calls.append(1)
+            if len(calls) == 1:
+                raise OSError(11, 'Resource temporarily unavailable')
+            return real(*args, **kwargs)
+        with mock.patch.object(match_worker.subprocess, 'Popen', popen):
+            matcher._refill()
+            deadline = time.time() + 30
+            while matcher._building and time.time() < deadline:
+                time.sleep(0.05)
+            self.assertFalse(matcher._building)
+            self.assertIsNone(matcher._spare)
+            self.assertEqual(events, [('match_worker_start_failed', {'reason': 'WORKER_SPAWN_FAILED'})])
+            matcher._refill()
+            deadline = time.time() + 30
+            while matcher._spare is None and time.time() < deadline:
+                time.sleep(0.05)
+        self.assertIsNotNone(matcher._spare)
+        self.assertEqual(len(calls), 2)
+
+    def test_a_snapshot_that_cannot_be_made_read_only_is_logged_once_and_still_served(self):
+        # L3: a store root that refuses chmod made every start fail, for a hardening that is not a boundary.
+        matcher = self.matcher()
+        events = self.events(matcher)
+        with mock.patch.object(Path, 'chmod', side_effect=OSError(1, 'Operation not permitted')):
+            self.ready(matcher)
+        self.assertEqual(events, [('match_worker_snapshot_not_read_only', {'reason': 'SNAPSHOT_CHMOD_FAILED'})])
+        self.assertIn('results', matcher.match(self.page_like['plain']))
+
+    def test_a_start_failing_while_closing_is_not_logged(self):
+        # The review's I2: a start racing the server's close may fail on the removed snapshot; that is not an event.
+        failed = store_trajectory.TrajectoryStore(self.root / 'missing.json', self.root / 'closing').start()
+        self.addCleanup(failed.close)
+        matcher = match_worker.IsolatedMatcher(failed, self.root / 'workers')
+        events = self.events(matcher)
+        self.assertEqual(self.refusal(matcher), 'NO_SYNTHETIC_COHORT')
+        self.assertEqual(len(events), 1)
+        matcher.close()
+        self.assertEqual(self.refusal(matcher), 'NO_SYNTHETIC_COHORT')
+        self.assertEqual(len(events), 1)
+
+    def test_the_server_closes_its_workers_before_its_store(self):
+        client = Client(server.serve('127.0.0.1', 0, hosted=True, match_time_limit=1.0))
+        wait_ready(client)
+        dataset = client.httpd.registry.first('synthetic-trajectory')
+        children, order = [dataset.matcher._active, dataset.matcher._spare], []
+        snapshot = dataset.service._store.path
+        for name, target in (('workers', dataset.matcher), ('store', dataset.service)):
+            close = target.close
+            target.close = lambda name=name, close=close: (order.append((name, [c.alive() for c in children],
+                                                                         snapshot.exists())), close())
+        client.close()
+        self.assertEqual(order, [('workers', [True, True], True), ('store', [False, False], True)])
+        self.assertFalse(snapshot.exists())
+
+
+class ImageContentsTests(unittest.TestCase):
+    """The hosted image copies every local module the server and the match worker import (E0d rule 8 found index_hull.py
+    and index_simplify.py missing from the image since D52d: every anchored request failed inside the worker)."""
+
+    def test_every_local_module_the_server_imports_is_in_the_image(self):
+        import ast
+        import fnmatch
+        import re
+        here = Path(__file__).resolve().parent
+        root = here.parents[1]
+        local = {p.stem for p in here.glob('*.py')}
+
+        def imports(module):
+            out = set()
+            for node in ast.walk(ast.parse((here / f'{module}.py').read_text(encoding='utf-8'))):
+                if isinstance(node, ast.Import):
+                    out |= {a.name.split('.')[0] for a in node.names}
+                elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+                    out.add(node.module.split('.')[0])
+            return out & local
+        seen, todo = set(), ['server', 'match_worker']
+        while todo:
+            module = todo.pop()
+            if module not in seen:
+                seen.add(module)
+                todo += sorted(imports(module) - seen)
+        self.assertIn('index_hull', seen)
+        dockerfile = (root / 'deploy/ids3/mockups.Dockerfile').read_text(encoding='utf-8')
+        copied = set(re.findall(r'demos/mockups/([\w*]+\.py)', dockerfile.replace('\\\n', ' ')))
+        allowed = {line[len('!demos/mockups/'):] for line in
+                   (root / 'deploy/ids3/mockups.Dockerfile.dockerignore').read_text(encoding='utf-8').splitlines()
+                   if line.startswith('!demos/mockups/') and line.endswith('.py')}
+        for module in sorted(seen):
+            name = f'{module}.py'
+            self.assertTrue(any(fnmatch.fnmatch(name, pat) for pat in copied), f'{name} is not copied into the image')
+            self.assertTrue(any(fnmatch.fnmatch(name, pat) for pat in allowed), f'{name} is not in the image allow-list')
 
 
 if __name__ == '__main__':

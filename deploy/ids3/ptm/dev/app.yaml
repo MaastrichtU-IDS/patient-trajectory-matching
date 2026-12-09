@@ -63,7 +63,8 @@ spec:
             readOnlyRootFilesystem: true
             capabilities: { drop: [ALL] }
           volumeMounts:
-            # the synthetic store's build, and the match worker's own copy (PTM_TRAJECTORY_STORE_ROOT)
+            # the synthetic store's build (PTM_TRAJECTORY_STORE_ROOT), which the match workers open read-only (D50c),
+            # and each worker's own scratch (its start log and DuckDB spill), removed when it is killed
             - { name: tmp, mountPath: /tmp }
             # the MIMIC-IV demo's store (phase 2): written only by the server's fetch-and-build, read by its store
             - { name: mimic-demo, mountPath: /var/lib/ptm-mimic-demo }

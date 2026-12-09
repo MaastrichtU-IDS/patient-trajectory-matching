@@ -69,7 +69,7 @@ examples/        committed fixtures the profiles, workspace and demos read
 data/            pins, terminology evidence, clinical review packages (no patient rows)
 app/             the research workspace (HTTP server and pages)
 services/        runtime services the workspace uses: guided cohort, reviewed pressure queries
-demos/           runnable demonstrations: presentation/ and mockups/ (the mockups' synthetic store times letter mentions by `linked_v1`, E3d)
+demos/           runnable demonstrations: presentation/ and mockups/ (the mockups' synthetic store times letter mentions from their wording, `normalised_v2`, E0d, then by `linked_v1`, E3d)
 deploy/          container, Compose and Helm support
 tools/           checkers, evaluators and builders
 verification/    committed reports, each bound to the files that produced it

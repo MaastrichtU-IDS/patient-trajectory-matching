@@ -8,19 +8,34 @@ structure (5 steps, 4 relaxations, 16 sets) and costs 0.07 s only because its co
 structure separates the two. The bound is therefore on time: each match runs in a child process, and one that has
 not answered within the time limit is killed (503 MATCH_TIME_LIMIT).
 
-A spare child is kept built and waiting, so after a kill the next match goes to it at once and the replacement is
-built off the request path (about 1.1 s). No build ever runs on a request's path: if a flood has used the spare before
-its replacement is ready, a match is refused at once (503 BUSY). A match waits at most `lock_wait` seconds for the child (503 BUSY), and
-every kill is reported to `on_event` (the server logs `match_killed`, with no body or address).
+A spare child is kept started and waiting, so after a kill the next match goes to it at once and the replacement is
+started off the request path (about 0.3 s on a development Mac). No start ever runs on a request's path: if a flood has
+used the spare before its replacement is ready, a match is refused at once (503 BUSY). A match waits at most
+`lock_wait` seconds for the child (503 BUSY), and every kill is reported to `on_event` (the server logs
+`match_killed`, with no body or address).
 
-The child is this file run as its own program (`python -I match_worker.py COHORT ROOT`), so nothing of the
-parent's main module is imported again. It runs `store_trajectory.TrajectoryStore` itself, unchanged, so its
-answers, content check and refusals are the in-process store's. The protocol (one JSON request per line, one JSON
-answer per line) uses a duplicate of the child's original stdout; its fd 1 and `sys.stdout` are pointed at stderr,
-which is discarded, so nothing the store or a library prints can corrupt an answer and no traceback leaves the
-child. The child limits its own address space (RLIMIT_AS, `memory_mib`; glibc malloc arenas capped at 2). Its build
-goes into a scratch directory of its own under the server's store root, removed when the child is killed or the
-server closes. Locally (no time limit) the server matches in-process as before.
+**The children open the server's snapshot; none builds (D50c).** The server's own `TrajectoryStore` builds and checks
+the snapshot once; `IsolatedMatcher` waits for it, makes its files read-only, and hands each child its path and
+snapshot id. The child is this file run as its own program (`python -I match_worker.py COHORT SCRATCH SNAPSHOT
+SNAPSHOT_ID`), so nothing of the parent's main module is imported again. It runs `store_trajectory.TrajectoryStore`'s
+own start, unchanged but for its one build step (`open_parents_snapshot`): `store_served.build` returns the server's
+snapshot, so nothing is built and the build's modules (E0d's normaliser among them) are never imported, and every open
+is pinned to the snapshot id (`execution_store.open_store(..., expected_snapshot_id=...)`, which also checks every
+Parquet file against the manifest's sha256). Every check `TrajectoryStore` runs after its build (the rule labels, the
+dataset id, the patients equal to the cohort's), its description of the events and its pre-fill therefore run in the
+child as in the server, so the child's answers, content check and refusals are the in-process store's; an open the
+store refuses is named in the start's error (`SNAPSHOT_ID_NOT_EXPECTED`, `SNAPSHOT_FILE_MISMATCH`, ...). The store
+reads the snapshot through views over its Parquet files in an in-memory DuckDB database and never writes to it; many
+children may read it at once. The child never removes it: its own scratch directory under the server's store root
+(the start's log, an empty build directory and, through TMPDIR, the store's DuckDB spill directory) is removed when
+the child is killed or the server closes, and the
+server closes its children before its store removes the snapshot. If the snapshot goes while a child runs, the child
+answers `internal` and is killed, and no new child starts (`STORE_CLOSED`).
+
+The protocol (one JSON request per line, one JSON answer per line) uses a duplicate of the child's original stdout;
+its fd 1 and `sys.stdout` are pointed at stderr, which is discarded, so nothing the store or a library prints can
+corrupt an answer and no traceback leaves the child. The child limits its own address space (RLIMIT_AS, `memory_mib`;
+glibc malloc arenas capped at 2). Locally (no time limit) the server matches in-process as before.
 
 The MIMIC-IV demo's matches are bounded the same way when hosted (security review of phase 2, M3):
 `IsolatedStoreQuery` runs `store_query.StoreService` in children of its own (`python -I match_worker.py --store-query
@@ -41,7 +56,7 @@ import tempfile
 import threading
 
 HERE = Path(__file__).resolve().parent
-START_WAIT = 120  # seconds to wait for a child to build its store
+START_WAIT = 120  # seconds to wait for a child to open its store (after the parent's build, waited for first)
 ERROR_CLASS = re.compile(r'^([A-Za-z_][A-Za-z0-9_.]*(?:Error|Exception|Exit|Interrupt))\b', re.M)
 
 
@@ -127,20 +142,46 @@ def store_query_child_main(config):
         service.store.close()
 
 
-def child_main(cohort, root):
-    """The child's loop: build the store, report, then answer one request per line until stdin closes."""
+def open_parents_snapshot(cohort, root, snapshot, snapshot_id):
+    """`TrajectoryStore`'s own start in the child (`_build`: every check after the build, the description of the events
+    and the pre-fill), with its one build step replaced: `store_served.build` returns the parent's snapshot, so nothing
+    is built (nor the builder's normaliser imported), and every open is pinned to the parent's snapshot id. Returns the
+    started store and a list that receives the code of an open the store refused (named in the start's error)."""
+    import store_served
+    import store_trajectory
+    from patterns import execution_store as es
+    refused, opener = [], es.open_store
+
+    def parents_snapshot(cohort, root, link, **options):  # in place of the build, which this process never runs
+        return Path(snapshot)
+
+    def pinned(path, *args, **kwargs):
+        try:
+            return opener(path, *args, **{**kwargs, 'expected_snapshot_id': snapshot_id})
+        except es.StoreError as error:
+            refused.append(error.code)
+            raise
+    store_served.build, es.open_store = parents_snapshot, pinned
+    return store_trajectory.TrajectoryStore(cohort, root).start(), refused
+
+
+def child_main(cohort, root, snapshot, snapshot_id):
+    """The child's loop: open the parent's snapshot, report, then answer one request per line until stdin closes."""
     send = _child_setup()
     if send is None:
         return
     import store_trajectory
     try:
-        store = store_trajectory.TrajectoryStore(cohort, root).start()
+        store, refused = open_parents_snapshot(cohort, root, snapshot, snapshot_id)
         status = store.status()
     except MemoryError:
         send({'ready': False, 'error': 'WORKER_OUT_OF_MEMORY'})
         return
     _quiet()
-    send({'ready': bool(status.get('available')), 'error': status.get('error')})
+    error = status.get('error')
+    if error == 'STORE_BUILD_FAILED' and refused:  # the store's code for any failure in its start: name the refusal
+        error = refused[-1]
+    send({'ready': bool(status.get('available')), 'error': error})
     for line in sys.stdin:
         try:
             send({'ok': store.match(json.loads(line))})
@@ -150,11 +191,11 @@ def child_main(cohort, root):
             send({'unavailable': str(error)})
         except Exception:  # noqa: BLE001 - named in the parent, with no detail
             send({'internal': True})
-    store.close()
+    store.close()  # the child's own (empty) build directory only: the snapshot is the parent's
 
 
 class _Child:
-    """A started child whose store is built: its process, its scratch directory, and a timed line reader."""
+    """A started child whose store is open: its process, its scratch directory, and a timed line reader."""
 
     def __init__(self, process, scratch):
         self.process, self.scratch = process, scratch
@@ -192,8 +233,8 @@ class _Child:
 class IsolatedMatcher:
     """`match(spec)` with the in-process store's answers, refusals and errors, each bounded by `time_limit` seconds."""
 
-    def __init__(self, cohort, root=None, time_limit=2.0, memory_mib=0, lock_wait=3.0, on_event=None):
-        self.cohort = str(cohort)
+    def __init__(self, store, root=None, time_limit=2.0, memory_mib=0, lock_wait=3.0, on_event=None):
+        self.store = store  # the parent's TrajectoryStore, started: each child opens its snapshot; never closed here
         self.root = Path(root) if root else Path(tempfile.gettempdir())
         self.time_limit, self.memory_mib, self.lock_wait = time_limit, memory_mib, lock_wait
         self.on_event = on_event or (lambda event, **fields: None)
@@ -205,6 +246,7 @@ class IsolatedMatcher:
         self._started_once = False
         self._spare_ready_once = False
         self._last_error = None
+        self._read_only = False
         self.kills = 0
 
     # ---------------------------------------------------------------- children
@@ -212,8 +254,30 @@ class IsolatedMatcher:
     # What differs between the synthetic store's children and the MIMIC demo's (IsolatedStoreQuery).
     ANSWERS = frozenset({'ok', 'refused', 'unavailable'})  # a child that gave one of these is reused
 
+    def _snapshot(self):
+        """The parent's built and checked snapshot, (path, snapshot id), once its build is done (waited for, at most
+        store_trajectory.BUILD_WAIT); else Unavailable with the parent's own code. Its files are made read-only here,
+        once, so a stray write fails (not a boundary: the same uid could change the mode back). Best effort: on a file
+        system that refuses the mode, it is logged once and the children still start, since each checks every file
+        against the manifest when it opens. Only the parent's store removes the snapshot, when it closes."""
+        status = self.store.status()
+        opened = self.store._store  # read directly, as datasets.py does: store_trajectory.py is bound by digest (D45)
+        if not status.get('available') or opened is None:
+            raise self._unavailable(status.get('error') or 'STORE_CLOSED')
+        if not self._read_only:
+            self._read_only = True
+            try:
+                for path in Path(opened.path).rglob('*'):
+                    if path.is_file():
+                        path.chmod(0o444)
+            except OSError:
+                self.on_event('match_worker_snapshot_not_read_only', reason='SNAPSHOT_CHMOD_FAILED')
+        return opened.path, opened.snapshot_id
+
     def _command(self, scratch):
-        return [sys.executable, '-I', str(Path(__file__).resolve()), self.cohort, str(scratch)]
+        snapshot, snapshot_id = self._snapshot()
+        return [sys.executable, '-I', str(Path(__file__).resolve()), str(self.store.cohort_path), str(scratch),
+                str(snapshot), snapshot_id]
 
     def _unavailable(self, code):
         import store_trajectory
@@ -232,15 +296,31 @@ class IsolatedMatcher:
         raise RuntimeError('INTERNAL_ERROR')
 
     def _launch(self):
-        """A new child with its store built (or opened), or Unavailable('MATCH_WORKER_FAILED')."""
-        self.root.mkdir(parents=True, exist_ok=True)
-        scratch = Path(tempfile.mkdtemp(prefix='ptm-match-worker-', dir=self.root))
-        env = {**os.environ, 'MALLOC_ARENA_MAX': '2', 'PTM_MATCH_WORKER_MAX_MIB': str(self.memory_mib or 0)}
+        """A new child with its store opened, or Unavailable('MATCH_WORKER_FAILED'), its reason a fixed code."""
+        try:
+            self.root.mkdir(parents=True, exist_ok=True)
+            scratch = Path(tempfile.mkdtemp(prefix='ptm-match-worker-', dir=self.root))
+        except OSError:
+            raise self._start_failed('WORKER_SPAWN_FAILED') from None
+        try:
+            command = self._command(scratch)
+        except Exception as error:  # noqa: BLE001 - the parent has no store to hand over (its code), or anything else
+            shutil.rmtree(scratch, ignore_errors=True)
+            unavailable = isinstance(error, type(self._unavailable('')))
+            raise self._start_failed(str(error) if unavailable else 'WORKER_SNAPSHOT_FAILED') from None
+        # TMPDIR: the child's temporary files (the store's DuckDB spill directory among them) go into its own scratch,
+        # which a kill removes; `python -I` ignores only PYTHON* variables.
+        env = {**os.environ, 'MALLOC_ARENA_MAX': '2', 'PTM_MATCH_WORKER_MAX_MIB': str(self.memory_mib or 0),
+               'TMPDIR': str(scratch)}
         start_log = scratch / 'start.stderr'
-        with open(start_log, 'wb') as log:
-            process = subprocess.Popen(
-                self._command(scratch),
-                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log, text=True, bufsize=1, env=env)
+        try:
+            with open(start_log, 'wb') as log:
+                process = subprocess.Popen(
+                    command,
+                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log, text=True, bufsize=1, env=env)
+        except OSError:  # no process (fork, file descriptors, disk): named, and the next refill tries again
+            shutil.rmtree(scratch, ignore_errors=True)
+            raise self._start_failed('WORKER_SPAWN_FAILED') from None
         child = _Child(process, scratch)
         try:
             hello = child.read(START_WAIT)
@@ -255,11 +335,17 @@ class IsolatedMatcher:
                     found = []
                 reason = 'WORKER_START_CRASHED' + (f': {found[-1]}' if found else '')
             child.kill()
-            self._last_error = reason
-            self.on_event('match_worker_start_failed', reason=reason)
-            raise self._unavailable('MATCH_WORKER_FAILED')
+            raise self._start_failed(reason)
         self._started_once, self._last_error = True, None
         return child
+
+    def _start_failed(self, reason):
+        """Record and log a failed start (not while closing: a start racing the close is expected to fail); return
+        the Unavailable to raise."""
+        self._last_error = reason
+        if not self._closed:
+            self.on_event('match_worker_start_failed', reason=reason)
+        return self._unavailable('MATCH_WORKER_FAILED')
 
     def _refill(self):
         """Build a spare child on a background thread, unless one exists or is being built."""
@@ -272,15 +358,18 @@ class IsolatedMatcher:
             child = None
             try:
                 child = self._launch()
-            except RuntimeError:  # Unavailable, of either store
+            except RuntimeError:  # Unavailable, of either store: named by _launch
                 pass
-            with self._spare_lock:
-                self._building = False
-                if child is not None and (self._closed or self._spare is not None):
-                    child.kill()
-                elif child is not None:
-                    self._spare = child
-                    self._spare_ready_once = True
+            except Exception:  # noqa: BLE001 - anything else: named, and a later refill tries again
+                self._start_failed('WORKER_SPAWN_FAILED')
+            finally:
+                with self._spare_lock:
+                    self._building = False
+                    if child is not None and (self._closed or self._spare is not None):
+                        child.kill()
+                    elif child is not None:
+                        self._spare = child
+                        self._spare_ready_once = True
         threading.Thread(target=build, name='ptm-match-worker-spare', daemon=True).start()
 
     def _take_spare(self):
@@ -291,13 +380,17 @@ class IsolatedMatcher:
     def start(self):
         """Build the first child and a spare now, in the background, so no match waits for a build."""
         def first():
-            with self._lock:
-                if self._active is None and not self._closed:
-                    try:
-                        self._active = self._launch()
-                    except RuntimeError:  # Unavailable, of either store
-                        pass
-            self._refill()
+            try:
+                with self._lock:
+                    if self._active is None and not self._closed:
+                        try:
+                            self._active = self._launch()
+                        except RuntimeError:  # Unavailable, of either store: named by _launch
+                            pass
+            except Exception:  # noqa: BLE001 - anything else: named; the refill below still runs
+                self._start_failed('WORKER_SPAWN_FAILED')
+            finally:
+                self._refill()
         threading.Thread(target=first, name='ptm-match-worker-start', daemon=True).start()
         return self
 
@@ -376,7 +469,7 @@ class IsolatedStoreQuery(IsolatedMatcher):
     ANSWERS = frozenset({'ok', 'refused', 'unavailable', 'violation'})
 
     def __init__(self, config, root=None, time_limit=2.0, memory_mib=0, lock_wait=3.0, on_event=None):
-        super().__init__(config.get('store'), root, time_limit, memory_mib, lock_wait, on_event)
+        super().__init__(None, root, time_limit, memory_mib, lock_wait, on_event)
         self.config = json.dumps(config)
 
     def _command(self, scratch):
@@ -403,4 +496,4 @@ if __name__ == '__main__':
     if sys.argv[1] == '--store-query':
         store_query_child_main(sys.argv[2])
     else:
-        child_main(sys.argv[1], sys.argv[2])
+        child_main(*sys.argv[1:5])

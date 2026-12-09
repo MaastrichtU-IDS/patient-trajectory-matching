@@ -13,6 +13,8 @@
 !demos/mockups/match_worker.py
 !demos/mockups/mimic_demo_fetch.py
 !demos/mockups/store_*.py
+!demos/mockups/index_hull.py
+!demos/mockups/index_simplify.py
 !tools/extraction/data/medspacy/en_section_patterns.json
 !tools/extraction/data/medspacy/LICENSE
 !demos/mockups/index.html
