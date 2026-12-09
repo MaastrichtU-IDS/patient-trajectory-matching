@@ -7774,6 +7774,22 @@ Within a child's start, the open takes 18 ms (13 ms unverified; the file check h
 
 *Status:* **attempt 1: rules 1-7 and 9-12 met; rule 8 MISSED at (b), so not shipped** (a record; the branch is the retry base). The image check (PR #220, run 48288396787) built the image, the server built K2 (`46a1f3bb10c8`, 15.73 s on the runner) and became ready, and the first stated template's POST got **400 `TOO_MANY_RELATIONS`**; (c)-(e) and the memory figures were never reached. *Cause, pre-existing and not E0d's:* D50 (2026-11-20) capped a hosted request at 8 relations; D52d (2026-11-21) made the page write up to 3 scope relations per step (2 in the templates, which are `from_start`) (`index:scope*`) into every anchored request. The page's own Sequence, Tree and Graph requests, coded only and stated alike, carry 10, 13 and 16 relations (user relations 2, 3, 4), so on any hosted copy since D52d the server refuses them and the page silently matches them in the browser (the documented fallback); only Blank and event frequency reach the store. No check sent the page's templates to a hosted image before this rule. *Remedy:* D50d (the hosted cap counts the user's relations; the page's scope relations are bounded by the step count), with a security review, then attempt 2 of E0d on the same rules and seeds, where rules 1-7 and 9 must reproduce attempt 1's results exactly (`result_sha256` equal) and rule 8 is measured anew.
 
+**Attempt 2: ruling (the coordinator, before measuring).** Attempt 1 (ruled at c0de9f3; reports committed in c64eea0) met rules 1-7 and 9-12 and missed rule 8 at (b): 400 TOO_MANY_RELATIONS,
+a pre-existing hosted cap defect (D50 cap of 8 relations vs the page's anchored requests since D52d). D50d (977bcf8, security-reviewed)
+fixes the cap in server.py only. Attempt 2 re-runs the same job (`e0d-job.sh`, `ruled` then `regenerate`) on the same rules and seeds.
+
+Because the seeds are spent and only server.py's hosted caps changed, attempt 2 adds this condition (stricter, not looser):
+- arms, census, worlds, defects and fidelity must reproduce attempt 1's `result_sha256` exactly:
+  - arms     3ee40d8e664e4debcdd19eac9cd28953cdfb11ca1fe94586b9a7ee2431bd9e48
+  - census   1b861507d840e4bba494864de62000e3331b99563f3bbb1e034a899b6914a9ca
+  - worlds   8d0feac022ddffd2f1792ea9644e35f48641e47c11fa92bf133872d49ce2e5bb
+  - defects  6cf9a4f549bf54b0248861d8a6dc43689ace5e4e90263e1d7dd3541061f23dcd
+  - fidelity 9e2ba6448068d53bdcb11fd48b6f95499cba041f3c8be748b05815bcdc709a8c
+  Any difference is a miss of attempt 2 (recorded), whatever the bars say.
+- latency is timing-dependent: re-measured against the same bars (rule 6, 7); its snapshot ids and budget-sensitive sets must equal attempt 1's.
+- rules 9-12 as written; rule 10 regenerates the same seven reports (D50d stales them again through server.py).
+- rule 8 is measured anew on the PR's image check; (a)-(e) as written, and every one of the four stated templates must answer 200 with results.
+
 *Attempt 1:* **measured: rules 1-7 and 9-12 met on the ruled job; rule 8 (the hosted image) is read on this PR's image check, and the ship rule (13) merges only if it holds.** Ruled job at c0de9f3 (`~/ptm-local/e0d/e0d-job.sh`, a clean detached worktree, the bench lock; 2026-12-09 10:33-12:06 CET): `ruled` 36 min 51 s, `regenerate` 55 min 52 s, every command exit 0 (E0c's defects exit 1, its success status, R3). The rules are the amended plan's thirteen (`~/ptm-local/design/extraction/e0d-plan.md`) with the rulings below, all made before the ruled seeds were generated. The builders' transcripts (the implementer's and D50c's, 543 tool uses) were audited against the firewall: 0 accesses to the letters folder, the pre-review plan, a ruled seed or label, or a ruled command. A miss is a record and a retry base; bars are not changed after measuring. Before the rebase onto D50c one existing test failed (D50's front-door flood guarantee; *Found while testing*, below); on the rebased branch every test passes.
 
 **Why.** E0c ruled `normalised_v2` sound on generator wording (0 misses on 244,103 mentions) and on AI-written held-out letters (0 misses on 1,483), and made D-norm2 eligible: GTK2 (gold layer, `normalised_v2`, then `linked_v1`) lifted Sequence + Tree `exact` by +48 over K on fresh cohorts. The served store still timed mentions by `linked_v1` alone (E3d). E0d serves K2 = `build(c, r, 'linked_v1', time='normalised_v2')`: each mention is first narrowed from its letter's wording, then linked.
