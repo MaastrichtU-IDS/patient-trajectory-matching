@@ -63,7 +63,7 @@ const result = (pid, status, over = {}) => ({pid, win: {start: 0, end: 400}, bac
 function answerOf(partials, over = {}) {
   return {context_id: 'ctx-1', partial_rule: 'induced_subpattern_v1', partial_counts: {part: 0, nothing: 0, nothing_not_comparable: 0, undecided: 0, stopped: 0},
     partial_requests: 7, partial_ms: 40, partial_steps: ['A', 'B', 'C'], partial_anchor: [],
-    step_counts: {A: 21, B: 9, C: 4}, step_counts_undecided: {A: 0, B: 0, C: 0}, step_counts_complete: true, anchor_counts: {}, anchor_counts_undecided: {},
+    step_counts: {A: 21, B: 9, C: 4}, step_counts_undecided: {A: 0, B: 0, C: 0}, step_counts_complete: true, anchor_counts: {}, anchor_counts_undecided: 0,
     results: Object.entries(partials).map(([pid, partial]) => ({patient_id: pid, status: 'none', ...(partial ? {partial} : {})})), ...over};
 }
 function setResults(page, results) {

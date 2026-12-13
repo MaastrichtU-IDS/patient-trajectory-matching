@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import types
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -669,6 +670,53 @@ class Rest(unittest.TestCase):
         wrong, seen = m.check_claims({'steps': {'A': 'absent'}, 'class': 'nothing', 'k': 0, 'complete': True}, ['A'], ask)
         self.assertEqual((wrong, seen['absent single'], seen['complete k+1 set']), ([], 1, 1))
 
+    def test_a_claim_counts_toward_a_feature_only_when_its_own_set_carries_it(self):
+        query = {'steps': [{'id': 'A'}, {'id': 'B'}, {'id': 'C'}, {'id': 'P'}],
+                 'relations': [{'id': 'r1', 'kind': 'during', 'from': 'A', 'to': 'B'}, {'id': 'r2', 'kind': 'before', 'from': 'P', 'to': 'C'}]}
+        conditions = {'steps': {'A': {'unit': 'x'}, 'B': {'count': 2}}}
+        f = lambda keep, applied=(): m.claim_features(keep, query, conditions, ['P'], [], False, applied)
+        self.assertIn('a value condition', f(('A',)))
+        self.assertNotIn('a value condition', f(('B', 'C')))
+        self.assertNotIn('a derived user step', f(('A', 'C')))
+        self.assertIn('a derived user step', f(('B',)))
+        self.assertIn('during', f(('A', 'B')))
+        self.assertNotIn('during', f(('A', 'C')))
+        self.assertIn('a relation between an anchor-identical step and a counted step', f(('C',)))
+        self.assertNotIn('a relation between an anchor-identical step and a counted step', f(('A', 'B')))
+        self.assertNotIn('k >= 3', f(('A', 'B')))
+        self.assertIn('k >= 3', f(('A', 'B', 'C')))
+        self.assertNotIn('c2 or c3 inside a sub-request', f(('A',)))
+        self.assertIn('c2 or c3 inside a sub-request', f(('A',), {'c2'}))
+
+    def test_check_claims_lists_each_decided_claims_own_set(self):
+        class Q:
+            def possible(self):
+                return False
+
+            def exact(self):
+                return False
+        claims = []
+        m.check_claims({'steps': {'A': 'absent', 'B': 'undecided'}, 'class': 'nothing', 'k': 0, 'complete': True}, ['A', 'B'],
+                       lambda keep: Q(), (), claims)
+        self.assertEqual(claims, [('A',), ('A',), ('B',)])
+
+    def test_the_arms_extension_adds_seeds_in_order_while_a_stated_template_is_short(self):
+        per = {7701: {'sequence': 20, 'tree': 40, 'graph': 40}, 7702: {'sequence': 5, 'tree': 0, 'graph': 0},
+               7731: {'sequence': 4, 'tree': 0, 'graph': 0}, 7732: {'sequence': 8, 'tree': 0, 'graph': 0},
+               7733: {'sequence': 50, 'tree': 0, 'graph': 0}}
+        asked = []
+
+        def counts(seed):
+            asked.append(seed)
+            return m.Counter(per[seed])
+        used, extended, pooled = m.pool_seeds([7701, 7702], [7731, 7732, 7733], counts)
+        self.assertEqual((used, extended, asked), ([7701, 7702, 7731, 7732], [7731, 7732], [7701, 7702, 7731, 7732]))
+        self.assertEqual(pooled, {'sequence': 37, 'tree': 40, 'graph': 40})       # 37 is still short: 7733 is next
+        used, extended, _ = m.pool_seeds([7701, 7702], [7731, 7732, 7733], counts, minimum=26)
+        self.assertEqual((used, extended), ([7701, 7702, 7731], [7731]))
+        used, extended, _ = m.pool_seeds([7701], [7731], counts, minimum=10)      # nothing short: the extension is unused
+        self.assertEqual((used, extended), ([7701], []))
+
     def test_budget_differences_split_toward_undecided_from_the_rest(self):
         small = {'results': [{'patient_id': 'a', 'partial': {'class': 'undecided', 'steps': {'A': 'undecided'}}},
                              {'patient_id': 'b', 'partial': {'class': 'part', 'steps': {'A': 'found'}}},
@@ -692,6 +740,56 @@ class Rest(unittest.TestCase):
         self.assertEqual(m.regeneration_equal(old, new), (True, []))
         self.assertEqual(m.regeneration_equal(old, {**new, 'b': {'c': [1, 3]}}), (False, ['/b/c/1']))
 
+    def test_only_the_named_volatile_paths_are_ignored(self):
+        old = {'base': 'a', 'elapsed_s': 1, 'view_cost': {'x': {'median_ms_all_patients': 5, 'n': 2}}, 'n': 1}
+        new = {'base': 'b', 'elapsed_s': 9, 'view_cost': {'x': {'median_ms_all_patients': 8, 'n': 2}}, 'n': 1}
+        self.assertEqual(m.regeneration_equal(old, new, 'd47-page-census'), (True, []))
+        self.assertEqual(m.regeneration_equal(old, new, 'd52d-anchor-census')[1], ['/elapsed_s', '/view_cost/x/median_ms_all_patients'])
+        self.assertEqual(m.regeneration_equal(old, {**new, 'view_cost': {'x': {'median_ms_all_patients': 8, 'n': 3}}}, 'd47-page-census'),
+                         (False, ['/view_cost/x/n']))
+        census = {'ruled': {'rule_3_1_requests_identical': {'base': 'a', 'met': True}}}
+        other = {'ruled': {'rule_3_1_requests_identical': {'base': 'b', 'met': True}}}
+        self.assertEqual(m.regeneration_equal(census, other, 'e3d-census'), (True, []))
+        self.assertEqual(m.regeneration_equal(census, other, 'e1c-arms')[0], False)
+
+    def test_an_e0d_report_needs_its_result_sha256_to_equal_the_committed_one(self):
+        old = {'a': 1, 'result_sha256': 'x', 'seconds': 1}
+        self.assertEqual(m.regeneration_equal(old, {'a': 1, 'result_sha256': 'x', 'seconds': 2}, 'e0d-arms'), (True, []))
+        self.assertEqual(m.regeneration_equal(old, {'a': 1, 'result_sha256': 'y', 'seconds': 2}, 'e0d-arms'), (False, ['/result_sha256']))
+        self.assertEqual(m.regeneration_equal(old, {'a': 1, 'result_sha256': 'y'}, 'e3d-arms'), (True, []))     # not an E0d report
+        a = {'ruled': {'rule_3_1_requests_identical': {'base': 'p'}}, 'k': 1}
+        b = {'ruled': {'rule_3_1_requests_identical': {'base': 'q'}}, 'k': 1}
+        self.assertTrue(m.regeneration_equal({**a, 'result_sha256': '1'}, {**b, 'result_sha256': '2'}, 'e0d-census')[0])
+        self.assertFalse(m.regeneration_equal({**a, 'result_sha256': '1'}, {**b, 'k': 2, 'result_sha256': '2'}, 'e0d-census')[0])
+
+    def test_every_regenerated_command_writes_its_report_to_the_path_given(self):
+        """With the tools stubbed: a stub writes only where `--output` points, like the real tools; a command with no
+        `--output {path}` prints to stdout and leaves no report, which `regenerate` records as a miss."""
+        from unittest.mock import patch
+        import tempfile
+        node = '/opt/node-resolved'
+        launched = []
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'verification').mkdir()
+            committed = {'a': 1, 'result_sha256': 'x', 'seconds': 1}
+
+            def fake_run(cmd, **kwargs):
+                if cmd[0] == 'git':
+                    return types.SimpleNamespace(returncode=0, stdout=json.dumps(committed), stderr='')
+                launched.append(cmd[0])
+                if '--output' in cmd:
+                    Path(cmd[cmd.index('--output') + 1]).write_text(json.dumps(committed))
+                return types.SimpleNamespace(returncode=m.EXPECTED_EXIT.get(next(n for n, v in m.REGENERATED.items()
+                                                                                   if str(root / v[2]) in cmd), 0))
+            with patch.object(m, 'ROOT', root), patch.object(m.subprocess, 'run', fake_run), \
+                    patch.object(m, 'merge_base', return_value=('abc', None)):
+                report = m.regenerate(types.SimpleNamespace(node=node, only=None, output=str(root / 'out.json')))
+        self.assertEqual({n: v['report_written'] for n, v in report['reports'].items() if not v['report_written']}, {})
+        self.assertEqual(report['failure_total'], 0, [n for n, v in report['reports'].items() if not v['met']])
+        self.assertIn(node, launched)                                  # node by its resolved path, never by name
+        self.assertNotIn('node', launched)
+
     def test_the_regenerated_set_is_the_plans_27_and_two_are_frozen(self):
         self.assertEqual(len(m.REGENERATED), 27)
         self.assertEqual(len(m.FROZEN), 2)
@@ -707,6 +805,87 @@ class Rest(unittest.TestCase):
             with self.assertRaises(SystemExit) as caught:
                 m.main([*argv, '--output', '/tmp/x'])
             self.assertIn('ruled', str(caught.exception), argv)
+
+    def test_ruled_runs_every_rule_and_records_each_in_a_report(self):
+        import contextlib
+        from unittest.mock import patch
+        calls, written = [], {}
+
+        def stub(name, failures=0):
+            def command(args):
+                calls.append((name, args.cohorts if hasattr(args, 'cohorts') else None, getattr(args, 'snapshot', None), args.base))
+                report = {'failure_total': failures}
+                if name == 'arms':
+                    report['seeds'] = {'used': ['7701', '7731']}
+                return report
+            return command
+        table = {n: stub(n) for n in ('census', 'structure', 'step_counts', 'unchanged', 'coupled', 'worlds', 'defects', 'latency',
+                                      'arms', 'budget', 'scope')}
+        table['scope'] = stub('scope', failures=2)
+        with patch.object(m, 'merge_base', return_value=('abc', None)), patch.object(m, 'build_fixture', return_value=('/fx', 432)), \
+                patch.object(m, 'base_checkout', lambda base: contextlib.nullcontext(Path('/base'))), \
+                patch.object(m, 'write', lambda output, report: written.__setitem__(output, report)):
+            code = m.ruled(types.SimpleNamespace(node='node'), commands=table)
+        self.assertEqual(code, 1)
+        names = [c[0] for c in calls]
+        for rule in ('census', 'structure', 'step_counts', 'unchanged', 'coupled', 'worlds', 'defects', 'latency', 'arms', 'budget', 'scope'):
+            self.assertIn(rule, names)
+        self.assertEqual([c for c in calls if c[0] == 'defects'][0][2], '/fx')          # found_only_lattice gets its fixture
+        self.assertEqual([c[1] for c in calls if c[0] in ('unchanged', 'step_counts')], ['page', 'page', '7701,7731', '7701,7731'])
+        self.assertEqual([c[3] for c in calls if c[0] == 'unchanged'], ['/base', '/base'])
+        census = written[str(m.ROOT / m.REPORTS['census'])]
+        self.assertEqual(sorted(k for k in census if k.startswith('rule_') or k == 'coupled_fixture'),
+                         ['coupled_fixture', 'rule_11_budget', 'rule_13_scope', 'rule_15_step_counts', 'rule_1_unchanged', 'rule_4_structure'])
+        self.assertEqual(census['failure_total'], 2)                                          # the nested scope failures count
+        arms = written[str(m.ROOT / m.REPORTS['arms'])]
+        self.assertIn('rule_1_unchanged_on_ruled_templates', arms)
+        self.assertIn('rule_15_step_counts_on_ruled_templates', arms)
+        self.assertEqual(sorted(Path(k).name for k in written), sorted(Path(v).name for v in (m.REPORTS[n] for n in
+                         ('census', 'arms', 'worlds', 'defects', 'latency'))))
+
+    def test_a_defect_that_was_not_run_counts_as_a_failure(self):
+        from unittest.mock import patch
+        rows = {'a': {'caught_by': 'x', 'caught': True}, 'b': {'caught_by': 'coupled', 'caught': None}}
+        with patch.object(m, 'defects_of', return_value=rows), patch.object(m, 'Cohorts') as cohorts, patch.object(m, 'write'):
+            cohorts.return_value.items = []
+            report = m.defects(types.SimpleNamespace(label='x', ruled=False, cohorts='page', node=None, set='census', requests=None,
+                                                     only=None, snapshot=None, cases=1, output='/dev/null'))
+        self.assertEqual((report['not_run'], report['not_caught'], report['failure_total']), (['b'], [], 1))
+
+    def test_the_digest_of_a_partial_answer_ignores_timings_and_sees_a_partial_change(self):
+        a = {'results': [{'patient_id': 'p', 'partial': {'k': 1}}, {'patient_id': 'q'}], 'step_counts': {'A': 2}, 'partial_ms': 5,
+             'elapsed_ms': 9, 'partial_requests': 7}
+        b = {**a, 'partial_ms': 50, 'elapsed_ms': 1, 'partial_requests': 8}
+        self.assertEqual(m.partial_digest(a), m.partial_digest(b))
+        self.assertNotEqual(m.partial_digest(a), m.partial_digest({**a, 'results': [{'patient_id': 'p', 'partial': {'k': 2}}]}))
+        self.assertNotEqual(m.partial_digest(a), m.partial_digest({**a, 'step_counts': {'A': 3}}))
+
+    def test_the_hosted_digests_ask_each_stated_template_at_the_hosted_budget(self):
+        asked = []
+
+        class Fake:
+            def match(self, spec, partial=False):
+                asked.append((spec['query']['search_budget'], partial))
+                return {'results': [{'patient_id': 'p', 'partial': {'k': 1}}], 'partial_stopped': None}
+        cases = [{'name': f'{n}, stated findings', 'query': {'steps': [], 'search_budget': 40000}} for n in ('sequence', 'tree')]
+        cases.append({'name': 'sequence, coded only', 'query': {'steps': []}})
+        out = m.hosted_digests([('page', Fake(), cases)])
+        self.assertEqual(sorted(out), ['sequence, stated findings', 'tree, stated findings'])
+        self.assertEqual(asked, [(1000, True), (1000, True)])
+        self.assertEqual(out['tree, stated findings']['stopped'], None)
+
+    def test_the_image_step_compares_the_hosted_partials_with_the_recorded_digests_and_names_a_missing_vmpeak(self):
+        text = (m.ROOT / '.github/workflows/mockups-image.yml').read_text()
+        block = text.split("python3 - <<'PY'\n", 1)[1].split('\n          PY', 1)[0]
+        import textwrap
+        code = textwrap.dedent(block)
+        compile(code, 'mockups-image.yml', 'exec')
+        self.assertIn("verification/d61-latency-report.json", code)
+        self.assertIn("hosted_digests", code)
+        self.assertIn("from d61_measure import partial_digest", code)
+        self.assertIn("partial_digest(answer) == recorded[name_]['digest']", code)
+        self.assertIn("if answer.get('partial_stopped')", code)                        # a stopped hosted answer is not compared
+        self.assertIn("D61: VmPeak was not read for the match worker(s)", code)
 
     def test_percentile(self):
         self.assertEqual(m.percentile([5, 1, 3, 2, 4], 0.5), 3)

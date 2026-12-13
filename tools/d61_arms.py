@@ -72,6 +72,26 @@ def examined_of(main):
     return [r['patient_id'] for r in main['results'] if r['status'] in NONMATCH and r['patient_id'] in wins]
 
 
+MINIMUM_DRAVET = 30      # pooled non-matching Dravet patients per stated template before the extension stops (plan 6.1)
+
+
+def dravet_nonmatches(item):
+    """{template: the non-matching Dravet patients (examined: a `none` or `not_comparable` main result with a window) of the
+    stated requests of that template} for one cohort: the count the arms extension reads."""
+    m = _m()
+    out = Counter()
+    for case in item.cases:
+        template = template_of(case)
+        if template is None or setting_name(case) != 'stated':
+            continue
+        try:
+            main = item.served.match(m.spec_of(case))
+        except item.served.module.RequestError:
+            continue
+        out[template] += sum(1 for pid in examined_of(main) if item.archetype[pid] == 'dravet')
+    return out
+
+
 def served_over_births(snapshot, births):
     """A `TrajectoryStore` over a built snapshot (T or U) with the cohort's own births: the same `match` as the served one."""
     import store_trajectory
@@ -129,7 +149,7 @@ def claim_kind(r):
 
 # --- rule 5: soundness against T --------------------------------------------------------------------------------------
 
-def arm_case(spec, k2, t, stats, fails, label, name=''):
+def arm_case(spec, k2, t, stats, fails, label, name='', outside=None):
     """One request: each set the level-wise lattice asks (a single, or a set whose every smaller subset is found or undecided,
     over the patient's own raw statuses), K2's sub-result against T's for the same patient, the sets built by the evaluator's
     restriction. Counts decided claims by kind and setting; a disagreement is appended to `fails`."""
@@ -160,12 +180,13 @@ def arm_case(spec, k2, t, stats, fails, label, name=''):
                     cats[pid][s] = m.category(kr)
                 else:       # a set the lattice does not ask: checked and counted apart (the reading without the lattice)
                     if (kr['status'] == 'excluded') != (tr['status'] == 'excluded'):
+                        stats['excluded in one arm only (set the lattice does not ask)'] += 1
                         continue
                     kind = claim_kind(kr)
                     if kind:
                         stats[f'{setting}: {kind} (set the lattice does not ask)'] += 1
-                        if not e0.transition_ok(kr, tr):
-                            fails.append({'cohort': label, 'request': name, 'patient': pid, 'steps': sorted(s), 'K2': kr, 'T': tr})
+                        if not e0.transition_ok(kr, tr) and outside is not None:     # reported, outside rule 5's bar
+                            outside.append({'cohort': label, 'request': name, 'patient': pid, 'steps': sorted(s), 'K2': kr, 'T': tr})
                     continue
                 if (kr['status'] == 'excluded') != (tr['status'] == 'excluded'):
                     stats['excluded in one arm only'] += 1
@@ -185,7 +206,7 @@ def arms_of(items, tmp, setting=None, floor=FLOOR_STATED, enforce_floor=False):
     import e0_measure as e0
     import store_parity
     m = _m()
-    stats, fails, refused = Counter(), [], Counter()
+    stats, fails, refused, outside = Counter(), [], Counter(), []
     for item in items:
         snapshot = e0.build_arm(item.cohort, Path(tmp) / f'T-{item.name}', 'T')
         t = m.Served(None, None, served_over_births(snapshot, store_parity.birth_micros(item.cohort)))
@@ -195,7 +216,7 @@ def arms_of(items, tmp, setting=None, floor=FLOOR_STATED, enforce_floor=False):
                     continue
                 spec = m.spec_of(case)
                 try:
-                    arm_case(spec, item.served, t, stats, fails, item.name, case['name'])
+                    arm_case(spec, item.served, t, stats, fails, item.name, case['name'], outside)
                 except item.served.module.RequestError as error:
                     refused[m.refusal(error)] += 1
         finally:
@@ -211,7 +232,9 @@ def arms_of(items, tmp, setting=None, floor=FLOOR_STATED, enforce_floor=False):
                              'on_30_ruled_seeds': round(30 * stated / max(1, len([i for i in items if i.name != 'page']))),
                              'floor': floor},
               'excluded_in_one_arm_only': stats['excluded in one arm only'], 'refused': dict(refused),
-              'not_borne_out': len(fails), 'examples': fails[:10], 'floor': {'stated_decided': stated, 'bar': floor},
+              'not_borne_out': len(fails), 'examples': fails[:10],
+              'unasked_sets_disagreements': len(outside), 'unasked_sets_examples': outside[:10],
+              'judged_on': 'the sub-results the lattice asks (a clarification of the rule text, coordinator, 2026-12-13); disagreements on other sets are reported, not counted', 'floor': {'stated_decided': stated, 'bar': floor},
               'floor_met': stated >= floor}
     report['vacuous'] = bool(enforce_floor and not report['floor_met'])
     report['failure_total'] = len(fails)

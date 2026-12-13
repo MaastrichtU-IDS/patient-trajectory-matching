@@ -135,6 +135,16 @@ class Rule5(unittest.TestCase):
         self.assertGreater(every, lattice)
 
 
+    def test_a_disagreement_on_a_set_the_lattice_does_not_ask_is_reported_not_counted(self):
+        stats, fails, outside = a.Counter(), [], []
+        a.arm_case(spec(('A', 'B', 'C')), Fake({frozenset('A'): {'p': 'exact'}}), Fake({frozenset('A'): {'p': 'exact'}, frozenset('AC'): {'p': 'exact'}}),
+                   stats, fails, 'x', 'case', outside)
+        self.assertEqual(fails, [])
+        self.assertEqual([o['steps'] for o in outside], [['A', 'C']])
+        report_free = a.Counter(stats)
+        self.assertGreater(report_free['stated: complete_none (set the lattice does not ask)'], 0)
+
+
 class Rule6(unittest.TestCase):
     recs = {'p': {'R1': {'record_id': 'R1', 'truth_event_id': 'T1'},
                   'R2': {'record_id': 'R2', 'truth_event_id': None, 'mentions': [{'truth_event_id': 'T2'}, {}]}}}

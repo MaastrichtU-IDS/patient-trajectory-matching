@@ -119,6 +119,18 @@ class AnchorIdentical(unittest.TestCase):
 
 
 class Restrict(unittest.TestCase):
+    def test_the_keep_relaxations_defect_keeps_only_relaxations_the_sub_request_can_answer(self):
+        from unittest.mock import patch
+        q = query(anchor=True)
+        sub, _ = sp.restrict(q, None, ['A', 'B'], ['@h'])
+        self.assertEqual((sub['relaxations'], sub['budget']), ([], '0'))
+        with patch.object(sp, '_DEFECT', 'keep_relaxations'):
+            kept, _ = sp.restrict(q, None, ['A', 'B'], ['@h'])
+            self.assertEqual([x['id'] for x in kept['relaxations']], ['edge:0'])        # a valid sub-request, so the store answers
+            self.assertEqual(kept['budget'], '1')
+            dropped, _ = sp.restrict(q, None, ['A', 'C'], ['@h'])
+            self.assertEqual(dropped['relaxations'], [])                                 # edge:0 is no longer in the sub-request
+
     def test_relations_among_the_kept_steps_the_fixed_ones_and_the_anchors(self):
         q = query(anchor=True)
         sub, _ = sp.restrict(q, None, ['A', 'C'], ['@h', 'X'])

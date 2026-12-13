@@ -740,7 +740,7 @@ const wantsPartial = (req, results) => countedSteps(req).length >= 2 && results.
 function applyPartial(answer) {
   const by = new Map(answer ? answer.results.filter(x => x.partial).map(x => [x.patient_id, x.partial]) : []);
   state.partial = answer ? {steps: answer.partial_steps || [], anchor: answer.partial_anchor || [], counts: answer.step_counts || {},
-    undecided: answer.step_counts_undecided || {}, complete: answer.step_counts_complete !== false, anchorCounts: answer.anchor_counts || {},
+    undecided: answer.step_counts_undecided || {}, complete: answer.step_counts_complete !== false, anchorCounts: answer.anchor_counts || {}, anchorUndecided: answer.anchor_counts_undecided || 0,
     stopped: answer.partial_stopped || null, stoppedLevel: answer.partial_stopped_level, ms: answer.partial_ms, rule: answer.partial_rule} : null;
   for (const r of state.results) {
     delete r.group; delete r.partial; delete r.partialNotComputed; delete r.partBest;
@@ -768,7 +768,8 @@ function noPartNote(r) {
   const p = r.partial;
   if (!p) return r.partialNotComputed || (r.backend !== 'store' && ['none', 'incomparable'].includes(r.status) && state.def.nodes.length >= 2) ? 'part not computed' : '';
   if (p.period === 'absent') return PERIOD_SENTENCE;
-  return p.class === 'nothing' ? 'no part recorded in the period' : p.class === 'undecided' ? 'part undecided' : '';
+  return p.class === 'nothing' ? 'no part recorded in the period' : p.class === 'nothing (not comparable)' ? 'no part recorded; some steps not comparable'
+    : p.class === 'undecided' ? 'part undecided' : '';
 }
 // A row's chips: its status, or for a part the label with the full status as a secondary chip.
 function rowChips(r) {
@@ -785,7 +786,8 @@ function stepCountText(partial, id) {
   if (!partial) return '';
   const own = partial.anchor.includes(id), n = (own ? partial.anchorCounts : partial.counts)[id];
   if (n === undefined) return '';
-  return `${partial.complete ? '' : '≥ '}${n} patients`;
+  const complete = own ? !(Number(partial.anchorUndecided) > 0) : partial.complete;      // an anchor's count is at least when some single is undecided
+  return `${complete ? '' : '≥ '}${n} patients`;
 }
 const stepIsOwn = (partial, id) => !!partial && partial.anchor.includes(id);
 const STEP_COUNT_TIP = 'patients with this step, its own conditions, in the period; other steps ignored';
@@ -838,7 +840,10 @@ function partialTable(r, def) {
   const edgeRows = def.edges.flatMap((e, k) => {
     if (isAnchor(e.from) || isAnchor(e.to)) return [];
     const missing = [e.from, e.to].filter(x => !inPart.has(x) && !anchor.includes(x));
-    const verdict = (p.relations || {})[`edge:${k}`] === 'holds' ? '■ holds' : !p.largest ? '—' : `not in this part (${esc(missing.join(', '))} missing)`;
+    // a relation to an anchor-identical step is not among the part's own relations (that step is fixed, not counted): it holds when the
+    // other end is in the part, and otherwise the missing end is named
+    const toOwn = [e.from, e.to].some(x => anchor.includes(x)), held = (p.relations || {})[`edge:${k}`] === 'holds' || (toOwn && !missing.length);
+    const verdict = !p.largest ? '—' : held ? '■ holds' : `not in this part (${esc(missing.join(', '))} missing)`;
     return [`<tr><td><span class="tj-id">${esc(e.to)}</span> ${esc(edgeText(e))}</td><td>${verdict}</td></tr>`];
   });
   const unrelated = Object.entries(p.relations || {}).filter(([, v]) => v === 'unrelated').map(([key]) =>

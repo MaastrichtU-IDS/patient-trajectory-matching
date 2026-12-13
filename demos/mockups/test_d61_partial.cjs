@@ -191,6 +191,41 @@ test('inspector: solid found steps, hollow missing, relations hold or are not re
   assert.match(html, /<svg/);
 });
 
+test('inspector, Tree: a relation to the anchor-identical step holds when the other end is in the part, and names a missing end', () => {
+  page.run(`state.def = {...defaultDef(), nodes: clone(TEMPLATES.tree.nodes), edges: clone(TEMPLATES.tree.edges)}`);
+  try {
+    const table = partial => {
+      page.context.__r = {partial};
+      return page.run('partialTable(__r, state.def)');
+    };
+    const tree = {n: 4, anchor: ['A'], steps: {A: 'found', B: 'found', C: 'found', D: 'absent'},
+                  largest: {steps: ['B', 'C'], certainty: 'exact', binding: {}}, relations: {}, k: 2};
+    const rows = html => html.split('<tr>').filter(r => /<td>/.test(r)).map(r => r.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+    let html = table(partialOf(tree));
+    assert.doesNotMatch(html, /\( missing\)/);
+    assert.equal(rows(html).filter(r => /holds/.test(r)).length, 2, 'A-B and A-C hold: the anchor step is fixed and the other end is in the part');
+    assert.match(html, /not in this part \(D missing\)/);          // C-D: D is not in the part
+    html = table(partialOf({...tree, largest: {steps: ['B'], certainty: 'exact', binding: {}}, k: 1}));
+    assert.doesNotMatch(html, /\( missing\)/);
+    assert.match(html, /not in this part \(C missing\)/);           // A-C: C is not in the part
+    assert.match(html, /not in this part \(C, D missing\)/);        // C-D: both ends missing
+  } finally {
+    useSequence(page);
+  }
+});
+
+test('a not-comparable nothing has its own note, and an anchor count is at least when a single is undecided', () => {
+  apply({...PARTIALS(), [P6]: partialOf({k: 0, class: 'nothing (not comparable)', steps: {A: 'absent', B: 'not_comparable', C: 'absent'}, largest: null, relations: {}})});
+  assert.equal(note(P6), 'no part recorded; some steps not comparable');
+  assert.equal(note(P7), 'part undecided');
+  apply(PARTIALS(), {partial_anchor: ['A'], anchor_counts: {A: 30}, anchor_counts_undecided: 2, step_counts: {B: 9, C: 4}});
+  assert.equal(page.run("stepCountText(state.partial, 'A')"), '≥ 30 patients');
+  assert.equal(page.run("stepCountText(state.partial, 'B')"), '9 patients');       // the counted steps follow step_counts_complete
+  apply(PARTIALS(), {partial_anchor: ['A'], anchor_counts: {A: 30}, anchor_counts_undecided: 0, step_counts: {B: 9, C: 4}});
+  assert.equal(page.run("stepCountText(state.partial, 'A')"), '30 patients');
+  apply();
+});
+
 test('the largest part\'s binding is the timeline\'s highlight and markers, without the hidden steps', () => {
   const binding = {A: {derived: true, id: 'derived-step:x'}, '@index_start': {derived: true, id: 'derived-step:y'}};
   apply({...PARTIALS(), [P1]: partialOf({largest: {steps: ['A', 'B'], certainty: 'exact', binding, witness: {A: 600}}})});

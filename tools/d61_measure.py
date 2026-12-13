@@ -20,6 +20,7 @@ Development data only: the page cohort and seeds 4601, 5201-5203.
 from __future__ import annotations
 
 import argparse
+import contextlib
 from collections import Counter, defaultdict
 from itertools import combinations
 import hashlib
@@ -1250,12 +1251,15 @@ def derived_question():
     return AnchoredDerived
 
 
-def check_claims(p, counted, ask, relations=()):
+def check_claims(p, counted, ask, relations=(), claims=None):
     """The failing claims of one served patient partial `p`, and how many of each kind were checked. `ask(keep)` is the
     worlds question of the restricted request: `.possible()` (some world), `.exact()` (every world)."""
     wrong, seen = [], Counter()
     steps = p['steps']
+    claims = [] if claims is None else claims         # each decided claim's own step set, for the per-claim feature floors
     for sid, verdict in steps.items():
+        if verdict in ('found', 'absent'):
+            claims.append((sid,))
         if verdict == 'found':
             seen['found single'] += 1
             if not ask((sid,)).possible():
@@ -1269,6 +1273,7 @@ def check_claims(p, counted, ask, relations=()):
     big = p.get('largest')
     if big:
         keep = tuple(big['steps'])
+        claims.append(keep)
         seen[f'found at k={min(len(keep), 3)}'] += 1
         question = ask(keep)
         if not question.possible():
@@ -1299,9 +1304,27 @@ def check_claims(p, counted, ask, relations=()):
         seen['complete k'] += 1
         for keep in combinations(counted, k + 1):
             seen['complete k+1 set'] += 1
+            claims.append(keep)
             if ask(keep).possible():
                 wrong.append(f'complete at k={k}, but the set {list(keep)} holds in some world')
     return wrong, seen
+
+
+def claim_features(keep, query, conditions, anchors, hsteps, coded, applied=()):
+    """The plan's features that one decided claim, over the set `keep` (with the fixed steps), carries."""
+    kept, anchors = set(keep), set(anchors)
+    raws = {sid: r for sid, r in ((conditions or {}).get('steps') or {}).items() if sid in kept}
+    inside = kept | anchors
+    on = {'a derived user step': any('occurrence' in r or 'count' in r for r in raws.values()),
+          'a value condition': any('unit' in r for r in raws.values()),
+          'during': any(r['kind'] == 'during' and r['from'] in inside and r['to'] in inside for r in query['relations']),
+          'a count user step under an Nth hidden anchor (reported)': any('count' in r for r in raws.values())
+          and any(st['derived'] and 'nth' in st['derived'] for st in hsteps),
+          'c2 or c3 inside a sub-request': bool(applied), 'an anchor-identical step': bool(anchors),
+          'a relation between an anchor-identical step and a counted step': any(
+              (r['from'] in anchors and r['to'] in kept) or (r['to'] in anchors and r['from'] in kept) for r in query['relations']),
+          'coded only': bool(coded), 'k >= 3': len(kept) >= 3}
+    return [f for f, v in on.items() if v]
 
 
 def worlds_snapshot(root, label, k, patients=30, requests=20, defect=None):
@@ -1333,30 +1356,30 @@ def worlds_snapshot(root, label, k, patients=30, requests=20, defect=None):
             out = ref.rewrite_sides({'query': query, 'conditions': conditions, 'windows': bases}, start, end, hsteps,
                                     [{'id': s['id']} for s in query['steps']], bases)
             hidden = [s['id'] for s in hsteps]
-            applied = set()
+            applied_by_set = {}
+
+            anchors = anchor_steps(out['query'], out['conditions'], hidden)
+            counted_ids = {st['id'] for st in query['steps']} - set(anchors)
 
             def run(q, c, pids):
                 windows = {pid: (w if pid in pids else None) for pid, w in out['windows'].items()}
                 narrowed, _, found = hull.narrow(store, q, c, out['index'], windows)
                 s = simp.simplify(store, q, c, out['index'], narrowed, found)
-                applied.update(r for r, on in (('c2', s['record']['merged']), ('c3', s['record']['existential'])) if on)
+                key = frozenset(st['id'] for st in q['steps'] if st['id'] in counted_ids)
+                applied_by_set.setdefault(key, set()).update(r for r, on in (('c2', s['record']['merged']), ('c3', s['record']['existential'])) if on)
                 return simp.apply(sc.match(store, s['query'], narrowed, conditions=s['conditions']), s, q)['results']
             try:
                 main = {'results': run(out['query'], out['conditions'], set(by_id))}
-                applied.clear()
                 result = sp.parts(run, out['query'], out['conditions'], main, hidden, time.perf_counter(), deadline_s=1e9,
                                   max_requests=10 ** 9)
             except (es.StoreError, hull.IndexRefused) as error:      # a sub-request the engine refuses is a failing claim
                 fails.append({'snapshot': k, 'request': j, 'wrong': [f'a sub-request was refused: {error}']})
                 cases += len(by_id)       # the request's patients are cases, so a defect that refuses everything still ends the run
                 continue
-            anchors = anchor_steps(out['query'], out['conditions'], hidden)
             counted = [s['id'] for s in query['steps'] if s['id'] not in anchors]
             if result['steps'] != counted or sorted(result['anchor']) != sorted(anchors):
                 fails.append({'snapshot': k, 'request': j, 'wrong': ['the served counted or anchor steps differ from the evaluator\'s']})
             spec = (start, end, hsteps)
-            related = has_anchor and any('P' in (r['from'], r['to']) and {r['from'], r['to']} - {'P'} <= set(counted)
-                                         and len({r['from'], r['to']} - {'P'}) == 1 for r in query['relations'])
             for pid, p in result['patients'].items():
                 cases += 1
                 patient = d52.engine_patient(by_id[pid], coded)
@@ -1376,23 +1399,14 @@ def worlds_snapshot(root, label, k, patients=30, requests=20, defect=None):
                         else:
                             cache[key] = Anchored(tq, (), events, all_worlds, spec, statics[pid], mentions)
                     return cache[key]
-                wrong, counts = check_claims(p, counted, ask, query['relations'])
+                claims = []
+                wrong, counts = check_claims(p, counted, ask, query['relations'], claims)
                 seen.update(counts)
-                decided = sum(v for c, v in counts.items() if c in ('found single', 'absent single', 'complete k+1 set')
-                              or c.startswith('found at'))
-                if decided:
-                    features['decided claims'] += decided
-                    raws = list(((conditions or {}).get('steps') or {}).values())
-                    user_derived = any('occurrence' in r or 'count' in r for r in raws)
-                    for feature, on in (('a derived user step', user_derived), ('a value condition', any('unit' in r for r in raws)),
-                                        ('during', any(r['kind'] == 'during' for r in query['relations'])),
-                                        ('a count user step under an Nth hidden anchor (reported)', any('count' in r for r in raws)
-                                         and any(st['derived'] and 'nth' in st['derived'] for st in hsteps)),
-                                        ('c2 or c3 inside a sub-request', bool(applied)), ('an anchor-identical step', has_anchor),
-                                        ('a relation between an anchor-identical step and a counted step', related),
-                                        ('coded only', coded), ('k >= 3', counts['found at k=3'] > 0)):
-                        if on:
-                            features[feature] += decided
+                for keep in claims:          # each decided claim counts toward the features its own set carries (rule 2)
+                    features['decided claims'] += 1
+                    for feature in claim_features(keep, query, conditions, anchors, hsteps, coded,
+                                                  applied_by_set.get(frozenset(keep), ())):
+                        features[feature] += 1
                 if wrong:
                     fails.append({'snapshot': k, 'request': j, 'patient': pid, 'shape': shape, 'wrong': wrong})
     return fails, seen, features, cases
@@ -1506,7 +1520,7 @@ def defects(args):
             cohorts.close()
     missed = [d for d, r in rows.items() if r['caught'] is False]
     report = {'profile': PROFILES['defects'], 'seed': label, 'cases': args.cases, 'defects': rows, 'not_caught': missed,
-              'not_run': [d for d, r in rows.items() if r['caught'] is None], 'failure_total': len(missed),
+              'not_run': [d for d, r in rows.items() if r['caught'] is None], 'failure_total': len(missed) + sum(1 for r in rows.values() if r['caught'] is None),
               'seconds': round(time.perf_counter() - started)}
     write(output_for(args, 'defects'), report)
     return report
@@ -1575,12 +1589,49 @@ def latency_of(cohorts, repeats=8, sub_timer=True):
             'failure_total': sum(1 for ok in bars.values() if not ok)}
 
 
+HOSTED_SEARCH_BUDGET = 1000      # server.py's HOSTED_SEARCH_BUDGET: the budget a hosted request is clamped to
+
+
+def partial_digest(answer):
+    """The sha256 of what a partial answer says, without timings and counters of work: each examined patient's `partial`, the
+    steps and their counts. The image step (`mockups-image.yml`) computes the hosted answer's digest by this same function."""
+    keys = ('partial_steps', 'partial_anchor', 'partial_counts', 'step_counts', 'step_counts_undecided', 'step_counts_complete',
+            'anchor_counts', 'anchor_counts_undecided')
+    body = {'results': {r['patient_id']: r['partial'] for r in answer['results'] if r.get('partial')}, **{k: answer.get(k) for k in keys}}
+    return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+def hosted_digests(cohorts, budget=HOSTED_SEARCH_BUDGET):
+    """Rule 10's in-process side: for each of the page's stated templates (the four the image posts), the partial answer at the
+    hosted search budget, as a digest and whether it stopped. {name: {'digest', 'stopped'}}."""
+    out = {}
+    for _, served, cases in cohorts:
+        for case in cases:
+            if not case['name'].endswith('stated findings'):
+                continue
+            spec = spec_of(case)
+            answer = served.match({**spec, 'query': {**spec['query'], 'search_budget': budget}}, partial=True)
+            out[case['name']] = {'digest': partial_digest(answer), 'stopped': answer.get('partial_stopped')}
+    return out
+
+
 def latency(args):
     names = check_cohorts(cohorts_of(args.cohorts), getattr(args, 'ruled', False))
     with tempfile.TemporaryDirectory(prefix='d61-latency-') as tmp:
         cohorts = Cohorts(names, node_of(args), args.set, tmp, args.requests)
         try:
             report = latency_of(cohorts.items, repeats=args.repeats)
+            if 'page' in names:       # rule 10's in-process partials at the hosted budget, for the image step to compare with
+                with tempfile.TemporaryDirectory(prefix='d61-hosted-') as tmp2:
+                    page = Cohorts(['page'], node_of(args), 'templates', tmp2)
+                    try:
+                        templates = hosted_digests(page.items)
+                    finally:
+                        page.close()
+                report['hosted_digests'] = {'search_budget': HOSTED_SEARCH_BUDGET, 'function': 'd61_measure.partial_digest',
+                                            'templates': templates}
+                report['bars']['four_stated_templates_digested'] = len(templates) == 4
+                report['failure_total'] = sum(1 for ok in report['bars'].values() if not ok)
         finally:
             cohorts.close()
     write(output_for(args, 'latency'), report)
@@ -1720,17 +1771,48 @@ REGENERATED.update({
     'e0c-arms': (sys.executable, ['tools/e0c_measure.py', 'arms', '--ruled', '--node', '{node}', '--output', '{path}'],
                  'verification/e0c-arms-report.json')})
 for _c in ('arms', 'census'):
-    REGENERATED[f'e3d-{_c}'] = (sys.executable, ['tools/e3d_measure.py', _c, '--node', '{node}'], f'verification/e3d-{_c}-report.json')
+    REGENERATED[f'e3d-{_c}'] = (sys.executable, ['tools/e3d_measure.py', _c, '--node', '{node}', '--output', '{path}'],
+                                f'verification/e3d-{_c}-report.json')
 for _c in ('worlds', 'defects'):
-    REGENERATED[f'e3d-{_c}'] = (sys.executable, ['tools/e3d_measure.py', _c], f'verification/e3d-{_c}-report.json')
+    REGENERATED[f'e3d-{_c}'] = (sys.executable, ['tools/e3d_measure.py', _c, '--output', '{path}'], f'verification/e3d-{_c}-report.json')
 for _c in ('arms', 'census', 'worlds', 'defects', 'fidelity'):
     REGENERATED[f'e0d-{_c}'] = (sys.executable, ['tools/e0d_measure.py', _c, '--ruled', '--node', '{node}', '--output', '{path}'],
                                 f'verification/e0d-{_c}-report.json')
-REGENERATED['e1c-arms'] = (sys.executable, ['tools/e1_measure.py', 'arms', '--node', '{node}'], 'verification/e1c-arms-report.json')
-REGENERATED['e3b-arms'] = (sys.executable, ['tools/e3_measure.py', 'arms', '--node', '{node}'], 'verification/e3b-arms-report.json')
+REGENERATED['e1c-arms'] = (sys.executable, ['tools/e1_measure.py', 'arms', '--node', '{node}', '--output', '{path}'],
+                           'verification/e1c-arms-report.json')
+REGENERATED['e3b-arms'] = (sys.executable, ['tools/e3_measure.py', 'arms', '--node', '{node}', '--output', '{path}'],
+                           'verification/e3b-arms-report.json')
 FROZEN = ('verification/e0d-latency-verdict.json', 'verification/e0d-regeneration-report.json')
 EXPECTED_EXIT = {'e0c-defects': 1}
 TIMING_KEYS = {'artifacts', 'result_sha256', 'timings_seconds', 'seconds', 'elapsed_ms'}
+# The paths a regeneration legitimately changes, each with its reason (a `*` stands for any one key). Nothing else is ignored.
+_BASE = ('/base', 'the merge base the run was made against: it moves with main')
+_COST = ('/view_cost/*/median_ms_all_patients', 'a wall-clock median of the page views')
+_CENSUS_BASE = ('/ruled/rule_3_1_requests_identical/base', 'the merge base of the requests comparison (E5b D48b finding; E0d drops it too)')
+VOLATILE = {'d46-window-census': (_BASE, _COST), 'd47-page-census': (_BASE, _COST, ('/elapsed_s', 'wall-clock seconds of the run')),
+            'd52d-anchor-census': (_BASE,), 'e3d-census': (_CENSUS_BASE,), 'e0d-census': (_CENSUS_BASE,)}
+
+
+def drop_paths(value, patterns, path=''):
+    """`value` without the dicts' keys whose path matches a pattern (`/a/*/b`)."""
+    if isinstance(value, dict):
+        out = {}
+        for k, v in value.items():
+            here = f'{path}/{k}'
+            if any(len(q := pat.split('/')) == len(here.split('/')) and all(a in ('*', b) for a, b in zip(q, here.split('/')))
+                   for pat in patterns):
+                continue
+            out[k] = drop_paths(v, patterns, here)
+        return out
+    if isinstance(value, list):
+        return [drop_paths(v, patterns, f'{path}/{i}') for i, v in enumerate(value)]
+    return value
+
+
+def e0d_digest(report):
+    """E0d's `result_digest`: the report without its artifacts, timings and own digest."""
+    body = {k: v for k, v in report.items() if k not in ('artifacts', 'timings_seconds', 'result_sha256')}
+    return hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
 
 
 def strip(value, keys):
@@ -1760,10 +1842,21 @@ def differences(a, b, path='', out=None, limit=20):
     return out[:limit]
 
 
-def regeneration_equal(old, new):
-    """Each regenerated report equals its committed figures but for timings, digests and artifacts; any other difference is
-    traced (returned). (equal, the differing paths)."""
-    diff = differences(strip(old, TIMING_KEYS), strip(new, TIMING_KEYS))
+def regeneration_equal(old, new, name=None):
+    """Each regenerated report equals its committed figures but for timings, digests, artifacts and the named volatile paths
+    (`VOLATILE`); any other difference is traced (returned). An E0d report's `result_sha256` must also equal the committed one
+    (plan 6.2); where the report carries a volatile path (the census's merge base) the digest is compared without it.
+    (equal, the differing paths)."""
+    volatile = [path for path, _ in VOLATILE.get(name, ())]
+    a, b = drop_paths(strip(old, TIMING_KEYS), volatile), drop_paths(strip(new, TIMING_KEYS), volatile)
+    diff = differences(a, b)
+    if name and name.startswith('e0d-'):
+        if volatile:
+            same = e0d_digest(drop_paths(old, volatile)) == e0d_digest(drop_paths(new, volatile))
+        else:
+            same = old.get('result_sha256') is not None and old.get('result_sha256') == new.get('result_sha256')
+        if not same:
+            diff.append('/result_sha256')
     return not diff, diff
 
 
@@ -1785,7 +1878,7 @@ def regenerate(args):
         if target.exists():
             target.replace(aside)
         started = time.perf_counter()
-        done = subprocess.run([tool, *[a.format(node=node, path=str(target)) for a in argv]], cwd=ROOT)
+        done = subprocess.run([node if tool == 'node' else tool, *[a.format(node=node, path=str(target)) for a in argv]], cwd=ROOT)
         written = target.is_file()
         new = json.loads(target.read_text(encoding='utf-8')) if written else None
         if aside.exists():
@@ -1793,7 +1886,7 @@ def regenerate(args):
                 aside.unlink()
             else:
                 aside.replace(target)
-        equal, diff = (False, ['no report']) if old is None or new is None else regeneration_equal(old, new)
+        equal, diff = (False, ['no report']) if old is None or new is None else regeneration_equal(old, new, name)
         out[name] = {'exit_code': done.returncode, 'expected_exit_code': EXPECTED_EXIT.get(name, 0), 'report_written': written,
                      'results_equal': equal, 'differences': diff, 'seconds': round(time.perf_counter() - started),
                      'met': done.returncode == EXPECTED_EXIT.get(name, 0) and written and equal}
@@ -1804,20 +1897,68 @@ def regenerate(args):
     return report
 
 
-def ruled(args):
-    """The ruled job: the five reports of this increment on the ruled seeds and labels, written to `verification/`. Never run
-    before the coordinator's ruled run (it spends seeds 7701-7760 and the two worlds labels)."""
+@contextlib.contextmanager
+def base_checkout(base):
+    """A detached git worktree of the merge base (rule 1's served-answer comparison), removed afterwards."""
+    with tempfile.TemporaryDirectory(prefix='d61-base-') as tmp:
+        path = Path(tmp) / 'base'
+        subprocess.run(['git', 'worktree', 'add', '--detach', str(path), base], cwd=ROOT, check=True, capture_output=True)
+        try:
+            yield path
+        finally:
+            subprocess.run(['git', 'worktree', 'remove', '--force', str(path)], cwd=ROOT, capture_output=True)
+
+
+def nest(report, nested):
+    """Records the rules `nested` ({key: rule report}) inside `report`: its failure total and vacuity take theirs in."""
+    report.update(nested)
+    report['failure_total'] = report.get('failure_total', 0) + sum(r.get('failure_total', 0) for r in nested.values())
+    report['vacuous'] = bool(report.get('vacuous')) or any(r.get('vacuous') for r in nested.values())
+    return report
+
+
+def ruled(args, commands=None):
+    """The ruled job: every rule the plan places in the ruled run, recorded in the five reports under `verification/`. Rules 1
+    (answers unchanged, also against the merge base), 4 (structure), 11 (search budget), 13 (scope) and 15 (per-step counts)
+    and the coupled fixture go into the census report; rules 1 and 15 on the ruled templates go into the arms report; the
+    fixture also feeds `defects`, so `found_only_lattice` runs. Never run before the coordinator's ruled run (it spends seeds
+    7701-7760 and the two worlds labels). `commands` is the table of the rules' functions (a test substitutes it)."""
     import types
-    codes = {}
+    commands = commands or COMMANDS
     node = node_of(args)
-    plan = (('census', {'cohorts': 'page', 'set': 'census'}), ('arms', {'cohorts': ','.join(map(str, ARM_SEEDS))}),
-            ('worlds', {'label': WORLDS_SEED, 'cases': 12000}),
-            ('defects', {'label': DEFECTS_SEED, 'cases': CASE_FLOOR, 'cohorts': 'page', 'set': 'census'}),
-            ('latency', {'cohorts': 'page', 'set': 'census', 'repeats': 8}))
-    for name, extra in plan:
-        ns = types.SimpleNamespace(**{'output': None, 'node': node, 'ruled': True, 'requests': None, 'snapshot': None,
-                                       'only': None, 'set': 'census', **extra})
-        report = COMMANDS[name](ns)
+    base, why = merge_base()
+    if base is None:
+        raise SystemExit(f'ruled: {why}')
+
+    def run(name, **extra):
+        ns = types.SimpleNamespace(**{'output': os.devnull, 'node': node, 'ruled': True, 'requests': None, 'snapshot': None,
+                                      'only': None, 'set': 'census', 'base': None, 'with_u': False, 'extension': None,
+                                      'repeats': 8, 'label': None, 'cases': CASE_FLOOR, **extra})
+        return commands[name](ns)
+
+    reports = {}
+    with tempfile.TemporaryDirectory(prefix='d61-ruled-') as tmp, base_checkout(base) as base_root:
+        snapshot, _ = build_fixture(Path(tmp) / 'store')
+        census_report = run('census', cohorts='page', with_u=True)
+        fixture = run('coupled', snapshot=snapshot)
+        arms_report = run('arms', cohorts=','.join(map(str, ARM_SEEDS)), extension=ARM_EXTEND)
+        used = ','.join(arms_report['seeds']['used'])
+        reports['census'] = nest(census_report, {
+            'rule_1_unchanged': run('unchanged', cohorts='page', base=str(base_root)),
+            'rule_4_structure': run('structure', cohorts='page'),
+            'rule_11_budget': run('budget', cohorts='page'),
+            'rule_13_scope': run('scope'),
+            'rule_15_step_counts': run('step_counts', cohorts='page'),
+            'coupled_fixture': fixture})
+        reports['arms'] = nest(arms_report, {
+            'rule_1_unchanged_on_ruled_templates': run('unchanged', cohorts=used, base=str(base_root)),
+            'rule_15_step_counts_on_ruled_templates': run('step_counts', cohorts=used)})
+        reports['worlds'] = run('worlds', label=WORLDS_SEED, cases=12000)
+        reports['defects'] = run('defects', label=DEFECTS_SEED, cohorts='page', snapshot=snapshot)
+        reports['latency'] = run('latency', cohorts='page')
+    codes = {}
+    for name, report in reports.items():
+        write(str(ROOT / REPORTS[name]), report)
         codes[name] = exit_code(report)
     print(json.dumps(codes), file=sys.stderr)
     return max(codes.values())
@@ -1825,19 +1966,49 @@ def ruled(args):
 
 # --- arms (rules 5, 6, 7 and R4) and rule 8 with R2: the generator's truth, in tools/d61_arms.py -----------------------------
 
+def pool_seeds(declared, extension, counts_of, minimum=30, templates=('sequence', 'tree', 'graph')):
+    """The arms' seeds (plan 6.1): every declared seed, then, in order, extension seeds while a stated template has fewer than
+    `minimum` pooled non-matching Dravet patients. `counts_of(seed)` is that seed's {template: count}.
+    Returns (used, extended, pooled)."""
+    pooled, used, extended = Counter(), [], []
+    for seed in declared:
+        pooled.update(counts_of(seed))
+        used.append(seed)
+    for seed in extension:
+        if not any(pooled[t] < minimum for t in templates):
+            break
+        pooled.update(counts_of(seed))
+        used.append(seed)
+        extended.append(seed)
+    return used, extended, {t: pooled[t] for t in templates}
+
+
 def arms(args):
     import d61_arms
-    names = check_cohorts(cohorts_of(args.cohorts), getattr(args, 'ruled', False))
     ruled_run = getattr(args, 'ruled', False)
+    declared = check_cohorts(cohorts_of(args.cohorts), ruled_run)
+    extension = list(getattr(args, 'extension', None) or ())
+    check_cohorts(extension, ruled_run)
     with tempfile.TemporaryDirectory(prefix='d61-arms-') as tmp:
-        items, cohorts = d61_arms.load_items(names, node_of(args), args.set, tmp, args.requests)
+        items, closers = [], []
+
+        def counts_of(name):
+            more, cohorts = d61_arms.load_items([name], node_of(args), args.set, tmp, args.requests)
+            items.extend(more)
+            closers.append(cohorts)
+            return d61_arms.dravet_nonmatches(more[0])
         try:
+            used, extended, pooled = pool_seeds(declared, extension, counts_of, d61_arms.MINIMUM_DRAVET)
             rules = {'rule_5_soundness_against_T': d61_arms.arms_of(items, tmp, enforce_floor=ruled_run),
                      'rule_6_and_R4_truth_links': d61_arms.truth_links(items),
                      'rule_7_usefulness': d61_arms.usefulness(items)}
         finally:
-            cohorts.close()
-    report = {'profile': PROFILES['arms'], 'cohorts': [str(n) for n in names], **rules,
+            for c in closers:
+                c.close()
+    report = {'profile': PROFILES['arms'], 'cohorts': [str(n) for n in used],
+              'seeds': {'declared': [str(n) for n in declared], 'extension': [str(n) for n in extension], 'extended': [str(n) for n in extended],
+                        'used': [str(n) for n in used], 'dravet_nonmatches_pooled': pooled,
+                        'minimum': d61_arms.MINIMUM_DRAVET}, **rules,
               'failure_total': sum(r.get('failure_total', 0) for r in rules.values()),
               'vacuous': any(r.get('vacuous') for r in rules.values())}
     write(output_for(args, 'arms'), report)

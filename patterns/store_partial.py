@@ -92,7 +92,11 @@ def restrict(query, conditions, keep, fixed):
     sub = {**query, 'steps': [s for s in query['steps'] if s['id'] in kept], 'relations': relations,
            'relaxations': [], 'budget': '0'}
     if _DEFECT == 'keep_relaxations':
-        sub['relaxations'], sub['budget'] = list(query.get('relaxations', [])), query.get('budget', '0')
+        # only the relaxations whose step or relation the sub-request still has, so that the store answers (a refusal would
+        # catch the defect by its code, not by the recount the plan names)
+        ids = {s['id'] for s in sub['steps']} | {r['id'] for r in relations}
+        sub['relaxations'] = [x for x in query.get('relaxations', []) if x.get('step', x.get('relation')) in ids]
+        sub['budget'] = query.get('budget', '0')
     if not conditions:
         return sub, None
     steps = {k: v for k, v in (conditions.get('steps') or {}).items() if k in kept}

@@ -137,7 +137,7 @@ jobs:
           # PIDs are checked below (c) after these posts too (no kill); every template's singles must complete hosted (the part
           # and nothing split is what the owner asked), so `partial_stopped`, when present, is at level 2 or above; `partial_ms`
           # and `partial_stopped` are printed. Above level 1 a stop by the deadline is reported, not a miss.
-          partials = []
+          partials, hosted = [], {}
           for c in cases:
               body = {k: c[k] for k in ('query', 'conditions', 'windows', 'index', 'index_anchor') if c.get(k) is not None}
               status, answer = post({**body, 'partial': True})
@@ -148,6 +148,21 @@ jobs:
               assert not any(v == 'not_asked' for r in answer['results'] for v in (r.get('partial', {}).get('steps') or {}).values()
                              ) or answer.get('partial_stopped_level', 0) >= 2, ('D61: a single not asked', c['name'])
               partials.append((c['name'], answer.get('partial_ms'), answer.get('partial_stopped'), answer.get('partial_stopped_level')))
+              hosted[c['name']] = answer
+          # D61 rule 10, last bar: above level 1 a hosted partial equals the in-process one at the hosted search budget (1000; the
+          # ruled run records each template's digest in verification/d61-latency-report.json), unless the hosted answer stopped.
+          latency_report = 'verification/d61-latency-report.json'
+          assert os.path.isfile(latency_report), 'D61 rule 10: ' + latency_report + ' is missing: the ruled run writes it; until then this step fails'
+          recorded = json.load(open(latency_report)).get('hosted_digests', {}).get('templates')
+          assert recorded and sorted(recorded) == sorted(hosted), ('D61 rule 10: the recorded templates are not the hosted ones', sorted(recorded or {}), sorted(hosted))
+          import sys
+          sys.path.insert(0, 'tools')
+          from d61_measure import partial_digest
+          for name_, answer in hosted.items():
+              if answer.get('partial_stopped'):
+                  print(f'D61 rule 10: {name_} stopped hosted ({answer.get("partial_stopped")}, level {answer.get("partial_stopped_level")}): not compared')
+                  continue
+              assert partial_digest(answer) == recorded[name_]['digest'], ('D61 rule 10: the hosted partial differs from the in-process one', name_)
           after = processes()
           assert len(workers(after)) >= 2, ('(a) match workers after', {p: v['cmd'] for p, v in after.items()})
           assert workers(before) == workers(after), ('(c) worker PIDs changed', workers(before), workers(after))
@@ -166,7 +181,9 @@ jobs:
           for pid, v in sorted(after.items()):
               role = 'match worker' if pid in workers(after) else 'server' if 'server.py' in v['cmd'] else 'other'
               print(f"{role} {pid}: VmPeak {v.get('VmPeak')} MiB, VmHWM {v.get('VmHWM')} MiB  ({v['cmd'][:100]})")
-          assert all(v['VmPeak'] < 360 for pid, v in after.items() if pid in workers(after)), ('D61: a worker VmPeak is above 360 MiB', after)
+          no_peak = [pid for pid in workers(after) if after[pid].get('VmPeak') is None]
+          assert not no_peak, ('D61: VmPeak was not read for the match worker(s)', no_peak)
+          assert all(after[pid]['VmPeak'] < 360 for pid in workers(after)), ('D61: a worker VmPeak is above 360 MiB', after)
           for name_, ms, stopped, level in partials:
               print(f'D61 partial {name_}: partial_ms {ms}, partial_stopped {stopped} (level {level})')
           print('templates answered:', [c['name'] for c in cases], '; built_s', store.get('built_s'), '; snapshot', store.get('snapshot_id'),
