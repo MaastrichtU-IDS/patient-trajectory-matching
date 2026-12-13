@@ -133,6 +133,21 @@ jobs:
           for c in cases:
               status, answer = post({k: c[k] for k in ('query', 'conditions', 'windows', 'index', 'index_anchor') if c.get(k) is not None})
               assert status == 200 and answer.get('results') and 'error' not in answer, ('(b)', c['name'], status, str(answer)[:300])
+          # D61 rule 10: the same four templates posted with `partial: true` must each answer 200 with `partial_counts`; the worker
+          # PIDs are checked below (c) after these posts too (no kill); every template's singles must complete hosted (the part
+          # and nothing split is what the owner asked), so `partial_stopped`, when present, is at level 2 or above; `partial_ms`
+          # and `partial_stopped` are printed. Above level 1 a stop by the deadline is reported, not a miss.
+          partials = []
+          for c in cases:
+              body = {k: c[k] for k in ('query', 'conditions', 'windows', 'index', 'index_anchor') if c.get(k) is not None}
+              status, answer = post({**body, 'partial': True})
+              assert status == 200 and answer.get('results') and 'error' not in answer, ('D61 (b)', c['name'], status, str(answer)[:300])
+              assert 'partial_counts' in answer, ('D61: no partial_counts', c['name'], sorted(answer))
+              assert not answer.get('partial_stopped') or answer.get('partial_stopped_level', 0) >= 2, (
+                  'D61: the singles did not complete hosted', c['name'], answer.get('partial_stopped'), answer.get('partial_stopped_level'))
+              assert not any(v == 'not_asked' for r in answer['results'] for v in (r.get('partial', {}).get('steps') or {}).values()
+                             ) or answer.get('partial_stopped_level', 0) >= 2, ('D61: a single not asked', c['name'])
+              partials.append((c['name'], answer.get('partial_ms'), answer.get('partial_stopped'), answer.get('partial_stopped_level')))
           after = processes()
           assert len(workers(after)) >= 2, ('(a) match workers after', {p: v['cmd'] for p, v in after.items()})
           assert workers(before) == workers(after), ('(c) worker PIDs changed', workers(before), workers(after))
@@ -151,6 +166,9 @@ jobs:
           for pid, v in sorted(after.items()):
               role = 'match worker' if pid in workers(after) else 'server' if 'server.py' in v['cmd'] else 'other'
               print(f"{role} {pid}: VmPeak {v.get('VmPeak')} MiB, VmHWM {v.get('VmHWM')} MiB  ({v['cmd'][:100]})")
+          assert all(v['VmPeak'] < 360 for pid, v in after.items() if pid in workers(after)), ('D61: a worker VmPeak is above 360 MiB', after)
+          for name_, ms, stopped, level in partials:
+              print(f'D61 partial {name_}: partial_ms {ms}, partial_stopped {stopped} (level {level})')
           print('templates answered:', [c['name'] for c in cases], '; built_s', store.get('built_s'), '; snapshot', store.get('snapshot_id'),
                 '; mention_link', store.get('mention_link'), '; mention_time', store.get('mention_time'))
           PY

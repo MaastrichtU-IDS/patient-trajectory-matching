@@ -79,7 +79,7 @@ TIME_LIMIT = 10 ** 9  # minutes, about 1,900 years: far beyond any window or gap
 REQUEST_KEYS = {'query', 'conditions', 'windows', 'index', 'index_anchor', 'partial'}
 # D61: what `partial: true` adds to an answer (top-level keys), beside each examined result's `partial`; nothing else changes.
 PARTIAL_KEYS = ('partial_rule', 'partial_counts', 'partial_requests', 'partial_ms', 'partial_steps', 'partial_anchor',
-                'partial_stopped', 'step_counts', 'step_counts_undecided', 'step_counts_complete', 'anchor_counts',
+                'partial_stopped', 'partial_stopped_level', 'step_counts', 'step_counts_undecided', 'step_counts_complete', 'anchor_counts',
                 'anchor_counts_undecided')
 WORKERS = 1  # the server matches on one worker; D52's narrowing runs its queries on as many DuckDB threads (review, S3)
 BUILD_WAIT = 120  # seconds a request waits for the startup build
@@ -411,7 +411,13 @@ class TrajectoryStore:
                 answer = index_simplify.apply(answer, simplified, query)
             return answer['results']
 
-        out = store_partial.parts(run, sent, conditions, result, hidden, call_started, windowed=windowed)
+        try:
+            out = store_partial.parts(run, sent, conditions, result, hidden, call_started, windowed=windowed)
+        except ValueError as error:   # a sub-request's refusal carries a code of its own, never a main request's
+            code = refusal_code(error)
+            if code is None:
+                raise
+            raise StoreRefused(code if code.startswith('PARTIAL_') else 'PARTIAL_' + code) from None
         out['ms'] = round((time.perf_counter() - t0) * 1000)
         return out
 
@@ -432,6 +438,7 @@ class TrajectoryStore:
         out['partial_anchor'] = partial['anchor']
         if 'stopped' in partial:
             out['partial_stopped'] = partial['stopped']
+            out['partial_stopped_level'] = partial['stopped_level']
         for key in ('step_counts', 'step_counts_undecided', 'step_counts_complete', 'anchor_counts', 'anchor_counts_undecided'):
             if key in partial:
                 out[key] = partial[key]

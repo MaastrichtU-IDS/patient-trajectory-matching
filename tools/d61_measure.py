@@ -235,7 +235,7 @@ def expected_partial(spec, main_result, cats, period, steps, anchors, sub_result
         klass = 'undecided'
     complete = True if k >= n else (not stopped and all(any(a <= frozenset(c) for a in absent) for c in combinations(steps, k + 1)))
     out = {'n': n, 'k': k, 'class': klass, 'steps': step_map, 'not_comparable': reasons, 'complete': complete,
-           'anchor': anchors, 'largest': None, 'relations': {}}
+           'anchor': anchors, 'largest': None, 'relations': {}, 'found_sets': [sorted(x) for x in found]}
     out['period'] = None if period is None else {'found': 'found', 'absent': 'absent', 'uncovered': 'not_comparable'}.get(period, 'undecided')
     if k:
         relations = [r for r in spec['query'].get('relations', ()) if r['from'] in steps and r['to'] in steps]
@@ -257,11 +257,65 @@ def expected_partial(spec, main_result, cats, period, steps, anchors, sub_result
     return out
 
 
-def check_structure(spec, main, served, ask, carry_undecided=True):
+def served_sets(spec, main, cats_of, steps):
+    """The patients each set is asked over in the served lattice, from the evaluator's own reading: level 1 and the fixed-only
+    check over every windowed non-match, relaxed or unresolved patient, a larger set over the examined patients that tried it.
+    Returns (level1, {set: [pids]}) for the sets of two or more steps."""
+    results = {r['patient_id']: r for r in main['results']}
+    level1 = [pid for pid, r in results.items() if r['status'] in (*NONMATCH, 'relaxed', 'unresolved')]
+    tried = defaultdict(list)
+    for pid, cats in cats_of.items():
+        for s in lattice_facts(steps, cats):
+            if len(s) >= 2 and len(s) < len(steps):
+                tried[s].append(pid)
+    return level1, dict(tried)
+
+
+def stopped_checks(pid, p, exp, fails):
+    """What a stop cannot excuse, for a patient whose lattice stopped: every step the served partial decided equals the
+    evaluator's (only `not_asked` may differ, and an undecided single may be proven found by a superset the stop never
+    reached), every found set it reports is found for the evaluator (so its k is at most the evaluator's, and `largest` is
+    one of the found sets), `nothing` only where the evaluator says `nothing`, and `complete` is false."""
+    for x, v in p['steps'].items():
+        if v == 'not_asked' or v == exp['steps'][x] or (v == 'undecided' and exp['steps'][x] == 'found'):
+            continue
+        fails.append(('a stopped patient\'s decided step differs', pid, f"{x}: served {v}, evaluator {exp['steps'][x]}"))
+    if p['k'] > exp['k']:
+        fails.append(('a stopped patient\'s k exceeds the evaluator\'s', pid, f"served {p['k']}, evaluator {exp['k']}"))
+    if p['largest'] is not None and frozenset(p['largest']['steps']) not in {frozenset(s) for s in exp['found_sets']}:
+        fails.append(('a stopped patient\'s largest is not a found set', pid, str(p['largest']['steps'])))
+    if p['class'] == 'nothing' and exp['class'] != 'nothing':
+        fails.append(('a stopped patient is served nothing', pid, f"evaluator {exp['class']}"))
+    if p['complete']:
+        fails.append(('a stopped patient is complete', pid, ''))
+    if (p['k'] >= 1) != (p['class'] == 'part'):
+        fails.append(('k >= 1 iff part', pid, f"{p['k']} {p['class']}"))
+    if 'not_asked' in p['steps'].values() and p['class'] == 'nothing':
+        fails.append(('a not_asked step is never nothing', pid, str(p['steps'])))
+
+
+def downward_closure(pid, cats, period, fails):
+    """The evaluator's raw reading is consistent: no set found while a subset is absent (the fixed steps alone included)."""
+    for s, c in cats.items():
+        if c != 'found':
+            continue
+        if period == 'absent':
+            fails.append(('downward closure', pid, f'{sorted(s)} found while the period is absent'))
+        for size in range(1, len(s)):
+            for t in combinations(sorted(s), size):
+                if cats.get(frozenset(t)) == 'absent':
+                    fails.append(('downward closure', pid, f'{sorted(s)} found while {list(t)} is absent'))
+
+
+def check_structure(spec, main, served, ask, carry_undecided=True, stats=None, recheck=None):
     """Rule 4 for one request: the served partial against the evaluator's. `main` is the answer without the flag, `served` the
     answer with it, `ask(keep)` the evaluator's own sub-request answer {patient id: result} for the counted steps `keep`
     (`frozenset()` for the fixed steps alone), over every patient. Returns (failures, examined): failures are
-    (check, patient, detail) triples. It checks every field of every examined patient's partial."""
+    (check, patient, detail) triples. It checks every field of every examined patient's partial, a stopped patient's too
+    (what a stop cannot excuse). `stats` (a Counter) gets the stopped patients and requests, and the R1 cases: when a field
+    differs and `recheck(keep, pids)` (the same sub-request over exactly the patients the served lattice asked it over) makes
+    the evaluator agree, the difference is the patient-set dependence of c3, reported as R1 and not a failure."""
+    stats = Counter() if stats is None else stats
     query, conditions = spec['query'], spec.get('conditions')
     hidden = hidden_of(spec)
     anchors = anchor_steps(query, conditions, hidden)
@@ -280,45 +334,74 @@ def check_structure(spec, main, served, ask, carry_undecided=True):
     if served.get('partial_steps') != steps:
         fails.append(('counted steps', None, f"{served.get('partial_steps')} against {steps}"))
     stopped_all = 'partial_stopped' in served
-    cats, subs = {}, {}
+    if stopped_all:
+        stats['stopped_requests'] += 1
+    subs = {}
     for size in range(1, n):
         for combo in combinations(steps, size):
             s = frozenset(combo)
             subs[s] = ask(s)
     fixed = bool(hidden or anchors)
     period = {pid: category(r) for pid, r in ask(frozenset()).items()} if fixed else {}
+
+    def expected(pid, subs_of, period_of):
+        cats = {s: category(subs_of[s][pid]) for s in subs_of}
+        cats[frozenset(steps)] = full_category(results[pid])
+        return cats, expected_partial(spec, results[pid], cats, period_of.get(pid) if fixed else None, steps, anchors,
+                                      lambda s: subs_of[s][pid], carry_undecided, stopped_all)
+
+    def compare(pid, p, exp):
+        out = []
+        mine = {'n': p['n'], 'k': p['k'], 'class': p['class'], 'steps': p['steps'], 'not_comparable': p['not_comparable'],
+                'complete': p['complete'], 'anchor': p['anchor'], 'relations': p['relations']}
+        for field in ('n', 'k', 'class', 'steps', 'not_comparable', 'complete', 'anchor', 'relations'):
+            if mine[field] != exp[field]:
+                out.append((field, pid, f'served {mine[field]!r}, evaluator {exp[field]!r}'))
+        if fixed:
+            if p.get('period') != exp['period']:
+                out.append(('period', pid, f"served {p.get('period')!r}, evaluator {exp['period']!r}"))
+        elif 'period' in p:
+            out.append(('period', pid, 'present without fixed steps'))
+        want, have = exp['largest'], p['largest']
+        if (want is None) != (have is None) or (want is not None and (
+                want['steps'] != have['steps'] or want['certainty'] != have['certainty'] or want['binding'] != have['binding'])):
+            out.append(('largest', pid, f"served {None if have is None else (have['steps'], have['certainty'])}, "
+                                        f"evaluator {None if want is None else (want['steps'], want['certainty'])}"))
+        return out
+
+    cats_of, rechecked = {}, None
+    for pid in examined:
+        cats_of[pid] = {s: category(subs[s][pid]) for s in subs}
+        cats_of[pid][frozenset(steps)] = full_category(results[pid])
     for pid in examined:
         if pid not in got:
             continue
         p = got[pid]
-        cats = {s: category(subs[s][pid]) for s in subs}
-        cats[frozenset(steps)] = full_category(results[pid])
-        exp = expected_partial(spec, results[pid], cats, period.get(pid) if fixed else None, steps, anchors,
-                               lambda s, pid=pid: subs[s][pid], carry_undecided, stopped_all)
-        mine = {'n': p['n'], 'k': p['k'], 'class': p['class'], 'steps': p['steps'], 'not_comparable': p['not_comparable'],
-                'complete': p['complete'], 'anchor': p['anchor'], 'relations': p['relations']}
-        # a stopped patient's detail may differ from an exhaustive reading; the checks below keep what a stop cannot change
+        cats, exp = expected(pid, subs, period)
+        downward_closure(pid, cats, period.get(pid) if fixed else None, fails)
+        if p.get('period') == 'absent' and p['k'] >= 1:
+            fails.append(('downward closure', pid, 'a part is served while the period is absent'))
         if p['stopped']:
-            if p['class'] == 'nothing' and 'not_asked' in p['steps'].values():
-                fails.append(('a not_asked step is never nothing', pid, str(p['steps'])))
+            stats['stopped_patients'] += 1
+            stopped_checks(pid, p, exp, fails)
             continue
         if 'not_asked' in p['steps'].values():
             fails.append(('not_asked only in stopped partials', pid, str(p['steps'])))
-        for field in ('n', 'k', 'class', 'steps', 'not_comparable', 'complete', 'anchor', 'relations'):
-            if mine[field] != exp[field]:
-                fails.append((field, pid, f'served {mine[field]!r}, evaluator {exp[field]!r}'))
-        if fixed:
-            if p.get('period') != exp['period']:
-                fails.append(('period', pid, f"served {p.get('period')!r}, evaluator {exp['period']!r}"))
-        elif 'period' in p:
-            fails.append(('period', pid, 'present without fixed steps'))
-        want, have = exp['largest'], p['largest']
-        if (want is None) != (have is None) or (want is not None and (
-                want['steps'] != have['steps'] or want['certainty'] != have['certainty'] or want['binding'] != have['binding'])):
-            fails.append(('largest', pid, f"served {None if have is None else (have['steps'], have['certainty'])}, "
-                                          f"evaluator {None if want is None else (want['steps'], want['certainty'])}"))
+        found = compare(pid, p, exp)
+        if found and recheck is not None:
+            if rechecked is None:
+                level1, per_set = served_sets(spec, main, cats_of, steps)
+                again = {s: recheck(s, level1 if len(s) == 1 else per_set.get(s, [])) for s in subs}
+                again_period = recheck(frozenset(), level1) if fixed else {}
+                rechecked = ({s: {**subs[s], **again[s]} for s in subs}, {**period, **{q: category(r) for q, r in again_period.items()}})
+            _, exp2 = expected(pid, rechecked[0], rechecked[1])
+            if not compare(pid, p, exp2):
+                stats['r1_patient_set_differences'] += 1
+                found = []
+        fails.extend(found)
         if results[pid]['status'] == 'none' and p['k'] >= n:
             fails.append(('k < n under every none', pid, str(p['k'])))
+        have = p['largest']
         if have is not None:
             for step in have['steps']:
                 if p['steps'].get(step) != 'found':
@@ -333,7 +416,7 @@ def check_structure(spec, main, served, ask, carry_undecided=True):
             fails.append(('k >= 1 iff part', pid, f"{p['k']} {p['class']}"))
     if stopped_all:
         for pid, p in got.items():
-            if p['complete']:
+            if p['complete'] and not p['stopped']:
                 fails.append(('a stopped lattice is never complete', pid, ''))
     return fails, len(examined)
 
@@ -391,6 +474,43 @@ class Served:
                 cache[key] = {r['patient_id']: r for r in answer['results']}
             return cache[key]
         return ask
+
+    def restricted_asker(self, spec):
+        """`ask(keep, pids)`: the same sub-request with the windows of every other patient left out, as the served lattice
+        asks it (c3 reads the windowed set), for the R1 recheck."""
+        cache = {}
+
+        def ask(keep, pids):
+            key = (frozenset(keep), frozenset(pids))
+            if key not in cache:
+                sub = sub_spec(spec, key[0])
+                sub['windows'] = {pid: (w if pid in key[1] else None) for pid, w in spec['windows'].items()}
+                cache[key] = {r['patient_id']: r for r in self.match(sub)['results']}
+            return cache[key]
+        return ask
+
+    def pair(self, spec):
+        """(plain, flagged, failure, code): the answers without and with the flag. A refusal of only one of them is a failure
+        (rule 1: the answer is equal, by code when it is a refusal); both refusing with one code is no failure."""
+        error = self.module.RequestError
+        plain = flagged = plain_code = flagged_code = None
+        try:
+            plain = self.match(spec)
+        except error as e:
+            plain_code = refusal(e)
+        try:
+            flagged = self.match(spec, partial=True)
+        except error as e:
+            flagged_code = refusal(e)
+        if plain is not None and flagged is not None:
+            return plain, flagged, None, None
+        if plain is None and flagged is None:
+            if plain_code != flagged_code:
+                return None, None, ('the refusal codes differ with the flag', f'{plain_code} / {flagged_code}'), plain_code
+            return None, None, None, plain_code
+        if plain is not None:
+            return None, None, ('refused only with the flag', flagged_code), flagged_code
+        return None, None, ('refused only without the flag', plain_code), plain_code
 
     def close(self):
         self.store.close()
@@ -472,14 +592,23 @@ def census_of(cohorts, with_partial=True):
     status =defaultdict(Counter)
     by_full = defaultdict(Counter)
     cost = defaultdict(list)
-    refused, answered, with_examined, stopped = Counter(), 0, 0, Counter()
+    refused, answered, with_examined, stopped, fails = Counter(), 0, 0, Counter(), Counter()
     for name, served, cases in cohorts:
         for case in cases:
             spec = spec_of(case)
-            try:
-                answer = served.match(spec, partial=with_partial)
-            except served.module.RequestError as error:
-                refused[refusal(error)] += 1
+            if with_partial:
+                plain, answer, failure, code = served.pair(spec)
+            else:
+                plain, failure, code = None, None, None
+                try:
+                    answer = served.match(spec)
+                except served.module.RequestError as error:
+                    answer, code = None, refusal(error)
+            if failure:
+                fails[failure[0]] += 1
+                continue
+            if answer is None:
+                refused[code] += 1
                 continue
             answered += 1
             setting, group = setting_of(case), group_of(case['name'])
@@ -506,7 +635,8 @@ def census_of(cohorts, with_partial=True):
             if answer.get('partial_stopped'):
                 stopped[answer['partial_stopped']] += 1
     return {'cohorts': [c[0] for c in cohorts], 'requests': sum(len(c[2]) for c in cohorts), 'answered': answered,
-            'refused': dict(refused), 'answered_with_an_examined_patient': with_examined, 'stopped_requests': dict(stopped),
+            'refused': dict(refused), 'failures': dict(fails), 'failure_total': sum(fails.values()),
+            'answered_with_an_examined_patient': with_examined, 'stopped_requests': dict(stopped),
             'totals': {s: {SPLIT[c]: v[c] for c in SPLIT} for s, v in sorted(totals.items())},
             'split': {f'{g} | {s}': {SPLIT[c]: v[c] for c in SPLIT} for (g, s), v in sorted(split.items())},
             'k_by_n': {key: dict(sorted(v.items())) for key, v in sorted(kall.items())},
@@ -524,6 +654,13 @@ def census(args):
             report = census_of(cohorts.items)
         finally:
             cohorts.close()
+        if getattr(args, 'with_u', False) or getattr(args, 'ruled', False):
+            import d61_arms
+            items, more = d61_arms.load_items(names, node_of(args), args.set, tmp, args.requests)
+            try:
+                report['rule_8_and_R2_nothing_against_U'] = d61_arms.nothing_against_u(items, tmp)
+            finally:
+                more.close()
     report['profile'] = PROFILES['census']
     write(output_for(args, 'census'), report)
     return report
@@ -532,18 +669,23 @@ def census(args):
 # --- structure (rule 4) ------------------------------------------------------------------------------------------------
 
 def structure_of(cohorts):
-    fails, examined, requests, refused = Counter(), 0, 0, Counter()
+    fails, examined, requests, refused, stats = Counter(), 0, 0, Counter(), Counter()
     examples = []
     for name, served, cases in cohorts:
         for case in cases:
             spec = spec_of(case)
-            try:
-                main = served.match(spec)
-                part = served.match(spec, partial=True)
-                found, count = check_structure(spec, main, part, served.asker(spec))
-            except served.module.RequestError as error:
-                refused[refusal(error)] += 1
+            main, part, failure, code = served.pair(spec)
+            if failure:
+                fails[failure[0]] += 1
+                examples.append([name, case['name'], None, failure[0], failure[1]]) if len(examples) < 20 else None
                 continue
+            if main is None:
+                refused[code] += 1
+                continue
+            try:
+                found, count = check_structure(spec, main, part, served.asker(spec), stats=stats, recheck=served.restricted_asker(spec))
+            except served.module.RequestError as error:
+                found, count = [('an evaluator sub-request was refused', None, refusal(error))], 0
             requests += 1
             examined += count
             for check, pid, detail in found:
@@ -551,6 +693,8 @@ def structure_of(cohorts):
                 if len(examples) < 20:
                     examples.append([name, case['name'], pid, check, detail])
     return {'cohorts': [c[0] for c in cohorts], 'requests': requests, 'refused': dict(refused), 'examined_patient_results': examined,
+            'stopped_requests': stats['stopped_requests'], 'stopped_patients': stats['stopped_patients'],
+            'r1_patient_set_differences': stats['r1_patient_set_differences'],
             'failures': dict(fails), 'failure_total': sum(fails.values()), 'examples': examples}
 
 
@@ -569,7 +713,7 @@ def structure(args):
 
 # --- per-step counts (rule 15) -----------------------------------------------------------------------------------------
 
-def check_step_counts(spec, main, served, ask):
+def check_step_counts(spec, main, served, ask, stats=None):
     """Rule 15 for one request: per counted step, the served `step_counts` against an independent single-step request over every
     windowed patient (`ask({step})`, the evaluator's `check_part`, through the served path). Returns (failures, steps checked,
     allowed differences, per step): a patient the full match finds whose independent single is undecided is the coupled
@@ -580,7 +724,11 @@ def check_step_counts(spec, main, served, ask):
     hidden = hidden_of(spec)
     anchors = anchor_steps(query, conditions, hidden)
     steps = [s['id'] for s in query['steps'] if s['id'] not in hidden and s['id'] not in anchors]
+    stats = Counter() if stats is None else stats
     if not steps:
+        return [], 0, 0, {}
+    if 'partial_stopped' in served and served.get('partial_stopped_level', 1) <= 1:
+        stats['stopped_at_level_1'] += 1     # not-asked singles make the per-step counts differ legitimately: reported, not compared
         return [], 0, 0, {}
     results = {r['patient_id']: r for r in main['results']}
     full = {pid for pid, r in results.items() if r['status'] in FOUND}
@@ -604,24 +752,36 @@ def check_step_counts(spec, main, served, ask):
             fails.append(('step_counts_undecided', x, f"served {served.get('step_counts_undecided', {}).get(x)}, independent {und}"))
         allowed += len(coupled)
         per[x] = {'direct': direct, 'coupled': len(coupled), 'served': have, 'undecided': und}
-    if served.get('step_counts_complete') != (undecided_total == 0 and 'partial_stopped' not in served):
+    if served.get('step_counts_complete') != (undecided_total == 0):
         fails.append(('step_counts_complete', None, f"served {served.get('step_counts_complete')}, undecided {undecided_total}"))
+    if anchors:    # reported, not ruled: the anchor step's count is the full match's found patients plus the fixed-only found ones
+        level1 = {pid for pid, r in results.items() if r['status'] in (*NONMATCH, 'relaxed', 'unresolved')}
+        fixed_only = {pid: category(r) for pid, r in ask(frozenset()).items() if pid in level1}
+        want = len(full) + sum(1 for c in fixed_only.values() if c == 'found')
+        und = sum(1 for c in fixed_only.values() if c == 'undecided')
+        stats['anchor_counts_checked'] += 1
+        if any(served.get('anchor_counts', {}).get(a) != want for a in anchors) or served.get('anchor_counts_undecided') != und:
+            stats['anchor_counts_differences'] += 1
     return fails, len(steps), allowed, per
 
 
 def step_counts_of(cohorts):
-    fails, steps, allowed, requests, refused = Counter(), 0, 0, 0, Counter()
+    fails, steps, allowed, requests, refused, stats = Counter(), 0, 0, 0, Counter(), Counter()
     examples, coupled = [], {}
     for name, served, cases in cohorts:
         for case in cases:
             spec = spec_of(case)
-            try:
-                main = served.match(spec)
-                part = served.match(spec, partial=True)
-                found, count, tolerated, per = check_step_counts(spec, main, part, served.asker(spec))
-            except served.module.RequestError as error:
-                refused[refusal(error)] += 1
+            main, part, failure, code = served.pair(spec)
+            if failure:
+                fails[failure[0]] += 1
                 continue
+            if main is None:
+                refused[code] += 1
+                continue
+            try:
+                found, count, tolerated, per = check_step_counts(spec, main, part, served.asker(spec), stats)
+            except served.module.RequestError as error:
+                found, count, tolerated, per = [('an evaluator sub-request was refused', None, refusal(error))], 0, 0, {}
             requests += 1
             steps += count
             allowed += tolerated
@@ -632,6 +792,8 @@ def step_counts_of(cohorts):
             if tolerated:
                 coupled[f"{name} | {case['name']}"] = per
     return {'cohorts': [c[0] for c in cohorts], 'requests': requests, 'refused': dict(refused), 'steps_checked': steps,
+            'requests_stopped_at_level_1': stats['stopped_at_level_1'],
+            'anchor_counts_checked': stats['anchor_counts_checked'], 'anchor_counts_differences': stats['anchor_counts_differences'],
             'allowed_coupled_differences': allowed, 'coupled': coupled, 'failures': dict(fails),
             'failure_total': sum(fails.values()), 'examples': examples}
 
@@ -697,12 +859,13 @@ def unchanged_of(cohorts, base=None):
     for name, served, cases in cohorts:
         for case in cases:
             spec = spec_of(case)
-            try:
-                plain = served.match(spec)
-                flagged = served.match(spec, partial=True)
-            except served.module.RequestError as error:
-                refused[refusal(error)] += 1
-                if base is not None and base.get(f"{name}|{case['name']}") != {'refused': refusal(error)}:
+            plain, flagged, failure, code = served.pair(spec)
+            if failure:
+                fails[failure[0]] += 1
+                continue
+            if plain is None:
+                refused[code] += 1
+                if base is not None and base.get(f"{name}|{case['name']}") != {'refused': code}:
                     fails['refused here, not at the merge base'] += 1
                 continue
             requests += 1
@@ -847,6 +1010,17 @@ def coupled_check(spec, served):
             'vacuous': not differ}
 
 
+def finish_coupled(report):
+    """The fixture's verdict fields: vacuous (the lattices never differ), rule 15's floor (at least one coupled full match: a full
+    match whose single is undecided) and the failure total that the exit code reads."""
+    reqs = report['requests'].values()
+    report['vacuous'] = all(r['vacuous'] for r in reqs)
+    report['coupled_full_matches'] = sum(r['coupled_full_matches'] for r in reqs)
+    report['coupled_floor_met'] = report['coupled_full_matches'] >= 1
+    report['failure_total'] = sum(r['structure_failures'] + r['step_count_failures'] for r in reqs) + (0 if report['coupled_floor_met'] else 1)
+    return report
+
+
 def coupled(args):
     node = node_of(args)
     with tempfile.TemporaryDirectory(prefix='d61-coupled-') as tmp:
@@ -861,9 +1035,640 @@ def coupled(args):
                       'requests': {label: coupled_check(spec, served) for label, spec in specs.items()}}
         finally:
             served.close()
-    report['vacuous'] = all(r['vacuous'] for r in report['requests'].values())
-    report['failure_total'] = sum(r['structure_failures'] + r['step_count_failures'] for r in report['requests'].values())
+    finish_coupled(report)
     write(args.output, report)
+    return report
+
+
+# --- worlds (rule 2): every partial claim, in every world, on D52d's tiny anchored harness ------------------------------
+
+def _sp():
+    """The code under test, loaded by name at run time (the evaluator never imports it by statement)."""
+    import importlib
+    return importlib.import_module('patterns.store_partial')
+
+
+def worlds_base(rng, coded, hidden_steps):
+    """A page-semantics request of 2-4 counted steps (any, first, last), an anchor-identical step with relations to them
+    (when the index's first step is a first or last event), relations among the steps and from START and END, and their
+    relaxations. Nth, count and value conditions and `during` are not drawn: the harness's question has no reading of them
+    (the report names them as not covered)."""
+    import d52_measure as d52
+    from patterns import trajectory_graph as tg
+    n = rng.choice((2, 2, 3, 3, 4))
+    steps = [{'id': sid, 'concept': rng.choice(('x', 'x', 'y', 'z')), 'occurrence': rng.choice(('any', 'any', 'any', 'first', 'last'))}
+             for sid in 'ABCD'[:n]]
+    head = hidden_steps[0]
+    anchor = head['occurrence'] in ('first', 'last') and head['derived'] is None and rng.random() < 0.6
+    if anchor:
+        steps.append({'id': 'P', 'concept': head['concept'], 'occurrence': head['occurrence']})
+    ids = [s['id'] for s in steps]
+    relations, relaxations = [], []
+
+    def after(a, b, name):
+        lo = rng.randint(-4, 2)
+        r = {'id': name, 'kind': 'after', 'from': a, 'to': b, 'min': lo}
+        if rng.random() < 0.7:
+            r['max'] = lo + rng.randint(1, 6)
+        relations.append(r)
+    for i in range(n - 1):
+        if rng.random() < 0.8:
+            after(ids[i], ids[i + 1], f'edge:{i}')
+    if anchor:
+        for j in rng.sample(ids[:n], rng.choice((1, 1, 2))):
+            if rng.random() < 0.6:
+                after('P', j, f'edge:P{j}')
+            else:
+                after(j, 'P', f'edge:{j}P')
+    if rng.random() < 0.4:
+        relations.append({'id': 'edge:S', 'kind': 'after', 'from': 'START', 'to': rng.choice(ids), 'min': rng.randint(-1, 1)})
+    if rng.random() < 0.3:
+        lo = rng.randint(-3, 2)
+        relations.append({'id': 'edge:E', 'kind': 'after', 'from': 'END', 'to': rng.choice(ids), 'min': lo, 'max': lo + rng.randint(0, 5)})
+    for s in steps:
+        if s['concept'] != 'z' and rng.random() < 0.25:
+            relaxations.append({'id': f"node:{s['id']}", 'kind': 'widen_concept', 'step': s['id'], 'concept': 'z', 'cost': '0.5'})
+    for r in relations:
+        if 'max' in r and rng.random() < 0.2:
+            relaxations.append({'id': f"x:{r['id']}", 'kind': 'extend_max', 'relation': r['id'], 'max': r['max'] + 2, 'cost': '0.25'})
+    query = {'profile': tg.PROFILE_ID, 'scope': rng.choice(tg.SCOPES), 'steps': steps, 'relations': relations,
+             'relaxations': relaxations, 'budget': rng.choice((0, '0.5', '1')), 'search_budget': 40000}
+    conditions = {'profile': d52.CODED, 'steps': {}, 'exclude_kinds': list(d52.KINDS)} if coded else None
+    return query, conditions, anchor
+
+
+def truth_query(query, keep, anchors):
+    """The original request restricted to the counted steps `keep` and the anchor-identical ones (relations among them and
+    START and END), as the worlds question reads it: no hidden step (the harness's spec holds those), no relaxation."""
+    live = set(keep) | set(anchors)
+    ends = live | {'START', 'END'}
+    out = {k: v for k, v in query.items() if k not in ('steps', 'relations', 'relaxations')}
+    out['steps'] = [s for s in query['steps'] if s['id'] in live]
+    out['relations'] = [r for r in query.get('relations', ()) if r['from'] in ends and r['to'] in ends]
+    out['relaxations'] = []
+    out['budget'] = '0'
+    return out
+
+
+def check_claims(p, counted, ask):
+    """The failing claims of one served patient partial `p`, and how many of each kind were checked. `ask(keep)` is the
+    worlds question of the restricted request: `.possible()` (some world), `.exact()` (every world)."""
+    wrong, seen = [], Counter()
+    steps = p['steps']
+    for sid, verdict in steps.items():
+        if verdict == 'found':
+            seen['found single'] += 1
+            if not ask((sid,)).possible():
+                wrong.append(f'single {sid} is found, but holds in no world')
+        elif verdict == 'absent':
+            seen['absent single'] += 1
+            if ask((sid,)).possible():
+                wrong.append(f'single {sid} is absent, but holds in some world')
+    if p['class'] == 'nothing' and any(v != 'absent' for v in steps.values()):
+        wrong.append('nothing, but a single is not absent')
+    big = p.get('largest')
+    if big:
+        keep = tuple(big['steps'])
+        seen[f'found at k={min(len(keep), 3)}'] += 1
+        question = ask(keep)
+        if not question.possible():
+            wrong.append(f'the largest set {list(keep)} holds in no world')
+        elif big['certainty'] == 'exact' and not question.exact():
+            wrong.append(f'the largest set {list(keep)} is exact, but fails in some world')
+        if len(keep) != p['k']:
+            wrong.append('k differs from the size of the largest set')
+    elif p['k']:
+        wrong.append('k above 0 with no largest set')
+    if p['complete'] and not p.get('stopped'):
+        k = p['k']
+        seen['complete k'] += 1
+        for keep in combinations(counted, k + 1):
+            seen['complete k+1 set'] += 1
+            if ask(keep).possible():
+                wrong.append(f'complete at k={k}, but the set {list(keep)} holds in some world')
+    return wrong, seen
+
+
+def worlds_snapshot(root, label, k, patients=30, requests=20, defect=None):
+    """One snapshot of rule 2: (failing claims, claims by kind, features of decided claims, cases)."""
+    import random
+    from unittest.mock import patch
+    import d52_measure as d52
+    import index_anchor_reference as ref
+    import index_hull as hull
+    import index_simplify as simp
+    from patterns import execution_store as es
+    from patterns import store_conditions as sc
+    from patterns import trajectory_graph_worlds as tw
+    sp = _sp()
+    Anchored = d52.anchored_question()
+    rng = random.Random(f'd61/{label}/{k}')
+    stress = k % 4 == 3
+    ingest, statics = d52.tiny_ingest(rng, f'{k}', patients, stress)
+    by_id = {p['patient_id']: p for p in ingest['patients']}
+    fails, seen, features, cases = [], Counter(), Counter(), 0
+    with es.open_store(es.build(ingest, root / f's{k}')) as store, patch.object(sp, '_DEFECT', defect):
+        for j in range(requests):
+            shape, start, end, hsteps = d52.tiny_spec(rng, stress)
+            coded = rng.random() < 0.5
+            query, conditions, has_anchor = worlds_base(rng, coded, hsteps)
+            bases = {pid: d52.base_window(start, end, statics[pid]) for pid in by_id}
+            out = ref.rewrite_sides({'query': query, 'conditions': conditions, 'windows': bases}, start, end, hsteps,
+                                    [{'id': s['id']} for s in query['steps']], bases)
+            hidden = [s['id'] for s in hsteps]
+            applied = set()
+
+            def run(q, c, pids):
+                windows = {pid: (w if pid in pids else None) for pid, w in out['windows'].items()}
+                narrowed, _, found = hull.narrow(store, q, c, out['index'], windows)
+                s = simp.simplify(store, q, c, out['index'], narrowed, found)
+                applied.update(r for r, on in (('c2', s['record']['merged']), ('c3', s['record']['existential'])) if on)
+                return simp.apply(sc.match(store, s['query'], narrowed, conditions=s['conditions']), s, q)['results']
+            try:
+                main = {'results': run(out['query'], out['conditions'], set(by_id))}
+                applied.clear()
+                result = sp.parts(run, out['query'], out['conditions'], main, hidden, time.perf_counter(), deadline_s=1e9,
+                                  max_requests=10 ** 9)
+            except (es.StoreError, hull.IndexRefused) as error:      # a sub-request the engine refuses is a failing claim
+                fails.append({'snapshot': k, 'request': j, 'wrong': [f'a sub-request was refused: {error}']})
+                cases += len(by_id)       # the request's patients are cases, so a defect that refuses everything still ends the run
+                continue
+            anchors = anchor_steps(out['query'], out['conditions'], hidden)
+            counted = [s['id'] for s in query['steps'] if s['id'] not in anchors]
+            if result['steps'] != counted or sorted(result['anchor']) != sorted(anchors):
+                fails.append({'snapshot': k, 'request': j, 'wrong': ['the served counted or anchor steps differ from the evaluator\'s']})
+            spec = (start, end, hsteps)
+            related = has_anchor and any('P' in (r['from'], r['to']) and {r['from'], r['to']} - {'P'} <= set(counted)
+                                         and len({r['from'], r['to']} - {'P'}) == 1 for r in query['relations'])
+            for pid, p in result['patients'].items():
+                cases += 1
+                patient = d52.engine_patient(by_id[pid], coded)
+                mentions = frozenset(e['event_id'] for e in by_id[pid]['events'] if e['kind'] in d52.KINDS)
+                events, all_worlds = tw.worlds(patient, d52.horizon_of(patient, statics[pid]))
+                cache = {}
+
+                def ask(keep, cache=cache, events=events, all_worlds=all_worlds, pid=pid, mentions=mentions):
+                    key = frozenset(keep)
+                    if key not in cache:
+                        cache[key] = Anchored(truth_query(query, keep, anchors), (), events, all_worlds, spec, statics[pid], mentions)
+                    return cache[key]
+                wrong, counts = check_claims(p, counted, ask)
+                seen.update(counts)
+                decided = sum(v for c, v in counts.items() if c in ('found single', 'absent single', 'complete k+1 set')
+                              or c.startswith('found at'))
+                if decided:
+                    features['decided claims'] += decided
+                    for feature, on in (('c2 or c3 inside a sub-request', bool(applied)), ('an anchor-identical step', has_anchor),
+                                        ('a relation between an anchor-identical step and a counted step', related),
+                                        ('coded only', coded), ('k >= 3', counts['found at k=3'] > 0)):
+                        if on:
+                            features[feature] += decided
+                if wrong:
+                    fails.append({'snapshot': k, 'request': j, 'patient': pid, 'shape': shape, 'wrong': wrong})
+    return fails, seen, features, cases
+
+
+def worlds_of(cases, label, defect=None, quiet=True, patients=30, requests=20):
+    started = time.perf_counter()
+    fails, seen, features, total, k = [], Counter(), Counter(), 0, 0
+    with tempfile.TemporaryDirectory(prefix='d61-worlds-') as tmp:
+        while total < cases:
+            f, s, ft, c = worlds_snapshot(Path(tmp), label, k, patients, requests, defect)
+            fails += f
+            seen.update(s)
+            features.update(ft)
+            total += c
+            k += 1
+            if not quiet and k % 20 == 0:
+                print(f'{label}: {total} cases, {len(fails)} failing', file=sys.stderr)
+    found2 = seen['found at k=2'] + seen['found at k=3']
+    floors = {'found claims at k >= 2': (found2, 1000), 'absent-single claims': (seen['absent single'], 1000),
+              'complete-k claims': (seen['complete k'], 200)}
+    # The plan's two features the harness does not yet draw (a derived user step; `during`) stay in the floors at their count,
+    # 0, so the rule reads as short, never as met, until the harness draws them.
+    feature_floors = {f: (features[f], 100) for f in ('a derived user step', 'during', 'c2 or c3 inside a sub-request',
+                      'an anchor-identical step', 'a relation between an anchor-identical step and a counted step',
+                      'coded only', 'k >= 3')}
+    not_covered = ['a derived user step (Nth, count, value condition)', 'during']
+    short = [f for f, (n, bar) in {**floors, **feature_floors}.items() if n < bar]
+    return {'profile': PROFILES['worlds'], 'seed': label, 'defect': defect, 'cases': total, 'snapshots': k,
+            'failing_cases': len(fails), 'failure_total': len(fails), 'examples': fails[:10],
+            'claims': dict(sorted(seen.items())), 'features': dict(sorted(features.items())),
+            'floors': {f: {'got': n, 'bar': bar} for f, (n, bar) in {**floors, **feature_floors}.items()},
+            'floors_short': short, 'features_not_covered': not_covered, 'vacuous': bool(short),
+            'seconds': round(time.perf_counter() - started)}
+
+
+def worlds(args):
+    label = check_label(args.label, getattr(args, 'ruled', False))
+    report = worlds_of(args.cases, label, quiet=False)
+    write(output_for(args, 'worlds'), report)
+    return report
+
+
+# --- planted defects (rule 3): each caught at least once by the function the plan names for it -------------------------------
+
+# defect -> the rule's function that must catch it (plan section 5, rule 3's table)
+CATCHERS = {'keep_relaxations': 'structure', 'drop_scope': 'worlds', 'drop_hidden_step': 'worlds', 'drop_anchor_step': 'worlds',
+            'drop_induced_relation': 'worlds', 'undecided_as_found': 'structure', 'uncovered_as_absent': 'structure',
+            'coded_dropped': 'worlds', 'stop_at_singles': 'structure', 'k_from_singles': 'worlds',
+            'found_only_lattice': 'coupled', 'drop_full_found': 'step_counts', 'skip_relaxed_unresolved': 'step_counts',
+            'uncovered_complete': 'structure', 'largest_unordered': 'structure', 'anchor_counted': 'structure'}
+CASE_FLOOR = 12000
+
+
+def defects_of(cases, label, cohorts, fixture=None, only=None):
+    """Every planted defect run through the function that must catch it, over `cases` worlds cases (rule 2's) or the census
+    and template cohorts (rules 4 and 15) or the coupled-case fixture. {defect: {'caught_by', 'caught', 'failures', 'cases'}}."""
+    from unittest.mock import patch
+    sp = _sp()
+    assert set(CATCHERS) == set(sp.DEFECTS), 'the evaluator names a catcher for every planted defect, and only those'
+    out = {}
+    for defect in sp.DEFECTS:
+        if only and defect not in only:
+            continue
+        rule = CATCHERS[defect]
+        if rule == 'worlds':
+            r = worlds_of(cases, label, defect=defect)
+            row = {'cases': r['cases'], 'failures': r['failing_cases']}
+        else:
+            with patch.object(sp, '_DEFECT', defect):
+                if rule == 'structure':
+                    r = structure_of(cohorts)
+                    row = {'cases': r['examined_patient_results'], 'failures': r['failure_total']}
+                elif rule == 'step_counts':
+                    r = step_counts_of(cohorts)
+                    row = {'cases': r['steps_checked'], 'failures': r['failure_total']}
+                else:
+                    if fixture is None:
+                        row = {'cases': 0, 'failures': 0, 'skipped': 'no fixture given'}
+                        out[defect] = {'caught_by': rule, 'caught': None, **row}
+                        continue
+                    r = fixture()
+                    row = {'cases': sum(q['examined'] for q in r['requests'].values()), 'failures': r['failure_total']}
+        out[defect] = {'caught_by': rule, 'caught': row['failures'] > 0, **row}
+    return out
+
+
+def defects(args):
+    label = check_label(args.label, getattr(args, 'ruled', False))
+    names = check_cohorts(cohorts_of(args.cohorts), getattr(args, 'ruled', False))
+    only = args.only.split(',') if args.only else None
+    started = time.perf_counter()
+    with tempfile.TemporaryDirectory(prefix='d61-defects-') as tmp:
+        cohorts = Cohorts(names, node_of(args), args.set, tmp, args.requests)
+        try:
+            fixture = None
+            if args.snapshot:
+                node = node_of(args)
+
+                def fixture():
+                    specs = coupled_requests(args.snapshot, node, tmp)
+                    served = Served(None, None, served_over(args.snapshot))
+                    try:
+                        return finish_coupled({'requests': {n: coupled_check(s, served) for n, s in specs.items()}})
+                    finally:
+                        served.close()
+            rows = defects_of(args.cases, label, cohorts.items, fixture, only)
+        finally:
+            cohorts.close()
+    missed = [d for d, r in rows.items() if r['caught'] is False]
+    report = {'profile': PROFILES['defects'], 'seed': label, 'cases': args.cases, 'defects': rows, 'not_caught': missed,
+              'not_run': [d for d, r in rows.items() if r['caught'] is None], 'failure_total': len(missed),
+              'seconds': round(time.perf_counter() - started)}
+    write(output_for(args, 'defects'), report)
+    return report
+
+
+DEADLINE_S = 1.2       # the plan's deadline (section 4.3), counted from the start of the served call: the evaluator's own copy
+
+
+# --- latency (rule 9) --------------------------------------------------------------------------------------------------
+
+def percentile(values, q):
+    ordered = sorted(values)
+    return ordered[min(len(ordered) - 1, int(q * len(ordered)))] if ordered else None
+
+
+def latency_of(cohorts, repeats=8, sub_timer=True):
+    """Rule 9: in process, warm, one worker, every request with at least two counted steps, `repeats` times: `partial_ms`; the
+    main request's `elapsed_ms` with and without the flag in ABBA pairs; the call's wall time against DEADLINE_S plus the
+    longest sub-request (the evaluator's own timing of each single); the stopped partials; `partial_requests` against 2^n - 1."""
+    partial_ms, wall_over, request_over, stopped, stopped_templates = [], [], [], Counter(), []
+    plain_ms = flagged_ms = 0.0
+    requests = 0
+    for name, served, cases in cohorts:
+        deadline = DEADLINE_S
+        for case in cases:
+            spec = spec_of(case)
+            plain, flagged, failure, code = served.pair(spec)
+            if failure or plain is None or len(flagged.get('partial_steps', ())) < 2:
+                continue
+            n = len(flagged['partial_steps'])
+            requests += 1
+            longest = 0.0
+            if sub_timer:
+                for sid in flagged['partial_steps']:
+                    began = time.perf_counter()
+                    served.match(sub_spec(spec, {sid}))
+                    longest = max(longest, time.perf_counter() - began)
+            for _ in range(repeats):
+                a1 = served.match(spec)['elapsed_ms']
+                began = time.perf_counter()
+                b1 = served.match(spec, partial=True)
+                wall = time.perf_counter() - began
+                b2 = served.match(spec, partial=True)
+                a2 = served.match(spec)['elapsed_ms']
+                plain_ms += a1 + a2
+                flagged_ms += b1['elapsed_ms'] + b2['elapsed_ms']
+                partial_ms.extend((b1['partial_ms'], b2['partial_ms']))
+                if wall > deadline + longest:
+                    wall_over.append([name, case['name'], round(wall, 3), round(longest, 3)])
+                if b1['partial_requests'] > 2 ** n - 1:
+                    request_over.append([name, case['name'], b1['partial_requests'], n])
+            if flagged.get('partial_stopped'):
+                stopped[flagged['partial_stopped']] += 1
+                if group_of(case['name']) == 'template':
+                    stopped_templates.append([name, case['name'], flagged['partial_stopped']])
+    p95 = percentile(partial_ms, 0.95)
+    ratio = flagged_ms / plain_ms if plain_ms else None
+    bars = {'partial_p95_s': p95 is not None and p95 / 1000 <= 0.5, 'call_within_deadline_plus_longest': not wall_over,
+            'no_template_stopped': not stopped_templates, 'main_ratio_at_most_1.05': ratio is not None and ratio <= 1.05,
+            'partial_requests_within_bound': not request_over}
+    return {'profile': PROFILES['latency'], 'cohorts': [c[0] for c in cohorts], 'requests': requests, 'repeats': repeats,
+            'partial_ms': {'p50': percentile(partial_ms, 0.5), 'p95': p95, 'max': max(partial_ms, default=None)},
+            'main_ratio_flag_over_plain': None if ratio is None else round(ratio, 4),
+            'wall_over_deadline_plus_longest': wall_over[:10], 'partial_requests_over_bound': request_over[:10],
+            'stopped_partials': dict(stopped), 'stopped_templates': stopped_templates, 'bars': bars,
+            'failure_total': sum(1 for ok in bars.values() if not ok)}
+
+
+def latency(args):
+    names = check_cohorts(cohorts_of(args.cohorts), getattr(args, 'ruled', False))
+    with tempfile.TemporaryDirectory(prefix='d61-latency-') as tmp:
+        cohorts = Cohorts(names, node_of(args), args.set, tmp, args.requests)
+        try:
+            report = latency_of(cohorts.items, repeats=args.repeats)
+        finally:
+            cohorts.close()
+    write(output_for(args, 'latency'), report)
+    return report
+
+
+# --- search budget (rule 11) ---------------------------------------------------------------------------------------------
+
+def budget_differences(small, large):
+    """How a partial at the small search budget differs from the large one's, per patient: 'toward undecided' (the small one
+    leaves a step or the class undecided where the large one decided) or 'other'. {pid: kind}."""
+    out = {}
+    for r, s in zip(sorted(small['results'], key=lambda r: r['patient_id']), sorted(large['results'], key=lambda r: r['patient_id'])):
+        a, b = r.get('partial'), s.get('partial')
+        if a == b:
+            continue
+        undecided = a is not None and (a.get('class') == 'undecided' or 'undecided' in (a.get('steps') or {}).values())
+        out[r['patient_id']] = 'toward undecided' if undecided else 'other'
+    return out
+
+
+def budget_of(cohorts, small=1000, large=40000):
+    """Rule 11: every template's partial at a search budget of `small` equals its partial at `large`; a difference toward
+    undecided is reported, any other is a miss."""
+    compared, toward, other, examples = 0, 0, 0, []
+    for name, served, cases in cohorts:
+        for case in cases:
+            if group_of(case['name']) != 'template':
+                continue
+            answers = []
+            for budget in (small, large):
+                spec = spec_of(case)
+                spec = {**spec, 'query': {**spec['query'], 'search_budget': budget}}
+                try:
+                    answers.append(served.match(spec, partial=True))
+                except served.module.RequestError:
+                    answers.append(None)
+            if None in answers:
+                continue
+            compared += 1
+            for pid, kind in budget_differences(*answers).items():
+                toward += kind == 'toward undecided'
+                other += kind == 'other'
+                if kind == 'other' and len(examples) < 10:
+                    examples.append([name, case['name'], pid])
+    return {'profile': 'd61-budget-1.0', 'cohorts': [c[0] for c in cohorts], 'requests_compared': compared,
+            'search_budget': {'small': small, 'large': large}, 'differences_toward_undecided': toward,
+            'other_differences': other, 'examples': examples, 'failure_total': other}
+
+
+def budget(args):
+    names = check_cohorts(cohorts_of(args.cohorts), getattr(args, 'ruled', False))
+    with tempfile.TemporaryDirectory(prefix='d61-budget-') as tmp:
+        cohorts = Cohorts(names, node_of(args), args.set, tmp, args.requests)
+        try:
+            report = budget_of(cohorts.items)
+        finally:
+            cohorts.close()
+    write(args.output, report)
+    return report
+
+
+# --- scope (rule 13) -----------------------------------------------------------------------------------------------------
+
+# Unchanged from the merge base (plan rule 13).
+UNTOUCHED = ('patterns/execution_store.py', 'patterns/store_conditions.py', 'patterns/store_conditions_coded.py',
+             'patterns/store_conditions_counts.py', 'patterns/store_conditions_gene.py', 'patterns/trajectory_graph.py',
+             'patterns/trajectory_graph_worlds.py', 'patterns/trajectory_times.py', 'demos/mockups/store_request.js',
+             'demos/mockups/server.py', 'demos/mockups/match_worker.py', 'demos/mockups/index_hull.py',
+             'demos/mockups/index_simplify.py', 'demos/mockups/store_served.py', 'demos/mockups/shared/core.js',
+             'demos/mockups/e3d_requests.cjs', 'demos/mockups/synthetic/generate.py')
+# From the merge base this branch may change only these paths (the files the plan lists, the tool, the tests, the docs, and the
+# regenerated reports under verification/).
+ALLOWED_CHANGES = (
+    'patterns/store_partial.py', 'patterns/test_store_partial.py', 'tools/d61_measure.py', 'tools/test_d61_measure.py',
+    'tools/d61_arms.py', 'tools/test_d61_arms.py', 'demos/mockups/d61_partial.cjs', 'demos/mockups/test_d61_partial.cjs',
+    'demos/mockups/store_trajectory.py', 'demos/mockups/test_store_trajectory.py', 'demos/mockups/trajectory/app.js',
+    'demos/mockups/shared/style.css', 'demos/mockups/test_engine_parity.cjs', 'demos/mockups/test_server_access.py',
+    '.github/workflows/execution-store.yml', '.github/workflows/mockups-image.yml', '.github/workflows/mockups.yml', 'tools/check_report_provenance.py',
+    'tools/check_test_counts.py', 'verification/test-count-report.json', 'docs/execution-store.md', 'demos/mockups/README.md',
+    'docs/status.md', 'docs/decisions/engine-increment-log.md')
+
+
+def changed_paths(base):
+    """The paths the working tree differs in from `base` (committed, staged, modified and untracked)."""
+    def lines(*cmd):
+        return subprocess.run(['git', *cmd], cwd=ROOT, capture_output=True, text=True, check=True).stdout.splitlines()
+    paths = set(lines('diff', '--name-only', base)) | set(lines('ls-files', '--others', '--exclude-standard'))
+    return sorted(p for p in paths if p)
+
+
+def scope_of(paths):
+    """Rule 13: no path in UNTOUCHED changed; every other changed path is allowed (a regenerated report under verification/
+    included). {'untouched_changed', 'not_allowed'}."""
+    untouched = [p for p in paths if p in UNTOUCHED]
+    stray = [p for p in paths if p not in ALLOWED_CHANGES and not p.startswith('verification/d61-')
+             and not (p.startswith('verification/') and p.endswith('-report.json')) and p not in UNTOUCHED]
+    return {'changed': len(paths), 'untouched_changed': untouched, 'not_allowed': stray,
+            'failure_total': len(untouched) + len(stray)}
+
+
+def merge_base():
+    """(the merge base of HEAD and origin/main, None) or (None, why)."""
+    done = subprocess.run(['git', 'merge-base', 'HEAD', 'origin/main'], cwd=ROOT, capture_output=True, text=True)
+    return (done.stdout.strip(), None) if done.returncode == 0 and done.stdout.strip() else (None, done.stderr.strip() or 'no merge base')
+
+
+def scope(args):
+    base, why = merge_base()
+    if base is None:
+        raise SystemExit(f'scope: {why}')
+    report = {'profile': 'd61-scope-1.0', 'base': base, **scope_of(changed_paths(base))}
+    write(args.output, report)
+    return report
+
+
+# --- regeneration (rule 12) and the ruled job: written, never run before the ruled run -----------------------------------------
+
+# Each regenerated report by its own tool on its own spent seeds (plan 6.2: 27 regenerated, 2 frozen).
+REGENERATED = {}
+for _name, _cmds in {'d46_windows': ('d46-window', ('census', 'reference', 'usefulness')),
+                     'd47_page': ('d47-page', ('census', 'reference', 'usefulness')),
+                     'd52_anchor': ('d52d-anchor', ('census', 'reference', 'usefulness'))}.items():
+    for _c in _cmds[1]:
+        REGENERATED[f'{_cmds[0]}-{_c}'] = ('node', [f'demos/mockups/{_name}.cjs', _c, '--output', '{path}'],
+                                           f'verification/{_cmds[0]}-{_c}-report.json')
+REGENERATED['d49-flip-usefulness'] = ('node', ['demos/mockups/d49_flip.cjs', 'usefulness', '--output', '{path}'],
+                                      'verification/d49-flip-usefulness-report.json')
+for _c in ('soundness', 'defects', 'arms'):
+    REGENERATED[f'e0b-mention-time-{_c}'] = (sys.executable, ['tools/e0_measure.py', _c, '--committed', '--output', '{path}']
+                                             if _c != 'arms' else ['tools/e0_measure.py', 'arms', '--node', '{node}', '--output', '{path}'],
+                                             f'verification/e0b-mention-time-{_c}-report.json')
+REGENERATED.update({
+    'e0c-soundness': (sys.executable, ['tools/e0c_measure.py', 'soundness', '--committed', '--ruled', '--output', '{path}'],
+                      'verification/e0c-soundness-report.json'),
+    'e0c-defects': (sys.executable, ['tools/e0c_measure.py', 'defects', '--ruled', '--output', '{path}'], 'verification/e0c-defects-report.json'),
+    'e0c-arms': (sys.executable, ['tools/e0c_measure.py', 'arms', '--ruled', '--node', '{node}', '--output', '{path}'],
+                 'verification/e0c-arms-report.json')})
+for _c in ('arms', 'census'):
+    REGENERATED[f'e3d-{_c}'] = (sys.executable, ['tools/e3d_measure.py', _c, '--node', '{node}'], f'verification/e3d-{_c}-report.json')
+for _c in ('worlds', 'defects'):
+    REGENERATED[f'e3d-{_c}'] = (sys.executable, ['tools/e3d_measure.py', _c], f'verification/e3d-{_c}-report.json')
+for _c in ('arms', 'census', 'worlds', 'defects', 'fidelity'):
+    REGENERATED[f'e0d-{_c}'] = (sys.executable, ['tools/e0d_measure.py', _c, '--ruled', '--node', '{node}', '--output', '{path}'],
+                                f'verification/e0d-{_c}-report.json')
+REGENERATED['e1c-arms'] = (sys.executable, ['tools/e1_measure.py', 'arms', '--node', '{node}'], 'verification/e1c-arms-report.json')
+REGENERATED['e3b-arms'] = (sys.executable, ['tools/e3_measure.py', 'arms', '--node', '{node}'], 'verification/e3b-arms-report.json')
+FROZEN = ('verification/e0d-latency-verdict.json', 'verification/e0d-regeneration-report.json')
+EXPECTED_EXIT = {'e0c-defects': 1}
+TIMING_KEYS = {'artifacts', 'result_sha256', 'timings_seconds', 'seconds', 'elapsed_ms'}
+
+
+def strip(value, keys):
+    if isinstance(value, dict):
+        return {k: strip(v, keys) for k, v in value.items() if k not in keys}
+    if isinstance(value, list):
+        return [strip(v, keys) for v in value]
+    return value
+
+
+def differences(a, b, path='', out=None, limit=20):
+    """The paths at which two JSON values differ (at most `limit`)."""
+    out = [] if out is None else out
+    if len(out) >= limit:
+        return out
+    if isinstance(a, dict) and isinstance(b, dict):
+        for k in sorted(set(a) | set(b)):
+            if k not in a or k not in b:
+                out.append(f'{path}/{k}')
+            else:
+                differences(a[k], b[k], f'{path}/{k}', out, limit)
+    elif isinstance(a, list) and isinstance(b, list) and len(a) == len(b):
+        for i, (x, y) in enumerate(zip(a, b)):
+            differences(x, y, f'{path}/{i}', out, limit)
+    elif a != b:
+        out.append(path or '/')
+    return out[:limit]
+
+
+def regeneration_equal(old, new):
+    """Each regenerated report equals its committed figures but for timings, digests and artifacts; any other difference is
+    traced (returned). (equal, the differing paths)."""
+    diff = differences(strip(old, TIMING_KEYS), strip(new, TIMING_KEYS))
+    return not diff, diff
+
+
+def regenerate(args):
+    """Rule 12: each report regenerated by its own tool into its own path and compared with the merge base's copy. Under the bench
+    lock; the coordinator runs it, never the implementer."""
+    node = node_of(args)
+    base, why = merge_base()
+    if base is None:
+        raise SystemExit(f'regenerate: {why}')
+    out = {}
+    for name, (tool, argv, path) in REGENERATED.items():
+        if args.only and name not in args.only.split(','):
+            continue
+        shown = subprocess.run(['git', 'show', f'{base}:{path}'], cwd=ROOT, capture_output=True, text=True)
+        old = json.loads(shown.stdout) if shown.returncode == 0 else None
+        target = ROOT / path
+        aside = target.with_name(target.name + '.before-regenerate')
+        if target.exists():
+            target.replace(aside)
+        started = time.perf_counter()
+        done = subprocess.run([tool, *[a.format(node=node, path=str(target)) for a in argv]], cwd=ROOT)
+        written = target.is_file()
+        new = json.loads(target.read_text(encoding='utf-8')) if written else None
+        if aside.exists():
+            if written:
+                aside.unlink()
+            else:
+                aside.replace(target)
+        equal, diff = (False, ['no report']) if old is None or new is None else regeneration_equal(old, new)
+        out[name] = {'exit_code': done.returncode, 'expected_exit_code': EXPECTED_EXIT.get(name, 0), 'report_written': written,
+                     'results_equal': equal, 'differences': diff, 'seconds': round(time.perf_counter() - started),
+                     'met': done.returncode == EXPECTED_EXIT.get(name, 0) and written and equal}
+        print(f'{name}: exit {done.returncode}, written {written}, equal {equal}', file=sys.stderr, flush=True)
+    report = {'profile': 'd61-regeneration-1.0', 'base': base, 'reports': out, 'frozen': list(FROZEN),
+              'failure_total': sum(1 for v in out.values() if not v['met'])}
+    write(args.output, report)
+    return report
+
+
+def ruled(args):
+    """The ruled job: the five reports of this increment on the ruled seeds and labels, written to `verification/`. Never run
+    before the coordinator's ruled run (it spends seeds 7701-7760 and the two worlds labels)."""
+    import types
+    codes = {}
+    node = node_of(args)
+    plan = (('census', {'cohorts': 'page', 'set': 'census'}), ('arms', {'cohorts': ','.join(map(str, ARM_SEEDS))}),
+            ('worlds', {'label': WORLDS_SEED, 'cases': 12000}),
+            ('defects', {'label': DEFECTS_SEED, 'cases': CASE_FLOOR, 'cohorts': 'page', 'set': 'census'}),
+            ('latency', {'cohorts': 'page', 'set': 'census', 'repeats': 8}))
+    for name, extra in plan:
+        ns = types.SimpleNamespace(**{'output': None, 'node': node, 'ruled': True, 'requests': None, 'snapshot': None,
+                                       'only': None, 'set': 'census', **extra})
+        report = COMMANDS[name](ns)
+        codes[name] = exit_code(report)
+    print(json.dumps(codes), file=sys.stderr)
+    return max(codes.values())
+
+
+# --- arms (rules 5, 6, 7 and R4) and rule 8 with R2: the generator's truth, in tools/d61_arms.py -----------------------------
+
+def arms(args):
+    import d61_arms
+    names = check_cohorts(cohorts_of(args.cohorts), getattr(args, 'ruled', False))
+    ruled_run = getattr(args, 'ruled', False)
+    with tempfile.TemporaryDirectory(prefix='d61-arms-') as tmp:
+        items, cohorts = d61_arms.load_items(names, node_of(args), args.set, tmp, args.requests)
+        try:
+            rules = {'rule_5_soundness_against_T': d61_arms.arms_of(items, tmp, enforce_floor=ruled_run),
+                     'rule_6_and_R4_truth_links': d61_arms.truth_links(items),
+                     'rule_7_usefulness': d61_arms.usefulness(items)}
+        finally:
+            cohorts.close()
+    report = {'profile': PROFILES['arms'], 'cohorts': [str(n) for n in names], **rules,
+              'failure_total': sum(r.get('failure_total', 0) for r in rules.values()),
+              'vacuous': any(r.get('vacuous') for r in rules.values())}
+    write(output_for(args, 'arms'), report)
     return report
 
 
@@ -890,26 +1695,60 @@ def main(argv=None):
             c.add_argument('--set', default='census', help='the page cohort\'s request set (census or templates)')
             c.add_argument('--requests', help='a saved e3d_requests.cjs output for the page cohort')
 
-    for name in ('census', 'structure', 'step_counts', 'unchanged'):
+    for name in ('census', 'structure', 'step_counts', 'unchanged', 'latency', 'budget', 'defects', 'arms'):
         c = sub.add_parser(name)
         common(c)
+        if name == 'census':
+            c.add_argument('--with-u', dest='with_u', action='store_true', help='add rule 8 and R2 (the truth-complete judge U)')
         if name == 'unchanged':
             c.add_argument('--base', help='a checkout of the merge base (a git worktree) to compare the answers against')
+        if name == 'latency':
+            c.add_argument('--repeats', type=int, default=8)
+        if name == 'defects':
+            c.add_argument('--label', default='d61-defects-dev')
+            c.add_argument('--cases', type=int, default=CASE_FLOOR)
+            c.add_argument('--only', help='a comma-separated subset of the planted defects')
+            c.add_argument('--snapshot', help='the coupled-case fixture\'s store, for found_only_lattice')
+    c = sub.add_parser('worlds')
+    common(c, cohorts=False)
+    c.add_argument('--label', default='d61-dev')
+    c.add_argument('--cases', type=int, default=12000)
     c = sub.add_parser('coupled')
     common(c, cohorts=False)
     c.add_argument('--snapshot', help='a built fixture store (skips the build)')
+    c = sub.add_parser('scope')
+    common(c, cohorts=False)
+    c = sub.add_parser('regenerate')
+    common(c, cohorts=False)
+    c.add_argument('--only', help='a comma-separated subset of the reports')
+    c = sub.add_parser('ruled')
+    common(c, cohorts=False)
     args = p.parse_args(argv)
-    if args.command in ('census',) and not args.ruled and not args.output:
-        raise SystemExit('census: pass --output FILE (development) or --ruled')
-    if args.command in ('structure', 'step_counts', 'unchanged', 'coupled') and not args.output:
-        raise SystemExit(f'{args.command}: pass --output FILE')
-    if args.command == 'census':
+    if args.command in ('ruled',):
+        if not args.ruled:
+            raise SystemExit('ruled: pass --ruled (it spends the ruled seeds and labels, once)')
+    elif args.command == 'census':
+        if not args.ruled and not args.output:
+            raise SystemExit('census: pass --output FILE (development) or --ruled')
         args.output = output_for(args, 'census')
-    result = {'census': census, 'structure': structure, 'step_counts': step_counts, 'unchanged': unchanged, 'coupled': coupled}[args.command](args)
+    elif args.command in ('arms', 'worlds', 'defects', 'latency') and (args.ruled or args.output):
+        args.output = output_for(args, args.command)
+    elif not args.output:
+        raise SystemExit(f'{args.command}: pass --output FILE')
+    if args.command == 'regenerate' and not args.output:
+        raise SystemExit('regenerate: pass --output FILE')
+    result = COMMANDS[args.command](args)
+    if isinstance(result, int):
+        return result
     summary = {k: v for k, v in result.items() if k not in ('examples', 'k_by_template', 'by_full_status', 'statuses', 'split', 'coupled')}
     print(json.dumps(summary, indent=1)[:4000], file=sys.stderr)
     # a rule that fails, or a fixture that is vacuous, is a non-zero exit (a miss is a record, never silent)
     return exit_code(result)
+
+
+COMMANDS = {'census': census, 'structure': structure, 'step_counts': step_counts, 'unchanged': unchanged, 'coupled': coupled,
+            'worlds': worlds, 'defects': defects, 'latency': latency, 'arms': arms, 'budget': budget, 'scope': scope,
+            'regenerate': regenerate, 'ruled': ruled}
 
 
 if __name__ == '__main__':

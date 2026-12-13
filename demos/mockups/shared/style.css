@@ -165,6 +165,7 @@ input[type=number] { width: 64px; }
 .status.possible { background: var(--unresolved-soft); color: var(--unresolved); }
 .status.relaxed { background: var(--relaxed-soft); color: var(--relaxed); }
 .status.none { background: #EEF1F4; color: var(--muted); }
+.status.part { background: #fff; color: var(--exact); border: 1px solid var(--exact); }
 .status.incomparable { background: #fff; color: var(--muted); border: 1px dashed #9AA7B4; }
 .status.unresolved { background: #fff; color: var(--unresolved); border: 1px dashed var(--unresolved); }
 .qcount { font-size: 11px; color: var(--relaxed); margin-left: 6px; }

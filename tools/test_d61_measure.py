@@ -39,8 +39,9 @@ class World:
         self.served = {'results': [dict(r, **({'partial': out['patients'][r['patient_id']]} if r['patient_id'] in out['patients'] else {}))
                                    for r in self.main['results']],
                        'partial_counts': out['counts'], 'partial_steps': out['steps'],
-                       **({'partial_stopped': out['stopped']} if 'stopped' in out else {}),
-                       **{k: out[k] for k in ('step_counts', 'step_counts_undecided', 'step_counts_complete') if k in out}}
+                       **({'partial_stopped': out['stopped'], 'partial_stopped_level': out['stopped_level']} if 'stopped' in out else {}),
+                       **{k: out[k] for k in ('step_counts', 'step_counts_undecided', 'step_counts_complete', 'anchor_counts',
+                                              'anchor_counts_undecided') if k in out}}
         self.out = out
         self.pids = [r['patient_id'] for r in self.main['results']]
 
@@ -48,8 +49,8 @@ class World:
         return {r['patient_id']: r for r in ts.Scripted(self.table).run(
             {'steps': [{'id': s} for s in sorted(keep)]}, None, self.pids)}
 
-    def check(self, served=None):
-        return m.check_structure(self.spec, self.main, served or self.served, self.ask)
+    def check(self, served=None, **kw):
+        return m.check_structure(self.spec, self.main, served or self.served, self.ask, **kw)
 
     def mutated(self, pid, **changes):
         served = copy.deepcopy(self.served)
@@ -203,6 +204,59 @@ class Structure(unittest.TestCase):
 
 
 class Stopped(unittest.TestCase):
+    class Clock:
+        t = 0.0
+
+        def __call__(self):
+            return self.t
+
+    def stopped_world(self, deadline_s=1.3, step=0.4):
+        clock = self.Clock()
+        base = ts.Scripted(TABLE)
+
+        def run(q, c, pids):
+            clock.t += step
+            return base.run(q, c, pids)
+        w = World.__new__(World)
+        w.spec, w.table, w.statuses = spec_of_world(), TABLE, STATUSES
+        w.main = ts.answer(STATUSES)
+        w.pids = [r['patient_id'] for r in w.main['results']]
+        out = sp.parts(run, w.spec['query'], None, w.main, ['@h'], 0.0, clock=clock, deadline_s=deadline_s)
+        w.out = out
+        w.served = {'results': [dict(r, **({'partial': out['patients'][r['patient_id']]} if r['patient_id'] in out['patients'] else {}))
+                                for r in w.main['results']], 'partial_counts': out['counts'], 'partial_steps': out['steps'],
+                    'partial_stopped': out['stopped'], 'partial_stopped_level': out['stopped_level']}
+        return w
+
+    def test_a_stopped_patient_is_checked_on_what_a_stop_cannot_excuse(self):
+        # probe P4: a stopped patient served k = 2, class nothing, every step absent: the stop excuses none of it
+        w = self.stopped_world()
+        stats = m.Counter()
+        self.assertEqual(w.check(stats=stats)[0], [])
+        self.assertGreater(stats['stopped_patients'], 0)          # a vacuous pass is visible in the count
+        self.assertEqual(stats['stopped_requests'], 1)
+        stopped = next(r for r in w.served['results'] if r.get('partial', {}).get('stopped'))['patient_id']
+        served = w.mutated(stopped, k=2, steps={'A': 'absent', 'B': 'absent', 'C': 'absent'}, **{'class': 'nothing'})
+        fails = {c for c, _, _ in w.check(served)[0]}
+        self.assertTrue(fails, fails)
+        self.assertTrue(fails & {"a stopped patient's k exceeds the evaluator's", "a stopped patient is served nothing"})
+        served = w.mutated(stopped, complete=True)
+        self.assertIn('a stopped patient is complete', {c for c, _, _ in w.check(served)[0]})
+        served = w.mutated(stopped, largest={'steps': ['A', 'B', 'C'], 'certainty': 'exact', 'binding': {}}, k=3, **{'class': 'part'})
+        self.assertTrue({c for c, _, _ in w.check(served)[0]} & {"a stopped patient's k exceeds the evaluator's",
+                                                                  "a stopped patient's largest is not a found set"})
+
+    def test_a_stopped_patient_may_leave_steps_not_asked_and_nothing_else(self):
+        w = self.stopped_world()
+        patient = next(r for r in w.served['results'] if r.get('partial', {}).get('stopped'))
+        self.assertIn('not_asked', patient['partial']['steps'].values())
+        self.assertEqual(w.check()[0], [])
+        steps = dict(patient['partial']['steps'])
+        x = next(k for k, v in steps.items() if v != 'not_asked')
+        steps[x] = 'absent' if steps[x] == 'found' else 'found'
+        served = w.mutated(patient['patient_id'], steps=steps)
+        self.assertIn("a stopped patient's decided step differs", {c for c, _, _ in w.check(served)[0]})
+
     def test_a_stopped_lattice_is_never_complete_and_the_check_passes_it(self):
         class Clock:
             t = 0.0
@@ -227,7 +281,7 @@ class Stopped(unittest.TestCase):
         self.assertEqual(w.check()[0], [])
         served = copy.deepcopy(w.served)
         next(r for r in served['results'] if 'partial' in r)['partial']['complete'] = True
-        self.assertIn('a stopped lattice is never complete', {c for c, _, _ in w.check(served)[0]})
+        self.assertTrue({c for c, _, _ in w.check(served)[0]} & {'a stopped lattice is never complete', 'a stopped patient is complete'})
 
 
 class StepCounts(unittest.TestCase):
@@ -324,11 +378,11 @@ class Census(unittest.TestCase):
                     pass
             RequestError = module.RequestError
 
-            def match(self, spec, partial=False):
-                return {**w.served, 'partial_ms': 1} if partial else w.main
+            def match(self, spec):
+                return {**w.served, 'partial_ms': 1} if spec.get('partial') else w.main
 
         case = {'name': 'sweep: a', 'query': w.spec['query'], 'conditions': None, 'windows': {}, 'index': w.spec['index']}
-        out = m.census_of([('page', Fake(), [case, {**case, 'name': 'tree | coded only', 'conditions': {'exclude_kinds': ['mention']}}])])
+        out = m.census_of([('page', m.Served(None, None, Fake()), [case, {**case, 'name': 'tree | coded only', 'conditions': {'exclude_kinds': ['mention']}}])])
         self.assertEqual(out['totals']['stated'], {'part': 4, 'nothing': 0, 'nothing_not_comparable': 1, 'undecided': 1})
         self.assertEqual(out['split']['sweep | stated'], out['totals']['stated'])
         self.assertEqual(out['totals']['coded only'], out['totals']['stated'])
@@ -347,6 +401,142 @@ class Lattices(unittest.TestCase):
     def test_without_an_undecided_single_the_lattices_agree(self):
         w = World({'p': TABLE['p']}, {'p': 'none'})
         self.assertEqual({p: v for p, v in m.lattices_differ(w.spec, w.main, w.ask).items() if v[0] != v[1]}, {})
+
+
+class StepCountsStops(unittest.TestCase):
+    """Rule 15's completeness follows "the lattice stopped at level 1" (checkpoint-1 review, required fix 2)."""
+
+    def setUp(self):
+        self.statuses = {'e': 'exact', 'p': 'none'}
+        self.table = {'p': {S('A'): ts.FOUND}, 'e': {S('A'): ts.FOUND, S('B'): ts.FOUND, S('C'): ts.FOUND}}
+        self.w = World(self.table, self.statuses)
+
+    def test_a_stop_above_level_one_does_not_make_the_counts_incomplete(self):
+        served = copy.deepcopy(self.w.served)
+        served['partial_stopped'], served['partial_stopped_level'] = 'DEADLINE', 2      # probe P5: level 1 completed
+        stats = m.Counter()
+        fails, steps, _, _ = m.check_step_counts(self.w.spec, self.w.main, served, self.w.ask, stats)
+        self.assertEqual((fails, steps, stats['stopped_at_level_1']), ([], 3, 0))
+        served['step_counts_complete'] = False            # a served false with nothing undecided is the failure now
+        self.assertIn('step_counts_complete', {c for c, _, _ in m.check_step_counts(self.w.spec, self.w.main, served, self.w.ask)[0]})
+
+    def test_a_stop_at_level_one_is_counted_and_not_compared(self):
+        for level in (0, 1):
+            served = copy.deepcopy(self.w.served)
+            served.update(partial_stopped='DEADLINE', partial_stopped_level=level, step_counts={'A': 0, 'B': 0, 'C': 0})
+            stats = m.Counter()
+            self.assertEqual(m.check_step_counts(self.w.spec, self.w.main, served, self.w.ask, stats), ([], 0, 0, {}))
+            self.assertEqual(stats['stopped_at_level_1'], 1)
+
+    def test_the_served_lattice_reports_where_it_stopped(self):
+        out = Stopped().stopped_world().out
+        self.assertEqual(out['stopped_level'], 1)          # no fixed-only request fits; the first single is the first not asked
+
+    def test_the_anchor_counts_are_checked_as_reported(self):
+        w = World({'p': {S(): ts.FOUND}, 'q': {S(): ts.NONE}}, {'e': 'exact', 'p': 'none', 'q': 'none'}, anchor=True)
+        stats = m.Counter()
+        m.check_step_counts(w.spec, w.main, w.served, w.ask, stats)
+        self.assertEqual((stats['anchor_counts_checked'], stats['anchor_counts_differences']), (1, 0))
+        served = copy.deepcopy(w.served)
+        served['anchor_counts'] = {'X': 99}
+        stats = m.Counter()
+        m.check_step_counts(w.spec, w.main, served, w.ask, stats)
+        self.assertEqual(stats['anchor_counts_differences'], 1)
+
+
+class Refusals(unittest.TestCase):
+    """A refusal of only the flagged request is a failure in every command (review, required fix 3)."""
+
+    def setUp(self):
+        import store_trajectory
+        self.module = store_trajectory
+        self.w = World(TABLE, STATUSES)
+        outer = self
+
+        class Store:
+            def __init__(self, plain, flagged):
+                self.plain, self.flagged = plain, flagged
+
+            def match(self, spec):
+                refusal = self.flagged if spec.get('partial') else self.plain
+                if refusal:
+                    raise outer.module.StoreRefused(refusal)
+                return outer.w.served if spec.get('partial') else outer.w.main
+        self.Store = Store
+        self.case = {'name': 'tree | stated', 'query': self.w.spec['query'], 'conditions': None, 'windows': {}, 'index': self.w.spec['index']}
+
+    def served(self, plain=None, flagged=None):
+        return m.Served(None, None, self.Store(plain, flagged))
+
+    def test_pair(self):
+        self.assertEqual(self.served().pair(self.w.spec)[2:], (None, None))
+        self.assertEqual(self.served('A_CODE', 'A_CODE').pair(self.w.spec)[2:], (None, 'A_CODE'))        # equal by code
+        self.assertEqual(self.served('A_CODE', 'B_CODE').pair(self.w.spec)[2][0], 'the refusal codes differ with the flag')
+        self.assertEqual(self.served(None, 'PARTIAL_X').pair(self.w.spec)[2], ('refused only with the flag', 'PARTIAL_X'))
+        self.assertEqual(self.served('X', None).pair(self.w.spec)[2][0], 'refused only without the flag')
+
+    def test_every_command_fails_on_a_refusal_of_only_the_flagged_request(self):
+        for name, run in (('census', lambda c: m.census_of(c)), ('structure', m.structure_of), ('step_counts', m.step_counts_of),
+                          ('unchanged', m.unchanged_of)):
+            with self.subTest(name):
+                refused_alone = [('page', self.served(None, 'PARTIAL_INVALID_CONDITIONS'), [self.case])]
+                report = run(refused_alone)
+                self.assertEqual(report['failure_total'], 1, report)
+                self.assertEqual(report['refused'], {})
+                both = [('page', self.served('INVALID_FACTOR', 'INVALID_FACTOR'), [self.case])]
+                report = run(both)
+                self.assertEqual((report['failure_total'], report['refused']), (0, {'INVALID_FACTOR': 1}))
+
+    def test_a_partial_refusal_has_a_code_of_its_own(self):
+        import store_trajectory
+        self.assertTrue(store_trajectory.PARTIAL_KEYS)
+        # the served wrapper's code is PARTIAL_ plus the sub-request's (demos/mockups/test_store_trajectory.py runs it for real)
+
+
+class R1AndClosure(unittest.TestCase):
+    def test_a_difference_the_served_patient_set_explains_is_reported_as_r1_not_a_failure(self):
+        w = World(TABLE, STATUSES)
+
+        def disagreeing(keep):        # over all patients the evaluator's sub-request says p's single A is absent
+            out = w.ask(keep)
+            if keep == S('C'):
+                out = {**out, 'q': {'patient_id': 'q', 'status': 'exact', 'binding': {}}}
+            return out
+        stats = m.Counter()
+        fails, _ = m.check_structure(w.spec, w.main, w.served, disagreeing, stats=stats)
+        self.assertTrue(fails)                                   # without the recheck it is a rule-4 failure
+        stats = m.Counter()
+        fails, _ = m.check_structure(w.spec, w.main, w.served, disagreeing, stats=stats, recheck=lambda keep, pids: w.ask(keep))
+        self.assertEqual(fails, [])
+        self.assertGreaterEqual(stats['r1_patient_set_differences'], 1)
+
+    def test_a_difference_the_recheck_does_not_explain_stays_a_failure(self):
+        w = World(TABLE, STATUSES)
+        served = w.mutated('p', k=1)
+        stats = m.Counter()
+        fails, _ = m.check_structure(w.spec, w.main, served, w.ask, stats=stats, recheck=lambda keep, pids: w.ask(keep))
+        self.assertIn('k', {c for c, _, _ in fails})
+        self.assertEqual(stats['r1_patient_set_differences'], 0)
+
+    def test_downward_closure(self):
+        # a set found while a subset is absent: the evaluator's own raw reading is inconsistent
+        w = World({'p': {S('A'): ts.NONE, S('B'): ts.FOUND, S('A', 'B'): ts.FOUND}}, {'p': 'none'})
+        self.assertIn('downward closure', {c for c, _, _ in w.check()[0]})
+        w = World({'p': {S('A'): ts.FOUND, S('B'): ts.FOUND, S(): ts.NONE}}, {'p': 'none'})
+        self.assertIn('downward closure', {c for c, _, _ in w.check()[0]})       # found while the period is absent
+        w = World(TABLE, STATUSES)
+        self.assertNotIn('downward closure', {c for c, _, _ in w.check()[0]})
+        self.assertIn('downward closure', {c for c, _, _ in w.check(w.mutated('v', period='absent', k=1, **{'class': 'part'}))[0]})
+
+
+class Floor(unittest.TestCase):
+    def test_the_fixture_with_no_coupled_full_match_fails(self):
+        request = {'vacuous': False, 'structure_failures': 0, 'step_count_failures': 0, 'coupled_full_matches': 0}
+        report = m.finish_coupled({'requests': {'two-step': request}})
+        self.assertFalse(report['coupled_floor_met'])
+        self.assertEqual(m.exit_code(report), 1)
+        report = m.finish_coupled({'requests': {'two-step': {**request, 'coupled_full_matches': 4}}})
+        self.assertEqual((report['coupled_floor_met'], m.exit_code(report)), (True, 0))
 
 
 class Exit(unittest.TestCase):
@@ -427,6 +617,96 @@ class Served(unittest.TestCase):
         spec = m.spec_of(self.graph('stated'))
         with self.assertRaises(store_trajectory.RequestError):
             self.served.store.match({**spec, 'partial': 1})
+
+
+class Rest(unittest.TestCase):
+    """The commands that follow checkpoint 1: worlds, defects, latency, budget, scope, regeneration and the ruled job."""
+
+    def test_the_planted_defects_and_their_catchers_are_the_code_under_tests(self):
+        self.assertEqual(set(m.CATCHERS), set(sp.DEFECTS))
+        self.assertEqual(set(m.CATCHERS.values()), {'worlds', 'structure', 'step_counts', 'coupled'})
+
+    def test_the_worlds_check_passes_the_code_and_catches_planted_defects(self):
+        clean = m.worlds_of(240, 'd61-test')
+        self.assertEqual(clean['failing_cases'], 0, clean['examples'])
+        self.assertGreater(clean['claims']['found single'], 0)
+        self.assertIn('a derived user step (Nth, count, value condition)', clean['features_not_covered'])
+        self.assertIn('during', clean['floors_short'])
+        # the harness drawing the plan names catches these on a small run; the others are shown by `defects`
+        for defect in ('drop_scope', 'drop_anchor_step', 'drop_hidden_step', 'coded_dropped'):
+            caught = m.worlds_of(900, 'd61-test', defect=defect)
+            self.assertGreater(caught['failing_cases'], 0, defect)
+
+    def test_the_worlds_report_is_vacuous_below_its_floors(self):
+        report = m.worlds_of(30, 'd61-test')
+        self.assertTrue(report['vacuous'])
+        self.assertEqual(m.exit_code(report), 1)
+
+    def test_a_ruled_label_is_refused_without_the_flag(self):
+        with self.assertRaises(SystemExit):
+            m.check_label(m.WORLDS_SEED)
+        self.assertEqual(m.check_label(m.WORLDS_SEED, ruled=True), m.WORLDS_SEED)
+
+    def test_a_check_claims_failure_names_the_claim(self):
+        class Q:
+            def __init__(self, possible, exact=False):
+                self._p, self._e = possible, exact
+
+            def possible(self):
+                return self._p
+
+            def exact(self):
+                return self._e
+        ask = lambda keep: Q(False)
+        wrong, seen = m.check_claims({'steps': {'A': 'found'}, 'class': 'part', 'k': 0, 'complete': False}, ['A'], ask)
+        self.assertEqual(len(wrong), 1)
+        wrong, _ = m.check_claims({'steps': {'A': 'absent'}, 'class': 'nothing', 'k': 0, 'complete': True}, ['A'], lambda keep: Q(True))
+        self.assertTrue(wrong)
+        wrong, seen = m.check_claims({'steps': {'A': 'absent'}, 'class': 'nothing', 'k': 0, 'complete': True}, ['A'], ask)
+        self.assertEqual((wrong, seen['absent single'], seen['complete k+1 set']), ([], 1, 1))
+
+    def test_budget_differences_split_toward_undecided_from_the_rest(self):
+        small = {'results': [{'patient_id': 'a', 'partial': {'class': 'undecided', 'steps': {'A': 'undecided'}}},
+                             {'patient_id': 'b', 'partial': {'class': 'part', 'steps': {'A': 'found'}}},
+                             {'patient_id': 'c', 'partial': {'class': 'part', 'steps': {'A': 'found'}}}]}
+        large = {'results': [{'patient_id': 'a', 'partial': {'class': 'part', 'steps': {'A': 'found'}}},
+                             {'patient_id': 'b', 'partial': {'class': 'nothing', 'steps': {'A': 'absent'}}},
+                             {'patient_id': 'c', 'partial': {'class': 'part', 'steps': {'A': 'found'}}}]}
+        self.assertEqual(m.budget_differences(small, large), {'a': 'toward undecided', 'b': 'other'})
+
+    def test_scope_names_an_untouched_file_and_a_stray_one(self):
+        ok = m.scope_of(['tools/d61_measure.py', 'verification/d61-census-report.json', 'verification/e3d-arms-report.json'])
+        self.assertEqual(ok['failure_total'], 0)
+        bad = m.scope_of(['patterns/execution_store.py', 'tools/unrelated.py', 'demos/mockups/shared/core.js'])
+        self.assertEqual(bad['untouched_changed'], ['patterns/execution_store.py', 'demos/mockups/shared/core.js'])
+        self.assertEqual(bad['not_allowed'], ['tools/unrelated.py'])
+        self.assertEqual(bad['failure_total'], 3)
+
+    def test_regeneration_equal_ignores_timings_and_digests_and_names_the_rest(self):
+        old = {'a': 1, 'seconds': 3, 'artifacts': {'x': 'y'}, 'result_sha256': 'p', 'b': {'c': [1, 2]}}
+        new = {'a': 1, 'seconds': 9, 'artifacts': {'x': 'z'}, 'result_sha256': 'q', 'b': {'c': [1, 2]}}
+        self.assertEqual(m.regeneration_equal(old, new), (True, []))
+        self.assertEqual(m.regeneration_equal(old, {**new, 'b': {'c': [1, 3]}}), (False, ['/b/c/1']))
+
+    def test_the_regenerated_set_is_the_plans_27_and_two_are_frozen(self):
+        self.assertEqual(len(m.REGENERATED), 27)
+        self.assertEqual(len(m.FROZEN), 2)
+        self.assertFalse({p for _, _, p in m.REGENERATED.values()} & set(m.FROZEN))
+
+    def test_ruled_and_regenerate_are_not_run_by_accident(self):
+        with self.assertRaises(SystemExit):
+            m.main(['ruled'])
+        with self.assertRaises(SystemExit):
+            m.main(['regenerate'])      # needs --output
+        for argv in (['worlds', '--label', m.WORLDS_SEED], ['defects', '--label', m.DEFECTS_SEED, '--cohorts', 'page'],
+                     ['latency', '--cohorts', '7701']):
+            with self.assertRaises(SystemExit) as caught:
+                m.main([*argv, '--output', '/tmp/x'])
+            self.assertIn('ruled', str(caught.exception), argv)
+
+    def test_percentile(self):
+        self.assertEqual(m.percentile([5, 1, 3, 2, 4], 0.5), 3)
+        self.assertIsNone(m.percentile([], 0.5))
 
 
 if __name__ == '__main__':

@@ -425,6 +425,7 @@ class TrajectoryStoreTests(unittest.TestCase):
         with mock.patch.object(store_partial, 'DEADLINE_S', 0.0):
             _, flagged = self.flagged(requests(self.pids)['plain'])
         self.assertEqual(flagged['partial_stopped'], 'DEADLINE')
+        self.assertEqual(flagged['partial_stopped_level'], 1)      # no fixed steps here: the first set not asked is a single
         self.assertEqual(flagged['partial_requests'], 0)
         examined = [r['partial'] for r in flagged['results'] if 'partial' in r]
         self.assertTrue(examined)
@@ -443,7 +444,7 @@ class TrajectoryStoreTests(unittest.TestCase):
             return real(*args, **kw)
         with mock.patch.object(sc, 'match', refuse_the_second):
             status, body = self.served.post({**requests(self.pids)['plain'], 'partial': True})
-        self.assertEqual((status, body), (400, {'error': 'INVALID_CONDITIONS', 'by': 'store'}))
+        self.assertEqual((status, body), (400, {'error': 'PARTIAL_INVALID_CONDITIONS', 'by': 'store'}))
 
     def test_the_server_can_leave_the_store_out(self):
         bare = Running(trajectory_store=False)

@@ -37,6 +37,11 @@ FOUND = ('exact', 'possible')
 # the keys of a sub-result that say why a not_comparable answer is one, and which steps
 REASON_KEYS = ('uncovered_steps', 'unrecorded_steps', 'excluded_steps')
 CLASSES = ('part', 'nothing', 'nothing (not comparable)', 'undecided')
+# Planted defects (rule 3), set only by `tools/d61_measure.py defects` and its tests; None in every served run.
+_DEFECT = None
+DEFECTS = ('keep_relaxations', 'drop_scope', 'drop_hidden_step', 'drop_anchor_step', 'drop_induced_relation', 'undecided_as_found',
+           'uncovered_as_absent', 'coded_dropped', 'stop_at_singles', 'k_from_singles', 'found_only_lattice', 'drop_full_found',
+           'skip_relaxed_unresolved', 'uncovered_complete', 'largest_unordered', 'anchor_counted')
 
 
 def anchor_identical(query, conditions, hidden):
@@ -77,21 +82,32 @@ def restrict(query, conditions, keep, fixed):
     changed."""
     kept = set(keep) | set(fixed)
     ok = lambda end: end in kept or end in ANCHORS  # noqa: E731
-    sub = {**query, 'steps': [s for s in query['steps'] if s['id'] in kept],
-           'relations': [r for r in query.get('relations', []) if ok(r['from']) and ok(r['to'])],
+    relations = [r for r in query.get('relations', []) if ok(r['from']) and ok(r['to'])]
+    if _DEFECT == 'drop_scope':
+        relations = [r for r in relations if not r['id'].startswith('index:scope')]
+    if _DEFECT == 'drop_induced_relation':
+        among = [r for r in relations if r['from'] in keep and r['to'] in keep]
+        if among:
+            relations = [r for r in relations if r is not among[0]]
+    sub = {**query, 'steps': [s for s in query['steps'] if s['id'] in kept], 'relations': relations,
            'relaxations': [], 'budget': '0'}
+    if _DEFECT == 'keep_relaxations':
+        sub['relaxations'], sub['budget'] = list(query.get('relaxations', [])), query.get('budget', '0')
     if not conditions:
         return sub, None
     steps = {k: v for k, v in (conditions.get('steps') or {}).items() if k in kept}
-    coded = 'exclude_kinds' in conditions
+    coded = 'exclude_kinds' in conditions and _DEFECT != 'coded_dropped'
     profile = conditions['profile']
     if profile in (sc.GENE_PROFILE, sc.GENE_CODED_PROFILE) and not any('gene' in v for v in steps.values()):
         profile = sc.CODED_PROFILE if coded else ('execution-store-conditions-1.2' if any('relative' in v for v in steps.values())
                                                   else 'execution-store-conditions-1.1')
     if not coded and not steps:
         return sub, None
-    out = {k: v for k, v in conditions.items() if k not in ('steps', 'relaxations', 'profile')}
+    out = {k: v for k, v in conditions.items() if k not in ('steps', 'relaxations', 'profile') and
+           not (k == 'exclude_kinds' and _DEFECT == 'coded_dropped')}
     out['profile'], out['steps'] = profile, steps
+    if _DEFECT == 'keep_relaxations' and conditions.get('relaxations'):
+        out['relaxations'] = [x for x in conditions['relaxations'] if x.get('step') in kept]
     return sub, out
 
 
@@ -105,7 +121,9 @@ def category(result):
     if status == 'none':
         return 'absent' if result.get('complete', True) else 'undecided'
     if status == 'not_comparable':
-        return 'uncovered'
+        return 'absent' if _DEFECT == 'uncovered_as_absent' else 'uncovered'
+    if (status == 'unresolved' and _DEFECT == 'undecided_as_found') or (status == 'relaxed' and _DEFECT == 'keep_relaxations'):
+        return 'found'
     return 'undecided'
 
 
@@ -136,7 +154,14 @@ def parts(run, query, conditions, answer, hidden, started, windowed=None, deadli
     hidden = list(dict.fromkeys(hidden))
     anchor = anchor_identical(query, conditions, hidden)
     fixed = [*hidden, *anchor]
+    if _DEFECT == 'drop_hidden_step':
+        fixed = list(anchor)
+    if _DEFECT == 'drop_anchor_step':
+        fixed = list(hidden)
     steps = counted_steps(query, conditions, hidden)
+    if _DEFECT == 'anchor_counted':
+        steps, anchor = user_steps(query, hidden), []
+        fixed = list(hidden)
     n = len(steps)
     out = {'rule': PARTIAL_RULE, 'n': n, 'steps': steps, 'anchor': anchor, 'patients': {}, 'requests': 0,
            'counts': {'part': 0, 'nothing': 0, 'nothing_not_comparable': 0, 'undecided': 0, 'stopped': 0}}
@@ -146,10 +171,14 @@ def parts(run, query, conditions, answer, hidden, started, windowed=None, deadli
     ok_window = (lambda pid: True) if windowed is None else (lambda pid: pid in windowed)
     examined = [pid for pid, r in results.items() if r['status'] in NONMATCH and ok_window(pid)] if n >= 2 else []
     level1 = [pid for pid, r in results.items() if ok_window(pid) and r['status'] in (*NONMATCH, 'relaxed', 'unresolved')]
+    if _DEFECT == 'skip_relaxed_unresolved':
+        level1 = [pid for pid in level1 if results[pid]['status'] in NONMATCH]
     full_found = [pid for pid, r in results.items() if r['status'] in FOUND]
+    if _DEFECT == 'drop_full_found':
+        full_found = []
     deadline = started + deadline_s
     longest = 0.0
-    state = {'stopped': None}
+    state = {'stopped': None, 'level': None}
     skipped = set()       # patients a wanted sub-request was not started for
 
     def ask(keep, pids):
@@ -164,6 +193,8 @@ def parts(run, query, conditions, answer, hidden, started, windowed=None, deadli
             state['stopped'] = state['stopped'] or 'DEADLINE'
         if state['stopped']:
             skipped.update(pids)
+            if state['level'] is None:
+                state['level'] = len(keep)
             return None
         sub_query, sub_conditions = restrict(query, conditions, keep, fixed)
         t0 = clock()
@@ -202,13 +233,14 @@ def parts(run, query, conditions, answer, hidden, started, windowed=None, deadli
                 found[pid][s] = r
                 carry[pid].add(s)
             elif cat == 'undecided':
-                carry[pid].add(s)
+                if _DEFECT != 'found_only_lattice':
+                    carry[pid].add(s)
             elif cat == 'absent':
                 absent[pid].add(s)
             else:
                 uncovered[pid][s] = r
     # Levels 2 to n - 1, over the examined patients, each set only where every subset one smaller was found or undecided.
-    for size in range(2, n):
+    for size in range(2, 1 if _DEFECT == 'stop_at_singles' else n):
         tried = False
         for combo in combinations(steps, size):
             s = frozenset(combo)
@@ -225,7 +257,8 @@ def parts(run, query, conditions, answer, hidden, started, windowed=None, deadli
                     found[pid][s] = r
                     carry[pid].add(s)
                 elif cat == 'undecided':
-                    carry[pid].add(s)
+                    if _DEFECT != 'found_only_lattice':
+                        carry[pid].add(s)
                 elif cat == 'absent':
                     absent[pid].add(s)
                 else:
@@ -246,10 +279,15 @@ def parts(run, query, conditions, answer, hidden, started, windowed=None, deadli
     stopped = state['stopped']
     if stopped:
         out['stopped'] = stopped
+        out['stopped_level'] = state['level']   # the size of the first set not asked (0: the fixed-only check)
     relations = [r for r in query.get('relations', []) if r['from'] in steps and r['to'] in steps]
     order = {x: i for i, x in enumerate(steps)}
     for pid in examined:
         sets = found[pid]
+        if _DEFECT == 'k_from_singles':      # k = the number of singles found, as if the steps matched jointly
+            singles = [s for s in sets if len(s) == 1]
+            if len(singles) > 1:
+                sets = {**sets, frozenset().union(*singles): sets[singles[0]]}
         k = max((len(s) for s in sets), default=0)
         proven = set().union(*sets) if sets else set()
         step_map, not_comparable = {}, {}
@@ -274,16 +312,18 @@ def parts(run, query, conditions, answer, hidden, started, windowed=None, deadli
             klass = 'nothing (not comparable)'
         else:
             klass = 'undecided'
-        if k >= n:
+        ruled_by = absent[pid] | (set(uncovered[pid]) if _DEFECT == 'uncovered_complete' else set())
+        if k >= n or _DEFECT == 'stop_at_singles':
             complete = True
         else:
-            complete = not stopped and all(any(a <= frozenset(c) for a in absent[pid]) for c in combinations(steps, k + 1))
+            complete = not stopped and all(any(a <= frozenset(c) for a in ruled_by) for c in combinations(steps, k + 1))
         largest, held = None, {}
         if k:
-            best = min((s for s in sets if len(s) == k),
-                       key=lambda s: (0 if sets[s]['status'] == 'exact' else 1,
-                                      -sum(1 for r in relations if r['from'] in s and r['to'] in s),
-                                      tuple(sorted(order[x] for x in s))))
+            pick = max if _DEFECT == 'largest_unordered' else min
+            best = pick((s for s in sets if len(s) == k),
+                        key=lambda s: (0 if sets[s]['status'] == 'exact' else 1,
+                                       -sum(1 for r in relations if r['from'] in s and r['to'] in s),
+                                       tuple(sorted(order[x] for x in s))))
             r = sets[best]
             largest = {'steps': [x for x in steps if x in best], 'certainty': r['status'], 'binding': r.get('binding', {})}
             if 'witness' in r:

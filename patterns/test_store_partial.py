@@ -411,6 +411,24 @@ class Stopping(unittest.TestCase):
         out = sp.parts(run, query(), None, answer({'p': 'none'}), ['@h'], 0.0, clock=clock, deadline_s=1.2)
         self.assertEqual(out['stopped'], 'DEADLINE')
         self.assertEqual(out['requests'], 1)      # the fixed-only request; the singles would end past the deadline (1.3 + 0.3)
+        self.assertEqual(out['stopped_level'], 1)   # the first set not asked is a single
+
+    def test_the_stopped_level_is_the_size_of_the_first_set_not_asked(self):
+        for deadline, level in ((0.2, 0), (1.4, 2)):
+            clock = self.Clock()
+
+            def run(sub, conditions, pids):
+                clock.t += 0.3
+                keep = frozenset(s['id'] for s in sub['steps'] if s['id'] in COUNTED)
+                return [{'patient_id': p, 'status': 'exact' if len(keep) <= 1 else 'none', 'complete': True, 'binding': {}}
+                        for p in pids]
+            clock.t = 0.2 if level == 0 else 0.0
+            out = sp.parts(run, query(), None, answer({'p': 'none'}), ['@h'], 0.0, clock=clock, deadline_s=deadline)
+            self.assertEqual(out['stopped'], 'DEADLINE', deadline)
+            self.assertEqual(out['stopped_level'], level, deadline)
+        table = {'p': {S('A'): FOUND}}
+        out, _ = run_parts(table, {'p': 'none'})
+        self.assertNotIn('stopped_level', out)
 
     def test_a_stopped_patient_is_never_nothing(self):
         clock = self.Clock()
