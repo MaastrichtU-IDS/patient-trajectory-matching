@@ -268,6 +268,8 @@ class TrajectoryStoreTests(unittest.TestCase):
                                                'steps': {'A': {'count': [2]}}}}, 'COUNT_MUST_BE_AN_OBJECT'),
             'a count span beyond any record': ({**requests(self.pids)['count'], 'conditions': {'profile': 'execution-store-conditions-1.1',
                                                 'steps': {'A': {'count': {'at_least': 2, 'within': {'span': -10 ** 10}}}}}}, 'TIME_OUT_OF_RANGE'),
+            'a partial flag that is a number': ({**good, 'partial': 1}, 'PARTIAL_MUST_BE_BOOLEAN'),   # D61
+            'a partial flag that is a string': ({**good, 'partial': 'true'}, 'PARTIAL_MUST_BE_BOOLEAN'),
         }
         # Who refused: the server's own check before the store, or the store (or engine) by its code.
         by_store = {'UNSUPPORTED_PROFILE', 'INVALID_FACTOR', 'INVALID_CONDITIONS', 'EXCLUDE_KIND_UNSUPPORTED'}
@@ -348,6 +350,100 @@ class TrajectoryStoreTests(unittest.TestCase):
             store.close()
             self.assertEqual(list((tmp / 'root').iterdir()), [])
             self.assertEqual(store.status()['error'], 'STORE_CLOSED')
+
+    # D61: `partial: true` adds the partial match beside an answer and changes nothing else.
+
+    PARTIAL_KEYS = set(store_trajectory.PARTIAL_KEYS)
+
+    def flagged(self, spec):
+        """(the answer without the flag, the answer with it) through the endpoint."""
+        status, plain = self.served.post(spec)
+        self.assertEqual(status, 200, plain)
+        status, flagged = self.served.post({**spec, 'partial': True})
+        self.assertEqual(status, 200, flagged)
+        return plain, flagged
+
+    @staticmethod
+    def without_partial(answer):
+        out = {k: v for k, v in answer.items() if k not in store_trajectory.PARTIAL_KEYS and k != 'elapsed_ms'}
+        out['results'] = [{k: v for k, v in r.items() if k != 'partial'} for r in answer['results']]
+        return out
+
+    def test_without_the_flag_nothing_of_the_partial_is_in_the_answer(self):
+        for name, spec in requests(self.pids).items():
+            with self.subTest(name):
+                _, body = self.served.post(spec)
+                self.assertFalse(self.PARTIAL_KEYS & set(body))
+                self.assertFalse(any('partial' in r for r in body['results']))
+                _, again = self.served.post({**spec, 'partial': False})
+                self.assertEqual(self.without_partial(again), self.without_partial(body))
+                self.assertFalse(self.PARTIAL_KEYS & set(again))
+
+    def test_the_flag_changes_no_existing_answer(self):
+        for name, spec in requests(self.pids).items():
+            with self.subTest(name):
+                plain, flagged = self.flagged(spec)
+                self.assertEqual(self.without_partial(flagged), self.without_partial(plain))
+
+    def test_a_partial_is_on_exactly_the_non_matches_with_a_window_of_a_request_of_two_counted_steps(self):
+        for name, spec in requests(self.pids).items():
+            with self.subTest(name):
+                plain, flagged = self.flagged(spec)
+                counted = len(spec['query']['steps'])
+                have = {r['patient_id'] for r in flagged['results'] if 'partial' in r}
+                want = {r['patient_id'] for r in plain['results'] if r['status'] in ('none', 'not_comparable')} if counted >= 2 else set()
+                self.assertEqual(have, want)
+                self.assertEqual(sum(flagged['partial_counts'][c] for c in ('part', 'nothing', 'nothing_not_comparable', 'undecided')), len(want))
+                self.assertEqual(flagged['partial_steps'], [s['id'] for s in spec['query']['steps']])
+                self.assertEqual(set(flagged['step_counts']), set(flagged['partial_steps']))
+                self.assertEqual(flagged['partial_rule'], 'induced_subpattern_v1')
+                self.assertNotIn('partial_stopped', flagged)
+                self.assertLessEqual(flagged['partial_requests'], 2 ** counted - 1)
+
+    def test_a_partial_part_is_a_real_match_with_its_binding_described(self):
+        parts = []
+        for name, spec in requests(self.pids).items():
+            _, flagged = self.flagged(spec)
+            parts += [(name, r) for r in flagged['results'] if r.get('partial', {}).get('class') == 'part']
+        self.assertTrue(parts)
+        for name, r in parts:
+            p = r['partial']
+            self.assertGreaterEqual(p['k'], 1)
+            self.assertEqual(p['largest']['steps'], [s for s in p['steps'] if p['steps'][s] == 'found' and s in p['largest']['steps']])
+            for step in p['largest']['steps']:
+                d = p['largest']['binding'][step]
+                self.assertTrue(d['id'] and (d.get('derived') or isinstance(d['start'][0], (int, float))), (name, step, d))
+            self.assertIn(p['largest']['certainty'], ('exact', 'possible'))
+
+    def test_the_main_time_is_the_main_match_only_and_the_partial_has_its_own(self):
+        _, flagged = self.flagged(requests(self.pids)['plain'])
+        self.assertIsInstance(flagged['partial_ms'], int)
+        self.assertIsInstance(flagged['elapsed_ms'], int)
+
+    def test_a_partial_counted_from_the_start_of_the_call_stops_at_its_deadline(self):
+        from patterns import store_partial
+        with mock.patch.object(store_partial, 'DEADLINE_S', 0.0):
+            _, flagged = self.flagged(requests(self.pids)['plain'])
+        self.assertEqual(flagged['partial_stopped'], 'DEADLINE')
+        self.assertEqual(flagged['partial_requests'], 0)
+        examined = [r['partial'] for r in flagged['results'] if 'partial' in r]
+        self.assertTrue(examined)
+        self.assertTrue(all(p['class'] == 'undecided' and p['stopped'] and not p['complete'] for p in examined))
+        self.assertFalse(flagged['step_counts_complete'])
+        self.assertEqual(flagged['partial_counts']['stopped'], len(examined))
+
+    def test_a_refused_sub_request_is_a_named_refusal_not_a_silent_skip(self):
+        real = sc.match
+        calls = []
+
+        def refuse_the_second(*args, **kw):
+            calls.append(1)
+            if len(calls) == 2:
+                raise ValueError('INVALID_CONDITIONS: scripted')
+            return real(*args, **kw)
+        with mock.patch.object(sc, 'match', refuse_the_second):
+            status, body = self.served.post({**requests(self.pids)['plain'], 'partial': True})
+        self.assertEqual((status, body), (400, {'error': 'INVALID_CONDITIONS', 'by': 'store'}))
 
     def test_the_server_can_leave_the_store_out(self):
         bare = Running(trajectory_store=False)
