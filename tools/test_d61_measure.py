@@ -6,6 +6,7 @@ import copy
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import unittest
 
@@ -630,8 +631,10 @@ class Rest(unittest.TestCase):
         clean = m.worlds_of(240, 'd61-test')
         self.assertEqual(clean['failing_cases'], 0, clean['examples'])
         self.assertGreater(clean['claims']['found single'], 0)
-        self.assertIn('a derived user step (Nth, count, value condition)', clean['features_not_covered'])
-        self.assertIn('during', clean['floors_short'])
+        self.assertTrue(any('value conditions' in f for f in clean['features_not_covered']))
+        self.assertGreater(clean['features']['a derived user step'], 0)
+        self.assertGreater(clean['features']['during'], 0)
+        self.assertGreater(clean['claims']['holds verdict'], 0)
         # the harness drawing the plan names catches these on a small run; the others are shown by `defects`
         for defect in ('drop_scope', 'drop_anchor_step', 'drop_hidden_step', 'coded_dropped'):
             caught = m.worlds_of(900, 'd61-test', defect=defect)
@@ -707,6 +710,60 @@ class Rest(unittest.TestCase):
     def test_percentile(self):
         self.assertEqual(m.percentile([5, 1, 3, 2, 4], 0.5), 3)
         self.assertIsNone(m.percentile([], 0.5))
+
+
+class RegenerateTable(unittest.TestCase):
+    """Every command of `regenerate`'s table parses against its own tool, without running a measurement."""
+
+    class Parsed(Exception):
+        pass
+
+    def parse_python(self, tool, argv):
+        import argparse
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('regen_' + Path(tool).stem, m.ROOT / tool)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
+        original, got = argparse.ArgumentParser.parse_args, {}
+
+        def capture(parser, args=None, namespace=None):
+            got['args'] = original(parser, args, namespace)
+            raise self.Parsed()
+        argparse.ArgumentParser.parse_args = capture
+        try:
+            with self.assertRaises(self.Parsed):
+                module.main(argv)
+        finally:
+            argparse.ArgumentParser.parse_args = original
+            sys.modules.pop(spec.name, None)
+        return got['args'], (m.ROOT / tool).read_text()
+
+    def test_every_command_parses_against_its_tool(self):
+        for name, (tool, argv, path) in m.REGENERATED.items():
+            line = [a.format(node='node', path='/tmp/out.json') for a in argv]
+            if tool == 'node':
+                script = line[0]
+                source = (m.ROOT / script).read_text()
+                self.assertIn(f'{script.split("/")[-1]} {line[1]}', source, name)      # the usage text names the command
+                self.assertIn('--output', source, name)
+                self.assertEqual(line[2], '--output', name)
+                continue
+            parsed, source = self.parse_python(line[0], line[1:])
+            self.assertEqual(parsed.command, line[1], name)
+            if '--output' not in line:       # the tool writes its own report: to the path the table names
+                self.assertIn(path, source, name)
+
+    def test_the_table_is_the_stale_set_the_provenance_check_reports(self):
+        import re
+        out = subprocess.run([sys.executable, str(m.ROOT / 'tools/check_report_provenance.py')], capture_output=True, text=True,
+                             cwd=m.ROOT).stdout
+        stale = {re.match(r'::error::(verification/[^:]*):', l).group(1) for l in out.splitlines() if l.startswith('::error::')}
+        in_table = {p for _, _, p in m.REGENERATED.values()}
+        # after the ruled job's regeneration nothing is stale; before it, the stale set is the table
+        self.assertTrue(not stale or stale == in_table, sorted(stale ^ in_table))
+        for p in in_table:
+            self.assertTrue((m.ROOT / p).is_file(), p)
 
 
 if __name__ == '__main__':

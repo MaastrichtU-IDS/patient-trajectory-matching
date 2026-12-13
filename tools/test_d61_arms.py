@@ -123,18 +123,16 @@ class Rule5(unittest.TestCase):
         stats, fails = self.run_case({frozenset('A'): {'p': 'possible'}}, {frozenset('A'): {'p': 'none'}})
         self.assertEqual(fails, [])
 
-    def test_larger_sets_are_asked_only_above_found_or_undecided_subsets(self):
-        asked = []
-
-        class Spy(Fake):
-            def match(self, request, partial=False):
-                asked.append(frozenset(s['id'] for s in request['query']['steps']))
-                return super().match(request)
-        a.arm_case(spec(('A', 'B', 'C')), Spy({frozenset('A'): {'p': 'exact'}, frozenset('B'): {'p': 'exact'}}),
-                   Fake({}), a.Counter(), [], 'x', 'case')
-        self.assertIn(frozenset('AB'), asked)               # both singles found for p
-        self.assertNotIn(frozenset('AC'), asked)            # C is absent for p, and nothing is found for q
-        self.assertNotIn(frozenset('BC'), asked)
+    def test_sets_the_lattice_does_not_ask_are_counted_apart(self):
+        stats = a.Counter()
+        a.arm_case(spec(('A', 'B', 'C')), Fake({frozenset('A'): {'p': 'exact'}, frozenset('B'): {'p': 'exact'}}),
+                   Fake({frozenset('A'): {'p': 'exact'}, frozenset('B'): {'p': 'exact'}}), stats, [], 'x', 'case')
+        # the lattice asks p's singles, AB (both found) and no set with C; the sets it does not ask are counted under their own key
+        self.assertGreater(stats['stated: complete_none (set the lattice does not ask)'], 0)
+        self.assertEqual(stats['stated: exact'], 2 + (0))      # p's A and B only: AB is none for p (a complete none counts below)
+        lattice = stats['stated: exact'] + stats['stated: complete_none']
+        every = lattice + stats['stated: exact (set the lattice does not ask)'] + stats['stated: complete_none (set the lattice does not ask)']
+        self.assertGreater(every, lattice)
 
 
 class Rule6(unittest.TestCase):

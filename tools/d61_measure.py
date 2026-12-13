@@ -1064,6 +1064,14 @@ def worlds_base(rng, coded, hidden_steps):
         steps.append({'id': 'P', 'concept': head['concept'], 'occurrence': head['occurrence']})
     ids = [s['id'] for s in steps]
     relations, relaxations = [], []
+    # Derived user steps (D32's readings): an Nth or Nth-from-last occurrence, or a count within a span, on an `any` step.
+    derived = {}
+    for st in steps[:n]:
+        if st['occurrence'] == 'any' and rng.random() < 0.3:
+            if rng.random() < 0.5:
+                derived[st['id']] = {'occurrence': {rng.choice(('nth', 'nth_last')): rng.choice((2, 2, 3))}}
+            else:
+                derived[st['id']] = {'count': {'at_least': rng.choice((2, 2, 3)), 'within': {'span': rng.randint(2, 8)}}}
 
     def after(a, b, name):
         lo = rng.randint(-4, 2)
@@ -1080,6 +1088,14 @@ def worlds_base(rng, coded, hidden_steps):
                 after('P', j, f'edge:P{j}')
             else:
                 after(j, 'P', f'edge:{j}P')
+    # `during`: the first step's start inside the second's exposure, up to a grace after its end (the first is no Nth step: it
+    # needs a bound event with an end)
+    if rng.random() < 0.3:
+        pool = [i for i in ids[:n] if not ('occurrence' in derived.get(i, {}))]
+        if pool and len(ids[:n]) >= 2:
+            a = rng.choice(pool)
+            b = rng.choice([i for i in ids[:n] if i != a])
+            relations.append({'id': 'edge:D', 'kind': 'during', 'from': a, 'to': b, 'grace': rng.randint(0, 2)})
     if rng.random() < 0.4:
         relations.append({'id': 'edge:S', 'kind': 'after', 'from': 'START', 'to': rng.choice(ids), 'min': rng.randint(-1, 1)})
     if rng.random() < 0.3:
@@ -1093,7 +1109,10 @@ def worlds_base(rng, coded, hidden_steps):
             relaxations.append({'id': f"x:{r['id']}", 'kind': 'extend_max', 'relation': r['id'], 'max': r['max'] + 2, 'cost': '0.25'})
     query = {'profile': tg.PROFILE_ID, 'scope': rng.choice(tg.SCOPES), 'steps': steps, 'relations': relations,
              'relaxations': relaxations, 'budget': rng.choice((0, '0.5', '1')), 'search_budget': 40000}
-    conditions = {'profile': d52.CODED, 'steps': {}, 'exclude_kinds': list(d52.KINDS)} if coded else None
+    if coded:
+        conditions = {'profile': d52.CODED, 'steps': derived, 'exclude_kinds': list(d52.KINDS)}
+    else:
+        conditions = {'profile': 'execution-store-conditions-1.1', 'steps': derived} if derived else None
     return query, conditions, anchor
 
 
@@ -1110,7 +1129,76 @@ def truth_query(query, keep, anchors):
     return out
 
 
-def check_claims(p, counted, ask):
+def truth_conditions(conditions, tq):
+    """The original conditions of the steps the restricted truth query keeps (None when no derived step is left)."""
+    live = {st['id'] for st in tq['steps']}
+    kept = {sid: raw for sid, raw in ((conditions or {}).get('steps') or {}).items() if sid in live}
+    return {'steps': kept} if kept else None
+
+
+def derived_question():
+    """The worlds question with an anchored period (as `d52_measure.anchored_question`) and D32's derived steps and `during`
+    (as `trajectory_graph_worlds._DerivedQuestion`): the period is placed per world from the hidden step's anchor; the scope
+    reads the start clamped at birth, relations from START the unclamped start (D52, Q2); counts are by span only (a count
+    in the index period is refused by the translator, `INDEX_PERIOD_COUNT_UNSUPPORTED`)."""
+    import d52_measure as d52
+    from patterns import trajectory_graph_worlds as tw
+    Anchored = d52.anchored_question()
+
+    class AnchoredDerived(tw._DerivedQuestion):
+        def __init__(self, query, conditions, events, all_worlds, spec, statics, mentions=frozenset()):
+            super().__init__(query, conditions, (), events, all_worlds, None, mentions)
+            self.anch = Anchored(query, (), events, all_worlds, spec, statics, mentions)
+
+        def holds(self, t, chosen, lenient=False):
+            per = self.anch.period(t)
+            if per is None:
+                return False
+            start, end = per
+            clamped = max(0, start)
+            bound, times = dict(chosen), {}
+            for st in self.steps:
+                spec = self.derived.get(st)
+                if spec is not None and spec[0] == 'nth':
+                    starts = sorted(t[e['sv']] for e in self.coded[st])
+                    if len(starts) < spec[2]:
+                        return False
+                    times[st] = starts[spec[2] - 1] if spec[1] == 'nth' else starts[-spec[2]]
+                    continue
+                if self.occurrence[st] != 'any':
+                    e = self.target(st, t)
+                    if e is None:
+                        return False
+                    bound[st] = e
+                if spec is not None and spec[0] == 'count':
+                    te = t[bound[st]['sv']]
+                    lo = te - spec[2]
+                    if sum(1 for x in self.coded[st] if x is not bound[st] and lo <= t[x['sv']] <= te) < spec[1] - 1:
+                        return False
+                times[st] = t[bound[st]['sv']]
+            for st in self.steps:
+                v = times[st]
+                if self.scope in ('from_start', 'within') and v < clamped:
+                    return False
+                if self.scope == 'within' and v > end:
+                    return False
+                if self.scope == 'after' and v < end:
+                    return False
+            value = lambda x: start if x == 'START' else end if x == 'END' else times[x]
+            for r in self.relations:
+                a, b = value(r['from']), value(r['to'])
+                if r['kind'] == 'after':
+                    if (r.get('min') is not None and b - a < r['min']) or (r.get('max') is not None and b - a > r['max']):
+                        return False
+                else:
+                    if b < a or b - t[bound[r['from']]['fv']] > r.get('grace', 0):
+                        return False
+            return True
+
+    return AnchoredDerived
+
+
+def check_claims(p, counted, ask, relations=()):
     """The failing claims of one served patient partial `p`, and how many of each kind were checked. `ask(keep)` is the
     worlds question of the restricted request: `.possible()` (some world), `.exact()` (every world)."""
     wrong, seen = [], Counter()
@@ -1137,6 +1225,21 @@ def check_claims(p, counted, ask):
             wrong.append(f'the largest set {list(keep)} is exact, but fails in some world')
         if len(keep) != p['k']:
             wrong.append('k differs from the size of the largest set')
+        # the per-relation verdicts: `holds` for exactly the original relations inside the set (each holding in some world
+        # with the set's steps), `unrelated` for exactly the pairs no relation joins
+        held = p.get('relations') or {}
+        inside = {r['id'] for r in relations if r['from'] in keep and r['to'] in keep}
+        said = {rid for rid, v in held.items() if v == 'holds'}
+        if said != inside:
+            wrong.append(f'the relations said to hold are {sorted(said)}, not those inside the set: {sorted(inside)}')
+        for rid in said & inside:
+            seen['holds verdict'] += 1
+            if not ask(keep, rid).possible():
+                wrong.append(f'relation {rid} is said to hold for the set {list(keep)}, but holds in no world')
+        related = {frozenset((r['from'], r['to'])) for r in relations if r['from'] in counted and r['to'] in counted}
+        unrelated = {f'{a}+{b}' for a, b in combinations(keep, 2) if frozenset((a, b)) not in related}
+        if {k for k, v in held.items() if v == 'unrelated'} != unrelated:
+            wrong.append('the unrelated pairs differ from the pairs no relation joins')
     elif p['k']:
         wrong.append('k above 0 with no largest set')
     if p['complete'] and not p.get('stopped'):
@@ -1162,6 +1265,7 @@ def worlds_snapshot(root, label, k, patients=30, requests=20, defect=None):
     from patterns import trajectory_graph_worlds as tw
     sp = _sp()
     Anchored = d52.anchored_question()
+    Derived = derived_question()
     rng = random.Random(f'd61/{label}/{k}')
     stress = k % 4 == 3
     ingest, statics = d52.tiny_ingest(rng, f'{k}', patients, stress)
@@ -1207,18 +1311,31 @@ def worlds_snapshot(root, label, k, patients=30, requests=20, defect=None):
                 events, all_worlds = tw.worlds(patient, d52.horizon_of(patient, statics[pid]))
                 cache = {}
 
-                def ask(keep, cache=cache, events=events, all_worlds=all_worlds, pid=pid, mentions=mentions):
-                    key = frozenset(keep)
+                def ask(keep, only=None, cache=cache, events=events, all_worlds=all_worlds, pid=pid, mentions=mentions):
+                    key = (frozenset(keep), only)
                     if key not in cache:
-                        cache[key] = Anchored(truth_query(query, keep, anchors), (), events, all_worlds, spec, statics[pid], mentions)
+                        tq = truth_query(query, keep, anchors)
+                        if only is not None:       # the one relation `only`, with the set's steps
+                            tq['relations'] = [r for r in tq['relations'] if r['id'] == only]
+                        tc = truth_conditions(conditions, tq)
+                        if tc or any(r['kind'] == 'during' for r in tq['relations']):
+                            cache[key] = Derived(tq, tc, events, all_worlds, spec, statics[pid], mentions)
+                        else:
+                            cache[key] = Anchored(tq, (), events, all_worlds, spec, statics[pid], mentions)
                     return cache[key]
-                wrong, counts = check_claims(p, counted, ask)
+                wrong, counts = check_claims(p, counted, ask, query['relations'])
                 seen.update(counts)
                 decided = sum(v for c, v in counts.items() if c in ('found single', 'absent single', 'complete k+1 set')
                               or c.startswith('found at'))
                 if decided:
                     features['decided claims'] += decided
-                    for feature, on in (('c2 or c3 inside a sub-request', bool(applied)), ('an anchor-identical step', has_anchor),
+                    user_derived = bool((conditions or {}).get('steps'))
+                    for feature, on in (('a derived user step', user_derived),
+                                        ('during', any(r['kind'] == 'during' for r in query['relations'])),
+                                        ('a count user step under an Nth hidden anchor (reported)', user_derived and any(
+                                            'count' in raw for raw in conditions['steps'].values())
+                                         and any(st['derived'] and 'nth' in st['derived'] for st in hsteps)),
+                                        ('c2 or c3 inside a sub-request', bool(applied)), ('an anchor-identical step', has_anchor),
                                         ('a relation between an anchor-identical step and a counted step', related),
                                         ('coded only', coded), ('k >= 3', counts['found at k=3'] > 0)):
                         if on:
@@ -1249,7 +1366,7 @@ def worlds_of(cases, label, defect=None, quiet=True, patients=30, requests=20):
     feature_floors = {f: (features[f], 100) for f in ('a derived user step', 'during', 'c2 or c3 inside a sub-request',
                       'an anchor-identical step', 'a relation between an anchor-identical step and a counted step',
                       'coded only', 'k >= 3')}
-    not_covered = ['a derived user step (Nth, count, value condition)', 'during']
+    not_covered = ['value conditions (a rise or a drop, D33): the tiny patients carry no measurement series']
     short = [f for f, (n, bar) in {**floors, **feature_floors}.items() if n < bar]
     return {'profile': PROFILES['worlds'], 'seed': label, 'defect': defect, 'cases': total, 'snapshots': k,
             'failing_cases': len(fails), 'failure_total': len(fails), 'examples': fails[:10],

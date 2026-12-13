@@ -148,13 +148,25 @@ def arm_case(spec, k2, t, stats, fails, label, name=''):
     for size in range(1, len(steps)):
         for combo in combinations(steps, size):
             s = frozenset(combo)
-            live = [pid for pid in (level1 if size == 1 else pids) if size == 1 or all(cats[pid].get(s - {x}) in ('found', 'undecided') for x in s)]
-            if not live:
+            every = level1 if size == 1 else pids
+            live = [pid for pid in every if size == 1 or all(cats[pid].get(s - {x}) in ('found', 'undecided') for x in s)]
+            if not every:
                 continue
             a, b = ask_k(s), ask_t(s)
-            for pid in live:
+            for pid in every:
                 kr, tr = a[pid], b[pid]
-                cats[pid][s] = m.category(kr)
+                lattice = pid in live
+                if lattice:
+                    cats[pid][s] = m.category(kr)
+                else:       # a set the lattice does not ask: checked and counted apart (the reading without the lattice)
+                    if (kr['status'] == 'excluded') != (tr['status'] == 'excluded'):
+                        continue
+                    kind = claim_kind(kr)
+                    if kind:
+                        stats[f'{setting}: {kind} (set the lattice does not ask)'] += 1
+                        if not e0.transition_ok(kr, tr):
+                            fails.append({'cohort': label, 'request': name, 'patient': pid, 'steps': sorted(s), 'K2': kr, 'T': tr})
+                    continue
                 if (kr['status'] == 'excluded') != (tr['status'] == 'excluded'):
                     stats['excluded in one arm only'] += 1
                     continue
@@ -192,6 +204,12 @@ def arms_of(items, tmp, setting=None, floor=FLOOR_STATED, enforce_floor=False):
     report = {'rule': 5, 'cohorts': [i.name for i in items], 'claims': dict(sorted(stats.items())),
               'stated_decided': stated, 'stated_exact': stats['stated: exact'], 'stated_complete_none': stats['stated: complete_none'],
               'coded_decided': stats['coded only: exact'] + stats['coded only: complete_none'],
+              'stated_decided_every_subset': stated + stats['stated: exact (set the lattice does not ask)']
+              + stats['stated: complete_none (set the lattice does not ask)'],
+              'projection': {'seeds': len([i for i in items if i.name != 'page']),
+                             'stated_decided_per_seed': round(stated / max(1, len([i for i in items if i.name != 'page'])), 1),
+                             'on_30_ruled_seeds': round(30 * stated / max(1, len([i for i in items if i.name != 'page']))),
+                             'floor': floor},
               'excluded_in_one_arm_only': stats['excluded in one arm only'], 'refused': dict(refused),
               'not_borne_out': len(fails), 'examples': fails[:10], 'floor': {'stated_decided': stated, 'bar': floor},
               'floor_met': stated >= floor}
@@ -460,7 +478,7 @@ def nothing_against_u(items, tmp):
     examined patients for whom U finds a counted step alone (`exact` or `possible`), the share K2 classes `part`."""
     import store_parity
     m = _m()
-    tally, r2 = defaultdict(Counter), defaultdict(Counter)
+    tally, r2, r2_examples = defaultdict(Counter), defaultdict(Counter), []
     for item in items:
         births = store_parity.birth_micros(item.cohort)
         served_u = {}
@@ -494,10 +512,15 @@ def nothing_against_u(items, tmp):
                     if any(singles[s][pid]['status'] in FOUND for s in steps):
                         r2[setting]['U finds a counted step'] += 1
                         r2[setting][f"K2 class {p['class']}"] += 1
+                        if p['class'] != 'part' and len(r2_examples) < 20:     # R2's misses, named: the case, the patient, U's verdicts
+                            r2_examples.append({'cohort': item.name, 'request': case['name'], 'setting': setting, 'patient_id': pid,
+                                                'k2_class': p['class'], 'k2_steps': p['steps'],
+                                                'u_singles': {s: singles[s][pid]['status'] for s in steps}})
         finally:
             for served in served_u.values():
                 served.close()
-    out = {'rule': 8, 'reported_not_a_bar': True, 'cohorts': [i.name for i in items], 'failure_total': 0, 'by_setting': {}, 'R2': {}}
+    out = {'rule': 8, 'reported_not_a_bar': True, 'cohorts': [i.name for i in items], 'failure_total': 0, 'by_setting': {}, 'R2': {},
+           'R2_misses': r2_examples}
     for setting, t in sorted(tally.items()):
         out['by_setting'][setting] = {
             **dict(t), 'nothing_falsification_rate': (t['nothing falsified by U'] / t['nothing']) if t['nothing'] else None,
