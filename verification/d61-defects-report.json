@@ -1,0 +1,113 @@
+{
+ "profile": "d61-defects-1.0",
+ "seed": "d61-defects-rule",
+ "cases": 12000,
+ "defects": {
+  "keep_relaxations": {
+   "caught_by": "structure",
+   "caught": true,
+   "cases": 13636,
+   "failures": 12858
+  },
+  "drop_scope": {
+   "caught_by": "worlds",
+   "caught": true,
+   "cases": 12129,
+   "failures": 3179
+  },
+  "drop_hidden_step": {
+   "caught_by": "worlds",
+   "caught": true,
+   "cases": 12420,
+   "failures": 414
+  },
+  "drop_anchor_step": {
+   "caught_by": "worlds",
+   "caught": true,
+   "cases": 12129,
+   "failures": 1995
+  },
+  "drop_induced_relation": {
+   "caught_by": "worlds",
+   "caught": true,
+   "cases": 12129,
+   "failures": 872
+  },
+  "undecided_as_found": {
+   "caught_by": "structure",
+   "caught": true,
+   "cases": 13636,
+   "failures": 416
+  },
+  "uncovered_as_absent": {
+   "caught_by": "structure",
+   "caught": true,
+   "cases": 13636,
+   "failures": 14599
+  },
+  "coded_dropped": {
+   "caught_by": "worlds",
+   "caught": true,
+   "cases": 12245,
+   "failures": 252
+  },
+  "stop_at_singles": {
+   "caught_by": "structure",
+   "caught": true,
+   "cases": 13636,
+   "failures": 3837
+  },
+  "k_from_singles": {
+   "caught_by": "worlds",
+   "caught": true,
+   "cases": 12129,
+   "failures": 1413
+  },
+  "found_only_lattice": {
+   "caught_by": "coupled",
+   "caught": true,
+   "cases": 392,
+   "failures": 9
+  },
+  "drop_full_found": {
+   "caught_by": "step_counts",
+   "caught": true,
+   "cases": 1421,
+   "failures": 1215
+  },
+  "skip_relaxed_unresolved": {
+   "caught_by": "step_counts",
+   "caught": true,
+   "cases": 1421,
+   "failures": 604
+  },
+  "uncovered_complete": {
+   "caught_by": "structure",
+   "caught": true,
+   "cases": 13636,
+   "failures": 3641
+  },
+  "largest_unordered": {
+   "caught_by": "structure",
+   "caught": true,
+   "cases": 13636,
+   "failures": 798
+  },
+  "anchor_counted": {
+   "caught_by": "structure",
+   "caught": true,
+   "cases": 13636,
+   "failures": 1862
+  },
+  "drop_value_condition": {
+   "caught_by": "worlds",
+   "caught": true,
+   "cases": 12129,
+   "failures": 1396
+  }
+ },
+ "not_caught": [],
+ "not_run": [],
+ "failure_total": 0,
+ "seconds": 1819
+}

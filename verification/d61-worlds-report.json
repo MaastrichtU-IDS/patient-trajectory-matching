@@ -1,0 +1,85 @@
+{
+ "profile": "d61-worlds-1.0",
+ "seed": "d61-rule",
+ "defect": null,
+ "cases": 12107,
+ "snapshots": 40,
+ "failing_cases": 0,
+ "failure_total": 0,
+ "examples": [],
+ "claims": {
+  "absent single": 13100,
+  "complete k": 6814,
+  "complete k+1 set": 15550,
+  "found at k=1": 2634,
+  "found at k=2": 1803,
+  "found at k=3": 649,
+  "found single": 9775,
+  "holds verdict": 1845
+ },
+ "features": {
+  "a count user step under an Nth hidden anchor (reported)": 531,
+  "a derived user step": 9875,
+  "a relation between an anchor-identical step and a counted step": 9785,
+  "a value condition": 5029,
+  "an anchor-identical step": 17481,
+  "c2 or c3 inside a sub-request": 20214,
+  "coded only": 22665,
+  "decided claims": 43511,
+  "during": 1785,
+  "k >= 3": 3743
+ },
+ "floors": {
+  "found claims at k >= 2": {
+   "got": 2452,
+   "bar": 1000
+  },
+  "absent-single claims": {
+   "got": 13100,
+   "bar": 1000
+  },
+  "complete-k claims": {
+   "got": 6814,
+   "bar": 200
+  },
+  "a derived user step": {
+   "got": 9875,
+   "bar": 100
+  },
+  "a value condition": {
+   "got": 5029,
+   "bar": 100
+  },
+  "during": {
+   "got": 1785,
+   "bar": 100
+  },
+  "c2 or c3 inside a sub-request": {
+   "got": 20214,
+   "bar": 100
+  },
+  "an anchor-identical step": {
+   "got": 17481,
+   "bar": 100
+  },
+  "a relation between an anchor-identical step and a counted step": {
+   "got": 9785,
+   "bar": 100
+  },
+  "coded only": {
+   "got": 22665,
+   "bar": 100
+  },
+  "k >= 3": {
+   "got": 3743,
+   "bar": 100
+  }
+ },
+ "floors_short": [],
+ "features_not_covered": [
+  "a count in the index period (the translator refuses it: INDEX_PERIOD_COUNT_UNSUPPORTED)",
+  "a rise or a fall (D33 relative condition): its truth needs the readings table with excluded-record variables"
+ ],
+ "vacuous": false,
+ "seconds": 117
+}

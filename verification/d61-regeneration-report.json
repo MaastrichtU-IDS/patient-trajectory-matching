@@ -1,0 +1,254 @@
+{
+ "profile": "d61-regeneration-1.0",
+ "base": "26a01184b9fa7d21a637fe95017ea93b4d0b84f9",
+ "reports": {
+  "d46-window-census": {
+   "exit_code": 0,
+   "expected_exit_code": 0,
+   "report_written": true,
+   "results_equal": true,
+   "differences": [],
+   "seconds": 74,
+   "met": true
+  },
+  "d46-window-reference": {
+   "exit_code": 0,
+   "expected_exit_code": 0,
+   "report_written": true,
+   "results_equal": true,
+   "differences": [],
+   "seconds": 24,
+   "met": true
+  },
+  "d46-window-usefulness": {
+   "exit_code": 0,
+   "expected_exit_code": 0,
+   "report_written": true,
+   "results_equal": true,
+   "differences": [],
+   "seconds": 78,
+   "met": true
+  },
+  "d47-page-census": {
+   "exit_code": 0,
+   "expected_exit_code": 0,
+   "report_written": true,
+   "results_equal": true,
+   "differences": [],
+   "seconds": 10,
+   "met": true
+  },
+  "d47-page-reference": {
+   "exit_code": 0,
+   "expected_exit_code": 0,
+   "report_written": true,
+   "results_equal": true,
+   "differences": [],
+   "seconds": 131,
+   "met": true
+  },
+  "d47-page-usefulness": {
+   "exit_code": 0,
+   "expected_exit_code": 0,
+   "report_written": true,
+   "results_equal": true,
+   "differences": [],
+   "seconds": 20,
+   "met": true
+  },
+  "d52d-anchor-census": {
+   "exit_code": 0,
+   "expected_exit_code": 0,
+   "report_written": true,
+   "results_equal": true,
+   "differences": [],
+   "seconds": 157,
+   "met": true
+  },
+  "d52d-anchor-reference": {
+   "exit_code": 0,
+   "expected_exit_code": 0,
+   "report_written": true,
+   "results_equal": true,
+   "differences": [],
+   "seconds": 66,
+   "met": true
+  },
+  "d52d-anchor-usefulness": {
+   "exit_code": 0,
+   "expected_exit_code": 0,
+   "report_written": true,
+   "results_equal": true,
+   "differences": [],
+   "seconds": 126,
+   "met": true
+  },
+  "d49-flip-usefulness": {
+   "exit_code": 0,
+   "expected_exit_code": 0,
+   "report_written": true,
+   "results_equal": true,
+   "differences": [],
+   "seconds": 63,
+   "met": true
+  },
+  "e0b-mention-time-soundness": {
+   "exit_code": 0,
+   "expected_exit_code": 0,
+   "report_written": true,
+   "results_equal": true,
+   "differences": [],
+   "seconds": 33,
+   "met": true
+  },
+  "e0b-mention-time-defects": {
+   "exit_code": 0,
+   "expected_exit_code": 0,
+   "report_written": true,
+   "results_equal": true,
+   "differences": [],
+   "seconds": 40,
+   "met": true
+  },
+  "e0b-mention-time-arms": {
+   "exit_code": 0,
+   "expected_exit_code": 0,
+   "report_written": true,
+   "results_equal": true,
+   "differences": [],
+   "seconds": 131,
+   "met": true
+  },
+  "e0c-soundness": {
+   "exit_code": 0,
+   "expected_exit_code": 0,
+   "report_written": true,
+   "results_equal": true,
+   "differences": [],
+   "seconds": 386,
+   "met": true
+  },
+  "e0c-defects": {
+   "exit_code": 1,
+   "expected_exit_code": 1,
+   "report_written": true,
+   "results_equal": true,
+   "differences": [],
+   "seconds": 1324,
+   "met": true
+  },
+  "e0c-arms": {
+   "exit_code": 0,
+   "expected_exit_code": 0,
+   "report_written": true,
+   "results_equal": true,
+   "differences": [],
+   "seconds": 385,
+   "met": true
+  },
+  "e3d-arms": {
+   "exit_code": 0,
+   "expected_exit_code": 0,
+   "report_written": true,
+   "results_equal": true,
+   "differences": [],
+   "seconds": 232,
+   "met": true
+  },
+  "e3d-census": {
+   "exit_code": 0,
+   "expected_exit_code": 0,
+   "report_written": true,
+   "results_equal": true,
+   "differences": [],
+   "seconds": 128,
+   "met": true
+  },
+  "e3d-worlds": {
+   "exit_code": 0,
+   "expected_exit_code": 0,
+   "report_written": true,
+   "results_equal": true,
+   "differences": [],
+   "seconds": 53,
+   "met": true
+  },
+  "e3d-defects": {
+   "exit_code": 0,
+   "expected_exit_code": 0,
+   "report_written": true,
+   "results_equal": true,
+   "differences": [],
+   "seconds": 861,
+   "met": true
+  },
+  "e0d-arms": {
+   "exit_code": 0,
+   "expected_exit_code": 0,
+   "report_written": true,
+   "results_equal": true,
+   "differences": [],
+   "seconds": 397,
+   "met": true
+  },
+  "e0d-census": {
+   "exit_code": 0,
+   "expected_exit_code": 0,
+   "report_written": true,
+   "results_equal": true,
+   "differences": [],
+   "seconds": 126,
+   "met": true
+  },
+  "e0d-worlds": {
+   "exit_code": 0,
+   "expected_exit_code": 0,
+   "report_written": true,
+   "results_equal": true,
+   "differences": [],
+   "seconds": 50,
+   "met": true
+  },
+  "e0d-defects": {
+   "exit_code": 0,
+   "expected_exit_code": 0,
+   "report_written": true,
+   "results_equal": true,
+   "differences": [],
+   "seconds": 849,
+   "met": true
+  },
+  "e0d-fidelity": {
+   "exit_code": 0,
+   "expected_exit_code": 0,
+   "report_written": true,
+   "results_equal": true,
+   "differences": [],
+   "seconds": 85,
+   "met": true
+  },
+  "e1c-arms": {
+   "exit_code": 0,
+   "expected_exit_code": 0,
+   "report_written": true,
+   "results_equal": true,
+   "differences": [],
+   "seconds": 452,
+   "met": true
+  },
+  "e3b-arms": {
+   "exit_code": 0,
+   "expected_exit_code": 0,
+   "report_written": true,
+   "results_equal": true,
+   "differences": [],
+   "seconds": 559,
+   "met": true
+  }
+ },
+ "frozen": [
+  "verification/e0d-latency-verdict.json",
+  "verification/e0d-regeneration-report.json"
+ ],
+ "failure_total": 0
+}
