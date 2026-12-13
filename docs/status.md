@@ -271,6 +271,6 @@ The [source catalogue adapter](source-record-catalogue.md) adds 18 tests: 723 co
 
 [The memory profiler](pressure-workload-memory.md) adds 12 demo tests and measures the configured authored workload's sampled process-tree RSS. Its committed six-trial run observed 77.55 MiB; sequential RSS sampling is not an exact peak and does not establish representative clinical capacity. [The completion assessment](completion.md) records the full product's remaining clauses and external dependencies.
 
-## Partial matches in the trajectory store (D61, draft)
+## Partial matches in the trajectory store (D61)
 
-The served store can tell a patient who matches no step of an expression from one who matches part of it: with `partial: true` a non-matching patient carries the largest induced sub-pattern found ("matches k of n steps"), per-step and per-relation detail and per-step counts; the trajectory page shows them in a "Matches part" group. No engine or store file changed. Measurement and rules: decision log, D61 (draft until the ruled run).
+The served store can tell a patient who matches no step of an expression from one who matches part of it: with `partial: true` a non-matching patient carries the largest induced sub-pattern found ("matches k of n steps"), per-step and per-relation detail and per-step counts; the trajectory page shows them in a "Matches part" group. No engine or store file changed. Measurement and rules: decision log, D61 (ruled: every rule met; the hosted image check runs in the PR's CI).
