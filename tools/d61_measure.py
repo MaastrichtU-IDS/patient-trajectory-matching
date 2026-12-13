@@ -1660,7 +1660,7 @@ ALLOWED_CHANGES = (
     'demos/mockups/store_trajectory.py', 'demos/mockups/test_store_trajectory.py', 'demos/mockups/trajectory/app.js',
     'demos/mockups/shared/style.css', 'demos/mockups/test_engine_parity.cjs', 'demos/mockups/test_server_access.py',
     '.github/workflows/execution-store.yml', '.github/workflows/mockups-image.yml', '.github/workflows/mockups.yml', 'tools/check_report_provenance.py',
-    'tools/check_test_counts.py', 'verification/test-count-report.json', 'docs/execution-store.md', 'demos/mockups/README.md',
+    'tools/check_test_counts.py', 'tools/test_e3d_measure.py', 'verification/test-count-report.json', 'docs/execution-store.md', 'demos/mockups/README.md',
     'docs/status.md', 'docs/decisions/engine-increment-log.md')
 
 
