@@ -621,6 +621,14 @@ class Served(unittest.TestCase):
             self.served.store.match({**spec, 'partial': 1})
 
 
+def have_duckdb():
+    try:
+        import duckdb  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
 class Rest(unittest.TestCase):
     """The commands that follow checkpoint 1: worlds, defects, latency, budget, scope, regeneration and the ruled job."""
 
@@ -628,6 +636,7 @@ class Rest(unittest.TestCase):
         self.assertEqual(set(m.CATCHERS), set(sp.DEFECTS))
         self.assertEqual(set(m.CATCHERS.values()), {'worlds', 'structure', 'step_counts', 'coupled'})
 
+    @unittest.skipUnless(have_duckdb(), 'DuckDB is not available (the worlds harness builds stores)')
     def test_the_worlds_check_passes_the_code_and_catches_planted_defects(self):
         clean = m.worlds_of(240, 'd61-test')
         self.assertEqual(clean['failing_cases'], 0, clean['examples'])
@@ -642,6 +651,7 @@ class Rest(unittest.TestCase):
             caught = m.worlds_of(900, 'd61-test', defect=defect)
             self.assertGreater(caught['failing_cases'], 0, defect)
 
+    @unittest.skipUnless(have_duckdb(), 'DuckDB is not available (the worlds harness builds stores)')
     def test_the_worlds_report_is_vacuous_below_its_floors(self):
         report = m.worlds_of(30, 'd61-test')
         self.assertTrue(report['vacuous'])
