@@ -847,6 +847,24 @@ class HostedStoreBoundTests(unittest.TestCase):
         self.assertEqual(self.client.call('/api/trajectory-store/match', body=graph)[:2],
                          (400, {'error': 'TOO_MANY_RELATIONS', 'by': 'server'}))
 
+    def test_a_hosted_partial_request_is_answered_within_the_time_limit_and_the_worker_is_not_killed(self):
+        # D61: the page's second request, `partial: true`, runs in the same child. The partial's deadline is counted from the
+        # call's start, so the call is bounded; on a template it is answered with the partial's counts, inside the limit (so
+        # the child is not killed).
+        cases = [c for c in page_requests('templates')['cases'] if 'stated' in c['name']]
+        self.assertTrue(cases)
+        for case in cases:
+            body = {**page_body(case), 'partial': True}
+            started = time.perf_counter()
+            status, answer, _ = self.client.call('/api/trajectory-store/match', body=body)
+            elapsed = time.perf_counter() - started
+            self.assertEqual(status, 200, (case['name'], str(answer)[:300]))
+            self.assertIn('partial_counts', answer, case['name'])
+            self.assertLess(elapsed, 1.0, (case['name'], 'within the 1 s time limit, so not killed'))
+            self.assertNotIn('error', answer)
+        status, answer, _ = self.client.call('/api/trajectory-store/match', body={**page_body(cases[0]), 'partial': 'yes'})
+        self.assertEqual(status, 400, answer)
+
     def test_hosted_caps_and_the_budget_clamp(self):
         call = lambda body: self.client.call('/api/trajectory-store/match', body=body)[:2]
         self.assertEqual(call(self.adversarial(steps=server.HOSTED_MAX_STEPS + 1, relaxations=0)),

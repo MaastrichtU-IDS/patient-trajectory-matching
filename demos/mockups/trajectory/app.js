@@ -12,14 +12,17 @@
    satisfies every constraint jointly (checked exactly with shortest paths), and *exact* when
    every choice does. */
 
-const ORDER = ['exact', 'possible', 'relaxed', 'incomparable', 'unresolved', 'none', 'excluded'];
+// D61: 'part' is a group of results (a none or not-comparable result with a recorded part), never a store status.
+const ORDER = ['exact', 'possible', 'relaxed', 'incomparable', 'unresolved', 'part', 'none', 'excluded'];
 const HIDDEN_BY_DEFAULT = ['none', 'excluded'];
 const DEFAULT_FILTER = ORDER.filter(s => !HIDDEN_BY_DEFAULT.includes(s));
 Object.assign(state, {lens: 'recorded', selected: null, def: null, results: [], filter: new Set(DEFAULT_FILTER), freeText: 'present',
   matcher: 'browser', engine: null, pending: false, engineError: null,
   // D37: the execution store under the page (its status, or why there is none), the last answer's identity, and
   // why this query fell back to the page's own search.
-  store: null, storeError: null, storeMeta: null, fallback: null, pageAnswers: new Map()});
+  store: null, storeError: null, storeMeta: null, fallback: null, pageAnswers: new Map(),
+  // D61: the partial answer's own fields (per-step counts, the rule), and whether it is still on its way.
+  partial: null, partialPending: false});
 
 const ANCHORS = {START: 'Index start', END: 'Index end'};
 const STEP_KINDS = ['phenotype', 'diagnosis', 'medication', 'drug_class', 'gene', 'measurement'];
@@ -31,7 +34,7 @@ const SCOPES = {any: 'anywhere in the record', from_start: 'from the start of th
 const STATUS = {
   exact: ['■', 'Exact match'], possible: ['◧', 'Possible · times uncertain'], relaxed: ['▲', 'Relaxed'],
   incomparable: ['?', 'Not comparable'], unresolved: ['◌', 'Unresolved · search stopped'], none: ['○', 'No recorded match'],
-  excluded: ['–', 'No index period'],
+  part: ['◐', 'Matches part · k of n steps'], excluded: ['–', 'No index period'],
 };
 const SEARCH_BUDGET = 40000;
 const STOPPED = `the search stopped after ${SEARCH_BUDGET.toLocaleString('en')} attempts without finding or ruling out a match`;
@@ -534,7 +537,11 @@ async function postEngine(body) {
   return value;
 }
 
-const sortResults = results => results.sort((x, y) => ORDER.indexOf(x.status) - ORDER.indexOf(y.status) || (x.cost || 0) - (y.cost || 0) || x.pid.localeCompare(y.pid));
+// D61: a result's group is its status, or 'part' once the partial answer puts it there (ranked by k, then by relations that hold).
+const groupOf = r => r.group || r.status;
+const partRank = r => r.group === 'part' ? [r.partial.k, Object.values(r.partial.relations || {}).filter(v => v === 'holds').length] : [0, 0];
+const sortResults = results => results.sort((x, y) => ORDER.indexOf(groupOf(x)) - ORDER.indexOf(groupOf(y)) || partRank(y)[0] - partRank(x)[0]
+  || partRank(y)[1] - partRank(x)[1] || (x.cost || 0) - (y.cost || 0) || x.pid.localeCompare(y.pid));
 let runToken = 0;
 
 function run() {
@@ -543,6 +550,8 @@ function run() {
   const token = ++runToken;
   state.fallback = null;
   state.storeMeta = null;
+  state.partial = null;
+  state.partialPending = false;
   state.pageAnswers = new Map();
   if (a.errors.length || !state.def.nodes.length) { state.results = []; state.pending = false; return; }
   if (state.matcher === 'store') return runStore(token);
@@ -671,6 +680,22 @@ function runStore(token) {
     state.storeMeta = {snapshot: answer.snapshot_id, context: answer.context_id, conditions: answer.conditions_profile,
                        store: answer.store_profile, ms: answer.elapsed_ms, index: !!answer.index, point: answer.index_anchor || null};
     state.pending = false;
+    if (wantsPartial(req, state.results)) {
+      // D61: the same body plus the flag, second; a newer query makes its answer stale (the token), and only an answer of
+      // the same context is used. Where it fails, is refused or times out, the rows say "part not computed".
+      state.partialPending = true;
+      postStore({...req, partial: true}).then(partial => {
+        if (token !== runToken) return;
+        state.partialPending = false;
+        applyPartial(partial.context_id === answer.context_id ? partial : null);
+        render();
+      }).catch(() => {
+        if (token !== runToken) return;
+        state.partialPending = false;
+        applyPartial(null);
+        render();
+      });
+    }
     render();
   }).catch(error => {
     if (token !== runToken) return;
@@ -686,6 +711,145 @@ async function postStore(body) {
   const value = await response.json().catch(() => ({}));
   if (!response.ok) throw Object.assign(new Error(value.error || `HTTP ${response.status}`), {code: value.error, status: response.status, by: value.by});
   return value;
+}
+
+/* D61: partial matches. For a request with two or more counted steps, the page asks the store a second time, with the same
+   body plus `partial: true`, and shows what the first answer leaves out: per step, how many patients have it (its own
+   conditions, in the period, other steps ignored), and for a patient with no full match, the largest part of the expression
+   they do match. A part is some of the steps with every constraint among them, no relaxation. The truth lens is untouched. */
+const PARTIAL_RULE_SENTENCE = 'a part is some of the steps with every constraint among them, no relaxation; an order implied only through a missing step is not part of it';
+const PERIOD_OWN_EVENT = 'the period\'s own event';
+const PERIOD_SENTENCE = 'the period\'s own event does not meet the request\'s constraints';
+const COVERAGE_REASONS = ['NO_SOURCE_COVERAGE', 'NO_SOURCE_RECORDS_CONCEPT'];
+
+// The request's counted steps, as the store counts them (store_partial.anchor_identical): the user steps but those identical to
+// a hidden step (first or last, no condition, the same concept and occurrence; no condition or relaxation on the step itself).
+function countedSteps(req) {
+  const q = req.query, cond = (req.conditions && req.conditions.steps) || {};
+  const named = new Set([...(q.relaxations || []), ...((req.conditions && req.conditions.relaxations) || [])].map(x => x.step).filter(Boolean));
+  const hidden = q.steps.filter(s => s.id.startsWith('@index_') && ['first', 'last'].includes(s.occurrence) && !(s.id in cond));
+  const identical = s => !(s.id in cond) && !named.has(s.id)
+    && hidden.some(h => h.concept === s.concept && JSON.stringify(h.occurrence) === JSON.stringify(s.occurrence));
+  return q.steps.filter(s => !s.id.startsWith('@index_') && !identical(s)).map(s => s.id);
+}
+// Ask for the partial answer when there are two counted steps and some windowed patient has no exact match.
+const wantsPartial = (req, results) => countedSteps(req).length >= 2 && results.some(r => r.status !== 'excluded' && r.status !== 'exact');
+
+// Put the partial answer beside the results: each examined result gets its `partial`, and a none or not-comparable result
+// with a part moves to the group 'part'. A null answer (it failed, was refused, or was another context's) marks those rows.
+function applyPartial(answer) {
+  const by = new Map(answer ? answer.results.filter(x => x.partial).map(x => [x.patient_id, x.partial]) : []);
+  state.partial = answer ? {steps: answer.partial_steps || [], anchor: answer.partial_anchor || [], counts: answer.step_counts || {},
+    undecided: answer.step_counts_undecided || {}, complete: answer.step_counts_complete !== false, anchorCounts: answer.anchor_counts || {}, anchorUndecided: answer.anchor_counts_undecided || 0,
+    stopped: answer.partial_stopped || null, stoppedLevel: answer.partial_stopped_level, ms: answer.partial_ms, rule: answer.partial_rule} : null;
+  for (const r of state.results) {
+    delete r.group; delete r.partial; delete r.partialNotComputed; delete r.partBest;
+    if (!['none', 'incomparable'].includes(r.status) || !r.win || r.win.reason) continue;
+    if (!answer) { r.partialNotComputed = true; continue; }
+    const p = by.get(r.pid);
+    if (!p) continue;
+    r.partial = p;
+    if (p.class === 'part') r.group = 'part';
+  }
+  sortResults(state.results);
+}
+
+// "k of n", with what the store could not decide said beside it (plan 4.4).
+function partialLabel(p) {
+  const nc = Object.values(p.not_comparable || {}), m = nc.length;
+  if (p.stopped) return `matches at least ${p.k} of ${p.n} (search stopped)`;
+  if (m && nc.every(x => COVERAGE_REASONS.includes(x.reason))) return `${p.k} of ${p.n} (${m} not comparable)`;
+  if (nc.some(x => x.reason === 'ADMISSION_EXCLUDED_RECORDS')) return `at least ${p.k} of ${p.n} (excluded admission records)`;
+  return p.complete ? `${p.k} of ${p.n}` : `at least ${p.k} of ${p.n}`;
+}
+const partialRowText = p => p.stopped ? partialLabel(p) : `${partialLabel(p)} steps matched`;
+// The note on a row outside the group: why it has no part (the period sentence leads whenever the period's own event fails).
+function noPartNote(r) {
+  const p = r.partial;
+  if (!p) return r.partialNotComputed || (r.backend !== 'store' && ['none', 'incomparable'].includes(r.status) && state.def.nodes.length >= 2) ? 'part not computed' : '';
+  if (p.period === 'absent') return PERIOD_SENTENCE;
+  return p.class === 'nothing' ? 'no part recorded in the period' : p.class === 'nothing (not comparable)' ? 'no part recorded; some steps not comparable'
+    : p.class === 'undecided' ? 'part undecided' : '';
+}
+// A row's chips: its status, or for a part the label with the full status as a secondary chip.
+function rowChips(r) {
+  if (r.group !== 'part') return chip(r.status, r.cost);
+  const [cls, text] = r.status === 'incomparable' ? ['incomparable', 'not comparable as a whole'] : ['none', 'no full match'];
+  return `<span class="status part">◐ ${esc(partialRowText(r.partial))}</span> <span class="status ${cls}">${text}</span>`;
+}
+const stoppedCount = rows => rows.filter(r => r.group === 'part' && r.partial.stopped).length;
+const stoppedText = n => n ? ` · ${n} ${n === 1 ? 'search' : 'searches'} stopped` : '';
+
+// "21 patients" beside a counted step ("≥ 21" when the counts are not complete); an anchor-identical step shows its own count,
+// labelled "the period's own event" (stepIsOwn).
+function stepCountText(partial, id) {
+  if (!partial) return '';
+  const own = partial.anchor.includes(id), n = (own ? partial.anchorCounts : partial.counts)[id];
+  if (n === undefined) return '';
+  const complete = own ? !(Number(partial.anchorUndecided) > 0) : partial.complete;      // an anchor's count is at least when some single is undecided
+  return `${complete ? '' : '≥ '}${n} patients`;
+}
+const stepIsOwn = (partial, id) => !!partial && partial.anchor.includes(id);
+const STEP_COUNT_TIP = 'patients with this step, its own conditions, in the period; other steps ignored';
+
+const stepName = id => INDEX_STEP(id) ? PERIOD_OWN_EVENT : id;
+// A not-comparable single's reason, with the steps the store names.
+function notComparableText(info) {
+  const named = ['uncovered_steps', 'unrecorded_steps', 'excluded_steps'].flatMap(k => info[k] || []);
+  const where = named.length ? ` (${[...new Set(named)].map(stepName).join(', ')})` : '';
+  if (info.reason === 'ADMISSION_EXCLUDED_RECORDS') return `excluded admission records could change this${where}`;
+  if (COVERAGE_REASONS.includes(info.reason)) return `the period or the step is not covered${where}`;
+  return `${info.reason}${where}`;
+}
+
+// The line under the result filters: the rule in one sentence, or that the partial answer is still on its way.
+function partialNotice() {
+  if (state.partialPending) return '<p class="hint">Looking for the steps each patient without a full match does have…</p>';
+  if (!state.partial) return '';
+  const s = state.partial, n = Object.keys(state.partial.counts).length;
+  const stopped = s.stopped ? ` The search for parts stopped (${s.stopped}) before it finished, so some counts and parts are at least.` : '';
+  return `<p class="hint">Matches part: ${esc(PARTIAL_RULE_SENTENCE)}.${n && !s.complete ? ' A count marked ≥ is at least that many.' : ''}${esc(stopped)}</p>`;
+}
+const partialSteps = r => {
+  const st = r.partial.steps, ids = Object.keys(st).filter(id => !(r.partial.anchor || []).includes(id));
+  const found = ids.filter(id => st[id] === 'found'), rest = ids.filter(id => st[id] !== 'found');
+  return `<div class="hint">steps matched: ${esc(found.join(', ') || '—')}${rest.length ? ` · not matched: ${esc(rest.join(', '))}` : ''}</div>`;
+};
+
+// The largest part's binding as a match's: {step: candidate} (the hidden steps are not steps of the trajectory).
+function partialBest(r) {
+  const l = r.partial && r.partial.largest;
+  if (!l) return null;
+  if (!r.partBest) {
+    r.partBest = storeBest(evidenceFor(r.pid), l.binding, l.witness, l.certainty);
+    if (r.partBest) for (const id of [...r.partBest.bind.keys()]) if (INDEX_STEP(id)) r.partBest.bind.delete(id);
+  }
+  return r.partBest;
+}
+
+// The inspector's per-step and per-relation breakdown: found steps solid, missing hollow, the period's own event marked.
+function partialTable(r, def) {
+  const p = r.partial, inPart = new Set(p.largest ? p.largest.steps : []), anchor = p.anchor || [];
+  const mark = {found: '● found', absent: '○ missing', not_comparable: '○ not comparable', undecided: '○ undecided', not_asked: '○ not asked'};
+  const stepRows = def.nodes.map(n => {
+    const own = anchor.includes(n.id), st = p.steps[n.id];
+    const how = own ? `◆ ${PERIOD_OWN_EVENT}` : mark[st] || st;
+    const why = !own && st === 'not_comparable' && p.not_comparable[n.id] ? ` · ${esc(notComparableText(p.not_comparable[n.id]))}` : '';
+    return `<tr><td><span class="tj-id">${esc(n.id)}</span> ${esc(nodeText(n))}</td><td>${esc(how)}${why}</td></tr>`;
+  });
+  const edgeRows = def.edges.flatMap((e, k) => {
+    if (isAnchor(e.from) || isAnchor(e.to)) return [];
+    const missing = [e.from, e.to].filter(x => !inPart.has(x) && !anchor.includes(x));
+    // a relation to an anchor-identical step is not among the part's own relations (that step is fixed, not counted): it holds when the
+    // other end is in the part, and otherwise the missing end is named
+    const toOwn = [e.from, e.to].some(x => anchor.includes(x)), held = (p.relations || {})[`edge:${k}`] === 'holds' || (toOwn && !missing.length);
+    const verdict = !p.largest ? '—' : held ? '■ holds' : `not in this part (${esc(missing.join(', '))} missing)`;
+    return [`<tr><td><span class="tj-id">${esc(e.to)}</span> ${esc(edgeText(e))}</td><td>${verdict}</td></tr>`];
+  });
+  const unrelated = Object.entries(p.relations || {}).filter(([, v]) => v === 'unrelated').map(([key]) =>
+    `<tr><td>${esc(key.split('+').join(' and '))}</td><td>not related in this part (no constraint links them)</td></tr>`);
+  return `<table class="tj-table"><thead><tr><th>Step</th><th>In the period</th></tr></thead><tbody>${stepRows.join('')}</tbody></table>`
+    + (edgeRows.length || unrelated.length ? `<table class="tj-table"><thead><tr><th>Constraint</th><th>In the largest part</th></tr></thead><tbody>${edgeRows.join('')}${unrelated.join('')}</tbody></table>` : '');
 }
 
 // A store result as a page result: the store's status, certainty, relaxations, cost and reason, its bound records,
@@ -874,7 +1038,7 @@ function renderTrajectory() {
   $('#shape').innerHTML = `<span class="shape-badge ${shapeClass}">${esc(a.errors.length ? 'not valid' : a.shape)}</span>`;
   $('#templates').innerHTML = 'Start from: ' + Object.entries(TEMPLATES).map(([k, t]) => `<button class="btn small" data-action="template" data-t="${k}" title="${esc(t.note)}">${esc(t.label)}</button>`).join('')
     + '<button class="btn small" data-action="template" data-t="blank">Blank</button>';
-  $('#diagram').innerHTML = diagram(def, a);
+  $('#diagram').innerHTML = diagram(def, a, {counts: state.partial});
   const msgs = [...a.errors.map(e => `<li class="err">${esc(e)}</li>`), ...a.warnings.map(w => `<li class="warn">${esc(w)}</li>`)];
   $('#reading').innerHTML = (msgs.length ? `<ul class="tj-msgs">${msgs.join('')}</ul>` : '')
     + (reading(def, a) ? `<div class="plain"><strong>Reads as:</strong> ${esc(reading(def, a))}</div>` : '')
@@ -935,7 +1099,8 @@ function conditionEditor(n, i) {
   return '';
 }
 
-function diagram(def, a) {
+// D61: `view.counts` is the partial answer (a count under each step); `view.marks` a patient's steps (found solid, missing hollow).
+function diagram(def, a, view = {}) {
   if (!def.nodes.length) return '<p class="hint">No steps yet.</p>';
   const byId = nodeById(def), depth = {};
   const order = a.errors.length ? def.nodes.map(n => n.id) : a.order;
@@ -945,7 +1110,7 @@ function diagram(def, a) {
   }
   const anchors = Object.keys(ANCHORS).filter(k => def.edges.some(e => e.from === k));
   const shift = anchors.length ? 1 : 0;
-  const W = 134, H = 46, GX = 58, GY = 16, P = 8;
+  const W = 134, GX = 58, GY = 16, P = 8, H = view.counts ? 58 : 46;
   const cols = {};
   const pos = {};
   anchors.forEach((k, i) => { pos[k] = {x: P, y: P + i * (H + GY)}; });
@@ -972,11 +1137,16 @@ function diagram(def, a) {
     const title = anchor ? ANCHORS[id] : nodeText(n);
     const sub = anchor ? 'each patient\'s period' : n.concept ? KIND_LABEL[state.concepts[n.concept].kind] : 'no event yet';
     const color = anchor ? '#174EA6' : {occurrence: '#174EA6', medicine: '#126B5D', gene: '#68449A', measure: '#C2410C'}[stepKind(n)] || '#8592A0';
-    out.push(`<g><rect x="${p.x}" y="${p.y}" width="${W}" height="${H}" rx="8" fill="${anchor ? '#E8EFFB' : '#fff'}" stroke="${color}" stroke-width="1.6" ${anchor ? 'stroke-dasharray="4 3"' : ''}/>`,
-             anchor ? '' : `<rect x="${p.x}" y="${p.y}" width="22" height="${H}" rx="8" fill="${color}"/><rect x="${p.x + 14}" y="${p.y}" width="8" height="${H}" fill="${color}"/><text x="${p.x + 11}" y="${p.y + H / 2 + 4}" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">${esc(id)}</text>`,
+    const mark = !anchor && view.marks ? view.marks[id] : null, hollow = mark === 'missing', own = mark === 'own' || (!anchor && stepIsOwn(view.counts, id));
+    const count = !anchor && view.counts ? stepCountText(view.counts, id) : '';
+    const sub2 = own ? PERIOD_OWN_EVENT : sub;
+    out.push(`<g><rect x="${p.x}" y="${p.y}" width="${W}" height="${H}" rx="8" fill="${anchor ? '#E8EFFB' : '#fff'}" stroke="${color}" stroke-width="${mark === 'found' ? 2.6 : 1.6}" ${anchor || hollow || own ? `stroke-dasharray="${hollow ? '2 3' : '4 3'}"` : ''}/>`,
+             anchor ? '' : hollow ? `<rect x="${p.x}" y="${p.y}" width="22" height="${H}" rx="8" fill="#fff" stroke="${color}" stroke-dasharray="2 3"/><text x="${p.x + 11}" y="${p.y + H / 2 + 4}" font-size="12" font-weight="700" fill="${color}" text-anchor="middle">${esc(id)}</text>`
+               : `<rect x="${p.x}" y="${p.y}" width="22" height="${H}" rx="8" fill="${color}"/><rect x="${p.x + 14}" y="${p.y}" width="8" height="${H}" fill="${color}"/><text x="${p.x + 11}" y="${p.y + H / 2 + 4}" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">${esc(id)}</text>`,
              `<text x="${p.x + (anchor ? 10 : 30)}" y="${p.y + 19}" font-size="11.5" font-weight="650" fill="#172B3A">${esc(title.length > 19 ? title.slice(0, 18) + '…' : title)}</text>`,
-             `<text x="${p.x + (anchor ? 10 : 30)}" y="${p.y + 34}" font-size="10" fill="#6B7A89">${esc(sub.length > 22 ? sub.slice(0, 21) + '…' : sub)}</text>`,
-             `<title>${esc(`${anchor ? '' : id + ': '}${title}`)}</title></g>`);
+             `<text x="${p.x + (anchor ? 10 : 30)}" y="${p.y + 34}" font-size="10" fill="#6B7A89">${esc(sub2.length > 22 ? sub2.slice(0, 21) + '…' : sub2)}</text>`,
+             count ? `<text x="${p.x + 30}" y="${p.y + 50}" font-size="10.5" font-weight="650" fill="#172B3A">${esc(count)}</text>` : '',
+             `<title>${esc(`${anchor ? '' : id + ': '}${title}${own ? ` (${PERIOD_OWN_EVENT})` : ''}${count ? ` · ${count}: ${STEP_COUNT_TIP}` : ''}`)}</title></g>`);
   }
   out.push('</svg>');
   return out.join('');
@@ -984,7 +1154,7 @@ function diagram(def, a) {
 
 function count() {
   const c = {};
-  state.results.forEach(r => { c[r.status] = (c[r.status] || 0) + 1; });
+  state.results.forEach(r => { c[groupOf(r)] = (c[groupOf(r)] || 0) + 1; });
   return c;
 }
 
@@ -1038,16 +1208,19 @@ function renderMatches() {
     return;
   }
   $('#summary').innerHTML = `${matcher}${backendBanner()}${notice}<p class="hint">Every patient is searched; there is no reference patient here. Each step is bound to one of the patient's events, and the constraints are checked jointly over the recorded time ranges.</p>
-    <div class="tj-filters" role="group" aria-label="Show results">${ORDER.map(st => `<button class="tj-filter${HIDDEN_BY_DEFAULT.includes(st) ? ' tj-filter-none' : ''}" aria-pressed="${state.filter.has(st)}" data-action="filter" data-s="${st}">${statusLabel(st)[0]} ${statusLabel(st)[1]} · ${c[st] || 0}</button>`).join('')}</div>
+    <div class="tj-filters" role="group" aria-label="Show results">${ORDER.map(st => `<button class="tj-filter${HIDDEN_BY_DEFAULT.includes(st) ? ' tj-filter-none' : ''}" aria-pressed="${state.filter.has(st)}" data-action="filter" data-s="${st}">${statusLabel(st)[0]} ${statusLabel(st)[1]} · ${c[st] || 0}${st === 'part' ? stoppedText(stoppedCount(state.results)) : ''}</button>`).join('')}</div>
+    ${partialNotice()}
     <p class="hint">Select several result types to see them together. <em>No recorded match</em> and <em>No index period</em> are hidden until selected; <em>No recorded match</em> is shown only on its own. ${state.matcher === 'store' && state.storeMeta ? '<em>Unresolved</em> patients are undecided in the store, for the reason given (a stopped search, record times that leave a count or condition uncertain, or excluded records), and may still match.' : '<em>Unresolved</em> patients were not fully searched and may still match.'}</p>`;
-  const rows = state.results.filter(r => state.filter.has(r.status));
+  const rows = state.results.filter(r => state.filter.has(groupOf(r)));
   $('#list').innerHTML = rows.map(r => {
     const p = state.patients.get(r.pid);
+    const note = r.group === 'part' ? '' : noPartNote(r);
     return `<div class="cand${state.selected === r.pid ? ' active' : ''}" tabindex="0" role="button" data-action="open" data-pid="${r.pid}">
-      <div class="rank">${statusLabel(r.status)[0]}</div>
+      <div class="rank">${statusLabel(groupOf(r))[0]}</div>
       <div><div class="who">${r.pid} <small>· ${p.sex === 'F' ? 'female' : 'male'}${r.win && !r.win.reason ? ` · ${r.indexed ? 'periods between' : 'period'} ${esc(spanText(r.win))}` : ''}</small></div>
-        ${chip(r.status, r.cost)}${state.lens === 'truth' ? ` <span class="hint">truth: ${esc(GROUP_LABEL[p.truth.condition_group])}</span>` : ''}
+        ${rowChips(r)}${state.lens === 'truth' ? ` <span class="hint">truth: ${esc(GROUP_LABEL[p.truth.condition_group])}</span>` : ''}
         ${r.relaxations?.length ? `<div class="hint">relaxed: ${esc(r.relaxations.join('; '))}</div>` : ''}${r.reason ? `<div class="hint">${esc(r.reason)}</div>` : ''}${r.truncated ? `<div class="hint">search stopped early; ${STOPPED_NOTE[r.status]}</div>` : ''}
+        ${note ? `<div class="hint">${esc(note)}</div>` : ''}${r.group === 'part' ? partialSteps(r) : ''}
         ${bindingChips(r)}</div>
       <div class="right"></div></div>`;
   }).join('') || `<p class="hint">${state.filter.size ? 'No patients with the selected results.' : 'Select at least one result type.'}</p>`;
@@ -1061,7 +1234,8 @@ function renderDetail() {
   const view = evidenceFor(r.pid), def = state.def;
   $('#h-detail').textContent = `${r.pid} · ${statusLabel(r.status)[1]}`;
   const highlight = new Map(), markers = [];
-  if (r.best) for (const [id, c] of r.best.bind) {
+  const shown = r.best || partialBest(r);  // D61: the largest part's binding, drawn as a match's is
+  if (shown) for (const [id, c] of shown.bind) {
     if (c.measure) { const e = c.at ?? c.e, l = c.at ?? c.l; if (Number.isFinite(e)) markers.push({e, l, tag: id}); } else highlight.set(c.item.id, id);
   }
   const width = $('#detail-body').clientWidth || drawer.clientWidth - 36;
@@ -1117,6 +1291,14 @@ function storeDetail(r) {
     out.push(`<p class="hint">Index period, placed by the store: the periods its records allow run between ${esc(spanText(r.win))}${r.period ? `; one possible period, in the witness's choice of times, ${esc(spanText(r.period))}` : ''}.${r.hullOnly ? ' The store decided this match over every time its records allow for the period\'s first event without binding one record as that event, so the timeline shows the hull of the periods, not one period.' : ''}${records ? ' For a medicine, the store counts its records: the last (or Nth) start is the last (or Nth) order or dispensing, often a refill, not the start of a course.' : ''}</p>`
       + (rows ? `<table class="tj-table"><thead><tr><th>Index</th><th>Store record</th><th>Recorded</th><th>Witness</th></tr></thead><tbody>${rows}</tbody></table>` : ''));
   }
+  if (r.partial) {
+    // D61: what part of the expression this patient does match, step by step and relation by relation.
+    const p = r.partial, marks = {};
+    for (const id of Object.keys(p.steps)) marks[id] = p.steps[id] === 'found' ? 'found' : 'missing';
+    for (const id of p.anchor || []) marks[id] = 'own';
+    out.push(`<p class="hint"><strong>${r.group === 'part' ? esc(`Matches part: ${partialRowText(p)}`) : esc(noPartNote(r) || 'No part recorded')}.</strong> ${esc(PARTIAL_RULE_SENTENCE[0].toUpperCase() + PARTIAL_RULE_SENTENCE.slice(1))}.${p.largest ? ` Largest part: ${esc(p.largest.steps.join(', '))} (${esc(p.largest.certainty)}).` : ''}</p>`,
+      `<div style="overflow:auto">${diagram(state.def, state.analysis, {marks})}</div>`, partialTable(r, state.def));
+  } else if (noPartNote(r)) out.push(`<p class="hint">${esc(sentence(noPartNote(r)))}.</p>`);
   const page = pageAnswerFor(r.pid);
   const key = x => [x.status, x.certainty || '', x.relaxKeys ? [...x.relaxKeys].sort().join('+') : ''].join(' ');
   if (key(page) !== key(r)) {

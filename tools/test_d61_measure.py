@@ -1,0 +1,960 @@
+"""D61's measuring tool (`tools/d61_measure.py`): every check shown able to fail, on scripted stores, and one run on the served
+page cohort. Run as a module: `python -m unittest tools.test_d61_measure`. The integration class needs the generated page cohort
+(`python demos/mockups/synthetic/generate.py`), DuckDB and node (`NODE=...`), and skips without them."""
+import ast
+import copy
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import types
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT), str(ROOT / 'tools'), str(ROOT / 'demos/mockups')]
+import d61_measure as m  # noqa: E402
+from patterns import store_partial as sp  # noqa: E402
+from patterns import test_store_partial as ts  # noqa: E402
+
+S = ts.S
+NODE = os.environ.get('NODE')
+COHORT = ROOT / 'demos/mockups/data/synthetic-paediatric-rare.json'
+
+
+def spec_of_world(anchor=False):
+    q = ts.query(anchor=anchor)
+    return {'query': q, 'conditions': None, 'windows': {}, 'index': {'rule': 'index_anchor_v1', 'start': {'step': '@h', 'offset': 0}, 'end': None}}
+
+
+class World:
+    """A scripted store behind both sides of the check: the served partial (built by `store_partial.parts`) and the
+    evaluator's own sub-requests."""
+
+    def __init__(self, table, statuses, anchor=False, **kw):
+        self.spec = spec_of_world(anchor)
+        self.statuses = statuses
+        self.table = table
+        self.world = ts.Scripted(table)
+        self.main = ts.answer(statuses)
+        out = sp.parts(self.world.run, self.spec['query'], None, self.main, ['@h'], 0.0, clock=kw.pop('clock', lambda: 0.0), **kw)
+        self.served = {'results': [dict(r, **({'partial': out['patients'][r['patient_id']]} if r['patient_id'] in out['patients'] else {}))
+                                   for r in self.main['results']],
+                       'partial_counts': out['counts'], 'partial_steps': out['steps'],
+                       **({'partial_stopped': out['stopped'], 'partial_stopped_level': out['stopped_level']} if 'stopped' in out else {}),
+                       **{k: out[k] for k in ('step_counts', 'step_counts_undecided', 'step_counts_complete', 'anchor_counts',
+                                              'anchor_counts_undecided') if k in out}}
+        self.out = out
+        self.pids = [r['patient_id'] for r in self.main['results']]
+
+    def ask(self, keep):
+        return {r['patient_id']: r for r in ts.Scripted(self.table).run(
+            {'steps': [{'id': s} for s in sorted(keep)]}, None, self.pids)}
+
+    def check(self, served=None, **kw):
+        return m.check_structure(self.spec, self.main, served or self.served, self.ask, **kw)
+
+    def mutated(self, pid, **changes):
+        served = copy.deepcopy(self.served)
+        for r in served['results']:
+            if r['patient_id'] == pid:
+                r['partial'].update(changes)
+        return served
+
+
+TABLE = {
+    'p': {S('A'): ts.FOUND, S('B'): ts.FOUND, S('C'): ts.FOUND, S('A', 'B'): ts.FOUND, S('A', 'C'): ts.NONE, S('B', 'C'): ts.NONE},
+    'q': {S('A'): ts.UNCOVERED, S('B'): ts.FOUND, S('C'): ts.NONE, S(): ts.FOUND},
+    'r': {S('A'): ts.UNDECIDED, S('B'): ts.NONE, S('C'): ts.NONE},
+    'u': {S('A'): ts.POSSIBLE, S('B'): ts.NONE, S('C'): ts.NONE},
+    'v': {S('A'): ts.UNCOVERED, S('B'): ts.NONE, S('C'): ts.NONE},
+    'w': {S('A'): ts.UNDECIDED, S('B'): ts.FOUND, S('C'): ts.FOUND, S('A', 'B'): ts.FOUND, S('B', 'C'): ts.FOUND, S('A', 'C'): ts.NONE},
+}
+STATUSES = {pid: 'none' for pid in 'pqruvw'}
+STATUSES['e'] = 'exact'
+
+
+class NoStorePartialImport(unittest.TestCase):
+    def test_the_evaluator_does_not_import_the_code_under_test(self):
+        tree = ast.parse((ROOT / 'tools/d61_measure.py').read_text())
+        imported = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                imported |= {a.name for a in node.names}
+            elif isinstance(node, ast.ImportFrom):
+                imported |= {f'{node.module}.{a.name}' for a in node.names} | {node.module}
+        self.assertFalse({i for i in imported if 'store_partial' in i}, imported)
+
+    def test_check_part_is_its_own_restriction(self):
+        # the evaluator's restriction and the module's agree on the shapes the page sends, yet are separate code
+        q = ts.query(anchor=True)
+        for conditions in (None, {'profile': 'execution-store-conditions-gene-1.0', 'steps': {'B': {'gene': {}}, 'C': {'relative': {}}}},
+                           {'profile': 'execution-store-conditions-gene-coded-1.0', 'exclude_kinds': ['mention'], 'steps': {'B': {'gene': {}}},
+                            'relaxations': [{'id': 'n', 'step': 'B'}]}):
+            for keep in ([], ['A'], ['B'], ['A', 'C'], ['A', 'B', 'C']):
+                fixed = ['@h', *m.anchor_steps(q, conditions, ['@h'])]
+                self.assertEqual(m.check_part(q, conditions, keep, ['@h']), sp.restrict(q, conditions, keep, fixed), (conditions, keep))
+        self.assertEqual(m.anchor_steps(q, None, ['@h']), sp.anchor_identical(q, None, ['@h']))
+
+
+class Seeds(unittest.TestCase):
+    def test_the_ruled_seeds_and_labels_need_the_ruled_flag(self):
+        for seed in (7701, 7730, 7731, 7760):
+            with self.assertRaises(SystemExit):
+                m.check_cohorts([seed])
+        for label in m.RULED_LABELS:
+            with self.assertRaises(SystemExit):
+                m.check_label(label)
+        self.assertEqual(m.check_cohorts([7701], ruled=True), [7701])
+        self.assertEqual(m.check_cohorts(['page', 4601, 5201, 5202, 5203]), ['page', 4601, 5201, 5202, 5203])
+        self.assertEqual(m.check_label('d61-dev'), 'd61-dev')
+
+    def test_the_ruled_defaults_are_written_and_not_run(self):
+        self.assertEqual((m.ARM_SEEDS[0], m.ARM_SEEDS[-1], m.ARM_EXTEND[0], m.ARM_EXTEND[-1]), (7701, 7730, 7731, 7760))
+        self.assertEqual(m.RULED_LABELS, ('d61-rule', 'd61-defects-rule'))
+        self.assertEqual(m.cohorts_of('page,4601,5201-5203'), ['page', 4601, 5201, 5202, 5203])
+
+    def test_output_goes_to_verification_only_when_ruled(self):
+        class A:
+            output, ruled = None, False
+        with self.assertRaises(SystemExit):
+            m.output_for(A, 'census')
+        A.output = '/tmp/x.json'
+        self.assertEqual(m.output_for(A, 'census'), '/tmp/x.json')
+        A.output, A.ruled = None, True
+        self.assertTrue(m.output_for(A, 'census').endswith('verification/d61-census-report.json'))
+
+
+class Structure(unittest.TestCase):
+    def setUp(self):
+        self.w = World(TABLE, STATUSES)
+
+    def test_the_served_partial_passes(self):
+        fails, examined = self.w.check()
+        self.assertEqual((fails, examined), ([], 6))
+        self.assertEqual({p: self.w.out['patients'][p]['class'] for p in 'pqruvw'},
+                         {'p': 'part', 'q': 'part', 'r': 'undecided', 'u': 'part', 'v': 'nothing (not comparable)', 'w': 'part'})
+
+    def fails(self, pid, **changes):
+        return {c for c, _, _ in self.w.check(self.w.mutated(pid, **changes))[0]}
+
+    def test_each_field_is_checked(self):
+        p = self.w.out['patients']
+        self.assertIn('k', self.fails('p', k=1))
+        self.assertIn('class', self.fails('p', **{'class': 'nothing'}))
+        self.assertIn('class', self.fails('r', **{'class': 'nothing'}))     # an undecided patient served as nothing
+        self.assertIn('complete', self.fails('p', complete=False))
+        self.assertIn('complete', self.fails('q', complete=True))
+        self.assertIn('steps', self.fails('p', steps={**p['p']['steps'], 'C': 'absent'}))
+        self.assertIn('steps', self.fails('w', steps={**p['w']['steps'], 'A': 'undecided'}))    # proven by the found superset: found
+        self.assertIn('not_comparable', self.fails('q', not_comparable={}))
+        self.assertIn('not_comparable', self.fails('q', not_comparable={'A': {'reason': 'OTHER'}}))
+        self.assertIn('period', self.fails('q', period='absent'))
+        self.assertIn('anchor', self.fails('p', anchor=['X']))
+        self.assertIn('n', self.fails('p', n=4))
+        self.assertIn('relations', self.fails('p', relations={'edge:0': 'fails'}))
+        self.assertIn('relations', self.fails('p', relations={}))
+        self.assertIn('largest', self.fails('p', largest=None))
+        self.assertIn('largest', self.fails('p', largest={**p['p']['largest'], 'steps': ['B', 'C']}))
+        self.assertIn('largest', self.fails('u', largest={**p['u']['largest'], 'certainty': 'exact'}))
+        self.assertIn('largest', self.fails('p', largest={**p['p']['largest'], 'binding': {}}))
+        self.assertIn('k >= 1 iff part', self.fails('r', k=1))
+
+    def test_a_partial_on_the_wrong_results_fails(self):
+        served = copy.deepcopy(self.w.served)
+        for r in served['results']:
+            if r['patient_id'] == 'e':
+                r['partial'] = copy.deepcopy(self.w.out['patients']['p'])
+        self.assertIn('partial on exactly the examined results', {c for c, _, _ in self.w.check(served)[0]})
+        served = copy.deepcopy(self.w.served)
+        for r in served['results']:
+            r.pop('partial', None) if r['patient_id'] == 'p' else None
+        self.assertIn('partial on exactly the examined results', {c for c, _, _ in self.w.check(served)[0]})
+
+    def test_the_counts_must_sum(self):
+        served = copy.deepcopy(self.w.served)
+        served['partial_counts']['part'] += 1
+        self.assertIn('partial_counts sums to the examined results', {c for c, _, _ in self.w.check(served)[0]})
+
+    def test_a_relation_key_outside_largest_fails(self):
+        self.assertIn('relations only on pairs of largest', self.fails('p', relations={'edge:1': 'holds'}))
+
+    def test_a_step_of_largest_that_is_not_found_fails(self):
+        steps = dict(self.w.out['patients']['p']['steps'], A='absent')
+        self.assertIn('every step of largest is found', self.fails('p', steps=steps))
+
+    def test_an_exhaustive_lattice_that_forgets_the_undecided_carry_is_caught(self):
+        # the evaluator's reading with undecided sets carried (the plan's) against a served found-only lattice
+        fails, _ = m.check_structure(self.w.spec, self.w.main, self.w.served, self.w.ask, carry_undecided=False)
+        self.assertTrue({c for c, _, _ in fails} & {'k', 'class', 'steps', 'largest'})
+
+    def test_not_asked_steps_only_in_stopped_partials(self):
+        steps = dict(self.w.out['patients']['p']['steps'], C='not_asked')
+        self.assertIn('not_asked only in stopped partials', self.fails('p', steps=steps))
+
+    def test_a_stopped_patient_with_a_not_asked_step_is_never_nothing(self):
+        steps = {'A': 'absent', 'B': 'absent', 'C': 'not_asked'}
+        self.assertIn('a not_asked step is never nothing', self.fails('v', steps=steps, stopped=True, **{'class': 'nothing'}))
+
+    def test_no_fixed_step_no_period(self):
+        spec = spec_of_world()
+        spec['index'] = None
+        world = ts.Scripted(TABLE)
+        main = ts.answer({'p': 'none'})
+        out = sp.parts(world.run, spec['query'], None, main, [], 0.0, clock=lambda: 0.0)
+        self.assertNotIn('period', out['patients']['p'])
+
+
+class Stopped(unittest.TestCase):
+    class Clock:
+        t = 0.0
+
+        def __call__(self):
+            return self.t
+
+    def stopped_world(self, deadline_s=1.3, step=0.4):
+        clock = self.Clock()
+        base = ts.Scripted(TABLE)
+
+        def run(q, c, pids):
+            clock.t += step
+            return base.run(q, c, pids)
+        w = World.__new__(World)
+        w.spec, w.table, w.statuses = spec_of_world(), TABLE, STATUSES
+        w.main = ts.answer(STATUSES)
+        w.pids = [r['patient_id'] for r in w.main['results']]
+        out = sp.parts(run, w.spec['query'], None, w.main, ['@h'], 0.0, clock=clock, deadline_s=deadline_s)
+        w.out = out
+        w.served = {'results': [dict(r, **({'partial': out['patients'][r['patient_id']]} if r['patient_id'] in out['patients'] else {}))
+                                for r in w.main['results']], 'partial_counts': out['counts'], 'partial_steps': out['steps'],
+                    'partial_stopped': out['stopped'], 'partial_stopped_level': out['stopped_level']}
+        return w
+
+    def test_a_stopped_patient_is_checked_on_what_a_stop_cannot_excuse(self):
+        # probe P4: a stopped patient served k = 2, class nothing, every step absent: the stop excuses none of it
+        w = self.stopped_world()
+        stats = m.Counter()
+        self.assertEqual(w.check(stats=stats)[0], [])
+        self.assertGreater(stats['stopped_patients'], 0)          # a vacuous pass is visible in the count
+        self.assertEqual(stats['stopped_requests'], 1)
+        stopped = next(r for r in w.served['results'] if r.get('partial', {}).get('stopped'))['patient_id']
+        served = w.mutated(stopped, k=2, steps={'A': 'absent', 'B': 'absent', 'C': 'absent'}, **{'class': 'nothing'})
+        fails = {c for c, _, _ in w.check(served)[0]}
+        self.assertTrue(fails, fails)
+        self.assertTrue(fails & {"a stopped patient's k exceeds the evaluator's", "a stopped patient is served nothing"})
+        served = w.mutated(stopped, complete=True)
+        self.assertIn('a stopped patient is complete', {c for c, _, _ in w.check(served)[0]})
+        served = w.mutated(stopped, largest={'steps': ['A', 'B', 'C'], 'certainty': 'exact', 'binding': {}}, k=3, **{'class': 'part'})
+        self.assertTrue({c for c, _, _ in w.check(served)[0]} & {"a stopped patient's k exceeds the evaluator's",
+                                                                  "a stopped patient's largest is not a found set"})
+
+    def test_a_stopped_patient_may_leave_steps_not_asked_and_nothing_else(self):
+        w = self.stopped_world()
+        patient = next(r for r in w.served['results'] if r.get('partial', {}).get('stopped'))
+        self.assertIn('not_asked', patient['partial']['steps'].values())
+        self.assertEqual(w.check()[0], [])
+        steps = dict(patient['partial']['steps'])
+        x = next(k for k, v in steps.items() if v != 'not_asked')
+        steps[x] = 'absent' if steps[x] == 'found' else 'found'
+        served = w.mutated(patient['patient_id'], steps=steps)
+        self.assertIn("a stopped patient's decided step differs", {c for c, _, _ in w.check(served)[0]})
+
+    def test_a_stopped_lattice_is_never_complete_and_the_check_passes_it(self):
+        class Clock:
+            t = 0.0
+
+            def __call__(self):
+                return self.t
+        clock = Clock()
+        base = ts.Scripted(TABLE)
+
+        def run(q, c, pids):
+            clock.t += 0.4
+            return base.run(q, c, pids)
+        w = World.__new__(World)
+        w.spec, w.table, w.statuses = spec_of_world(), TABLE, STATUSES
+        w.main = ts.answer(STATUSES)
+        w.pids = [r['patient_id'] for r in w.main['results']]
+        out = sp.parts(run, w.spec['query'], None, w.main, ['@h'], 0.0, clock=clock, deadline_s=1.3)
+        self.assertEqual(out['stopped'], 'DEADLINE')
+        w.served = {'results': [dict(r, **({'partial': out['patients'][r['patient_id']]} if r['patient_id'] in out['patients'] else {}))
+                                for r in w.main['results']], 'partial_counts': out['counts'], 'partial_steps': out['steps'],
+                    'partial_stopped': out['stopped']}
+        self.assertEqual(w.check()[0], [])
+        served = copy.deepcopy(w.served)
+        next(r for r in served['results'] if 'partial' in r)['partial']['complete'] = True
+        self.assertTrue({c for c, _, _ in w.check(served)[0]} & {'a stopped lattice is never complete', 'a stopped patient is complete'})
+
+
+class StepCounts(unittest.TestCase):
+    def setUp(self):
+        self.statuses = {'e': 'exact', 'p': 'none', 'r': 'relaxed', 'u': 'unresolved', 'x': 'excluded'}
+        self.table = {'p': {S('A'): ts.FOUND}, 'r': {S('A'): ts.FOUND, S('B'): ts.FOUND},
+                      'u': {S('A'): ts.UNDECIDED}, 'e': {S('A'): ts.FOUND, S('B'): ts.FOUND, S('C'): ts.FOUND}}
+        self.w = World(self.table, self.statuses)
+
+    def run_check(self, served=None):
+        return m.check_step_counts(self.w.spec, self.w.main, served or self.w.served, self.w.ask)
+
+    def test_the_served_counts_pass(self):
+        fails, steps, allowed, per = self.run_check()
+        self.assertEqual((fails, steps, allowed), ([], 3, 0))
+        self.assertEqual(self.w.served['step_counts'], {'A': 3, 'B': 2, 'C': 1})
+
+    def test_a_wrong_count_a_wrong_undecided_count_or_a_wrong_flag_fails(self):
+        for key, change in (('step_counts', {'A': 2, 'B': 2, 'C': 1}), ('step_counts_undecided', {'A': 0, 'B': 0, 'C': 0}),
+                            ('step_counts_complete', True)):
+            served = copy.deepcopy(self.w.served)
+            served[key] = change if not isinstance(change, dict) else {**served[key], **change}
+            self.assertIn(key, {c for c, _, _ in self.run_check(served)[0]})
+
+    def test_a_count_without_the_full_found_patients_fails(self):
+        # the planted `drop_full_found`: level one only
+        served = copy.deepcopy(self.w.served)
+        served['step_counts'] = {x: v - 1 for x, v in served['step_counts'].items()}
+        self.assertIn('step_counts', {c for c, _, _ in self.run_check(served)[0]})
+
+    def test_the_coupled_case_is_the_only_difference_tolerated(self):
+        table = {**self.table, 'e': {S('A'): ts.UNDECIDED, S('B'): ts.FOUND, S('C'): ts.FOUND}}
+        w = World(table, self.statuses)
+        fails, _, allowed, per = m.check_step_counts(w.spec, w.main, w.served, w.ask)
+        self.assertEqual((fails, allowed, per['A']['coupled']), ([], 1, 1))
+        # an absent single of a full-found patient is never tolerated
+        bad = World({**self.table, 'e': {S('A'): ts.NONE, S('B'): ts.FOUND, S('C'): ts.FOUND}}, self.statuses)
+        fails, _, _, _ = m.check_step_counts(bad.spec, bad.main, bad.served, bad.ask)
+        self.assertIn('a full-found patient whose single is absent or not comparable', {c for c, _, _ in fails})
+
+
+class Unchanged(unittest.TestCase):
+    def setUp(self):
+        self.w = World(TABLE, STATUSES)
+        self.plain = {'results': [{k: v for k, v in r.items()} for r in self.w.main['results']], 'counts': {'none': 6}, 'context_id': 'c',
+                      'index': {'windows': {}}, 'elapsed_ms': 3}
+        self.flagged = {**copy.deepcopy(self.plain), 'elapsed_ms': 9, **{k: self.w.served[k] for k in ('partial_counts', 'partial_steps')},
+                        'partial_rule': 'x', 'partial_requests': 5, 'partial_ms': 4}
+        self.flagged['results'] = self.w.served['results']
+
+    def test_equal_answers_pass(self):
+        self.assertEqual(m.check_unchanged(self.w.spec, self.plain, self.flagged), [])
+        self.assertEqual(m.check_unchanged(self.w.spec, self.plain, self.flagged, m.result_sha256(self.plain)), [])
+
+    def test_each_difference_is_caught(self):
+        fails = lambda flagged, sha=None: {c for c, _ in m.check_unchanged(self.w.spec, self.plain, flagged, sha)}  # noqa: E731
+        moved = copy.deepcopy(self.flagged)
+        moved['results'][0]['status'] = 'relaxed'
+        self.assertIn('the answer with the flag, minus the partial, differs from the answer without it', fails(moved))
+        moved = copy.deepcopy(self.flagged)
+        moved['context_id'] = 'd'
+        self.assertTrue(fails(moved))
+        moved = copy.deepcopy(self.flagged)
+        moved['extra'] = 1
+        self.assertIn('a field other than the result digest differs with the flag', fails(moved))
+        self.assertIn("the answer differs from the merge base's", fails(self.flagged, 'not the digest'))
+
+    def test_misplaced_and_missing_partials_and_the_counts(self):
+        fails = lambda flagged: {c for c, _ in m.check_unchanged(self.w.spec, self.plain, flagged)}  # noqa: E731
+        misplaced = copy.deepcopy(self.flagged)
+        next(r for r in misplaced['results'] if r['status'] == 'exact')['partial'] = {}
+        self.assertIn('partial on a result that is not an examined one', fails(misplaced))
+        missing = copy.deepcopy(self.flagged)
+        next(r for r in missing['results'] if 'partial' in r).pop('partial')
+        self.assertIn('an examined result without a partial', fails(missing))
+        counts = copy.deepcopy(self.flagged)
+        counts['partial_counts']['part'] += 1
+        self.assertIn('partial_counts does not sum to the examined results', fails(counts))
+
+    def test_the_digest_ignores_time_and_the_partial_only(self):
+        a = m.result_sha256(self.plain)
+        self.assertEqual(a, m.result_sha256({**self.plain, 'elapsed_ms': 99}))
+        self.assertNotEqual(a, m.result_sha256({**self.plain, 'counts': {'none': 5}}))
+        self.assertEqual(m.result_sha256(m.strip_partial(self.flagged)), a)
+
+
+class Census(unittest.TestCase):
+    def test_the_split_counts_the_served_classes_by_group_and_setting(self):
+        w = World(TABLE, STATUSES)
+
+        class Fake:
+            class module:
+                class RequestError(Exception):
+                    pass
+            RequestError = module.RequestError
+
+            def match(self, spec):
+                return {**w.served, 'partial_ms': 1} if spec.get('partial') else w.main
+
+        case = {'name': 'sweep: a', 'query': w.spec['query'], 'conditions': None, 'windows': {}, 'index': w.spec['index']}
+        out = m.census_of([('page', m.Served(None, None, Fake()), [case, {**case, 'name': 'tree | coded only', 'conditions': {'exclude_kinds': ['mention']}}])])
+        self.assertEqual(out['totals']['stated'], {'part': 4, 'nothing': 0, 'nothing_not_comparable': 1, 'undecided': 1})
+        self.assertEqual(out['split']['sweep | stated'], out['totals']['stated'])
+        self.assertEqual(out['totals']['coded only'], out['totals']['stated'])
+        self.assertEqual(out['answered_with_an_examined_patient'], 2)
+
+
+class Lattices(unittest.TestCase):
+    def test_the_coupled_case_separates_carry_from_found_only(self):
+        w = World(TABLE, STATUSES)
+        differ = {p: v for p, v in m.lattices_differ(w.spec, w.main, w.ask).items() if v[0] != v[1]}
+        self.assertIn('w', differ)         # A is undecided, A+B is found: the found-only lattice never tries it
+        self.assertEqual((differ['w'][0][0], differ['w'][1][0]), (2, 2))
+        self.assertEqual((differ['w'][0][1], differ['w'][1][1]), (True, False))   # same k; the found-only lattice leaves complete open
+        self.assertNotIn('p', differ)
+
+    def test_without_an_undecided_single_the_lattices_agree(self):
+        w = World({'p': TABLE['p']}, {'p': 'none'})
+        self.assertEqual({p: v for p, v in m.lattices_differ(w.spec, w.main, w.ask).items() if v[0] != v[1]}, {})
+
+
+class StepCountsStops(unittest.TestCase):
+    """Rule 15's completeness follows "the lattice stopped at level 1" (checkpoint-1 review, required fix 2)."""
+
+    def setUp(self):
+        self.statuses = {'e': 'exact', 'p': 'none'}
+        self.table = {'p': {S('A'): ts.FOUND}, 'e': {S('A'): ts.FOUND, S('B'): ts.FOUND, S('C'): ts.FOUND}}
+        self.w = World(self.table, self.statuses)
+
+    def test_a_stop_above_level_one_does_not_make_the_counts_incomplete(self):
+        served = copy.deepcopy(self.w.served)
+        served['partial_stopped'], served['partial_stopped_level'] = 'DEADLINE', 2      # probe P5: level 1 completed
+        stats = m.Counter()
+        fails, steps, _, _ = m.check_step_counts(self.w.spec, self.w.main, served, self.w.ask, stats)
+        self.assertEqual((fails, steps, stats['stopped_at_level_1']), ([], 3, 0))
+        served['step_counts_complete'] = False            # a served false with nothing undecided is the failure now
+        self.assertIn('step_counts_complete', {c for c, _, _ in m.check_step_counts(self.w.spec, self.w.main, served, self.w.ask)[0]})
+
+    def test_a_stop_at_level_one_is_counted_and_not_compared(self):
+        for level in (0, 1):
+            served = copy.deepcopy(self.w.served)
+            served.update(partial_stopped='DEADLINE', partial_stopped_level=level, step_counts={'A': 0, 'B': 0, 'C': 0})
+            stats = m.Counter()
+            self.assertEqual(m.check_step_counts(self.w.spec, self.w.main, served, self.w.ask, stats), ([], 0, 0, {}))
+            self.assertEqual(stats['stopped_at_level_1'], 1)
+
+    def test_the_served_lattice_reports_where_it_stopped(self):
+        out = Stopped().stopped_world().out
+        self.assertEqual(out['stopped_level'], 1)          # no fixed-only request fits; the first single is the first not asked
+
+    def test_the_anchor_counts_are_checked_as_reported(self):
+        w = World({'p': {S(): ts.FOUND}, 'q': {S(): ts.NONE}}, {'e': 'exact', 'p': 'none', 'q': 'none'}, anchor=True)
+        stats = m.Counter()
+        m.check_step_counts(w.spec, w.main, w.served, w.ask, stats)
+        self.assertEqual((stats['anchor_counts_checked'], stats['anchor_counts_differences']), (1, 0))
+        served = copy.deepcopy(w.served)
+        served['anchor_counts'] = {'X': 99}
+        stats = m.Counter()
+        m.check_step_counts(w.spec, w.main, served, w.ask, stats)
+        self.assertEqual(stats['anchor_counts_differences'], 1)
+
+
+class Refusals(unittest.TestCase):
+    """A refusal of only the flagged request is a failure in every command (review, required fix 3)."""
+
+    def setUp(self):
+        import store_trajectory
+        self.module = store_trajectory
+        self.w = World(TABLE, STATUSES)
+        outer = self
+
+        class Store:
+            def __init__(self, plain, flagged):
+                self.plain, self.flagged = plain, flagged
+
+            def match(self, spec):
+                refusal = self.flagged if spec.get('partial') else self.plain
+                if refusal:
+                    raise outer.module.StoreRefused(refusal)
+                return outer.w.served if spec.get('partial') else outer.w.main
+        self.Store = Store
+        self.case = {'name': 'tree | stated', 'query': self.w.spec['query'], 'conditions': None, 'windows': {}, 'index': self.w.spec['index']}
+
+    def served(self, plain=None, flagged=None):
+        return m.Served(None, None, self.Store(plain, flagged))
+
+    def test_pair(self):
+        self.assertEqual(self.served().pair(self.w.spec)[2:], (None, None))
+        self.assertEqual(self.served('A_CODE', 'A_CODE').pair(self.w.spec)[2:], (None, 'A_CODE'))        # equal by code
+        self.assertEqual(self.served('A_CODE', 'B_CODE').pair(self.w.spec)[2][0], 'the refusal codes differ with the flag')
+        self.assertEqual(self.served(None, 'PARTIAL_X').pair(self.w.spec)[2], ('refused only with the flag', 'PARTIAL_X'))
+        self.assertEqual(self.served('X', None).pair(self.w.spec)[2][0], 'refused only without the flag')
+
+    def test_every_command_fails_on_a_refusal_of_only_the_flagged_request(self):
+        for name, run in (('census', lambda c: m.census_of(c)), ('structure', m.structure_of), ('step_counts', m.step_counts_of),
+                          ('unchanged', m.unchanged_of)):
+            with self.subTest(name):
+                refused_alone = [('page', self.served(None, 'PARTIAL_INVALID_CONDITIONS'), [self.case])]
+                report = run(refused_alone)
+                self.assertEqual(report['failure_total'], 1, report)
+                self.assertEqual(report['refused'], {})
+                both = [('page', self.served('INVALID_FACTOR', 'INVALID_FACTOR'), [self.case])]
+                report = run(both)
+                self.assertEqual((report['failure_total'], report['refused']), (0, {'INVALID_FACTOR': 1}))
+
+    def test_a_partial_refusal_has_a_code_of_its_own(self):
+        import store_trajectory
+        self.assertTrue(store_trajectory.PARTIAL_KEYS)
+        # the served wrapper's code is PARTIAL_ plus the sub-request's (demos/mockups/test_store_trajectory.py runs it for real)
+
+
+class R1AndClosure(unittest.TestCase):
+    def test_a_difference_the_served_patient_set_explains_is_reported_as_r1_not_a_failure(self):
+        w = World(TABLE, STATUSES)
+
+        def disagreeing(keep):        # over all patients the evaluator's sub-request says p's single A is absent
+            out = w.ask(keep)
+            if keep == S('C'):
+                out = {**out, 'q': {'patient_id': 'q', 'status': 'exact', 'binding': {}}}
+            return out
+        stats = m.Counter()
+        fails, _ = m.check_structure(w.spec, w.main, w.served, disagreeing, stats=stats)
+        self.assertTrue(fails)                                   # without the recheck it is a rule-4 failure
+        stats = m.Counter()
+        fails, _ = m.check_structure(w.spec, w.main, w.served, disagreeing, stats=stats, recheck=lambda keep, pids: w.ask(keep))
+        self.assertEqual(fails, [])
+        self.assertGreaterEqual(stats['r1_patient_set_differences'], 1)
+
+    def test_a_difference_the_recheck_does_not_explain_stays_a_failure(self):
+        w = World(TABLE, STATUSES)
+        served = w.mutated('p', k=1)
+        stats = m.Counter()
+        fails, _ = m.check_structure(w.spec, w.main, served, w.ask, stats=stats, recheck=lambda keep, pids: w.ask(keep))
+        self.assertIn('k', {c for c, _, _ in fails})
+        self.assertEqual(stats['r1_patient_set_differences'], 0)
+
+    def test_downward_closure(self):
+        # a set found while a subset is absent: the evaluator's own raw reading is inconsistent
+        w = World({'p': {S('A'): ts.NONE, S('B'): ts.FOUND, S('A', 'B'): ts.FOUND}}, {'p': 'none'})
+        self.assertIn('downward closure', {c for c, _, _ in w.check()[0]})
+        w = World({'p': {S('A'): ts.FOUND, S('B'): ts.FOUND, S(): ts.NONE}}, {'p': 'none'})
+        self.assertIn('downward closure', {c for c, _, _ in w.check()[0]})       # found while the period is absent
+        w = World(TABLE, STATUSES)
+        self.assertNotIn('downward closure', {c for c, _, _ in w.check()[0]})
+        self.assertIn('downward closure', {c for c, _, _ in w.check(w.mutated('v', period='absent', k=1, **{'class': 'part'}))[0]})
+
+
+class Floor(unittest.TestCase):
+    def test_the_fixture_with_no_coupled_full_match_fails(self):
+        request = {'vacuous': False, 'structure_failures': 0, 'step_count_failures': 0, 'coupled_full_matches': 0}
+        report = m.finish_coupled({'requests': {'two-step': request}})
+        self.assertFalse(report['coupled_floor_met'])
+        self.assertEqual(m.exit_code(report), 1)
+        report = m.finish_coupled({'requests': {'two-step': {**request, 'coupled_full_matches': 4}}})
+        self.assertEqual((report['coupled_floor_met'], m.exit_code(report)), (True, 0))
+
+
+class Exit(unittest.TestCase):
+    def test_a_failure_or_a_vacuous_fixture_is_a_non_zero_exit(self):
+        self.assertEqual(m.exit_code({'failure_total': 0, 'vacuous': False}), 0)
+        self.assertEqual(m.exit_code({'failure_total': 1}), 1)
+        self.assertEqual(m.exit_code({'failure_total': 0, 'vacuous': True}), 1)
+
+
+@unittest.skipUnless(NODE and COHORT.is_file(), 'NODE and the generated cohort are needed')
+class Coupled(unittest.TestCase):
+    """The 432-patient fixture of nine D54 pool cohorts: built here (a few seconds), asserted as the plan states."""
+
+    def test_the_fixture_is_not_vacuous_and_the_counts_are_the_plan_s(self):
+        import tempfile
+        with tempfile.TemporaryDirectory(prefix='d61-fixture-') as tmp:
+            snapshot, patients = m.build_fixture(Path(tmp) / 'store')
+            self.assertEqual(patients, 432)
+            specs = m.coupled_requests(snapshot, NODE, tmp)
+            served = m.Served(None, None, m.served_over(snapshot))
+            try:
+                report = {label: m.coupled_check(spec, served) for label, spec in specs.items()}
+            finally:
+                served.close()
+        self.assertEqual({k: v['lattice_differences'] for k, v in report.items()}, {'two-step': 4, 'three-step': 5})
+        self.assertEqual({k: v['structure_failures'] + v['step_count_failures'] for k, v in report.items()}, {'two-step': 0, 'three-step': 0})
+        for v in report.values():
+            self.assertEqual((v['step_counts']['A'], v['per_step']['A']['direct'], v['coupled_full_matches']), (149, 145, 4))
+            self.assertFalse(v['vacuous'])
+
+
+class Served(unittest.TestCase):
+    """The page cohort, through the served path: a few requests, each check passing on the served partial and failing on a
+    tampered one."""
+
+    @classmethod
+    def setUpClass(cls):
+        if not NODE or not COHORT.is_file():
+            raise unittest.SkipTest('the generated page cohort and NODE are needed')
+        import tempfile
+        cls.tmp = tempfile.TemporaryDirectory(prefix='d61-test-')
+        cls.cohorts = m.Cohorts(['page'], NODE, 'templates', cls.tmp.name)
+        cls.name, cls.served, cls.cases = cls.cohorts.items[0]
+
+    @classmethod
+    def tearDownClass(cls):
+        if hasattr(cls, 'cohorts'):
+            cls.cohorts.close()
+            cls.tmp.cleanup()
+
+    def graph(self, setting='stated'):
+        return next(c for c in self.cases if c['name'].startswith('graph') and m.setting_of(c) == setting and 'without' not in c['name'])
+
+    def test_the_served_partial_agrees_with_the_evaluator_and_nothing_else_moves(self):
+        for case in (self.graph('stated'), self.graph('coded only')):
+            spec = m.spec_of(case)
+            main, part = self.served.match(spec), self.served.match(spec, partial=True)
+            self.assertEqual(m.check_structure(spec, main, part, self.served.asker(spec))[0], [], case['name'])
+            self.assertEqual(m.check_step_counts(spec, main, part, self.served.asker(spec))[0], [], case['name'])
+            self.assertEqual(m.check_unchanged(spec, main, part), [], case['name'])
+            self.assertEqual(part['partial_steps'], ['B', 'C', 'E', 'D'])
+            self.assertEqual(part['partial_anchor'], ['A'])
+            self.assertGreater(part['partial_counts']['part'], 0)
+
+    def test_a_tampered_served_partial_is_caught(self):
+        spec = m.spec_of(self.graph('stated'))
+        main, part = self.served.match(spec), self.served.match(spec, partial=True)
+        ask = self.served.asker(spec)
+        hit = next(r for r in part['results'] if r.get('partial', {}).get('class') == 'part')
+        for field, value in (('k', hit['partial']['k'] + 1), ('complete', not hit['partial']['complete']), ('class', 'nothing'),
+                             ('largest', None)):
+            tampered = copy.deepcopy(part)
+            next(r for r in tampered['results'] if r['patient_id'] == hit['patient_id'])['partial'][field] = value
+            self.assertTrue(m.check_structure(spec, main, tampered, ask)[0], field)
+
+    def test_the_flag_is_a_boolean(self):
+        import store_trajectory
+        spec = m.spec_of(self.graph('stated'))
+        with self.assertRaises(store_trajectory.RequestError):
+            self.served.store.match({**spec, 'partial': 1})
+
+
+def have_duckdb():
+    try:
+        import duckdb  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
+class Rest(unittest.TestCase):
+    """The commands that follow checkpoint 1: worlds, defects, latency, budget, scope, regeneration and the ruled job."""
+
+    def test_the_planted_defects_and_their_catchers_are_the_code_under_tests(self):
+        self.assertEqual(set(m.CATCHERS), set(sp.DEFECTS))
+        self.assertEqual(set(m.CATCHERS.values()), {'worlds', 'structure', 'step_counts', 'coupled'})
+
+    @unittest.skipUnless(have_duckdb(), 'DuckDB is not available (the worlds harness builds stores)')
+    def test_the_worlds_check_passes_the_code_and_catches_planted_defects(self):
+        clean = m.worlds_of(240, 'd61-test')
+        self.assertEqual(clean['failing_cases'], 0, clean['examples'])
+        self.assertGreater(clean['claims']['found single'], 0)
+        self.assertTrue(any('index period' in f for f in clean['features_not_covered']))
+        self.assertGreater(clean['features']['a value condition'], 0)
+        self.assertGreater(clean['features']['a derived user step'], 0)
+        self.assertGreater(clean['features']['during'], 0)
+        self.assertGreater(clean['claims']['holds verdict'], 0)
+        # the harness drawing the plan names catches these on a small run; the others are shown by `defects`
+        for defect in ('drop_scope', 'drop_anchor_step', 'drop_hidden_step', 'coded_dropped', 'drop_value_condition'):
+            caught = m.worlds_of(900, 'd61-test', defect=defect)
+            self.assertGreater(caught['failing_cases'], 0, defect)
+
+    @unittest.skipUnless(have_duckdb(), 'DuckDB is not available (the worlds harness builds stores)')
+    def test_the_worlds_report_is_vacuous_below_its_floors(self):
+        report = m.worlds_of(30, 'd61-test')
+        self.assertTrue(report['vacuous'])
+        self.assertEqual(m.exit_code(report), 1)
+
+    def test_a_ruled_label_is_refused_without_the_flag(self):
+        with self.assertRaises(SystemExit):
+            m.check_label(m.WORLDS_SEED)
+        self.assertEqual(m.check_label(m.WORLDS_SEED, ruled=True), m.WORLDS_SEED)
+
+    def test_a_check_claims_failure_names_the_claim(self):
+        class Q:
+            def __init__(self, possible, exact=False):
+                self._p, self._e = possible, exact
+
+            def possible(self):
+                return self._p
+
+            def exact(self):
+                return self._e
+        ask = lambda keep: Q(False)
+        wrong, seen = m.check_claims({'steps': {'A': 'found'}, 'class': 'part', 'k': 0, 'complete': False}, ['A'], ask)
+        self.assertEqual(len(wrong), 1)
+        wrong, _ = m.check_claims({'steps': {'A': 'absent'}, 'class': 'nothing', 'k': 0, 'complete': True}, ['A'], lambda keep: Q(True))
+        self.assertTrue(wrong)
+        wrong, seen = m.check_claims({'steps': {'A': 'absent'}, 'class': 'nothing', 'k': 0, 'complete': True}, ['A'], ask)
+        self.assertEqual((wrong, seen['absent single'], seen['complete k+1 set']), ([], 1, 1))
+
+    def test_a_claim_counts_toward_a_feature_only_when_its_own_set_carries_it(self):
+        query = {'steps': [{'id': 'A'}, {'id': 'B'}, {'id': 'C'}, {'id': 'P'}],
+                 'relations': [{'id': 'r1', 'kind': 'during', 'from': 'A', 'to': 'B'}, {'id': 'r2', 'kind': 'before', 'from': 'P', 'to': 'C'}]}
+        conditions = {'steps': {'A': {'unit': 'x'}, 'B': {'count': 2}}}
+        f = lambda keep, applied=(): m.claim_features(keep, query, conditions, ['P'], [], False, applied)
+        self.assertIn('a value condition', f(('A',)))
+        self.assertNotIn('a value condition', f(('B', 'C')))
+        self.assertNotIn('a derived user step', f(('A', 'C')))
+        self.assertIn('a derived user step', f(('B',)))
+        self.assertIn('during', f(('A', 'B')))
+        self.assertNotIn('during', f(('A', 'C')))
+        self.assertIn('a relation between an anchor-identical step and a counted step', f(('C',)))
+        self.assertNotIn('a relation between an anchor-identical step and a counted step', f(('A', 'B')))
+        self.assertNotIn('k >= 3', f(('A', 'B')))
+        self.assertIn('k >= 3', f(('A', 'B', 'C')))
+        self.assertNotIn('c2 or c3 inside a sub-request', f(('A',)))
+        self.assertIn('c2 or c3 inside a sub-request', f(('A',), {'c2'}))
+
+    def test_check_claims_lists_each_decided_claims_own_set(self):
+        class Q:
+            def possible(self):
+                return False
+
+            def exact(self):
+                return False
+        claims = []
+        m.check_claims({'steps': {'A': 'absent', 'B': 'undecided'}, 'class': 'nothing', 'k': 0, 'complete': True}, ['A', 'B'],
+                       lambda keep: Q(), (), claims)
+        self.assertEqual(claims, [('A',), ('A',), ('B',)])
+
+    def test_the_arms_extension_adds_seeds_in_order_while_a_stated_template_is_short(self):
+        per = {7701: {'sequence': 20, 'tree': 40, 'graph': 40}, 7702: {'sequence': 5, 'tree': 0, 'graph': 0},
+               7731: {'sequence': 4, 'tree': 0, 'graph': 0}, 7732: {'sequence': 8, 'tree': 0, 'graph': 0},
+               7733: {'sequence': 50, 'tree': 0, 'graph': 0}}
+        asked = []
+
+        def counts(seed):
+            asked.append(seed)
+            return m.Counter(per[seed])
+        used, extended, pooled = m.pool_seeds([7701, 7702], [7731, 7732, 7733], counts)
+        self.assertEqual((used, extended, asked), ([7701, 7702, 7731, 7732], [7731, 7732], [7701, 7702, 7731, 7732]))
+        self.assertEqual(pooled, {'sequence': 37, 'tree': 40, 'graph': 40})       # 37 is still short: 7733 is next
+        used, extended, _ = m.pool_seeds([7701, 7702], [7731, 7732, 7733], counts, minimum=26)
+        self.assertEqual((used, extended), ([7701, 7702, 7731], [7731]))
+        used, extended, _ = m.pool_seeds([7701], [7731], counts, minimum=10)      # nothing short: the extension is unused
+        self.assertEqual((used, extended), ([7701], []))
+
+    def test_budget_differences_split_toward_undecided_from_the_rest(self):
+        small = {'results': [{'patient_id': 'a', 'partial': {'class': 'undecided', 'steps': {'A': 'undecided'}}},
+                             {'patient_id': 'b', 'partial': {'class': 'part', 'steps': {'A': 'found'}}},
+                             {'patient_id': 'c', 'partial': {'class': 'part', 'steps': {'A': 'found'}}}]}
+        large = {'results': [{'patient_id': 'a', 'partial': {'class': 'part', 'steps': {'A': 'found'}}},
+                             {'patient_id': 'b', 'partial': {'class': 'nothing', 'steps': {'A': 'absent'}}},
+                             {'patient_id': 'c', 'partial': {'class': 'part', 'steps': {'A': 'found'}}}]}
+        self.assertEqual(m.budget_differences(small, large), {'a': 'toward undecided', 'b': 'other'})
+
+    def test_scope_names_an_untouched_file_and_a_stray_one(self):
+        ok = m.scope_of(['tools/d61_measure.py', 'verification/d61-census-report.json', 'verification/e3d-arms-report.json'])
+        self.assertEqual(ok['failure_total'], 0)
+        bad = m.scope_of(['patterns/execution_store.py', 'tools/unrelated.py', 'demos/mockups/shared/core.js'])
+        self.assertEqual(bad['untouched_changed'], ['patterns/execution_store.py', 'demos/mockups/shared/core.js'])
+        self.assertEqual(bad['not_allowed'], ['tools/unrelated.py'])
+        self.assertEqual(bad['failure_total'], 3)
+
+    def test_regeneration_equal_ignores_timings_and_digests_and_names_the_rest(self):
+        old = {'a': 1, 'seconds': 3, 'artifacts': {'x': 'y'}, 'result_sha256': 'p', 'b': {'c': [1, 2]}}
+        new = {'a': 1, 'seconds': 9, 'artifacts': {'x': 'z'}, 'result_sha256': 'q', 'b': {'c': [1, 2]}}
+        self.assertEqual(m.regeneration_equal(old, new), (True, []))
+        self.assertEqual(m.regeneration_equal(old, {**new, 'b': {'c': [1, 3]}}), (False, ['/b/c/1']))
+
+    def test_only_the_named_volatile_paths_are_ignored(self):
+        old = {'base': 'a', 'elapsed_s': 1, 'view_cost': {'x': {'median_ms_all_patients': 5, 'n': 2}}, 'n': 1}
+        new = {'base': 'b', 'elapsed_s': 9, 'view_cost': {'x': {'median_ms_all_patients': 8, 'n': 2}}, 'n': 1}
+        self.assertEqual(m.regeneration_equal(old, new, 'd47-page-census'), (True, []))
+        self.assertEqual(m.regeneration_equal(old, new, 'd52d-anchor-census')[1], ['/elapsed_s', '/view_cost/x/median_ms_all_patients'])
+        self.assertEqual(m.regeneration_equal(old, {**new, 'view_cost': {'x': {'median_ms_all_patients': 8, 'n': 3}}}, 'd47-page-census'),
+                         (False, ['/view_cost/x/n']))
+        census = {'ruled': {'rule_3_1_requests_identical': {'base': 'a', 'met': True}}}
+        other = {'ruled': {'rule_3_1_requests_identical': {'base': 'b', 'met': True}}}
+        self.assertEqual(m.regeneration_equal(census, other, 'e3d-census'), (True, []))
+        self.assertEqual(m.regeneration_equal(census, other, 'e1c-arms')[0], False)
+
+    def test_an_e0d_report_needs_its_result_sha256_to_equal_the_committed_one(self):
+        old = {'a': 1, 'result_sha256': 'x', 'seconds': 1}
+        self.assertEqual(m.regeneration_equal(old, {'a': 1, 'result_sha256': 'x', 'seconds': 2}, 'e0d-arms'), (True, []))
+        self.assertEqual(m.regeneration_equal(old, {'a': 1, 'result_sha256': 'y', 'seconds': 2}, 'e0d-arms'), (False, ['/result_sha256']))
+        self.assertEqual(m.regeneration_equal(old, {'a': 1, 'result_sha256': 'y'}, 'e3d-arms'), (True, []))     # not an E0d report
+        a = {'ruled': {'rule_3_1_requests_identical': {'base': 'p'}}, 'k': 1}
+        b = {'ruled': {'rule_3_1_requests_identical': {'base': 'q'}}, 'k': 1}
+        self.assertTrue(m.regeneration_equal({**a, 'result_sha256': '1'}, {**b, 'result_sha256': '2'}, 'e0d-census')[0])
+        self.assertFalse(m.regeneration_equal({**a, 'result_sha256': '1'}, {**b, 'k': 2, 'result_sha256': '2'}, 'e0d-census')[0])
+
+    def test_every_regenerated_command_writes_its_report_to_the_path_given(self):
+        """With the tools stubbed: a stub writes only where `--output` points, like the real tools; a command with no
+        `--output {path}` prints to stdout and leaves no report, which `regenerate` records as a miss."""
+        from unittest.mock import patch
+        import tempfile
+        node = '/opt/node-resolved'
+        launched = []
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'verification').mkdir()
+            committed = {'a': 1, 'result_sha256': 'x', 'seconds': 1}
+
+            def fake_run(cmd, **kwargs):
+                if cmd[0] == 'git':
+                    return types.SimpleNamespace(returncode=0, stdout=json.dumps(committed), stderr='')
+                launched.append(cmd[0])
+                if '--output' in cmd:
+                    Path(cmd[cmd.index('--output') + 1]).write_text(json.dumps(committed))
+                return types.SimpleNamespace(returncode=m.EXPECTED_EXIT.get(next(n for n, v in m.REGENERATED.items()
+                                                                                   if str(root / v[2]) in cmd), 0))
+            with patch.object(m, 'ROOT', root), patch.object(m.subprocess, 'run', fake_run), \
+                    patch.object(m, 'merge_base', return_value=('abc', None)):
+                report = m.regenerate(types.SimpleNamespace(node=node, only=None, output=str(root / 'out.json')))
+        self.assertEqual({n: v['report_written'] for n, v in report['reports'].items() if not v['report_written']}, {})
+        self.assertEqual(report['failure_total'], 0, [n for n, v in report['reports'].items() if not v['met']])
+        self.assertIn(node, launched)                                  # node by its resolved path, never by name
+        self.assertNotIn('node', launched)
+
+    def test_the_regenerated_set_is_the_plans_27_and_two_are_frozen(self):
+        self.assertEqual(len(m.REGENERATED), 27)
+        self.assertEqual(len(m.FROZEN), 2)
+        self.assertFalse({p for _, _, p in m.REGENERATED.values()} & set(m.FROZEN))
+
+    def test_ruled_and_regenerate_are_not_run_by_accident(self):
+        with self.assertRaises(SystemExit):
+            m.main(['ruled'])
+        with self.assertRaises(SystemExit):
+            m.main(['regenerate'])      # needs --output
+        for argv in (['worlds', '--label', m.WORLDS_SEED], ['defects', '--label', m.DEFECTS_SEED, '--cohorts', 'page'],
+                     ['latency', '--cohorts', '7701']):
+            with self.assertRaises(SystemExit) as caught:
+                m.main([*argv, '--output', '/tmp/x'])
+            self.assertIn('ruled', str(caught.exception), argv)
+
+    def test_ruled_runs_every_rule_and_records_each_in_a_report(self):
+        import contextlib
+        from unittest.mock import patch
+        calls, written = [], {}
+
+        def stub(name, failures=0):
+            def command(args):
+                calls.append((name, args.cohorts if hasattr(args, 'cohorts') else None, getattr(args, 'snapshot', None), args.base))
+                report = {'failure_total': failures}
+                if name == 'arms':
+                    report['seeds'] = {'used': ['7701', '7731']}
+                return report
+            return command
+        table = {n: stub(n) for n in ('census', 'structure', 'step_counts', 'unchanged', 'coupled', 'worlds', 'defects', 'latency',
+                                      'arms', 'budget', 'scope')}
+        table['scope'] = stub('scope', failures=2)
+        with patch.object(m, 'merge_base', return_value=('abc', None)), patch.object(m, 'build_fixture', return_value=('/fx', 432)), \
+                patch.object(m, 'base_checkout', lambda base: contextlib.nullcontext(Path('/base'))), \
+                patch.object(m, 'write', lambda output, report: written.__setitem__(output, report)):
+            code = m.ruled(types.SimpleNamespace(node='node'), commands=table)
+        self.assertEqual(code, 1)
+        names = [c[0] for c in calls]
+        for rule in ('census', 'structure', 'step_counts', 'unchanged', 'coupled', 'worlds', 'defects', 'latency', 'arms', 'budget', 'scope'):
+            self.assertIn(rule, names)
+        self.assertEqual([c for c in calls if c[0] == 'defects'][0][2], '/fx')          # found_only_lattice gets its fixture
+        self.assertEqual([c[1] for c in calls if c[0] in ('unchanged', 'step_counts')], ['page', 'page', '7701,7731', '7701,7731'])
+        self.assertEqual([c[3] for c in calls if c[0] == 'unchanged'], ['/base', '/base'])
+        census = written[str(m.ROOT / m.REPORTS['census'])]
+        self.assertEqual(sorted(k for k in census if k.startswith('rule_') or k == 'coupled_fixture'),
+                         ['coupled_fixture', 'rule_11_budget', 'rule_13_scope', 'rule_15_step_counts', 'rule_1_unchanged', 'rule_4_structure'])
+        self.assertEqual(census['failure_total'], 2)                                          # the nested scope failures count
+        arms = written[str(m.ROOT / m.REPORTS['arms'])]
+        self.assertIn('rule_1_unchanged_on_ruled_templates', arms)
+        self.assertIn('rule_15_step_counts_on_ruled_templates', arms)
+        self.assertEqual(sorted(Path(k).name for k in written), sorted(Path(v).name for v in (m.REPORTS[n] for n in
+                         ('census', 'arms', 'worlds', 'defects', 'latency'))))
+
+    def test_a_defect_that_was_not_run_counts_as_a_failure(self):
+        from unittest.mock import patch
+        rows = {'a': {'caught_by': 'x', 'caught': True}, 'b': {'caught_by': 'coupled', 'caught': None}}
+        with patch.object(m, 'defects_of', return_value=rows), patch.object(m, 'Cohorts') as cohorts, patch.object(m, 'write'):
+            cohorts.return_value.items = []
+            report = m.defects(types.SimpleNamespace(label='x', ruled=False, cohorts='page', node=None, set='census', requests=None,
+                                                     only=None, snapshot=None, cases=1, output='/dev/null'))
+        self.assertEqual((report['not_run'], report['not_caught'], report['failure_total']), (['b'], [], 1))
+
+    def test_the_digest_of_a_partial_answer_ignores_timings_and_sees_a_partial_change(self):
+        a = {'results': [{'patient_id': 'p', 'partial': {'k': 1}}, {'patient_id': 'q'}], 'step_counts': {'A': 2}, 'partial_ms': 5,
+             'elapsed_ms': 9, 'partial_requests': 7}
+        b = {**a, 'partial_ms': 50, 'elapsed_ms': 1, 'partial_requests': 8}
+        self.assertEqual(m.partial_digest(a), m.partial_digest(b))
+        self.assertNotEqual(m.partial_digest(a), m.partial_digest({**a, 'results': [{'patient_id': 'p', 'partial': {'k': 2}}]}))
+        self.assertNotEqual(m.partial_digest(a), m.partial_digest({**a, 'step_counts': {'A': 3}}))
+
+    def test_the_hosted_digests_ask_each_stated_template_at_the_hosted_budget(self):
+        asked = []
+
+        class Fake:
+            def match(self, spec, partial=False):
+                asked.append((spec['query']['search_budget'], partial))
+                return {'results': [{'patient_id': 'p', 'partial': {'k': 1}}], 'partial_stopped': None}
+        cases = [{'name': f'{n}, stated findings', 'query': {'steps': [], 'search_budget': 40000}} for n in ('sequence', 'tree')]
+        cases.append({'name': 'sequence, coded only', 'query': {'steps': []}})
+        out = m.hosted_digests([('page', Fake(), cases)])
+        self.assertEqual(sorted(out), ['sequence, stated findings', 'tree, stated findings'])
+        self.assertEqual(asked, [(1000, True), (1000, True)])
+        self.assertEqual(out['tree, stated findings']['stopped'], None)
+
+    def test_the_image_step_compares_the_hosted_partials_with_the_recorded_digests_and_names_a_missing_vmpeak(self):
+        text = (m.ROOT / '.github/workflows/mockups-image.yml').read_text()
+        block = text.split("python3 - <<'PY'\n", 1)[1].split('\n          PY', 1)[0]
+        import textwrap
+        code = textwrap.dedent(block)
+        compile(code, 'mockups-image.yml', 'exec')
+        self.assertIn("verification/d61-latency-report.json", code)
+        self.assertIn("hosted_digests", code)
+        self.assertIn("from d61_measure import partial_digest", code)
+        self.assertIn("partial_digest(answer) == recorded[name_]['digest']", code)
+        self.assertIn("if answer.get('partial_stopped')", code)                        # a stopped hosted answer is not compared
+        self.assertIn("D61: VmPeak was not read for the match worker(s)", code)
+
+    def test_percentile(self):
+        self.assertEqual(m.percentile([5, 1, 3, 2, 4], 0.5), 3)
+        self.assertIsNone(m.percentile([], 0.5))
+
+
+class RegenerateTable(unittest.TestCase):
+    """Every command of `regenerate`'s table parses against its own tool, without running a measurement."""
+
+    class Parsed(Exception):
+        pass
+
+    def parse_python(self, tool, argv):
+        import argparse
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('regen_' + Path(tool).stem, m.ROOT / tool)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
+        original, got = argparse.ArgumentParser.parse_args, {}
+
+        def capture(parser, args=None, namespace=None):
+            got['args'] = original(parser, args, namespace)
+            raise self.Parsed()
+        argparse.ArgumentParser.parse_args = capture
+        try:
+            with self.assertRaises(self.Parsed):
+                module.main(argv)
+        finally:
+            argparse.ArgumentParser.parse_args = original
+            sys.modules.pop(spec.name, None)
+        return got['args'], (m.ROOT / tool).read_text()
+
+    def test_every_command_parses_against_its_tool(self):
+        for name, (tool, argv, path) in m.REGENERATED.items():
+            line = [a.format(node='node', path='/tmp/out.json') for a in argv]
+            if tool == 'node':
+                script = line[0]
+                source = (m.ROOT / script).read_text()
+                self.assertIn(f'{script.split("/")[-1]} {line[1]}', source, name)      # the usage text names the command
+                self.assertIn('--output', source, name)
+                self.assertEqual(line[2], '--output', name)
+                continue
+            parsed, source = self.parse_python(line[0], line[1:])
+            self.assertEqual(parsed.command, line[1], name)
+            if '--output' not in line:       # the tool writes its own report: to the path the table names
+                self.assertIn(path, source, name)
+
+    def test_the_table_is_the_stale_set_the_provenance_check_reports(self):
+        import re
+        out = subprocess.run([sys.executable, str(m.ROOT / 'tools/check_report_provenance.py')], capture_output=True, text=True,
+                             cwd=m.ROOT).stdout
+        stale = {re.match(r'::error::(verification/[^:]*):', l).group(1) for l in out.splitlines() if l.startswith('::error::')}
+        in_table = {p for _, _, p in m.REGENERATED.values()}
+        # after the ruled job's regeneration nothing is stale; before it, the stale set is the table
+        self.assertTrue(not stale or stale == in_table, sorted(stale ^ in_table))
+        for p in in_table:
+            self.assertTrue((m.ROOT / p).is_file(), p)
+
+
+if __name__ == '__main__':
+    unittest.main()

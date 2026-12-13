@@ -18059,7 +18059,7 @@
   "demos/mockups/shared/core.js": "fdb71a31b6dfd43282ee607587d583a418b45042f0310d27d513430308b809cc",
   "demos/mockups/store_parity.py": "45c8de14a85b6fad4b42ef0fbce067f051a402338eb613c3200c2b49dc904bed",
   "demos/mockups/synthetic/generate.py": "4a26cfa1f3f7fc17a1c58f8d1ea527a3e306ef11d26b4f1239da4cb11b8d3804",
-  "demos/mockups/trajectory/app.js": "4dc9bdbe04167c45e023729b5ab60cc4b484303a18ae8a7aff8daffea6679149",
+  "demos/mockups/trajectory/app.js": "651a06d702cf0340308b6fb958e3a2ab50d30adfdb8bda328c45e36e433e0703",
   "demos/mockups/trajectory/store_request.js": "1f0062087aa0c268bcc1fa60646d7e99da62a8006d83c25d75fb1bc617d7558e",
   "patterns/execution_store.py": "f0d4f571a84c813f2bcbec93252c2120d791bcf8da5fecae1f076a078cb1abff",
   "patterns/mention_layer.py": "34c1b463e1145db107533fa7bcfe9d3ef19597e12cf25b38c3349408d3f7fdb2",
@@ -18099,19 +18099,19 @@
  },
  "contains_patient_level_data": false,
  "met_ruled_items": true,
- "result_sha256": "cbebb2cabcef53d38336730d33515d095062729f3ef9e5233379c07bbca02fd6",
+ "result_sha256": "69b59b1b01e6195a7ba80a4be9de31de0d64462b1135ed9b1b42e4ed411f9167",
  "timings_seconds": {
   "note": "wall time of the matches, summed over seeds and templates; not part of result_sha256",
   "by_arm": {
-   "G": 13.918,
-   "GT": 13.863,
-   "GL": 13.735,
-   "GLT": 13.753,
-   "X1": 13.782,
-   "X1T": 13.86,
-   "X": 13.838,
-   "XT": 13.727,
-   "T": 13.925
+   "G": 10.644,
+   "GT": 10.539,
+   "GL": 10.635,
+   "GLT": 10.57,
+   "X1": 10.648,
+   "X1T": 10.602,
+   "X": 10.611,
+   "XT": 10.613,
+   "T": 10.755
   }
  }
 }

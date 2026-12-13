@@ -148,7 +148,7 @@ try {
   const LENS_LINES = new Set([
     "const holders = id => view.items.filter(i => i.recs.some(r => r.truth_event_id === id) || i.mentions.some(x => x.m.truth_event_id === id));",
     "return p.truth.events.filter(e => lane[e.kind]).map(e => ({",
-    "${chip(r.status, r.cost)}${state.lens === 'truth' ? ` <span class=\"hint\">truth: ${esc(GROUP_LABEL[p.truth.condition_group])}</span>` : ''}",
+    "${rowChips(r)}${state.lens === 'truth' ? ` <span class=\"hint\">truth: ${esc(GROUP_LABEL[p.truth.condition_group])}</span>` : ''}",
     "const truth = state.lens === 'truth' ? ` · <strong>truth: ${esc(GROUP_LABEL[view.p.truth.condition_group])}</strong>` : '';",
     "out.push(`<details class=\"excluded\"><summary>${res.excluded.length} not eligible, and why</summary><ul>${res.excluded.map(e => `<li><strong>${e.pid}</strong>: ${esc(e.reason)}${state.lens === 'truth' ? ` <em>(truth: ${esc(GROUP_LABEL[state.patients.get(e.pid).truth.condition_group])})</em>` : ''}</li>`).join('')}</ul></details>`);",
   ]);

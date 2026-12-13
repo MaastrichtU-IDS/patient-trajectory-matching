@@ -1,0 +1,49 @@
+{
+ "profile": "d61-latency-1.0",
+ "cohorts": [
+  "page"
+ ],
+ "requests": 507,
+ "repeats": 8,
+ "partial_ms": {
+  "p50": 47,
+  "p95": 78,
+  "max": 460
+ },
+ "main_ratio_flag_over_plain": 0.9851,
+ "wall_over_deadline_plus_longest": [],
+ "partial_requests_over_bound": [],
+ "stopped_partials": {},
+ "stopped_templates": [],
+ "bars": {
+  "partial_p95_s": true,
+  "call_within_deadline_plus_longest": true,
+  "no_template_stopped": true,
+  "main_ratio_at_most_1.05": true,
+  "partial_requests_within_bound": true,
+  "four_stated_templates_digested": true
+ },
+ "failure_total": 0,
+ "hosted_digests": {
+  "search_budget": 1000,
+  "function": "d61_measure.partial_digest",
+  "templates": {
+   "sequence, stated findings": {
+    "digest": "83f5ebaa7bf6fb1c0667dd55eb2bdaba451e9969aa39f74c6f1efed632fe737f",
+    "stopped": null
+   },
+   "tree, stated findings": {
+    "digest": "65d2454ef61c23721833a3c7802366ef788d911dfa3409f936a6491576cd3ad7",
+    "stopped": null
+   },
+   "graph, stated findings": {
+    "digest": "2c8e4a628ab2c23330987aedaa56b4b3af93474a5570b85ea698df4e0e08ddee",
+    "stopped": null
+   },
+   "blank, stated findings": {
+    "digest": "994ba5de73ec7aa3ab9983b83f78b15a66e418c99ad9b67bc18c6c556974c8e4",
+    "stopped": null
+   }
+  }
+ }
+}

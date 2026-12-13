@@ -1,0 +1,836 @@
+{
+ "cohorts": [
+  "page"
+ ],
+ "requests": 994,
+ "answered": 934,
+ "refused": {
+  "INVALID_FACTOR": 30,
+  "VALUE_RELAXATION_MUST_WIDEN": 30
+ },
+ "failures": {},
+ "failure_total": 0,
+ "answered_with_an_examined_patient": 503,
+ "stopped_requests": {},
+ "totals": {
+  "coded only": {
+   "part": 3237,
+   "nothing": 2692,
+   "nothing_not_comparable": 1447,
+   "undecided": 82
+  },
+  "stated": {
+   "part": 2694,
+   "nothing": 2025,
+   "nothing_not_comparable": 1459,
+   "undecided": 0
+  }
+ },
+ "split": {
+  "continuity | coded only": {
+   "part": 20,
+   "nothing": 11,
+   "nothing_not_comparable": 45,
+   "undecided": 0
+  },
+  "continuity | stated": {
+   "part": 20,
+   "nothing": 13,
+   "nothing_not_comparable": 45,
+   "undecided": 0
+  },
+  "sweep | coded only": {
+   "part": 3161,
+   "nothing": 2647,
+   "nothing_not_comparable": 1345,
+   "undecided": 82
+  },
+  "sweep | stated": {
+   "part": 2626,
+   "nothing": 2002,
+   "nothing_not_comparable": 1355,
+   "undecided": 0
+  },
+  "template | coded only": {
+   "part": 56,
+   "nothing": 34,
+   "nothing_not_comparable": 57,
+   "undecided": 0
+  },
+  "template | stated": {
+   "part": 48,
+   "nothing": 10,
+   "nothing_not_comparable": 59,
+   "undecided": 0
+  }
+ },
+ "k_by_n": {
+  "coded only | n=2": {
+   "0": 2899,
+   "0+": 1230,
+   "1": 2634,
+   "1+": 543
+  },
+  "coded only | n=3": {
+   "0": 22,
+   "0+": 45,
+   "1": 18,
+   "1+": 18,
+   "2": 2,
+   "2+": 9
+  },
+  "coded only | n=4": {
+   "0": 7,
+   "0+": 18,
+   "1": 1,
+   "1+": 4,
+   "2": 4,
+   "2+": 1,
+   "3+": 3
+  },
+  "stated | n=2": {
+   "0": 2177,
+   "0+": 1211,
+   "1": 2097,
+   "1+": 537
+  },
+  "stated | n=3": {
+   "0": 21,
+   "0+": 49,
+   "1": 18,
+   "1+": 18,
+   "2": 2,
+   "2+": 9
+  },
+  "stated | n=4": {
+   "0": 6,
+   "0+": 20,
+   "1": 1,
+   "1+": 4,
+   "2": 4,
+   "2+": 1,
+   "3+": 3
+  }
+ },
+ "k_by_template": {
+  "event frequency | coded only | coded only": {
+   "0 of 2": 25,
+   "1 of 2": 8
+  },
+  "graph | coded only | coded only": {
+   "0 of 4": 7,
+   "0+ of 4": 18,
+   "1 of 4": 1,
+   "1+ of 4": 4,
+   "2 of 4": 4,
+   "2+ of 4": 1,
+   "3+ of 4": 3
+  },
+  "graph | stated findings | stated": {
+   "0 of 4": 6,
+   "0+ of 4": 20,
+   "1 of 4": 1,
+   "1+ of 4": 4,
+   "2 of 4": 4,
+   "2+ of 4": 1,
+   "3+ of 4": 3
+  },
+  "sequence | coded only | coded only": {
+   "0 of 3": 7,
+   "0+ of 3": 9,
+   "1 of 3": 7,
+   "1+ of 3": 11,
+   "2 of 3": 1,
+   "2+ of 3": 3
+  },
+  "sequence | stated findings | stated": {
+   "0 of 3": 7,
+   "0+ of 3": 10,
+   "1 of 3": 7,
+   "1+ of 3": 11,
+   "2 of 3": 1,
+   "2+ of 3": 3
+  },
+  "tree | coded only | coded only": {
+   "0 of 3": 7,
+   "0+ of 3": 18,
+   "1 of 3": 5,
+   "1+ of 3": 5,
+   "2+ of 3": 3
+  },
+  "tree | stated findings | stated": {
+   "0 of 3": 6,
+   "0+ of 3": 20,
+   "1 of 3": 5,
+   "1+ of 3": 5,
+   "2+ of 3": 3
+  }
+ },
+ "by_full_status": {
+  "coded only": {
+   "none -> nothing": 650,
+   "none -> part": 1021,
+   "none -> undecided": 60,
+   "none/FILTERED -> nothing": 2042,
+   "none/FILTERED -> part": 1551,
+   "none/FILTERED -> undecided": 22,
+   "not_comparable/ADMISSION_EXCLUDED_RECORDS -> nothing (not comparable)": 40,
+   "not_comparable/ADMISSION_EXCLUDED_RECORDS -> part": 114,
+   "not_comparable/NO_SOURCE_COVERAGE -> nothing (not comparable)": 1407,
+   "not_comparable/NO_SOURCE_COVERAGE -> part": 551
+  },
+  "stated": {
+   "none -> nothing": 495,
+   "none -> part": 769,
+   "none/FILTERED -> nothing": 1530,
+   "none/FILTERED -> part": 1266,
+   "not_comparable/ADMISSION_EXCLUDED_RECORDS -> nothing (not comparable)": 38,
+   "not_comparable/ADMISSION_EXCLUDED_RECORDS -> part": 108,
+   "not_comparable/NO_SOURCE_COVERAGE -> nothing (not comparable)": 1421,
+   "not_comparable/NO_SOURCE_COVERAGE -> part": 551
+  }
+ },
+ "statuses": {
+  "coded only": {
+   "exact n<=1": 3634,
+   "exact n>=2": 1660,
+   "excluded n<=1": 1776,
+   "excluded n>=2": 2164,
+   "none (FILTERED) n<=1": 2062,
+   "none (FILTERED) n>=2": 3615,
+   "none (incomplete) n>=2": 100,
+   "none n<=1": 2011,
+   "none n>=2": 1631,
+   "not_comparable n<=1": 1126,
+   "not_comparable n>=2": 2112,
+   "possible n<=1": 136,
+   "possible n>=2": 202,
+   "relaxed n<=1": 1236,
+   "relaxed n>=2": 1838,
+   "unresolved n<=1": 115,
+   "unresolved n>=2": 214
+  },
+  "stated": {
+   "exact n<=1": 2746,
+   "exact n>=2": 1179,
+   "excluded n<=1": 875,
+   "excluded n>=2": 1597,
+   "none (FILTERED) n<=1": 1546,
+   "none (FILTERED) n>=2": 2796,
+   "none n<=1": 1139,
+   "none n>=2": 1264,
+   "not_comparable n<=1": 1122,
+   "not_comparable n>=2": 2118,
+   "possible n<=1": 254,
+   "possible n>=2": 248,
+   "relaxed n<=1": 691,
+   "relaxed n>=2": 1526,
+   "unresolved n<=1": 27,
+   "unresolved n>=2": 72
+  }
+ },
+ "partial_ms_median": {
+  "continuity": 109,
+  "sweep": 46,
+  "template": 117
+ },
+ "rule_8_and_R2_nothing_against_U": {
+  "rule": 8,
+  "reported_not_a_bar": true,
+  "cohorts": [
+   "page"
+  ],
+  "failure_total": 0,
+  "by_setting": {
+   "coded only": {
+    "nothing": 2692,
+    "nothing falsified by U": 34,
+    "complete none results": 3430,
+    "complete none falsified by U": 41,
+    "nothing_falsification_rate": 0.01263001485884101,
+    "complete_none_falsification_rate": 0.0119533527696793
+   },
+   "stated": {
+    "nothing": 2025,
+    "nothing falsified by U": 0,
+    "complete none results": 2198,
+    "complete none falsified by U": 6,
+    "nothing_falsification_rate": 0.0,
+    "complete_none_falsification_rate": 0.00272975432211101
+   }
+  },
+  "R2": {
+   "coded only": {
+    "U finds a counted step": 3358,
+    "K2 class part": 3201,
+    "K2 class nothing": 37,
+    "K2 class nothing (not comparable)": 120,
+    "share_part": 0.9532459797498511
+   },
+   "stated": {
+    "U finds a counted step": 2784,
+    "K2 class part": 2658,
+    "K2 class nothing (not comparable)": 126,
+    "share_part": 0.9547413793103449
+   }
+  },
+  "R2_misses": [
+   {
+    "cohort": "page",
+    "request": "event frequency | coded only",
+    "setting": "coded only",
+    "patient_id": "C020",
+    "k2_class": "nothing",
+    "k2_steps": {
+     "A": "absent",
+     "B": "absent"
+    },
+    "u_singles": {
+     "A": "exact",
+     "B": "none"
+    }
+   },
+   {
+    "cohort": "page",
+    "request": "event frequency | coded only",
+    "setting": "coded only",
+    "patient_id": "C032",
+    "k2_class": "nothing",
+    "k2_steps": {
+     "A": "absent",
+     "B": "absent"
+    },
+    "u_singles": {
+     "A": "possible",
+     "B": "none"
+    }
+   },
+   {
+    "cohort": "page",
+    "request": "sweep: 2nd seizure / then a febrile seizure within 12 months / present | coded only",
+    "setting": "coded only",
+    "patient_id": "C026",
+    "k2_class": "nothing",
+    "k2_steps": {
+     "A": "absent",
+     "B": "absent"
+    },
+    "u_singles": {
+     "A": "exact",
+     "B": "none"
+    }
+   },
+   {
+    "cohort": "page",
+    "request": "sweep: 2nd seizure / then a febrile seizure within 12 months / off | coded only",
+    "setting": "coded only",
+    "patient_id": "C026",
+    "k2_class": "nothing",
+    "k2_steps": {
+     "A": "absent",
+     "B": "absent"
+    },
+    "u_singles": {
+     "A": "exact",
+     "B": "none"
+    }
+   },
+   {
+    "cohort": "page",
+    "request": "sweep: 2nd seizure / then a febrile seizure at least a day later / present | coded only",
+    "setting": "coded only",
+    "patient_id": "C026",
+    "k2_class": "nothing",
+    "k2_steps": {
+     "A": "absent",
+     "B": "absent"
+    },
+    "u_singles": {
+     "A": "exact",
+     "B": "none"
+    }
+   },
+   {
+    "cohort": "page",
+    "request": "sweep: 2nd seizure / then a febrile seizure at least a day later / off | coded only",
+    "setting": "coded only",
+    "patient_id": "C026",
+    "k2_class": "nothing",
+    "k2_steps": {
+     "A": "absent",
+     "B": "absent"
+    },
+    "u_singles": {
+     "A": "exact",
+     "B": "none"
+    }
+   },
+   {
+    "cohort": "page",
+    "request": "sweep: 2nd seizure / and a febrile seizure up to 2 years either side / present | coded only",
+    "setting": "coded only",
+    "patient_id": "C026",
+    "k2_class": "nothing",
+    "k2_steps": {
+     "A": "absent",
+     "B": "absent"
+    },
+    "u_singles": {
+     "A": "exact",
+     "B": "none"
+    }
+   },
+   {
+    "cohort": "page",
+    "request": "sweep: 2nd seizure / and a febrile seizure up to 2 years either side / off | coded only",
+    "setting": "coded only",
+    "patient_id": "C026",
+    "k2_class": "nothing",
+    "k2_steps": {
+     "A": "absent",
+     "B": "absent"
+    },
+    "u_singles": {
+     "A": "exact",
+     "B": "none"
+    }
+   },
+   {
+    "cohort": "page",
+    "request": "sweep: 2nd seizure / after the first blocker, within 60 days / present | coded only",
+    "setting": "coded only",
+    "patient_id": "C026",
+    "k2_class": "nothing",
+    "k2_steps": {
+     "A": "absent",
+     "B": "absent"
+    },
+    "u_singles": {
+     "A": "exact",
+     "B": "none"
+    }
+   },
+   {
+    "cohort": "page",
+    "request": "sweep: 2nd seizure / after the first blocker, within 60 days / off | coded only",
+    "setting": "coded only",
+    "patient_id": "C026",
+    "k2_class": "nothing",
+    "k2_steps": {
+     "A": "absent",
+     "B": "absent"
+    },
+    "u_singles": {
+     "A": "exact",
+     "B": "none"
+    }
+   },
+   {
+    "cohort": "page",
+    "request": "sweep: 2nd-to-last seizure / then a febrile seizure within 12 months / present | coded only",
+    "setting": "coded only",
+    "patient_id": "C026",
+    "k2_class": "nothing",
+    "k2_steps": {
+     "A": "absent",
+     "B": "absent"
+    },
+    "u_singles": {
+     "A": "exact",
+     "B": "none"
+    }
+   },
+   {
+    "cohort": "page",
+    "request": "sweep: 2nd-to-last seizure / then a febrile seizure within 12 months / off | coded only",
+    "setting": "coded only",
+    "patient_id": "C026",
+    "k2_class": "nothing",
+    "k2_steps": {
+     "A": "absent",
+     "B": "absent"
+    },
+    "u_singles": {
+     "A": "exact",
+     "B": "none"
+    }
+   },
+   {
+    "cohort": "page",
+    "request": "sweep: 2nd-to-last seizure / then a febrile seizure at least a day later / present | coded only",
+    "setting": "coded only",
+    "patient_id": "C026",
+    "k2_class": "nothing",
+    "k2_steps": {
+     "A": "absent",
+     "B": "absent"
+    },
+    "u_singles": {
+     "A": "exact",
+     "B": "none"
+    }
+   },
+   {
+    "cohort": "page",
+    "request": "sweep: 2nd-to-last seizure / then a febrile seizure at least a day later / off | coded only",
+    "setting": "coded only",
+    "patient_id": "C026",
+    "k2_class": "nothing",
+    "k2_steps": {
+     "A": "absent",
+     "B": "absent"
+    },
+    "u_singles": {
+     "A": "exact",
+     "B": "none"
+    }
+   },
+   {
+    "cohort": "page",
+    "request": "sweep: 2nd-to-last seizure / and a febrile seizure up to 2 years either side / present | coded only",
+    "setting": "coded only",
+    "patient_id": "C026",
+    "k2_class": "nothing",
+    "k2_steps": {
+     "A": "absent",
+     "B": "absent"
+    },
+    "u_singles": {
+     "A": "exact",
+     "B": "none"
+    }
+   },
+   {
+    "cohort": "page",
+    "request": "sweep: 2nd-to-last seizure / and a febrile seizure up to 2 years either side / off | coded only",
+    "setting": "coded only",
+    "patient_id": "C026",
+    "k2_class": "nothing",
+    "k2_steps": {
+     "A": "absent",
+     "B": "absent"
+    },
+    "u_singles": {
+     "A": "exact",
+     "B": "none"
+    }
+   },
+   {
+    "cohort": "page",
+    "request": "sweep: 2nd-to-last seizure / after the first blocker, within 60 days / present | coded only",
+    "setting": "coded only",
+    "patient_id": "C026",
+    "k2_class": "nothing",
+    "k2_steps": {
+     "A": "absent",
+     "B": "absent"
+    },
+    "u_singles": {
+     "A": "exact",
+     "B": "none"
+    }
+   },
+   {
+    "cohort": "page",
+    "request": "sweep: 2nd-to-last seizure / after the first blocker, within 60 days / off | coded only",
+    "setting": "coded only",
+    "patient_id": "C026",
+    "k2_class": "nothing",
+    "k2_steps": {
+     "A": "absent",
+     "B": "absent"
+    },
+    "u_singles": {
+     "A": "exact",
+     "B": "none"
+    }
+   },
+   {
+    "cohort": "page",
+    "request": "sweep: 3 seizures within 6 months / after the first blocker, within 60 days / present | coded only",
+    "setting": "coded only",
+    "patient_id": "C020",
+    "k2_class": "nothing",
+    "k2_steps": {
+     "A": "absent",
+     "B": "absent"
+    },
+    "u_singles": {
+     "A": "exact",
+     "B": "none"
+    }
+   },
+   {
+    "cohort": "page",
+    "request": "sweep: 3 seizures within 6 months / after the first blocker, within 60 days / present | coded only",
+    "setting": "coded only",
+    "patient_id": "C032",
+    "k2_class": "nothing",
+    "k2_steps": {
+     "A": "absent",
+     "B": "absent"
+    },
+    "u_singles": {
+     "A": "possible",
+     "B": "none"
+    }
+   }
+  ]
+ },
+ "profile": "d61-census-1.0",
+ "rule_1_unchanged": {
+  "cohorts": [
+   "page"
+  ],
+  "requests": 934,
+  "refused": {
+   "INVALID_FACTOR": 30,
+   "VALUE_RELAXATION_MUST_WIDEN": 30
+  },
+  "compared_with_the_merge_base": 934,
+  "failures": {},
+  "failure_total": 0,
+  "examples": [],
+  "profile": "d61-unchanged-1.0"
+ },
+ "rule_4_structure": {
+  "cohorts": [
+   "page"
+  ],
+  "requests": 934,
+  "refused": {
+   "INVALID_FACTOR": 30,
+   "VALUE_RELAXATION_MUST_WIDEN": 30
+  },
+  "examined_patient_results": 13636,
+  "stopped_requests": 0,
+  "stopped_patients": 0,
+  "r1_patient_set_differences": 0,
+  "failures": {},
+  "failure_total": 0,
+  "examples": [],
+  "profile": "d61-structure-1.0"
+ },
+ "rule_11_budget": {
+  "profile": "d61-budget-1.0",
+  "cohorts": [
+   "page"
+  ],
+  "requests_compared": 9,
+  "search_budget": {
+   "small": 1000,
+   "large": 40000
+  },
+  "differences_toward_undecided": 0,
+  "other_differences": 0,
+  "examples": [],
+  "failure_total": 0
+ },
+ "rule_13_scope": {
+  "profile": "d61-scope-1.0",
+  "base": "26a01184b9fa7d21a637fe95017ea93b4d0b84f9",
+  "changed": 25,
+  "untouched_changed": [],
+  "not_allowed": [],
+  "failure_total": 0
+ },
+ "rule_15_step_counts": {
+  "cohorts": [
+   "page"
+  ],
+  "requests": 934,
+  "refused": {
+   "INVALID_FACTOR": 30,
+   "VALUE_RELAXATION_MUST_WIDEN": 30
+  },
+  "steps_checked": 1421,
+  "requests_stopped_at_level_1": 0,
+  "anchor_counts_checked": 48,
+  "anchor_counts_differences": 0,
+  "allowed_coupled_differences": 0,
+  "coupled": {},
+  "failures": {},
+  "failure_total": 0,
+  "examples": [],
+  "profile": "d61-step-counts-1.0"
+ },
+ "coupled_fixture": {
+  "profile": "d61-coupled-1.0",
+  "patients": null,
+  "cohorts": [
+   12,
+   60,
+   67,
+   107,
+   110,
+   133,
+   181,
+   183,
+   205
+  ],
+  "requests": {
+   "two-step": {
+    "examined": 191,
+    "structure_failures": 0,
+    "structure_examples": [],
+    "lattice_differences": 4,
+    "lattice_examples": {
+     "0060-C020": [
+      [
+       1,
+       true
+      ],
+      [
+       1,
+       false
+      ]
+     ],
+     "0133-C046": [
+      [
+       1,
+       true
+      ],
+      [
+       1,
+       false
+      ]
+     ],
+     "0181-C027": [
+      [
+       1,
+       true
+      ],
+      [
+       1,
+       false
+      ]
+     ],
+     "0205-C022": [
+      [
+       1,
+       true
+      ],
+      [
+       1,
+       false
+      ]
+     ]
+    },
+    "step_counts": {
+     "A": 149,
+     "B": 74
+    },
+    "per_step": {
+     "A": {
+      "direct": 145,
+      "coupled": 4,
+      "served": 149,
+      "undecided": 23
+     },
+     "B": {
+      "direct": 74,
+      "coupled": 0,
+      "served": 74,
+      "undecided": 0
+     }
+    },
+    "coupled_full_matches": 4,
+    "step_count_failures": 0,
+    "partial_requests": 3,
+    "vacuous": false
+   },
+   "three-step": {
+    "examined": 201,
+    "structure_failures": 0,
+    "structure_examples": [],
+    "lattice_differences": 5,
+    "lattice_examples": {
+     "0060-C020": [
+      [
+       2,
+       true
+      ],
+      [
+       2,
+       false
+      ]
+     ],
+     "0110-C038": [
+      [
+       1,
+       true
+      ],
+      [
+       1,
+       false
+      ]
+     ],
+     "0133-C046": [
+      [
+       2,
+       true
+      ],
+      [
+       2,
+       false
+      ]
+     ],
+     "0181-C027": [
+      [
+       2,
+       true
+      ],
+      [
+       2,
+       false
+      ]
+     ],
+     "0205-C022": [
+      [
+       2,
+       true
+      ],
+      [
+       2,
+       false
+      ]
+     ]
+    },
+    "step_counts": {
+     "A": 149,
+     "B": 74,
+     "C": 105
+    },
+    "per_step": {
+     "A": {
+      "direct": 145,
+      "coupled": 4,
+      "served": 149,
+      "undecided": 23
+     },
+     "B": {
+      "direct": 74,
+      "coupled": 0,
+      "served": 74,
+      "undecided": 0
+     },
+     "C": {
+      "direct": 105,
+      "coupled": 0,
+      "served": 105,
+      "undecided": 0
+     }
+    },
+    "coupled_full_matches": 4,
+    "step_count_failures": 0,
+    "partial_requests": 7,
+    "vacuous": false
+   }
+  },
+  "vacuous": false,
+  "coupled_full_matches": 8,
+  "coupled_floor_met": true,
+  "failure_total": 0
+ },
+ "vacuous": false
+}

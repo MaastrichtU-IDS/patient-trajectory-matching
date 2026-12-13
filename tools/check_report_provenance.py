@@ -194,7 +194,17 @@ HISTORICAL = {'verification/v24-release-manifest.json', 'verification/v25-releas
               #   its record-list conjunct (E0c's entry). Each as committed on main at e928342.
               'verification/e3d-fidelity-report.json', 'verification/e3d-latency-verdict.json',
               'verification/e0c-letters-report.json', 'verification/e0c-fidelity-report.json',
-              'verification/e0c-ruled-verdict.json'}
+              'verification/e0c-ruled-verdict.json',
+              # D61 changes `demos/mockups/store_trajectory.py` and `trajectory/app.js`, which 29 live reports bind; 27 are
+              # regenerated with results equal (plan 6.2). Two are frozen as records of E0d's own measurement
+              # (coordinator's sign-off as delegate, D61 plan section 6.2):
+              # - E0d's latency verdict was measured on the served store before the partial's flag and the page's second
+              #   request; a regenerated verdict would measure D61's request mix, not E0d's (D52d froze
+              #   `d45-coded-default-latency-verdict` on the same grounds, D55 three latency verdicts); D61's own latency report
+              #   (`verification/d61-latency-report.json`) measures the new path;
+              # - E0d's regeneration report is the record of E0d's own regeneration (D54's figure-equality report is the
+              #   precedent): regenerating it would record D61's run as E0d's.
+              'verification/e0d-latency-verdict.json', 'verification/e0d-regeneration-report.json'}
 
 
 def digests(path):

@@ -90,6 +90,7 @@ LABELS = {
     'test_mention_layer': 'Synthetic mention layer (E1a: schema, wrapper, refusals, gold layer) tests',
     'test_mention_link': 'Synthetic mention linking to coded records (E3a, linked_v1) tests',
     'test_mention_time2': 'Synthetic letter mentions timed from their letter\'s text (E0c, normalised_v2) tests',
+    'test_store_partial': 'Execution-store partial matches (D61: induced sub-patterns, level-wise lattice, per-step counts) tests',
 }
 
 

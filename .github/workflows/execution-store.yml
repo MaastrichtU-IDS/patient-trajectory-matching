@@ -53,3 +53,5 @@ jobs:
       # E0d: the served store times letter mentions with normalised_v2 before linked_v1; the measuring tool's rules on planted
       # figures, one arms seed on the page cohort and the served fidelity (reads the generated cohort above).
       - run: python -m unittest -v tools.test_e0d_measure
+      # D61: partial matching (the induced sub-pattern lattice) and the tool that measures it.
+      - run: python -m unittest -v patterns.test_store_partial tools.test_d61_measure tools.test_d61_arms

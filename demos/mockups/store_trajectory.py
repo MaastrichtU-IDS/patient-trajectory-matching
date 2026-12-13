@@ -76,7 +76,11 @@ SYNTHETIC_DATASET = 'synthetic-paediatric-rare-v0'
 CODE = re.compile(r'[A-Z][A-Z0-9_]*')
 MINUTE = 60_000_000
 TIME_LIMIT = 10 ** 9  # minutes, about 1,900 years: far beyond any window or gap the page writes
-REQUEST_KEYS = {'query', 'conditions', 'windows', 'index', 'index_anchor'}
+REQUEST_KEYS = {'query', 'conditions', 'windows', 'index', 'index_anchor', 'partial'}
+# D61: what `partial: true` adds to an answer (top-level keys), beside each examined result's `partial`; nothing else changes.
+PARTIAL_KEYS = ('partial_rule', 'partial_counts', 'partial_requests', 'partial_ms', 'partial_steps', 'partial_anchor',
+                'partial_stopped', 'partial_stopped_level', 'step_counts', 'step_counts_undecided', 'step_counts_complete', 'anchor_counts',
+                'anchor_counts_undecided')
 WORKERS = 1  # the server matches on one worker; D52's narrowing runs its queries on as many DuckDB threads (review, S3)
 BUILD_WAIT = 120  # seconds a request waits for the startup build
 HOW_TO_BUILD = ['python demos/mockups/synthetic/generate.py',
@@ -158,6 +162,7 @@ def check_request(spec, patient_ids):
             if relative is not None:
                 require(isinstance(relative, dict) and isinstance(relative.get('baseline'), dict), 'RELATIVE_MUST_HAVE_A_BASELINE')
                 _minutes(relative['baseline'].get('within'), 'TIME_MUST_BE_WHOLE_MINUTES')
+    require(type(spec.get('partial', False)) is bool, 'PARTIAL_MUST_BE_BOOLEAN')
     index = spec.get('index')
     if index is not None:  # D52: the hidden steps that place the period, and their offsets (index_hull.py)
         require(isinstance(index, dict) and set(index) == {'rule', 'start', 'end'} and index['rule'] == 'index_anchor_v1',
@@ -335,6 +340,7 @@ class TrajectoryStore:
         """The store's answer to the translated page query, per patient, times in minutes from birth."""
         from patterns import store_conditions as sc
         import store_parity
+        call_started = time.perf_counter()  # D61: a partial's deadline is counted from here, the main match included
         store = self._wait()
         query, conditions, windows = check_request(spec, self.births)
         micros = {pid: None if w is None else {'start': self.births[pid] + w['start'] * MINUTE,
@@ -360,12 +366,16 @@ class TrajectoryStore:
                 result = sc.match(store, matched, micros, workers=WORKERS, conditions=store_parity.conditions_micros(conditions))
                 if simplified is not None:
                     result = index_simplify.apply(result, simplified, sent)
+                main_done = time.perf_counter()
+                if spec.get('partial'):
+                    partial = self._partial(store, sent, conditions, result, index, micros,
+                                            found if index is not None else None, call_started)
         except ValueError as error:  # StoreError and the engine's TrajectoryError are ValueErrors with a code
             code = refusal_code(error)
             if code is None:
                 raise
             raise StoreRefused(code) from None
-        elapsed = round((time.perf_counter() - started) * 1000)
+        elapsed = round((main_done - started) * 1000)  # the main match only, with or without `partial`
         out = {'profile': PROFILE, 'snapshot_id': result['snapshot_id'], 'context_id': result['context_id'],
                'match_profile': result['profile'], 'store_profile': store.manifest.get('profile'),
                'conditions_profile': (conditions or {}).get('profile'), 'counts': result['counts'],
@@ -374,7 +384,67 @@ class TrajectoryStore:
             out['index'] = narrowed
         if spec.get('index_anchor') is not None:
             out['index_anchor'] = spec['index_anchor']
+        if spec.get('partial'):
+            self._add_partial(out, partial)
         return out
+
+    def _partial(self, store, sent, conditions, result, index, micros, found, call_started):
+        """D61: `store_partial.parts` over the main request's narrowed windows, each sub-request going through the same path
+        as the main one (simplify, match, apply). Called with the store's lock held."""
+        from patterns import store_conditions as sc
+        from patterns import store_partial
+        import store_parity
+        t0 = time.perf_counter()
+        hidden = [x['step'] for x in (index['start'], index['end']) if x] if index is not None else []
+        windowed = {pid for pid, w in micros.items() if w is not None}
+
+        def run(query, sub_conditions, pids):
+            wanted = set(pids)
+            windows = {pid: (w if pid in wanted else None) for pid, w in micros.items()}
+            matched, simplified = query, None
+            if index is not None:
+                import index_simplify
+                simplified = index_simplify.simplify(store, query, sub_conditions, index, windows, found)
+                matched = simplified['query']
+            answer = sc.match(store, matched, windows, workers=WORKERS, conditions=store_parity.conditions_micros(sub_conditions))
+            if simplified is not None:
+                answer = index_simplify.apply(answer, simplified, query)
+            return answer['results']
+
+        try:
+            out = store_partial.parts(run, sent, conditions, result, hidden, call_started, windowed=windowed)
+        except ValueError as error:   # a sub-request's refusal carries a code of its own, never a main request's
+            code = refusal_code(error)
+            if code is None:
+                raise
+            raise StoreRefused(code if code.startswith('PARTIAL_') else 'PARTIAL_' + code) from None
+        out['ms'] = round((time.perf_counter() - t0) * 1000)
+        return out
+
+    def _add_partial(self, out, partial):
+        """The partial's fields beside the answer: its own top-level keys and each examined result's `partial`, with the
+        largest part's binding described in minutes as a match's is. Nothing the answer already holds is changed."""
+        from patterns import store_partial
+        for pid, p in partial['patients'].items():
+            if p['largest'] is not None:
+                p['largest']['binding'] = self._binding(pid, p['largest']['binding'])
+                if 'witness' in p['largest']:
+                    p['largest']['witness'] = {s: self._minutes(pid, t) for s, t in p['largest']['witness'].items()}
+        out['partial_rule'] = store_partial.PARTIAL_RULE
+        out['partial_counts'] = partial['counts']
+        out['partial_requests'] = partial['requests']
+        out['partial_ms'] = partial['ms']
+        out['partial_steps'] = partial['steps']
+        out['partial_anchor'] = partial['anchor']
+        if 'stopped' in partial:
+            out['partial_stopped'] = partial['stopped']
+            out['partial_stopped_level'] = partial['stopped_level']
+        for key in ('step_counts', 'step_counts_undecided', 'step_counts_complete', 'anchor_counts', 'anchor_counts_undecided'):
+            if key in partial:
+                out[key] = partial[key]
+        for r in out['results']:
+            if r['patient_id'] in partial['patients']:
+                r['partial'] = partial['patients'][r['patient_id']]
 
     def _patient(self, r):
         """A store result with its binding described and its times in minutes from birth; every other field as is."""
