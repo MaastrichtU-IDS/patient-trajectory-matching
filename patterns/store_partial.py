@@ -41,7 +41,7 @@ CLASSES = ('part', 'nothing', 'nothing (not comparable)', 'undecided')
 _DEFECT = None
 DEFECTS = ('keep_relaxations', 'drop_scope', 'drop_hidden_step', 'drop_anchor_step', 'drop_induced_relation', 'undecided_as_found',
            'uncovered_as_absent', 'coded_dropped', 'stop_at_singles', 'k_from_singles', 'found_only_lattice', 'drop_full_found',
-           'skip_relaxed_unresolved', 'uncovered_complete', 'largest_unordered', 'anchor_counted')
+           'skip_relaxed_unresolved', 'uncovered_complete', 'largest_unordered', 'anchor_counted', 'drop_value_condition')
 
 
 def anchor_identical(query, conditions, hidden):
@@ -96,6 +96,9 @@ def restrict(query, conditions, keep, fixed):
     if not conditions:
         return sub, None
     steps = {k: v for k, v in (conditions.get('steps') or {}).items() if k in kept}
+    if _DEFECT == 'drop_value_condition':      # the value bounds of each kept step lost (its unit with them)
+        stripped = {k: {a: b for a, b in v.items() if a not in ('unit', 'eq', 'gt', 'ge', 'lt', 'le')} for k, v in steps.items()}
+        steps = {k: v for k, v in stripped.items() if v}
     coded = 'exclude_kinds' in conditions and _DEFECT != 'coded_dropped'
     profile = conditions['profile']
     if profile in (sc.GENE_PROFILE, sc.GENE_CODED_PROFILE) and not any('gene' in v for v in steps.values()):

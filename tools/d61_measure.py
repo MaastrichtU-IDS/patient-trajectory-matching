@@ -1072,6 +1072,10 @@ def worlds_base(rng, coded, hidden_steps):
                 derived[st['id']] = {'occurrence': {rng.choice(('nth', 'nth_last')): rng.choice((2, 2, 3))}}
             else:
                 derived[st['id']] = {'count': {'at_least': rng.choice((2, 2, 3)), 'within': {'span': rng.randint(2, 8)}}}
+        elif st['occurrence'] == 'any' and rng.random() < 0.25:      # a threshold on a measurement's value (D28), in kg
+            bounds = rng.choice((('ge',), ('le',), ('gt',), ('lt',), ('ge', 'le')))
+            derived[st['id']] = {'unit': 'kg', **{b: rng.choice(('6', '8', '10')) if len(bounds) == 1 else ('6' if b == 'ge' else '10')
+                                                   for b in bounds}}
 
     def after(a, b, name):
         lo = rng.randint(-4, 2)
@@ -1091,7 +1095,7 @@ def worlds_base(rng, coded, hidden_steps):
     # `during`: the first step's start inside the second's exposure, up to a grace after its end (the first is no Nth step: it
     # needs a bound event with an end)
     if rng.random() < 0.3:
-        pool = [i for i in ids[:n] if not ('occurrence' in derived.get(i, {}))]
+        pool = [i for i in ids[:n] if not ('occurrence' in derived.get(i, {}))]      # (a value step has a bound event)
         if pool and len(ids[:n]) >= 2:
             a = rng.choice(pool)
             b = rng.choice([i for i in ids[:n] if i != a])
@@ -1136,6 +1140,41 @@ def truth_conditions(conditions, tq):
     return {'steps': kept} if kept else None
 
 
+def augment_measurements(rng, ingest):
+    """D61's own addition to D52d's tiny patients, drawn from its own stream after `tiny_patient` (D52d's draws are unchanged):
+    to most patients one or two point measurement events of x or y, each with a series row in kg. {patient id: {event id:
+    (unit, Decimal)}}. A patient the addition would make too costly for the worlds enumeration keeps its original events."""
+    from decimal import Decimal
+    import d52_measure as d52
+    from patterns import execution_store as es
+    from patterns import series_values as sv
+    from patterns import trajectory_graph_worlds as tw
+    out = {}
+    for p in ingest['patients']:
+        out[p['patient_id']] = {}
+        if rng.random() > 0.7:
+            continue
+        events, series, values = list(p['events']), list(p.get('series', [])), {}
+        for j in range(rng.choice((1, 2))):
+            concept, lo, text = rng.choice(('x', 'y')), rng.randint(0, 6), rng.choice(('5', '7', '9', '11'))
+            eid = f'm{j}'
+            events.append({'event_id': eid, 'kind': 'registry', 'source': 'ehr', 'concepts': [concept], 'start': [lo, lo], 'evidence': {}})
+            value = sv.decimal_of(text)
+            series.append({'event_id': eid, 'item_class': concept, 'value_lexical': text, 'value_decimal': sv.decimal_text(value),
+                           'value_micro': sv.micro_value(value), 'unit': 'kg'})
+            values[eid] = ('kg', Decimal(text))
+        candidate = dict(p, events=sorted(events, key=lambda e: e['event_id']), series=sorted(series, key=lambda r: r['event_id']))
+        try:
+            es.validate_patient(candidate, d52.ANCESTORS)
+        except es.IngestError:
+            continue
+        if tw.count_worlds(d52.engine_patient(candidate, False), 40) > d52.MAX_WORLDS:
+            continue
+        p['events'], p['series'] = candidate['events'], candidate['series']
+        out[p['patient_id']] = values
+    return out
+
+
 def derived_question():
     """The worlds question with an anchored period (as `d52_measure.anchored_question`) and D32's derived steps and `during`
     (as `trajectory_graph_worlds._DerivedQuestion`): the period is placed per world from the hidden step's anchor; the scope
@@ -1146,9 +1185,22 @@ def derived_question():
     Anchored = d52.anchored_question()
 
     class AnchoredDerived(tw._DerivedQuestion):
-        def __init__(self, query, conditions, events, all_worlds, spec, statics, mentions=frozenset()):
+        def __init__(self, query, conditions, events, all_worlds, spec, statics, mentions=frozenset(), values=None):
             super().__init__(query, conditions, (), events, all_worlds, None, mentions)
             self.anch = Anchored(query, (), events, all_worlds, spec, statics, mentions)
+            # A threshold condition (D28) keeps the events with a reading in its unit inside its bounds; it reads no time.
+            for sid, raw in ((conditions or {}).get('steps') or {}).items():
+                if 'unit' in raw:
+                    self.family[sid] = [e for e in self.family[sid] if self.meets(raw, (values or {}).get(e['id']))]
+
+        @staticmethod
+        def meets(raw, reading):
+            from decimal import Decimal
+            if reading is None or reading[0] != raw['unit']:
+                return False
+            v = reading[1]
+            return all(v == Decimal(raw[k]) if k == 'eq' else v > Decimal(raw[k]) if k == 'gt' else v >= Decimal(raw[k]) if k == 'ge'
+                       else v < Decimal(raw[k]) if k == 'lt' else v <= Decimal(raw[k]) for k in raw if k != 'unit')
 
         def holds(self, t, chosen, lenient=False):
             per = self.anch.period(t)
@@ -1269,6 +1321,7 @@ def worlds_snapshot(root, label, k, patients=30, requests=20, defect=None):
     rng = random.Random(f'd61/{label}/{k}')
     stress = k % 4 == 3
     ingest, statics = d52.tiny_ingest(rng, f'{k}', patients, stress)
+    readings = augment_measurements(random.Random(f'd61v/{label}/{k}'), ingest)      # its own stream: D52d's draws are unchanged
     by_id = {p['patient_id']: p for p in ingest['patients']}
     fails, seen, features, cases = [], Counter(), Counter(), 0
     with es.open_store(es.build(ingest, root / f's{k}')) as store, patch.object(sp, '_DEFECT', defect):
@@ -1319,7 +1372,7 @@ def worlds_snapshot(root, label, k, patients=30, requests=20, defect=None):
                             tq['relations'] = [r for r in tq['relations'] if r['id'] == only]
                         tc = truth_conditions(conditions, tq)
                         if tc or any(r['kind'] == 'during' for r in tq['relations']):
-                            cache[key] = Derived(tq, tc, events, all_worlds, spec, statics[pid], mentions)
+                            cache[key] = Derived(tq, tc, events, all_worlds, spec, statics[pid], mentions, readings[pid])
                         else:
                             cache[key] = Anchored(tq, (), events, all_worlds, spec, statics[pid], mentions)
                     return cache[key]
@@ -1329,11 +1382,11 @@ def worlds_snapshot(root, label, k, patients=30, requests=20, defect=None):
                               or c.startswith('found at'))
                 if decided:
                     features['decided claims'] += decided
-                    user_derived = bool((conditions or {}).get('steps'))
-                    for feature, on in (('a derived user step', user_derived),
+                    raws = list(((conditions or {}).get('steps') or {}).values())
+                    user_derived = any('occurrence' in r or 'count' in r for r in raws)
+                    for feature, on in (('a derived user step', user_derived), ('a value condition', any('unit' in r for r in raws)),
                                         ('during', any(r['kind'] == 'during' for r in query['relations'])),
-                                        ('a count user step under an Nth hidden anchor (reported)', user_derived and any(
-                                            'count' in raw for raw in conditions['steps'].values())
+                                        ('a count user step under an Nth hidden anchor (reported)', any('count' in r for r in raws)
                                          and any(st['derived'] and 'nth' in st['derived'] for st in hsteps)),
                                         ('c2 or c3 inside a sub-request', bool(applied)), ('an anchor-identical step', has_anchor),
                                         ('a relation between an anchor-identical step and a counted step', related),
@@ -1363,10 +1416,11 @@ def worlds_of(cases, label, defect=None, quiet=True, patients=30, requests=20):
               'complete-k claims': (seen['complete k'], 200)}
     # The plan's two features the harness does not yet draw (a derived user step; `during`) stay in the floors at their count,
     # 0, so the rule reads as short, never as met, until the harness draws them.
-    feature_floors = {f: (features[f], 100) for f in ('a derived user step', 'during', 'c2 or c3 inside a sub-request',
+    feature_floors = {f: (features[f], 100) for f in ('a derived user step', 'a value condition', 'during', 'c2 or c3 inside a sub-request',
                       'an anchor-identical step', 'a relation between an anchor-identical step and a counted step',
                       'coded only', 'k >= 3')}
-    not_covered = ['value conditions (a rise or a drop, D33): the tiny patients carry no measurement series']
+    not_covered = ['a count in the index period (the translator refuses it: INDEX_PERIOD_COUNT_UNSUPPORTED)',
+                   'a rise or a fall (D33 relative condition): its truth needs the readings table with excluded-record variables']
     short = [f for f, (n, bar) in {**floors, **feature_floors}.items() if n < bar]
     return {'profile': PROFILES['worlds'], 'seed': label, 'defect': defect, 'cases': total, 'snapshots': k,
             'failing_cases': len(fails), 'failure_total': len(fails), 'examples': fails[:10],
@@ -1390,7 +1444,8 @@ CATCHERS = {'keep_relaxations': 'structure', 'drop_scope': 'worlds', 'drop_hidde
             'drop_induced_relation': 'worlds', 'undecided_as_found': 'structure', 'uncovered_as_absent': 'structure',
             'coded_dropped': 'worlds', 'stop_at_singles': 'structure', 'k_from_singles': 'worlds',
             'found_only_lattice': 'coupled', 'drop_full_found': 'step_counts', 'skip_relaxed_unresolved': 'step_counts',
-            'uncovered_complete': 'structure', 'largest_unordered': 'structure', 'anchor_counted': 'structure'}
+            'uncovered_complete': 'structure', 'largest_unordered': 'structure', 'anchor_counted': 'structure',
+            'drop_value_condition': 'worlds'}
 CASE_FLOOR = 12000
 
 

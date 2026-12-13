@@ -631,12 +631,13 @@ class Rest(unittest.TestCase):
         clean = m.worlds_of(240, 'd61-test')
         self.assertEqual(clean['failing_cases'], 0, clean['examples'])
         self.assertGreater(clean['claims']['found single'], 0)
-        self.assertTrue(any('value conditions' in f for f in clean['features_not_covered']))
+        self.assertTrue(any('index period' in f for f in clean['features_not_covered']))
+        self.assertGreater(clean['features']['a value condition'], 0)
         self.assertGreater(clean['features']['a derived user step'], 0)
         self.assertGreater(clean['features']['during'], 0)
         self.assertGreater(clean['claims']['holds verdict'], 0)
         # the harness drawing the plan names catches these on a small run; the others are shown by `defects`
-        for defect in ('drop_scope', 'drop_anchor_step', 'drop_hidden_step', 'coded_dropped'):
+        for defect in ('drop_scope', 'drop_anchor_step', 'drop_hidden_step', 'coded_dropped', 'drop_value_condition'):
             caught = m.worlds_of(900, 'd61-test', defect=defect)
             self.assertGreater(caught['failing_cases'], 0, defect)
 
