@@ -108,6 +108,71 @@ def write(output, report):
         sys.stdout.write(text)
 
 
+# --- the reports' bindings (D61b): `artifacts` and `result_sha256` ---------------------------------------------------------
+
+# What D61's measurement loads and reads, beyond what E0d's set holds (D61b plan, review edit 4). The set follows E0d's convention
+# literally (E0d's own tool left out), and a test holds that every repository module a small census, worlds and arms run loads is in
+# it. Not modules: `option_sweep.js` (read by `e3d_requests.cjs`), the generator (the cohort) and the mention-time data folder, which
+# E0d's set lists.
+D61_FILES = (
+    'patterns/store_partial.py', 'demos/mockups/store_trajectory.py', 'demos/mockups/store_served.py', 'tools/d61_measure.py',
+    'tools/d61_arms.py', 'demos/mockups/e3d_requests.cjs', 'demos/mockups/trajectory/store_request.js', 'demos/mockups/shared/core.js',
+    'demos/mockups/trajectory/app.js', 'demos/mockups/d61_partial.cjs', 'demos/mockups/option_sweep.js',
+    'patterns/execution_store.py', 'patterns/store_conditions_coded.py', 'patterns/trajectory_graph.py',
+    'demos/mockups/index_simplify.py', 'demos/mockups/index_hull.py',
+    'demos/mockups/server.py', 'demos/mockups/match_worker.py',      # the latency report's hosted digests, read by the image check
+    # the loaded modules outside E0d's set (review edit 4)
+    'patterns/series_values.py', 'patterns/store_conditions_relative.py', 'tools/benchmark_index_anchor.py',
+    'tools/scaling_build_worker.py', 'tools/e1_truth_strip.py', 'patterns/_resources.py', 'patterns/__init__.py')
+
+
+def artifact_files():
+    """E0d's artifact set without E0d's own tool, plus D61's files."""
+    # Loaded by path, not imported: E0d's own test requires that no module import its tool (it stays a leaf). Its `ARTIFACTS` is
+    # computed at load, from E3d's set and the data folder's glob, so it is read from the tool itself, never copied here.
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('_e0d_measure_set', ROOT / 'tools/e0d_measure.py')
+    e0d_measure = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = e0d_measure
+    try:
+        spec.loader.exec_module(e0d_measure)
+    finally:
+        sys.modules.pop(spec.name, None)
+    return tuple(sorted((set(e0d_measure.ARTIFACTS) - {'tools/e0d_measure.py'}) | set(D61_FILES)))
+
+
+def artifacts():
+    return {f: hashlib.sha256((ROOT / f).read_bytes()).hexdigest() for f in artifact_files()}
+
+
+# Per report, the paths a rerun does not reproduce (timings, the merge base's name, the scope of the branch): outside `result_sha256`
+# and outside the comparison with the committed report (`compare_d61`). Latency is nothing but timings and their bars, but for its
+# counts, its stops and the hosted digests the image step reads.
+RESULT_EXCLUDE = {
+    'census': ('/partial_ms_median', '/rule_13_scope'),
+    'arms': (),
+    'worlds': ('/seconds',),
+    'defects': ('/seconds',),
+    'latency': ('/partial_ms', '/main_ratio_flag_over_plain', '/wall_over_deadline_plus_longest', '/bars', '/failure_total'),
+    'compare': ('/base',)}
+
+
+def result_digest(report, name):
+    """E0d's `result_digest` (the report without its `artifacts`, `timings_seconds` and own digest), also without the paths this
+    report's rerun does not reproduce (`RESULT_EXCLUDE`)."""
+    body = drop_paths({k: v for k, v in report.items() if k not in ('artifacts', 'timings_seconds', 'result_sha256')},
+                      RESULT_EXCLUDE.get(name, ()))
+    return hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
+
+
+def bind(report, name):
+    """The report with its `artifacts` (the sha256 of each file it depends on) and `result_sha256`, which the provenance gate
+    reads: a change to any of those files makes the report stale."""
+    report['artifacts'] = artifacts()
+    report['result_sha256'] = result_digest(report, name)
+    return report
+
+
 # --- the evaluator's own reading of a request (never `store_partial`'s) ------------------------------------------------
 
 def spec_of(case):
@@ -663,7 +728,7 @@ def census(args):
             finally:
                 more.close()
     report['profile'] = PROFILES['census']
-    write(output_for(args, 'census'), report)
+    write(output_for(args, 'census'), bind(report, 'census'))
     return report
 
 
@@ -857,6 +922,7 @@ def check_unchanged(spec, plain, flagged, base_sha=None):
 def unchanged_of(cohorts, base=None):
     fails, requests, refused, compared = Counter(), 0, Counter(), 0
     examples = []
+    digested, stopped_out = 0, []        # D61b: the served partial against the merge base's, request by request
     for name, served, cases in cohorts:
         for case in cases:
             spec = spec_of(case)
@@ -882,8 +948,19 @@ def unchanged_of(cohorts, base=None):
                 fails[check] += 1
                 if len(examples) < 20:
                     examples.append([name, case['name'], check, detail])
+            then = want.get('partial') if base is not None and isinstance(want, dict) else None
+            if then is not None:         # a merge base that serves a partial (D61 and later): its digest, unless either side stopped
+                if then['stopped'] or flagged.get('partial_stopped'):
+                    stopped_out.append([name, case['name'], then['stopped'], flagged.get('partial_stopped')])
+                else:
+                    digested += 1
+                    if partial_digest(flagged) != then['digest']:
+                        fails['the partial differs from the merge base\'s'] += 1
+                        if len(examples) < 20:
+                            examples.append([name, case['name'], 'the partial differs from the merge base\'s', ''])
     return {'cohorts': [c[0] for c in cohorts], 'requests': requests, 'refused': dict(refused),
-            'compared_with_the_merge_base': compared, 'failures': dict(fails), 'failure_total': sum(fails.values()), 'examples': examples}
+            'compared_with_the_merge_base': compared, 'failures': dict(fails), 'failure_total': sum(fails.values()), 'examples': examples,
+            'partial_digests_compared': digested, 'partial_digests_excluded_stopped': stopped_out}
 
 
 def base_digests(code_root, cases_by_cohort, cohort_paths):
@@ -911,6 +988,10 @@ def _digests(inp, out):
         for case in data['cases'][name]:
             try:
                 answers[f"{name}|{case['name']}"] = {'sha': result_sha256(store.match(spec_of(case)))}
+                flagged = store.match({**spec_of(case), 'partial': True})
+                if 'partial_counts' in flagged:       # a merge base before D61 serves no partial
+                    answers[f"{name}|{case['name']}"]['partial'] = {'digest': partial_digest(flagged),
+                                                                    'stopped': flagged.get('partial_stopped')}
             except store_trajectory.RequestError as error:
                 answers[f"{name}|{case['name']}"] = {'refused': refusal(error)}
         store.close()
@@ -1447,7 +1528,7 @@ def worlds_of(cases, label, defect=None, quiet=True, patients=30, requests=20):
 def worlds(args):
     label = check_label(args.label, getattr(args, 'ruled', False))
     report = worlds_of(args.cases, label, quiet=False)
-    write(output_for(args, 'worlds'), report)
+    write(output_for(args, 'worlds'), bind(report, 'worlds'))
     return report
 
 
@@ -1522,11 +1603,11 @@ def defects(args):
     report = {'profile': PROFILES['defects'], 'seed': label, 'cases': args.cases, 'defects': rows, 'not_caught': missed,
               'not_run': [d for d, r in rows.items() if r['caught'] is None], 'failure_total': len(missed) + sum(1 for r in rows.values() if r['caught'] is None),
               'seconds': round(time.perf_counter() - started)}
-    write(output_for(args, 'defects'), report)
+    write(output_for(args, 'defects'), bind(report, 'defects'))
     return report
 
 
-DEADLINE_S = 1.2       # the plan's deadline (section 4.3), counted from the start of the served call: the evaluator's own copy
+DEADLINE_S = 1.5       # the plan's deadline (section 4.3; 1.5 since D61b), counted from the start of the served call: the evaluator's own copy (a test keeps it equal to store_partial's)
 
 
 # --- latency (rule 9) --------------------------------------------------------------------------------------------------
@@ -1634,7 +1715,7 @@ def latency(args):
                 report['failure_total'] = sum(1 for ok in report['bars'].values() if not ok)
         finally:
             cohorts.close()
-    write(output_for(args, 'latency'), report)
+    write(output_for(args, 'latency'), bind(report, 'latency'))
     return report
 
 
@@ -1746,6 +1827,165 @@ def scope(args):
     report = {'profile': 'd61-scope-1.0', 'base': base, **scope_of(changed_paths(base))}
     write(args.output, report)
     return report
+
+
+# --- D61b: its own scope rule (review edit 9) ---------------------------------------------------------------------------------
+
+# D61b changes the partial's deadline, D61's reports' bindings and the provenance gate, and nothing a live report binds: `server.py`,
+# `match_worker.py`, `store_trajectory.py`, `app.js` and every other bound module stay byte-identical, so that the increment is free of
+# regeneration (D61's 27 reports bind them).
+UNTOUCHED_B = (*UNTOUCHED, 'demos/mockups/store_trajectory.py', 'demos/mockups/trajectory/app.js', 'demos/mockups/trajectory/store_request.js',
+               'demos/mockups/d61_partial.cjs', 'demos/mockups/store_parity.py', 'demos/mockups/store_served.py',
+               'patterns/series_values.py', 'patterns/store_conditions_relative.py')
+ALLOWED_CHANGES_B = (
+    'patterns/store_partial.py', 'patterns/test_store_partial.py', 'tools/d61_measure.py', 'tools/test_d61_measure.py',
+    'tools/d61_arms.py', 'tools/test_d61_arms.py', 'demos/mockups/test_server_access.py', 'demos/mockups/d61b_planted_worker.py',
+    'tools/check_report_provenance.py', 'tools/test_report_provenance.py', 'tools/check_test_counts.py',
+    'verification/test-count-report.json', 'docs/execution-store.md', 'docs/status.md', 'docs/decisions/engine-increment-log.md',
+    '.github/workflows/mockups-image.yml')
+
+
+def scope_b_of(paths):
+    """D61b's own scope: no path in `UNTOUCHED_B` changed, every other changed path allowed (`verification/d61*` reports included).
+    {'untouched_changed', 'not_allowed'}."""
+    untouched = [p for p in paths if p in UNTOUCHED_B]
+    stray = [p for p in paths if p not in ALLOWED_CHANGES_B and not p.startswith('verification/d61') and p not in UNTOUCHED_B]
+    return {'changed': len(paths), 'untouched_changed': untouched, 'not_allowed': stray, 'failure_total': len(untouched) + len(stray)}
+
+
+def scope_b(args):
+    base, why = merge_base()
+    if base is None:
+        raise SystemExit(f'scope_b: {why}')
+    report = {'profile': 'd61b-scope-1.0', 'base': base, **scope_b_of(changed_paths(base))}
+    write(args.output, report)
+    return report
+
+
+# --- D61b: the re-run against the committed D61 reports (review edit 6) ---------------------------------------------------------
+
+# Rule 1 of D61b: each rerun report's body equals the committed D61 report's, but for these paths (by name; a `*` is any one key),
+# each with its reason. Only the keys the committed report has are compared; the keys the rerun adds are printed.
+COMPARE_EXCLUDE = {
+    'census': (('/artifacts', 'D61b adds the binding'), ('/result_sha256', 'D61b adds the binding'),
+               ('/partial_ms_median', 'a wall-clock median'),
+               ('/rule_13_scope', 'records the merge base and the branch\'s changed paths: it differs on every rerun, and D61b has its own scope rule')),
+    'arms': (('/artifacts', 'D61b adds the binding'), ('/result_sha256', 'D61b adds the binding')),
+    'worlds': (('/artifacts', 'D61b adds the binding'), ('/result_sha256', 'D61b adds the binding'), ('/seconds', 'wall-clock seconds')),
+    'defects': (('/artifacts', 'D61b adds the binding'), ('/result_sha256', 'D61b adds the binding'), ('/seconds', 'wall-clock seconds'))}
+# Worlds and defects call `store_partial.parts(..., deadline_s=1e9)`: they cannot depend on the deadline, so their equality checks the
+# harness's determinism and the report writer. Latency is compared on `/hosted_digests` (the image check reads them) and by its bars.
+DEADLINE_INDEPENDENT = ('worlds', 'defects')
+
+
+def project(old, new):
+    """`new` restricted to the keys `old` has, recursively (lists elementwise when equally long; else as they are)."""
+    if isinstance(old, dict) and isinstance(new, dict):
+        return {k: project(old[k], new[k]) for k in old if k in new}
+    if isinstance(old, list) and isinstance(new, list) and len(old) == len(new):
+        return [project(a, b) for a, b in zip(old, new)]
+    return new
+
+
+def added_paths(old, new, path='', out=None, limit=40):
+    """The paths `new` has that `old` has not (dicts only)."""
+    out = [] if out is None else out
+    if isinstance(old, dict) and isinstance(new, dict):
+        for k in new:
+            if k not in old:
+                out.append(f'{path}/{k}')
+            elif len(out) < limit:
+                added_paths(old[k], new[k], f'{path}/{k}', out, limit)
+    elif isinstance(old, list) and isinstance(new, list) and len(old) == len(new):
+        for i, (a, b) in enumerate(zip(old, new)):
+            added_paths(a, b, f'{path}/{i}', out, limit)
+    return out[:limit]
+
+
+def compare_d61(committed, current):
+    """D61b's rule 1: the rerun D61 reports (`current`, {name: report}) against the committed ones (`committed`, from the merge base),
+    census, arms, worlds, defects and latency. Returns the report: per name the differing paths (excluding `COMPARE_EXCLUDE`'s),
+    the keys added, and the checks that make the rerun a record: the bindings present and right, the per-request partial digests
+    compared (not zero, no stopped request counted as equal), the latency bars, every stop reported."""
+    out, fails = {}, 0
+    for name in ('census', 'arms', 'worlds', 'defects', 'latency'):
+        old, new = committed.get(name), current.get(name)
+        row = {'differences': [], 'added_keys': [], 'problems': []}
+        out[name] = row
+        if old is None or new is None:
+            row['problems'].append('the committed report or the rerun is missing')
+        else:
+            if name == 'latency':
+                a, b = old.get('hosted_digests'), new.get('hosted_digests')
+                row['differences'] = differences(a, b, '/hosted_digests')
+                row['added_keys'] = added_paths(old, new)
+                bad = [k for k, ok in new.get('bars', {}).items() if not ok]
+                if bad or new.get('failure_total'):
+                    row['problems'].append(f'latency bars not met: {bad}')
+                if new.get('stopped_templates'):
+                    row['problems'].append(f'a template stopped: {new["stopped_templates"]}')
+            else:
+                paths = [p for p, _ in COMPARE_EXCLUDE[name]]
+                a, b = drop_paths(old, paths), drop_paths(new, paths)
+                row['differences'] = differences(a, project(a, b), limit=40)
+                row['added_keys'] = [x for x in added_paths(a, b) if not any(x == p or x.startswith(p + '/') for p in paths)]
+            if not isinstance(new.get('artifacts'), dict) or not new.get('artifacts'):
+                row['problems'].append('the rerun carries no `artifacts`')
+            elif new.get('result_sha256') != result_digest(new, name):
+                row['problems'].append('`result_sha256` is not the digest of the report')
+        for rule, key in (('census', 'rule_1_unchanged'), ('arms', 'rule_1_unchanged_on_ruled_templates')):
+            if name == rule and new is not None:
+                r = new.get(key) or {}
+                if not r.get('partial_digests_compared'):
+                    row['problems'].append(f'{key}: no per-request partial digest was compared with the merge base')
+                if r.get('failures'):
+                    row['problems'].append(f'{key}: failures {r["failures"]}')
+        fails += len(row['differences']) + len(row['problems'])
+    stops = {'census': (current.get('census') or {}).get('stopped_requests'),
+             'arms': ((current.get('arms') or {}).get('partial_stops') or {}).get('stopped'),
+             'latency': (current.get('latency') or {}).get('stopped_partials'),
+             'latency_hosted': {k: v['stopped'] for k, v in ((current.get('latency') or {}).get('hosted_digests') or {}).get('templates', {}).items()
+                                if v.get('stopped')},
+             'excluded_from_the_partial_digest_comparison': {
+                 'census': ((current.get('census') or {}).get('rule_1_unchanged') or {}).get('partial_digests_excluded_stopped'),
+                 'arms': ((current.get('arms') or {}).get('rule_1_unchanged_on_ruled_templates') or {}).get('partial_digests_excluded_stopped')}}
+    return {'profile': 'd61b-compare-1.0', 'reports': out, 'stops': stops, 'deadline_independent': list(DEADLINE_INDEPENDENT),
+            'excluded': {k: dict(v) for k, v in COMPARE_EXCLUDE.items()}, 'failure_total': fails}
+
+
+def committed_reports(base):
+    """{name: the D61 report as committed at `base`} (None for one that is not there)."""
+    out = {}
+    for name, path in REPORTS.items():
+        shown = subprocess.run(['git', 'show', f'{base}:{path}'], cwd=ROOT, capture_output=True, text=True)
+        out[name] = json.loads(shown.stdout) if shown.returncode == 0 else None
+    return out
+
+
+def ruled_b(args, commands=None):
+    """D61b's ruled job: D61's ruled job again (the same seeds, labels and fixture; its five reports are rewritten, with D61b's scope in
+    place of D61's rule 13) and then the comparison with the committed reports (`verification/d61b-compare-report.json`). Exits
+    non-zero on any difference or miss. Spends seeds 7701-7760 and the two ruled labels: the coordinator runs it, never the
+    implementer."""
+    base, why = merge_base()
+    if base is None:
+        raise SystemExit(f'ruled_b: {why}')
+    committed = committed_reports(base)         # read first: the rerun overwrites the working tree's copies
+    table = dict(commands) if commands else {**COMMANDS, 'scope': scope_b}
+    code = ruled(args, commands=table)
+    current = {name: json.loads((ROOT / path).read_text(encoding='utf-8')) for name, path in REPORTS.items() if name != 'regeneration'}
+    report = compare_d61(committed, current)
+    report['base'] = base
+    report['ruled_exit_code'] = code
+    report['scope'] = scope_b_of(changed_paths(base))
+    report['failure_total'] += report['scope']['failure_total'] + (1 if code else 0)
+    write(str(ROOT / 'verification/d61b-compare-report.json'), bind(report, 'compare'))
+    print(json.dumps({'ruled_exit_code': code, 'failure_total': report['failure_total'],
+                      'differences': {k: v['differences'][:5] for k, v in report['reports'].items() if v['differences']},
+                      'problems': {k: v['problems'] for k, v in report['reports'].items() if v['problems']},
+                      'added_keys': {k: v['added_keys'] for k, v in report['reports'].items()}, 'stops': report['stops']}, indent=1),
+          file=sys.stderr)
+    return 1 if code or report['failure_total'] else 0
 
 
 # --- regeneration (rule 12) and the ruled job: written, never run before the ruled run -----------------------------------------
@@ -1958,13 +2198,29 @@ def ruled(args, commands=None):
         reports['latency'] = run('latency', cohorts='page')
     codes = {}
     for name, report in reports.items():
-        write(str(ROOT / REPORTS[name]), report)
+        write(str(ROOT / REPORTS[name]), bind(report, name))      # D61b: the nested rules are in by now, so the digest is taken here
         codes[name] = exit_code(report)
     print(json.dumps(codes), file=sys.stderr)
     return max(codes.values())
 
 
 # --- arms (rules 5, 6, 7 and R4) and rule 8 with R2: the generator's truth, in tools/d61_arms.py -----------------------------
+
+def stops_of(cohorts):
+    """D61b: the requests of `cohorts` ((name, served, cases)) asked with `partial: true`, and how many partials stopped, by the
+    stop's name. Reported, not a bar: a stop is how a different deadline could change an answer."""
+    stopped, asked = Counter(), 0
+    for _, served, cases in cohorts:
+        for case in cases:
+            try:
+                answer = served.match(spec_of(case), partial=True)
+            except served.module.RequestError:
+                continue
+            asked += 1
+            if answer.get('partial_stopped'):
+                stopped[answer['partial_stopped']] += 1
+    return {'requests': asked, 'stopped': dict(stopped), 'stopped_total': sum(stopped.values())}
+
 
 def pool_seeds(declared, extension, counts_of, minimum=30, templates=('sequence', 'tree', 'graph')):
     """The arms' seeds (plan 6.1): every declared seed, then, in order, extension seeds while a stated template has fewer than
@@ -2002,6 +2258,7 @@ def arms(args):
             rules = {'rule_5_soundness_against_T': d61_arms.arms_of(items, tmp, enforce_floor=ruled_run),
                      'rule_6_and_R4_truth_links': d61_arms.truth_links(items),
                      'rule_7_usefulness': d61_arms.usefulness(items)}
+            stops = stops_of([(i.name, i.served, i.cases) for i in items])
         finally:
             for c in closers:
                 c.close()
@@ -2009,9 +2266,10 @@ def arms(args):
               'seeds': {'declared': [str(n) for n in declared], 'extension': [str(n) for n in extension], 'extended': [str(n) for n in extended],
                         'used': [str(n) for n in used], 'dravet_nonmatches_pooled': pooled,
                         'minimum': d61_arms.MINIMUM_DRAVET}, **rules,
+              'partial_stops': stops,       # D61b: any stop in a rerun is reported, so that a difference can be attributed
               'failure_total': sum(r.get('failure_total', 0) for r in rules.values()),
               'vacuous': any(r.get('vacuous') for r in rules.values())}
-    write(output_for(args, 'arms'), report)
+    write(output_for(args, 'arms'), bind(report, 'arms'))
     return report
 
 
@@ -2066,10 +2324,14 @@ def main(argv=None):
     c.add_argument('--only', help='a comma-separated subset of the reports')
     c = sub.add_parser('ruled')
     common(c, cohorts=False)
+    c = sub.add_parser('ruled_b')
+    common(c, cohorts=False)
+    c = sub.add_parser('scope_b')
+    common(c, cohorts=False)
     args = p.parse_args(argv)
-    if args.command in ('ruled',):
+    if args.command in ('ruled', 'ruled_b'):
         if not args.ruled:
-            raise SystemExit('ruled: pass --ruled (it spends the ruled seeds and labels, once)')
+            raise SystemExit(f'{args.command}: pass --ruled (it spends the ruled seeds and labels, once)')
     elif args.command == 'census':
         if not args.ruled and not args.output:
             raise SystemExit('census: pass --output FILE (development) or --ruled')
@@ -2091,7 +2353,7 @@ def main(argv=None):
 
 COMMANDS = {'census': census, 'structure': structure, 'step_counts': step_counts, 'unchanged': unchanged, 'coupled': coupled,
             'worlds': worlds, 'defects': defects, 'latency': latency, 'arms': arms, 'budget': budget, 'scope': scope,
-            'regenerate': regenerate, 'ruled': ruled}
+            'regenerate': regenerate, 'ruled': ruled, 'scope_b': scope_b, 'ruled_b': ruled_b}
 
 
 if __name__ == '__main__':

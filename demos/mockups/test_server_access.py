@@ -901,6 +901,82 @@ class HostedStoreBoundTests(unittest.TestCase):
         self.assertEqual(str(caught.exception), 'HOSTED_REALM_NEEDS_PTM_OIDC_CLIENT_ID')
 
 
+class PlantedMatcher(match_worker.IsolatedMatcher):
+    """D61b: an `IsolatedMatcher` whose child is `d61b_planted_worker.py` (slow sub-requests planted at the child's own
+    `store_conditions.match`, which a patch in this process never reaches: the child is `python -I match_worker.py`). The server is
+    handed this class by patching `match_worker.IsolatedMatcher` while it is built; no production hook."""
+    plan_file = None
+
+    def _command(self, scratch):
+        command = super()._command(scratch)
+        return [command[0], '-I', str(HERE / 'd61b_planted_worker.py'), str(self.plan_file), *command[3:]]
+
+
+class DeadlineReserveTests(unittest.TestCase):
+    def test_the_kill_leaves_the_partials_reserve_beyond_its_deadline(self):
+        # D61b: the guard is not a bound (a sub-request can be several times the longest before it, and the first has no
+        # estimate), so the kill must stay `PARTIAL_RESERVE_S` beyond the deadline. A `PTM_MATCH_TIME_LIMIT` under 2.0 is accepted
+        # (anything in (0, 30]) and makes a hosted partial killable: documented in docs/execution-store.md, a follow-up to derive it.
+        from patterns import store_partial
+        self.assertEqual(server.HOSTED_MATCH_TIME_LIMIT, 2.0)
+        self.assertGreaterEqual(server.HOSTED_MATCH_TIME_LIMIT - store_partial.DEADLINE_S, store_partial.PARTIAL_RESERVE_S)
+        self.assertEqual(store_partial.PARTIAL_RESERVE_S, 0.5)
+
+
+@unittest.skipUnless(store_trajectory.COHORT.is_file(), 'run demos/mockups/synthetic/generate.py first')
+class HostedPartialDeadlineTests(unittest.TestCase):
+    """D61b rule 3: a partial that is slowed inside the child, at the hosted limit (2.0 s), stops by `DEADLINE` and is never killed.
+    The two plants a uniform one cannot be: (a) fast sub-requests, then one about 5x the longest just under the deadline; (b) a main
+    match ending just under the deadline and an unguarded first sub-request after it."""
+
+    @classmethod
+    def setUpClass(cls):
+        page_requests('templates')      # skips without node
+        cls.plan = Path(tempfile.mkdtemp(prefix='d61b-plan-')) / 'plan'
+        cls.plan.write_text('none')
+        PlantedMatcher.plan_file = cls.plan
+        with mock.patch.object(match_worker, 'IsolatedMatcher', PlantedMatcher):
+            cls.client = Client(server.serve('127.0.0.1', 0, hosted=True, match_time_limit=server.HOSTED_MATCH_TIME_LIMIT))
+        wait_ready(cls.client)
+        cls.matcher = next(d.matcher for d in cls.client.httpd.registry.datasets if getattr(d, 'matcher', None))
+
+    @classmethod
+    def tearDownClass(cls):
+        if hasattr(cls, 'client'):
+            cls.client.close()
+        shutil.rmtree(cls.plan.parent, ignore_errors=True)
+
+    def graph(self):
+        case = next(c for c in page_requests('templates')['cases'] if c['name'] == 'graph, stated findings')
+        return {**page_body(case), 'partial': True}
+
+    def call(self, plan):
+        self.plan.write_text(plan)
+        started = time.perf_counter()
+        status, answer, _ = self.client.call('/api/trajectory-store/match', body=self.graph())
+        return status, answer, time.perf_counter() - started
+
+    def test_the_planted_worker_is_in_use_and_unplanted_graph_completes(self):
+        self.assertIsInstance(self.matcher, PlantedMatcher)
+        status, answer, elapsed = self.call('none')
+        self.assertEqual(status, 200, str(answer)[:300])
+        self.assertIsNone(answer.get('partial_stopped'))
+
+    def test_both_plants_end_by_the_deadline_with_the_worker_alive(self):
+        from patterns import store_partial
+        self.call('none')           # warm
+        kills = self.matcher.kills
+        for plan in ('a', 'b'):
+            with self.subTest(plan=plan):
+                status, answer, elapsed = self.call(plan)
+                self.assertEqual(status, 200, (plan, str(answer)[:300]))              # not 503 MATCH_TIME_LIMIT
+                self.assertNotEqual(answer.get('error'), 'MATCH_TIME_LIMIT')
+                self.assertEqual(answer.get('partial_stopped'), 'DEADLINE', plan)
+                self.assertGreater(elapsed, store_partial.DEADLINE_S, f'{plan}: the plant really overshot the deadline')
+                self.assertLess(elapsed, server.HOSTED_MATCH_TIME_LIMIT, plan)
+                self.assertEqual(self.matcher.kills, kills, f'{plan}: the worker was killed')
+
+
 class HostedMimicBoundTests(unittest.TestCase):
     """The phase 2 security review's M3: one crafted MIMIC demo request held the store, in-process and under its lock,
     for 73.7 s. Hosted, its matches now run in child processes killed at the time limit, at a lower search budget,

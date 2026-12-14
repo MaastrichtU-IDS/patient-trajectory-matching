@@ -204,7 +204,45 @@ HISTORICAL = {'verification/v24-release-manifest.json', 'verification/v25-releas
               #   (`verification/d61-latency-report.json`) measures the new path;
               # - E0d's regeneration report is the record of E0d's own regeneration (D54's figure-equality report is the
               #   precedent): regenerating it would record D61's run as E0d's.
-              'verification/e0d-latency-verdict.json', 'verification/e0d-regeneration-report.json'}
+              'verification/e0d-latency-verdict.json', 'verification/e0d-regeneration-report.json',
+              # D61b: D61's regeneration report records the run of D61's `regenerate` (27 reports, 6,840 s) with D61's
+              # `d61_measure.py` on D61's tree. Binding it to D61b's file digests without re-running it would be provenance it
+              # does not have, and re-running it would refresh nothing, since D61b changes no file those 27 reports bind (as
+              # `verification/e0d-regeneration-report.json` above and D54's figure-equality report).
+              'verification/d61-regeneration-report.json'}
+
+
+# D61b: a tracked, non-historical report that binds nothing (no artifact map the gate recognises and no build record) used to be
+# skipped before it was counted: D61's six reports were silent that way until 2026-12-14 (found by the D61b plan). It now fails
+# unless it is named here with the reason it binds nothing. A new report that binds nothing is a finding, not an addition to this
+# set: give it an `artifacts` map. Each entry is checked the other way too: one that now binds something is stale here.
+UNBOUND = {
+    'verification/completion-register.json': ('its `evidence` entries are lists of paths (`README.md`, ...), not digest maps, so the '
+                                              'gate does not see them; `tools/check_completion.py` re-hashes the requirements source '
+                                              'and the evidence at its own run and writes the digests in its own report'),
+    'verification/exact-interval-report.json': 'a test-suite pass record (counts and scope), no file is hashed',
+    'verification/mimic-demo-inputevents-report.json': 'binds external pins (published checksums and the source URL), not repository files',
+    'verification/pro-solid-run/evidence.json': 'a run record of the PRO/SOLID demo, hashes a graph and snapshot id, not repository files',
+    'verification/pro-solid-run/match.json': 'a run record of the PRO/SOLID demo (one match answer), no file is hashed',
+    'verification/pro-solid-run/matcher-case.json': 'the input case of the PRO/SOLID demo run, no file is hashed',
+    'verification/reference-report.json': 'the oracle cases and properties pass record, no file is hashed',
+    'verification/structural-report.json': 'schema and example validation counts, no file is hashed',
+    'verification/test-count-report.json': 'suite totals, kept equal to docs/status.md by `tools/check_test_counts.py`, no file is hashed',
+    'verification/unique-claim-review-synthetic-report.json': 'hashes a review file and a package context id, not repository paths',
+    'verification/v21-additions-report.json': 'a specification-addition consistency record, no file is hashed',
+    'verification/v22-additions-report.json': 'a specification-addition consistency record, no file is hashed',
+    'verification/v23-additions-report.json': 'a specification-addition consistency record, no file is hashed',
+    'verification/v24-pro-solid-report.json': 'a test-suite pass record (counts, python version), no file is hashed',
+    # PENDING (D61b): the five D61 reports gain their `artifacts` map and `result_sha256` when the coordinator runs
+    # `d61_measure.py ruled_b --ruled` (the implementer does not run the ruled job). Remove these five entries in the commit that
+    # adds the regenerated reports: the check above fails a listed report that binds, so the reports cannot be committed bound
+    # while still listed.
+    'verification/d61-census-report.json': 'PENDING: bound by the ruled_b run (D61b)',
+    'verification/d61-arms-report.json': 'PENDING: bound by the ruled_b run (D61b)',
+    'verification/d61-worlds-report.json': 'PENDING: bound by the ruled_b run (D61b)',
+    'verification/d61-defects-report.json': 'PENDING: bound by the ruled_b run (D61b)',
+    'verification/d61-latency-report.json': 'PENDING: bound by the ruled_b run (D61b)'}
+PENDING = {name for name, reason in UNBOUND.items() if reason.startswith('PENDING')}
 
 
 def digests(path):
@@ -358,7 +396,12 @@ def main():
         maps = artifact_maps(report, [])
         records = build_records(report, [])
         if not maps and not records:
+            if name not in UNBOUND:
+                problems.append(f'{name}: binds no artifact and is not listed in UNBOUND (a gate that skips it is silent about it)')
+                checked += 1
             continue
+        if name in UNBOUND:
+            problems.append(f'{name}: is listed in UNBOUND but now binds artifacts; remove it from UNBOUND')
         checked += 1
         for mapping in maps:
             for path, recorded in mapping.items():
