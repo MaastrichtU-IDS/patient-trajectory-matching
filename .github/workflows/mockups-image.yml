@@ -204,6 +204,79 @@ jobs:
           if [ -n "$found" ]; then echo "MIMIC variables in the image: $found" >&2; false; fi
           docker rm -f "$name"
           docker save "$ref" -o image.tar
+      - name: Start it throttled and check the page's partials complete (D61b)
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -Eeuxo pipefail
+          # D61b: the runner is not the cluster. On ids3 (a deployment requesting cpu 250m, about 3.3x slower per sub-request than
+          # this runner, 7-8x the development Mac) Graph's partial stopped by the deadline in 4 of 4 live
+          # tries with it at 1.2 s (3 at level 1 after 4 sub-requests, so before its singles completed; 1 at level 2 after 5). The container is started again with `--cpus=0.3` (about
+          # the runner's 3.3x factor) and the four templates are posted with `partial: true` ten times each: every post must answer 200
+          # (a `503 MATCH_TIME_LIMIT` is the revert trigger: the partial was killed, the main answer lost with it), and Graph's singles
+          # must complete (`partial_stopped_level` absent or at least 2). Every read fails the step by name; nothing here is masked.
+          # templates.json is the previous step's.
+          ref="$IMAGE:$VERSION"
+          name=mockups-slow
+          trap 'echo "--- container log ---"; docker logs "$name" 2>&1 | tail -80' ERR
+          docker run -d --name "$name" --read-only --tmpfs /tmp:size=512m --cpus=0.3 -p 8080:8080 "$ref"
+          wait_for() {
+            for i in $(seq 1 "$2"); do curl -fsS "localhost:8080$1" && return 0; sleep 1; done
+            echo "$1 did not answer 200 within $2 s" >&2; return 1
+          }
+          wait_for /api/health 60
+          wait_for /api/ready 600   # the store builds at a third of a CPU
+          echo
+          # D61b D1: the container must really be hosted with a 2 s limit, or nothing below could be killed and the step would test nothing.
+          curl -fsS localhost:8080/api/limits | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['hosted'] and d['search_budget']==1000 and d['match_time_limit_s']==2, d"
+          python3 - <<'PY'
+          import json, time, urllib.error, urllib.request
+          REPEATS = 10
+          def post(body):
+              request = urllib.request.Request('http://localhost:8080/api/trajectory-store/match', json.dumps(body).encode(),
+                                               {'Content-Type': 'application/json'})
+              try:
+                  with urllib.request.urlopen(request, timeout=60) as response:
+                      return response.status, json.load(response)
+              except urllib.error.HTTPError as error:
+                  return error.code, json.load(error)
+          templates = json.load(open('templates.json'))
+          cases = [c for c in templates['cases'] if c['name'].endswith('stated findings')]
+          assert len(cases) == 4, [c['name'] for c in cases]
+          graph = [c['name'] for c in cases if c['name'].startswith('graph')]
+          assert len(graph) == 1, graph
+          rows, killed, short, problems = [], [], [], []
+          # D61b D2: round -1 is a warm-up (a cold child at a third of a CPU): counted in the kill bar and the status checks, not in
+          # the Graph-singles bar. D3: every failure is collected and the table printed before anything is asserted.
+          for repeat in range(-1, REPEATS):
+              for c in cases:
+                  body = {k: c[k] for k in ('query', 'conditions', 'windows', 'index', 'index_anchor') if c.get(k) is not None}
+                  began = time.perf_counter()
+                  status, answer = post({**body, 'partial': True})
+                  wall = time.perf_counter() - began
+                  if answer.get('error') == 'MATCH_TIME_LIMIT':
+                      killed.append((repeat, c['name'], round(wall, 2)))
+                      continue
+                  if not (status == 200 and answer.get('results') and 'error' not in answer) or 'partial_counts' not in answer:
+                      problems.append((repeat, c['name'], status, str(answer)[:300]))
+                      continue
+                  rows.append((repeat, c['name'], round(wall, 2), answer.get('partial_ms'), answer.get('partial_stopped'),
+                               answer.get('partial_stopped_level')))
+                  if repeat >= 0 and c['name'] == graph[0] and answer.get('partial_stopped_level') is not None and answer['partial_stopped_level'] < 2:
+                      short.append(rows[-1])
+                  time.sleep(0.5)
+          for row in rows:
+              print('D61b throttled: repeat %s %s wall %s s, partial_ms %s, stopped %s (level %s)' % row)
+          assert not killed, ('D61b: MATCH_TIME_LIMIT on a template partial (the revert trigger: back to 1.2 s)', killed)
+          assert not problems, ('D61b: a partial was not answered with partial_counts', problems)
+          # The Graph-singles bar (10 of 10) MISSED in D61b's PR run (8 of 10, run 49301107300). By the owner's decision of
+          # 2026-12-14 (engine-increment-log, D61b) D61b ships anyway; from then on the singles rate is reported, not asserted.
+          # The kill bar above (the revert trigger) and the answers stay asserted.
+          print('D61b throttled: Graph singles complete in %d of %d repeats (reported, not a bar since D61b)' % (REPEATS - len(short), REPEATS), short)
+          assert len(rows) == (REPEATS + 1) * 4, ('D61b: answered', len(rows))
+          print('D61b throttled: %d partials answered, none killed' % len(rows))
+          PY
+          docker rm -f "$name"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: github.ref_type == 'tag'
         with:

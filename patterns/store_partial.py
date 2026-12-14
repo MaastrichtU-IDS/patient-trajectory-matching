@@ -29,7 +29,16 @@ PARTIAL_RULE = 'induced_subpattern_v1'
 RULE_TEXT = ('A part is some of the request\'s steps with every constraint among them (and the period\'s own events), no '
              'relaxation; an order implied only through a missing step is not part of it. A patient\'s k is the size of '
              'the largest part that has a binding.')
-DEADLINE_S = 1.2       # counted from the start of the served call, the main match included (plan 4.3)
+# Counted from the start of the served call, the main match included (plan 4.3). D61b: 1.5, the ceiling for the hosted kill at 2.0 s
+# (`server.HOSTED_MATCH_TIME_LIMIT`), not a value with room to spare. The guard below starts a sub-request when the clock plus the
+# longest sub-request so far is under the deadline, but a sub-request can be several times longer than the longest before it (5.2x
+# measured over the page's census) and the first one has no estimate; so the real bound is the deadline plus the largest overshoot
+# times the cluster's slowness (about 8x the development Mac on ids3: 0.30 to 0.42 s). `PARTIAL_RESERVE_S` is the room that must
+# remain between the kill and the deadline; a test holds `HOSTED_MATCH_TIME_LIMIT - DEADLINE_S >= PARTIAL_RESERVE_S`. The kill's
+# clock starts once the request line is written to the worker and stops at the first byte of its answer; the gate and lock wait of
+# the server are outside it (and outside this deadline).
+DEADLINE_S = 1.5
+PARTIAL_RESERVE_S = 0.5
 MAX_REQUESTS = 31      # 2^5 - 1: five user steps hosted when anchored; a hard cap
 ANCHORS = ('START', 'END')
 NONMATCH = ('none', 'not_comparable')

@@ -470,6 +470,51 @@ class Stopping(unittest.TestCase):
         self.assertEqual(out['requests'], 4)       # the fixed-only check and the three singles; no pair fits
         self.assertEqual((p['k'], p['class'], p['complete'], p['stopped']), (1, 'part', False, True))
 
+    # D61b: the guard starts a sub-request when the clock plus the longest so far is under the deadline, but a sub-request can be longer
+    # than the longest before it, and the first has no estimate. These two shapes, at the default deadline, end by the deadline and
+    # inside the hosted kill (2.0 s, `server.HOSTED_MATCH_TIME_LIMIT`; a uniform plant would be predicted by the guard and could not fail).
+    HOSTED_KILL_S = 2.0
+
+    def planted(self, main_ends, duration):
+        clock = self.Clock()
+
+        def run(sub, conditions, pids):
+            clock.t += duration(clock.t, len(sub['steps']))
+            keep = frozenset(s['id'] for s in sub['steps'] if s['id'] in COUNTED)
+            return [{'patient_id': p, 'status': 'exact' if len(keep) <= 1 else 'none', 'complete': True, 'binding': {}} for p in pids]
+        clock.t = main_ends
+        out = sp.parts(run, query(), None, answer({'p': 'none'}), ['@h'], 0.0, clock=clock)       # the default deadline
+        return out, clock.t
+
+    def test_fast_sub_requests_then_one_four_times_longer_just_under_the_deadline_end_by_the_deadline_inside_the_kill(self):
+        deadline = sp.DEADLINE_S
+        out, end = self.planted(deadline - 0.35, lambda t, n: 0.4 if t > deadline - 0.21 else 0.05)
+        self.assertEqual(out['stopped'], 'DEADLINE')
+        self.assertGreater(out['requests'], 3)                        # several fast ones ran, then the slow one
+        self.assertGreater(end, deadline)                             # the slow sub-request did overshoot the deadline ...
+        self.assertLess(end, self.HOSTED_KILL_S)                      # ... and the kill is not reached
+        self.assertGreaterEqual(self.HOSTED_KILL_S - deadline, sp.PARTIAL_RESERVE_S)
+
+    def test_a_main_match_just_under_the_deadline_then_an_unguarded_first_sub_request_ends_inside_the_kill(self):
+        deadline = sp.DEADLINE_S
+        out, end = self.planted(deadline - 0.05, lambda t, n: 0.4)   # the fixed-only check: `longest` is still 0, so it is asked
+        self.assertEqual(out['stopped'], 'DEADLINE')
+        self.assertEqual(out['requests'], 1)
+        self.assertLess(end, self.HOSTED_KILL_S)
+
+    def test_the_planted_shapes_would_cross_the_kill_at_a_deadline_without_a_reserve(self):
+        # the tests above can fail: at a deadline of 1.9 s the same two shapes end past 2.0 s
+        for main_ends, duration in ((1.9 - 0.35, lambda t, n: 0.4 if t > 1.9 - 0.21 else 0.05), (1.9 - 0.05, lambda t, n: 0.4)):
+            clock = self.Clock()
+
+            def run(sub, conditions, pids):
+                clock.t += duration(clock.t, len(sub['steps']))
+                keep = frozenset(s['id'] for s in sub['steps'] if s['id'] in COUNTED)
+                return [{'patient_id': p, 'status': 'exact' if len(keep) <= 1 else 'none', 'complete': True, 'binding': {}} for p in pids]
+            clock.t = main_ends
+            sp.parts(run, query(), None, answer({'p': 'none'}), ['@h'], 0.0, clock=clock, deadline_s=1.9)
+            self.assertGreaterEqual(clock.t, self.HOSTED_KILL_S)
+
     def test_the_cap_stops_the_lattice(self):
         table = {'p': {S('A'): FOUND, S('B'): FOUND, S('C'): FOUND}}
         out, world = run_parts(table, {'p': 'none'}, max_requests=4)

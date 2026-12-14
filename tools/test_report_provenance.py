@@ -95,6 +95,60 @@ class ReportProvenanceTests(unittest.TestCase):
         self.assertIn(hashlib.sha256(b'a,b\r\n1,2\r\n').hexdigest(), answers)
         self.assertIn(hashlib.sha256(b'a,b\n1,2\n').hexdigest(), answers)
 
+    def test_an_unbound_report_that_is_not_listed_fails(self):
+        """D61b: a report that binds nothing used to be skipped before it was counted. Unlisted, it now fails; listed in UNBOUND
+        with a reason, it passes."""
+        real_tracked, real_loaded = gate.tracked_reports, gate.loaded
+        stray = 'verification/stray-report.json'
+        with patch.object(gate, 'tracked_reports', lambda: [*real_tracked(), stray]), \
+                patch.object(gate, 'loaded', lambda name: {'profile': 'x', 'failure_total': 0} if name == stray else real_loaded(name)):
+            self.assertEqual(gate.main(), 1)
+            with patch.dict(gate.UNBOUND, {stray: 'a test report that binds nothing'}):
+                self.assertEqual(gate.main(), 0)
+
+    def test_a_tracked_report_that_is_not_readable_fails(self):
+        real_loaded = gate.loaded
+        victim = next(name for name in gate.tracked_reports() if name not in gate.HISTORICAL)
+        with patch.object(gate, 'loaded', lambda name: None if name == victim else real_loaded(name)):
+            self.assertEqual(gate.main(), 1)
+
+    def test_the_unbound_set_names_only_tracked_reports_that_bind_nothing(self):
+        tracked = set(gate.tracked_reports())
+        for name, reason in gate.UNBOUND.items():
+            with self.subTest(name=name):
+                self.assertIn(name, tracked)
+                self.assertNotIn(name, gate.HISTORICAL)
+                self.assertTrue(reason and len(reason) > 10, 'a reason for each')
+                report = gate.loaded(name)
+                self.assertFalse(gate.artifact_maps(report, []) or gate.build_records(report, []), f'{name} binds now; unlist it')
+        self.assertEqual(len(gate.UNBOUND) - len(gate.PENDING), 14, 'the 14 reports that bind nothing; D61 is not among them')
+
+    def test_a_report_listed_as_unbound_that_now_binds_fails(self):
+        victim = next(name for name in gate.tracked_reports() if name not in gate.HISTORICAL and name not in gate.UNBOUND
+                      and gate.artifact_maps(gate.loaded(name), []) and not gate.records_failure(gate.loaded(name)))
+        with patch.dict(gate.UNBOUND, {victim: 'listed by mistake'}):
+            self.assertEqual(gate.main(), 1)
+
+    def test_d61s_five_reports_are_bound_and_its_regeneration_report_is_historical(self):
+        """D61b: the census, arms, worlds, defects and latency reports bind `patterns/store_partial.py`, so a change to it would
+        stale them; the regeneration report is a record of D61's own run (historical, with a reason in this file)."""
+        self.assertIn('verification/d61-regeneration-report.json', gate.HISTORICAL)
+        for kind in ('census', 'arms', 'worlds', 'defects', 'latency'):
+            name = f'verification/d61-{kind}-report.json'
+            if name in gate.PENDING:      # until the ruled_b run's reports are committed: the gate lists them, never silent
+                self.assertFalse(gate.artifact_maps(gate.loaded(name), []), name)
+                continue
+            self.assertNotIn(name, gate.UNBOUND)
+            report = gate.loaded(name)
+            bound = [m for m in gate.artifact_maps(report, []) if 'patterns/store_partial.py' in m]
+            self.assertTrue(bound, f'{name} binds patterns/store_partial.py')
+            self.assertTrue(report.get('result_sha256'))
+        if gate.PENDING:
+            return
+        real = gate.digests
+        with patch.object(gate, 'digests', lambda path: {'0' * 64} if path == 'patterns/store_partial.py' else real(path)):
+            self.assertEqual(gate.main(), 1, 'a changed store_partial.py stales the D61 reports')
+
     def test_the_historical_manifest_is_exempt_and_still_stale(self):
         """It is exempt because it describes the tree at its own release, which is the
         point of keeping it -- not because it was convenient to skip.

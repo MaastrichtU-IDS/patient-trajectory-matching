@@ -2,7 +2,7 @@
 
 What executes, what is specified, and what has been verified. Status labels are defined in [architecture.md](architecture.md).
 
-**Summary: <!-- test-counts:total -->1666<!-- /test-counts:total --> contract checks and an integrated synthetic research journey. The current completion audit records 10 supported, 64 partial, 4 blocked and 26 specification-only requirements. Full-product completion remains false.**
+**Summary: <!-- test-counts:total -->1669<!-- /test-counts:total --> contract checks and an integrated synthetic research journey. The current completion audit records 10 supported, 64 partial, 4 blocked and 26 specification-only requirements. Full-product completion remains false.**
 
 The original `requirements.csv` remains byte-preserved as the historical authority. The [current completion register](completion.md) maps every original row to evidence and remaining clauses and separately tracks 16 additional profiles, including the interval work. The family table below reports the original CSV statuses; it is not the current implementation assessment.
 
@@ -127,8 +127,8 @@ The synthetic checks below are produced by commands in [validation.md](validatio
 | Synthetic mention layer (E1a: schema, wrapper, refusals, gold layer) tests | 45 passed |
 | Synthetic mention linking to coded records (E3a, linked_v1) tests | 29 passed |
 | Synthetic letter mentions timed from their letter's text (E0c, normalised_v2) tests | 88 passed |
-| Execution-store partial matches (D61: induced sub-patterns, level-wise lattice, per-step counts) tests | 50 passed |
-| **Total** | **1666 contract checks** |
+| Execution-store partial matches (D61: induced sub-patterns, level-wise lattice, per-step counts) tests | 53 passed |
+| **Total** | **1669 contract checks** |
 | Release manifest digests | 9 verified |
 | OWL 2 DL profile and HermiT consistency | 20 merged documents verified, 73 negative controls detected |
 | Point-anchor fixture outcome | `EXACT`, cost 0 |
@@ -138,7 +138,7 @@ The synthetic checks below are produced by commands in [validation.md](validatio
 | Bounded example | P1 `CERTAIN_MATCH`, P2 `POSSIBLE_MATCH`, P3 `NO_RECORDED_MATCH`, P4 `INCOMPARABLE` |
 | Oracle on Python 3.10 / 3.11 / 3.13 | 16 cases passed on each |
 
-The total is 1641 suite tests plus 16 oracle cases and nine oracle properties; nested differential scenarios and manifest checks are not added again. Separately, the demo suite has 106 tests, the research HTTP suite has 21, and the completion checker has 13. Eight Node DOM-state suites cover the three existing demos and the research workspace. Browser visual review and target-cluster validation remain unperformed.
+The total is 1644 suite tests plus 16 oracle cases and nine oracle properties; nested differential scenarios and manifest checks are not added again. Separately, the demo suite has 106 tests, the research HTTP suite has 21, and the completion checker has 13. Eight Node DOM-state suites cover the three existing demos and the research workspace. Browser visual review and target-cluster validation remain unperformed.
 
 <!-- test-counts:end -->
 
@@ -274,3 +274,5 @@ The [source catalogue adapter](source-record-catalogue.md) adds 18 tests: 723 co
 ## Partial matches in the trajectory store (D61)
 
 The served store can tell a patient who matches no step of an expression from one who matches part of it: with `partial: true` a non-matching patient carries the largest induced sub-pattern found ("matches k of n steps"), per-step and per-relation detail and per-step counts; the trajectory page shows them in a "Matches part" group. No engine or store file changed. Measurement and rules: decision log, D61 (ruled: every rule met; the hosted image check runs in the PR's CI).
+
+D61b (rules met but the throttled Graph-singles proxy, 8 of 10; shipped by the owner's exception, 2026-12-14) moves the partial's deadline from 1.2 to 1.5 s so that Graph's singles complete on the cluster (the hosted worker is killed at 2.0 s; 1.5 s is the ceiling), makes D61's reports bind their implementations, and makes the provenance gate fail on a tracked report that binds nothing unless it is listed with a reason.
