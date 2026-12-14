@@ -106,6 +106,12 @@ class ReportProvenanceTests(unittest.TestCase):
             with patch.dict(gate.UNBOUND, {stray: 'a test report that binds nothing'}):
                 self.assertEqual(gate.main(), 0)
 
+    def test_a_tracked_report_that_is_not_readable_fails(self):
+        real_loaded = gate.loaded
+        victim = next(name for name in gate.tracked_reports() if name not in gate.HISTORICAL)
+        with patch.object(gate, 'loaded', lambda name: None if name == victim else real_loaded(name)):
+            self.assertEqual(gate.main(), 1)
+
     def test_the_unbound_set_names_only_tracked_reports_that_bind_nothing(self):
         tracked = set(gate.tracked_reports())
         for name, reason in gate.UNBOUND.items():

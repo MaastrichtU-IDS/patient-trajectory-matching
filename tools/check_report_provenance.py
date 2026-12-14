@@ -384,7 +384,9 @@ def main():
         if name in HISTORICAL:
             continue
         report = loaded(name)
-        if report is None:
+        if report is None:      # D61b C1: a tracked report that is not readable JSON is no less silent than an unbound one
+            problems.append(f'{name}: is not readable JSON, so nothing it binds can be checked')
+            checked += 1
             continue
         # Checked before the digests, and independently of whether this report binds
         # anything: a failure stub's bindings are fresh by construction, so comparing
