@@ -232,16 +232,7 @@ UNBOUND = {
     'verification/v21-additions-report.json': 'a specification-addition consistency record, no file is hashed',
     'verification/v22-additions-report.json': 'a specification-addition consistency record, no file is hashed',
     'verification/v23-additions-report.json': 'a specification-addition consistency record, no file is hashed',
-    'verification/v24-pro-solid-report.json': 'a test-suite pass record (counts, python version), no file is hashed',
-    # PENDING (D61b): the five D61 reports gain their `artifacts` map and `result_sha256` when the coordinator runs
-    # `d61_measure.py ruled_b --ruled` (the implementer does not run the ruled job). Remove these five entries in the commit that
-    # adds the regenerated reports: the check above fails a listed report that binds, so the reports cannot be committed bound
-    # while still listed.
-    'verification/d61-census-report.json': 'PENDING: bound by the ruled_b run (D61b)',
-    'verification/d61-arms-report.json': 'PENDING: bound by the ruled_b run (D61b)',
-    'verification/d61-worlds-report.json': 'PENDING: bound by the ruled_b run (D61b)',
-    'verification/d61-defects-report.json': 'PENDING: bound by the ruled_b run (D61b)',
-    'verification/d61-latency-report.json': 'PENDING: bound by the ruled_b run (D61b)'}
+    'verification/v24-pro-solid-report.json': 'a test-suite pass record (counts, python version), no file is hashed'}
 PENDING = {name for name, reason in UNBOUND.items() if reason.startswith('PENDING')}
 
 
