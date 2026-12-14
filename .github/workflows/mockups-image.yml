@@ -269,9 +269,12 @@ jobs:
               print('D61b throttled: repeat %s %s wall %s s, partial_ms %s, stopped %s (level %s)' % row)
           assert not killed, ('D61b: MATCH_TIME_LIMIT on a template partial (the revert trigger: back to 1.2 s)', killed)
           assert not problems, ('D61b: a partial was not answered with partial_counts', problems)
-          assert not short, ('D61b: Graph singles did not complete under the throttle', short)
+          # The Graph-singles bar (10 of 10) MISSED in D61b's PR run (8 of 10, run 49301107300). By the owner's decision of
+          # 2026-12-14 (engine-increment-log, D61b) D61b ships anyway; from then on the singles rate is reported, not asserted.
+          # The kill bar above (the revert trigger) and the answers stay asserted.
+          print('D61b throttled: Graph singles complete in %d of %d repeats (reported, not a bar since D61b)' % (REPEATS - len(short), REPEATS), short)
           assert len(rows) == (REPEATS + 1) * 4, ('D61b: answered', len(rows))
-          print('D61b throttled: %d partials answered, Graph singles complete in all %d repeats (after one warm-up round)' % (len(rows), REPEATS))
+          print('D61b throttled: %d partials answered, none killed' % len(rows))
           PY
           docker rm -f "$name"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
