@@ -512,6 +512,11 @@ def lattices_differ(spec, main, ask):
 
 # --- the served path ---------------------------------------------------------------------------------------------------
 
+# D61c: `status()['memory_tables']` of every store `Served` starts (not the fixture's, which `served_over` wraps unstarted and never
+# copies), so that `compare_d61c` can require the copy into memory in force on each (no fallback to views through the row cap).
+MEMORY_TABLES_SEEN = []
+
+
 class Served:
     """A `TrajectoryStore` over a cohort (the page's or a generated one), and the evaluator's asks through it."""
 
@@ -525,6 +530,7 @@ class Served:
         status = self.store.status()
         if not status.get('available'):
             raise SystemExit(f"the served store is not available: {status.get('error')}")
+        MEMORY_TABLES_SEEN.append(status.get('memory_tables'))
 
     def match(self, spec, partial=False):
         return self.store.match({**spec, 'partial': True} if partial else spec)
@@ -919,13 +925,32 @@ def check_unchanged(spec, plain, flagged, base_sha=None):
     return fails
 
 
-def unchanged_of(cohorts, base=None):
+def clamp_budget(spec, budget):
+    """D61c: the spec with its query's `search_budget` clamped to `budget` as the hosted server clamps it (`server.py`: a larger
+    integer, or none, becomes `budget`); the spec itself when `budget` is None."""
+    if budget is None:
+        return spec
+    query = spec['query']
+    own = query.get('search_budget', budget)
+    if 'search_budget' not in query or (type(own) is int and own > budget):
+        own = budget
+    return {**spec, 'query': {**query, 'search_budget': own}}
+
+
+GRAPH_STATED = ('graph, stated findings', 'graph | stated findings')    # the page's Graph template, by its name in each request set
+
+
+def unchanged_of(cohorts, base=None, budget=None):
+    """Rule 1: every request with and without the flag, against the merge base's answers (`base`) when given. D61c: with `budget`
+    each request's search budget is clamped to it first (as the merge-base child clamps it), and a partial is left out of the
+    digest comparison only when the merge base stopped; a stop here alone is a failure."""
     fails, requests, refused, compared = Counter(), 0, Counter(), 0
     examples = []
     digested, stopped_out = 0, []        # D61b: the served partial against the merge base's, request by request
+    graph_compared = []                  # D61c: the cohorts whose Graph (stated findings) partial was compared
     for name, served, cases in cohorts:
         for case in cases:
-            spec = spec_of(case)
+            spec = clamp_budget(spec_of(case), budget)
             plain, flagged, failure, code = served.pair(spec)
             if failure:
                 fails[failure[0]] += 1
@@ -949,26 +974,34 @@ def unchanged_of(cohorts, base=None):
                 if len(examples) < 20:
                     examples.append([name, case['name'], check, detail])
             then = want.get('partial') if base is not None and isinstance(want, dict) else None
-            if then is not None:         # a merge base that serves a partial (D61 and later): its digest, unless either side stopped
-                if then['stopped'] or flagged.get('partial_stopped'):
+            if then is not None:         # a merge base that serves a partial (D61 and later): its digest, unless the merge base stopped
+                if then['stopped']:
                     stopped_out.append([name, case['name'], then['stopped'], flagged.get('partial_stopped')])
+                elif flagged.get('partial_stopped'):     # D61c: a stop on this side alone is a failure, never an exclusion
+                    fails['stopped here, not at the merge base'] += 1
+                    if len(examples) < 20:
+                        examples.append([name, case['name'], 'stopped here, not at the merge base', flagged.get('partial_stopped')])
                 else:
                     digested += 1
+                    if case['name'] in GRAPH_STATED:
+                        graph_compared.append(name)
                     if partial_digest(flagged) != then['digest']:
                         fails['the partial differs from the merge base\'s'] += 1
                         if len(examples) < 20:
                             examples.append([name, case['name'], 'the partial differs from the merge base\'s', ''])
     return {'cohorts': [c[0] for c in cohorts], 'requests': requests, 'refused': dict(refused),
             'compared_with_the_merge_base': compared, 'failures': dict(fails), 'failure_total': sum(fails.values()), 'examples': examples,
-            'partial_digests_compared': digested, 'partial_digests_excluded_stopped': stopped_out}
+            'partial_digests_compared': digested, 'partial_digests_excluded_stopped': stopped_out,
+            'graph_stated_compared': graph_compared, 'search_budget_clamp': budget}
 
 
-def base_digests(code_root, cases_by_cohort, cohort_paths):
+def base_digests(code_root, cases_by_cohort, cohort_paths, budget=None):
     """{`cohort|case name`: {'sha': ...} or {'refused': code}}: the answers (without the flag) of the code at `code_root`, in a
     subprocess that imports `store_trajectory` from there."""
     with tempfile.TemporaryDirectory(prefix='d61-base-') as tmp:
         inp = Path(tmp) / 'in.json'
-        inp.write_text(json.dumps({'cases': cases_by_cohort, 'cohorts': cohort_paths, 'root': str(code_root), 'tmp': tmp}))
+        inp.write_text(json.dumps({'cases': cases_by_cohort, 'cohorts': cohort_paths, 'root': str(code_root), 'tmp': tmp,
+                                   'budget': budget}))
         out = Path(tmp) / 'out.json'
         subprocess.run([sys.executable, '-I', str(Path(__file__).resolve()), '_digests', str(inp), str(out)], check=True, cwd=tmp)
         return json.loads(out.read_text())
@@ -981,14 +1014,15 @@ def _digests(inp, out):
     sys.path[:0] = [str(root), str(root / 'demos/mockups')]
     import store_trajectory
     assert Path(store_trajectory.__file__).resolve().is_relative_to(root.resolve()), 'the base code was not the code imported'
-    answers = {}
+    answers, budget = {}, data.get('budget')     # D61c: the same clamp as the branch side's, before both matches
     for name, path in data['cohorts'].items():
         store = store_trajectory.TrajectoryStore(cohort=path, root=Path(data['tmp']) / f'root-{name}').start()
         assert store.status().get('available'), store.status()
         for case in data['cases'][name]:
+            spec = clamp_budget(spec_of(case), budget)
             try:
-                answers[f"{name}|{case['name']}"] = {'sha': result_sha256(store.match(spec_of(case)))}
-                flagged = store.match({**spec_of(case), 'partial': True})
+                answers[f"{name}|{case['name']}"] = {'sha': result_sha256(store.match(spec))}
+                flagged = store.match({**spec, 'partial': True})
                 if 'partial_counts' in flagged:       # a merge base before D61 serves no partial
                     answers[f"{name}|{case['name']}"]['partial'] = {'digest': partial_digest(flagged),
                                                                     'stopped': flagged.get('partial_stopped')}
@@ -1003,11 +1037,11 @@ def unchanged(args):
     with tempfile.TemporaryDirectory(prefix='d61-unchanged-') as tmp:
         cohorts = Cohorts(names, node_of(args), args.set, tmp, args.requests)
         try:
-            base = None
+            base, budget = None, getattr(args, 'budget', None)
             if args.base:
                 paths = {name: str(served.store.cohort_path) for name, served, _ in cohorts.items}
-                base = base_digests(Path(args.base), {name: cases for name, _, cases in cohorts.items}, paths)
-            report = unchanged_of(cohorts.items, base)
+                base = base_digests(Path(args.base), {name: cases for name, _, cases in cohorts.items}, paths, budget)
+            report = unchanged_of(cohorts.items, base, budget)
         finally:
             cohorts.close()
     report['profile'] = 'd61-unchanged-1.0'
@@ -1988,6 +2022,383 @@ def ruled_b(args, commands=None):
     return 1 if code or report['failure_total'] else 0
 
 
+# --- D61c: the served store answers from an in-memory copy of its snapshot (rules 1, 2, 5 and 6) -------------------------------
+
+# Rule 6 (`scope_c`): what D61c may change from its merge base, every path by name; and what it may not, `patterns/` and the
+# generator by prefix (so that a new or forgotten module cannot slip through), the rest by name.
+UNTOUCHED_C_PREFIXES = ('patterns/', 'demos/mockups/synthetic/')
+UNTOUCHED_C = ('demos/mockups/index_hull.py', 'demos/mockups/index_simplify.py', 'demos/mockups/server.py', 'demos/mockups/match_worker.py',
+               'demos/mockups/store_parity.py', 'demos/mockups/store_served.py', 'demos/mockups/test_server_access.py',
+               'demos/mockups/trajectory/app.js', 'demos/mockups/trajectory/store_request.js', 'demos/mockups/d61_partial.cjs',
+               'demos/mockups/e3d_requests.cjs')
+# The 12 non-D61 reports D61c's change stales, regenerated by `regenerate --only` (rule 1), by exact path.
+REGENERATED_C = ('verification/e0c-soundness-report.json', 'verification/e0c-defects-report.json', 'verification/e0c-arms-report.json',
+                 'verification/e3d-arms-report.json', 'verification/e3d-census-report.json', 'verification/e3d-worlds-report.json',
+                 'verification/e3d-defects-report.json', 'verification/e0d-arms-report.json', 'verification/e0d-census-report.json',
+                 'verification/e0d-worlds-report.json', 'verification/e0d-defects-report.json', 'verification/e0d-fidelity-report.json')
+D61C_COMPARE_REPORT = 'verification/d61c-compare-report.json'
+ALLOWED_CHANGES_C = (
+    'demos/mockups/store_trajectory.py', 'demos/mockups/test_store_trajectory.py', 'tools/d61_measure.py', 'tools/test_d61_measure.py',
+    'tools/check_report_provenance.py', 'tools/test_report_provenance.py', 'tools/check_test_counts.py',
+    'verification/test-count-report.json', 'docs/execution-store.md', 'docs/status.md', 'docs/decisions/engine-increment-log.md',
+    '.github/workflows/mockups-image.yml', *REPORTS.values(), D61C_COMPARE_REPORT, *REGENERATED_C)
+SERVED_CHANGE = 'demos/mockups/store_trajectory.py'
+
+
+def scope_c_of(paths):
+    """Rule 6: no untouched path changed (`patterns/` and the generator by prefix, the rest by name); every changed path on the
+    allowed list, which names each report; every changed path under `verification/` listed; and, so that the rule is not vacuous,
+    the served module among the changed paths."""
+    untouched = [p for p in paths if p.startswith(UNTOUCHED_C_PREFIXES) or p in UNTOUCHED_C]
+    stray = [p for p in paths if p not in ALLOWED_CHANGES_C and p not in untouched]
+    vacuous = SERVED_CHANGE not in paths
+    return {'changed': len(paths), 'untouched_changed': untouched, 'not_allowed': stray,
+            'verification_changed': [p for p in paths if p.startswith('verification/')],
+            'served_change_present': not vacuous, 'failure_total': len(untouched) + len(stray) + (1 if vacuous else 0)}
+
+
+def scope_c(args):
+    base, why = merge_base()
+    if base is None:
+        raise SystemExit(f'scope_c: {why}')
+    report = {'profile': 'd61c-scope-1.0', 'base': base, **scope_c_of(changed_paths(base))}
+    write(args.output, report)
+    return report
+
+
+# Rule 1's exact counts of per-request partial digests compared with the merge base's: the page census (994 requests, 934 answered)
+# at each request's own budget and clamped to 1,000, and the ruled templates (30 seeds, 9 templates).
+D61C_DIGESTS = (('census', 'rule_1_unchanged', 934), ('census', 'rule_1_unchanged_hosted_budget', 934),
+                ('arms', 'rule_1_unchanged_on_ruled_templates', 270))
+
+
+def compare_d61c(committed, current, memory_seen):
+    """D61c's rule 1: everything `compare_d61` checks, and for each of the three rule-1 passes: present, no failures, exactly the
+    stated number of partial digests compared, none left out because the merge base stopped, and the page's (or every used ruled
+    seed's) Graph among the compared; and the copy into memory in force on every store `Served` started (`memory_seen`, each
+    `status()['memory_tables']`, equal to the store's table count)."""
+    from patterns import execution_store as es
+    report = compare_d61(committed, current)
+    report['profile'] = 'd61c-compare-1.0'
+    checks, fails = {}, 0
+    used = [str(s) for s in ((current.get('arms') or {}).get('seeds') or {}).get('used') or []]
+    for name, key, want in D61C_DIGESTS:
+        r = (current.get(name) or {}).get(key)
+        problems = []
+        if not isinstance(r, dict):
+            problems.append(f'{key}: missing from the {name} report')
+            r = {}
+        else:
+            if r.get('failures'):
+                problems.append(f'{key}: failures {r["failures"]}')
+            if r.get('partial_digests_compared') != want:
+                problems.append(f'{key}: {r.get("partial_digests_compared")} partial digests compared, not {want}')
+            if r.get('partial_digests_excluded_stopped'):
+                problems.append(f'{key}: requests left out as stopped at the merge base: {r["partial_digests_excluded_stopped"][:5]}')
+            graphs = set(r.get('graph_stated_compared') or ())
+            needed = {'page'} if name == 'census' else set(used)
+            if not needed or needed - graphs:
+                problems.append(f'{key}: the Graph template (stated findings) not compared for {sorted(needed - graphs) or "any cohort"}')
+        checks[key] = {'report': name, 'partial_digests_compared': r.get('partial_digests_compared'), 'expected': want,
+                       'graph_stated_compared': r.get('graph_stated_compared'), 'problems': problems}
+        fails += len(problems)
+    tables = len(es.TABLES)
+    seen = list(memory_seen)
+    memory = {'seen': seen, 'expected_each': tables, 'problems': []}
+    if not seen:
+        memory['problems'].append('no served store recorded its copy into memory')
+    elif any(x != tables for x in seen):
+        memory['problems'].append(f'a served store did not copy its {tables} tables into memory: {seen}')
+    fails += len(memory['problems'])
+    report['rule_1_d61c'] = checks
+    report['memory_tables_seen'] = memory
+    report['failure_total'] += fails
+    return report
+
+
+# Rule 5 before the regeneration: the gate names exactly these 17 reports, through exactly these two files.
+STALE_BEFORE_C = (*REPORTS.values(), 'verification/e0c-arms-report.json', 'verification/e0c-defects-report.json',
+                  'verification/e0c-soundness-report.json', 'verification/e0d-arms-report.json', 'verification/e0d-census-report.json',
+                  'verification/e0d-defects-report.json', 'verification/e0d-fidelity-report.json', 'verification/e0d-worlds-report.json',
+                  'verification/e3d-arms-report.json', 'verification/e3d-census-report.json', 'verification/e3d-defects-report.json',
+                  'verification/e3d-worlds-report.json')
+STALE_FILES_C = ('demos/mockups/store_trajectory.py', 'tools/d61_measure.py')
+
+
+def provenance_sets(text):
+    """(reports, files, problems, reports counted, lines not read) from `check_report_provenance.py`'s output."""
+    import re
+    reports, files, unread, counted, problems = set(), set(), [], None, None
+    for line in text.splitlines():
+        if line.startswith('::error::'):
+            got = re.match(r'::error::(verification/[^:]+): (\S+) no longer matches its recorded digest$', line)
+            if got:
+                reports.add(got.group(1))
+                files.add(got.group(2))
+            else:
+                unread.append(line)
+        got = re.match(r'report provenance: (\d+) reports, \d+ bindings, (\d+) stale', line)
+        if got:
+            counted, problems = int(got.group(1)), int(got.group(2))
+    return reports, files, problems, counted, unread
+
+
+def rule_5_before(text):
+    """Rule 5 before the regeneration, mechanically: the gate's reports are exactly `STALE_BEFORE_C`, its files exactly
+    `STALE_FILES_C`, 22 problems, and no line of another kind. The reports it counted are recorded: 84 here (`d61b-compare` is
+    historical and `d61c-compare` not yet written); rule 5's floor of 85 holds once `d61c-compare-report.json` is committed, which
+    the gate itself shows after the ruled job."""
+    reports, files, problems, counted, unread = provenance_sets(text)
+    fails = []
+    if reports != set(STALE_BEFORE_C):
+        fails.append(f'reports not the 17: extra {sorted(reports - set(STALE_BEFORE_C))}, missing {sorted(set(STALE_BEFORE_C) - reports)}')
+    if files != set(STALE_FILES_C):
+        fails.append(f'files not the two: {sorted(files)}')
+    if problems != 22:
+        fails.append(f'{problems} problems, not 22')
+    if counted is None:
+        fails.append('the gate printed no count')
+    if unread:
+        fails.append(f'lines of another kind: {unread[:5]}')
+    return {'reports': sorted(reports), 'files': sorted(files), 'problems': problems, 'reports_counted': counted,
+            'failures': fails, 'failure_total': len(fails)}
+
+
+def ruled_c(args, commands=None):
+    """D61c's ruled job: rule 5's stale set read first (before anything is rewritten), D61's ruled job again (the same seeds, labels and
+    fixture, with D61c's scope in place of D61's rule 13 and the hosted-budget census pass), then `compare_d61c` against the reports
+    committed at the merge base (`verification/d61c-compare-report.json`, bound). Exits non-zero on any difference or miss. Spends
+    seeds 7701-7760 and the two ruled labels: the coordinator runs it, never the implementer."""
+    base, why = merge_base()
+    if base is None:
+        raise SystemExit(f'ruled_c: {why}')
+    gate = subprocess.run([sys.executable, str(ROOT / 'tools/check_report_provenance.py')], cwd=ROOT, capture_output=True, text=True)
+    provenance = rule_5_before(gate.stdout + gate.stderr)
+    committed = committed_reports(base)         # read first: the rerun overwrites the working tree's copies
+    MEMORY_TABLES_SEEN.clear()
+    table = dict(commands) if commands else {**COMMANDS, 'scope': scope_c}
+    code = ruled(args, commands=table, hosted_budget=True)
+    current = {name: json.loads((ROOT / path).read_text(encoding='utf-8')) for name, path in REPORTS.items()}
+    report = compare_d61c(committed, current, MEMORY_TABLES_SEEN)
+    report['base'] = base
+    report['ruled_exit_code'] = code
+    report['scope'] = scope_c_of(changed_paths(base))
+    report['rule_5_before_regeneration'] = provenance
+    report['failure_total'] += report['scope']['failure_total'] + provenance['failure_total'] + (1 if code else 0)
+    write(str(ROOT / D61C_COMPARE_REPORT), bind(report, 'compare'))
+    print(json.dumps({'ruled_exit_code': code, 'failure_total': report['failure_total'],
+                      'differences': {k: v['differences'][:5] for k, v in report['reports'].items() if v['differences']},
+                      'problems': {k: v['problems'] for k, v in report['reports'].items() if v['problems']},
+                      'rule_1_d61c': {k: v['problems'] for k, v in report['rule_1_d61c'].items() if v['problems']},
+                      'memory_tables_seen': report['memory_tables_seen'], 'rule_5': provenance['failures'],
+                      'scope': {k: report['scope'][k] for k in ('untouched_changed', 'not_allowed', 'served_change_present')},
+                      'added_keys': {k: v['added_keys'] for k, v in report['reports'].items()}, 'stops': report['stops']}, indent=1),
+          file=sys.stderr)
+    return 1 if code or report['failure_total'] else 0
+
+
+# Rule 2 (`speed_c`): four fresh processes in ABBA order (merge base, branch, branch, merge base) over the page cohort, under the
+# bench lock (the caller's), refused when the machine is loaded.
+SPEED_LOAD_MAX = 3.0
+SPEED_REFUSED = 3                 # the exit code of a refused run: neither a pass nor a miss, and no report
+SPEED_WARMUP, SPEED_REPEATS = 3, 21
+SPEED_ORDER = ('base', 'branch', 'branch', 'base')
+SPEED_BARS = {'2a_graph_ratio_max': 0.60, '2b_sequence_tree_ratio_max': 1.00, '2c_replay_factor': 8, '2d_base_replay_factor': 7}
+SPEED_REPORTED_FACTORS = (9, 10)
+
+
+def replay(outside_s, subs_s, factor, deadline=DEADLINE_S):
+    """A measured call replayed through `store_partial`'s guard, every time scaled by `factor`: the clock starts after the call's time
+    outside the lattice, and a sub-request starts only when the clock plus the longest so far is under the deadline (the evaluator's
+    own copy of the rule). {'complete', 'asked', 'stopped_after', 'finish'} (seconds)."""
+    t, longest, asked = outside_s * factor, 0.0, 0
+    for s in subs_s:
+        if t + longest >= deadline:
+            return {'complete': False, 'asked': asked, 'stopped_after': asked, 'finish': round(t, 3)}
+        d = s * factor
+        t += d
+        longest = max(longest, d)
+        asked += 1
+    return {'complete': True, 'asked': asked, 'stopped_after': None, 'finish': round(t, 3)}
+
+
+def median(values):
+    ordered = sorted(values)
+    n = len(ordered)
+    if not n:
+        return None
+    return ordered[n // 2] if n % 2 else (ordered[n // 2 - 1] + ordered[n // 2]) / 2
+
+
+def _speed(inp, out):
+    """A child of `speed_c`: one process over the page cohort, from the code at `root` (its path first, asserted). Warm-up, then
+    `SPEED_REPEATS` unwrapped calls of each stated template, then as many Graph calls with a timer around each `run` the partial asks
+    (`store_partial.parts` wrapped in this process only; the served files are never edited)."""
+    data = json.loads(Path(inp).read_text())
+    root = Path(data['root']).resolve()
+    sys.path[:0] = [str(root), str(root / 'demos/mockups')]
+    import store_trajectory
+    assert Path(store_trajectory.__file__).resolve().is_relative_to(root), 'the code at root was not the code imported'
+    store = store_trajectory.TrajectoryStore(cohort=data['cohort'], root=Path(data['tmp'])).start()
+    status = store.status()
+    assert status.get('available'), status
+    specs = {c['name']: {**clamp_budget(spec_of(c), data['budget']), 'partial': True} for c in data['cases']}
+    for _ in range(data['warmup']):
+        for spec in specs.values():
+            store.match(spec)
+    # the module the served path imported, from this process's own modules (the evaluator imports none of the code under test)
+    lattice = sys.modules['patterns.store_partial']
+    assert Path(lattice.__file__).resolve().is_relative_to(root), 'the partial at root was not the one imported'
+    calls = {name: [] for name in specs}
+    for _ in range(data['repeats']):
+        for name, spec in specs.items():
+            began = time.perf_counter()
+            answer = store.match(spec)
+            wall = time.perf_counter() - began
+            calls[name].append({'wall_s': wall, 'partial_ms': answer.get('partial_ms'), 'elapsed_ms': answer.get('elapsed_ms'),
+                                'partial_requests': answer.get('partial_requests'), 'partial_stopped': answer.get('partial_stopped'),
+                                'digest': partial_digest(answer)})
+    original, subs = lattice.parts, []
+
+    def timed_parts(run, *rest, **kw):
+        def timed_run(*a, **k):
+            t0 = time.perf_counter()
+            try:
+                return run(*a, **k)
+            finally:
+                subs.append(time.perf_counter() - t0)
+        return original(timed_run, *rest, **kw)
+    wrapped = []
+    lattice.parts = timed_parts
+    try:
+        for _ in range(data['repeats']):
+            subs.clear()
+            began = time.perf_counter()
+            answer = store.match(specs[data['graph']])
+            wall = time.perf_counter() - began
+            wrapped.append({'wall_s': wall, 'partial_ms': answer.get('partial_ms'), 'partial_requests': answer.get('partial_requests'),
+                            'partial_stopped': answer.get('partial_stopped'), 'digest': partial_digest(answer), 'subs_s': list(subs),
+                            'outside_s': wall - sum(subs)})
+    finally:
+        lattice.parts = original
+    store.close()
+    Path(out).write_text(json.dumps({'root': str(root), 'status_memory_tables': status.get('memory_tables'), 'calls': calls,
+                                     'wrapped_graph': wrapped}))
+
+
+def speed_side(code_root, cases, cohort, tmp, graph, label):
+    """One fresh process of `speed_c` (`_speed`), its result."""
+    work = Path(tmp) / label
+    work.mkdir()
+    inp, out = work / 'in.json', work / 'out.json'
+    inp.write_text(json.dumps({'root': str(code_root), 'cohort': str(cohort), 'tmp': str(work / 'root'), 'cases': cases, 'graph': graph,
+                               'budget': HOSTED_SEARCH_BUDGET, 'warmup': SPEED_WARMUP, 'repeats': SPEED_REPEATS}))
+    subprocess.run([sys.executable, '-I', str(Path(__file__).resolve()), '_speed', str(inp), str(out)], check=True, cwd=work)
+    return json.loads(out.read_text())
+
+
+def speed_of(sides, graph):
+    """Rule 2's bars and the equal-work checks from the four processes (`sides`: [(label, result)] in ABBA order)."""
+    fails = []
+    by = defaultdict(list)
+    for label, result in sides:
+        by[label].append(result)
+    names = sorted(sides[0][1]['calls'])
+    templates, ratios = {}, {}
+    for name in names:
+        row = {}
+        for label in ('base', 'branch'):
+            calls = [c for r in by[label] for c in r['calls'][name]]
+            row[label] = {'partial_ms_median': median([c['partial_ms'] for c in calls]),
+                          'partial_ms_median_by_process': [median([c['partial_ms'] for c in r['calls'][name]]) for r in by[label]],
+                          'elapsed_ms_median': median([c['elapsed_ms'] for c in calls]),
+                          'wall_ms_median': round(1000 * median([c['wall_s'] for c in calls]), 1),
+                          'partial_requests': sorted({c['partial_requests'] for c in calls}, key=str),
+                          'stopped': sum(1 for c in calls if c['partial_stopped']), 'digests': sorted({c['digest'] for c in calls})}
+        templates[name] = row
+        if row['base']['stopped'] or row['branch']['stopped']:
+            fails.append(f'{name}: a timed answer stopped ({row["base"]["stopped"]} merge base, {row["branch"]["stopped"]} branch)')
+        if len(set(row['base']['partial_requests'] + row['branch']['partial_requests'])) != 1:
+            fails.append(f'{name}: partial_requests differ: {row["base"]["partial_requests"]} / {row["branch"]["partial_requests"]}')
+        if len(set(row['base']['digests'] + row['branch']['digests'])) != 1:
+            fails.append(f'{name}: the partial digests differ between or within the sides')
+        b, a = row['base']['partial_ms_median'], row['branch']['partial_ms_median']
+        ratios[name] = round(a / b, 3) if b else None
+    graphs = [n for n in names if n == graph]
+    if len(graphs) != 1:
+        fails.append(f'exactly one case named {graph!r} is needed, found {len(graphs)}')
+    elif templates[graph]['branch']['partial_requests'] != [10]:
+        fails.append(f'Graph asked {templates[graph]["branch"]["partial_requests"]} sub-requests, not 10')
+    wrapped = {}
+    for label in ('base', 'branch'):
+        calls = [c for r in by[label] for c in r['wrapped_graph']]
+        lengths = {len(c['subs_s']) for c in calls}
+        if any(c['partial_stopped'] for c in calls) or len(lengths) != 1 or any(len(c['subs_s']) != c['partial_requests'] for c in calls):
+            fails.append(f'{label}: a wrapped Graph call stopped or asked a different number of sub-requests ({sorted(lengths)})')
+            wrapped[label] = None
+            continue
+        n = lengths.pop()
+        subs = [median([c['subs_s'][i] for c in calls]) for i in range(n)]
+        outside = median([c['outside_s'] for c in calls])
+        unwrapped = templates.get(graph, {}).get(label, {}).get('partial_ms_median')
+        wrapped[label] = {'subs_s_median_by_position': [round(x, 5) for x in subs], 'outside_s_median': round(outside, 5),
+                          'partial_ms_median': median([c['partial_ms'] for c in calls]),
+                          'wrapper_overhead': round(median([c['partial_ms'] for c in calls]) / unwrapped, 3) if unwrapped else None,
+                          'replay': {f'x{f}': replay(outside, subs, f) for f in (5, 6, 7, 8, 9, 10, 11)}}
+    seq = next((n for n in names if n.startswith('sequence') and n.endswith('stated findings')), None)
+    tree = next((n for n in names if n.startswith('tree') and n.endswith('stated findings')), None)
+    if seq is None or tree is None:
+        fails.append('the Sequence or Tree template (stated findings) is missing')
+    bars = {
+        '2a_graph_partial_ms_ratio_at_most_0.60': ratios.get(graph) is not None and ratios[graph] <= SPEED_BARS['2a_graph_ratio_max'],
+        '2b_sequence_and_tree_ratios_at_most_1.00': all(ratios.get(n) is not None and ratios[n] <= SPEED_BARS['2b_sequence_tree_ratio_max']
+                                                         for n in (seq, tree)),
+        '2c_branch_replay_complete_at_x8': bool(wrapped.get('branch')) and wrapped['branch']['replay']['x8']['complete'],
+        '2d_base_replay_stops_at_x7': bool(wrapped.get('base')) and not wrapped['base']['replay']['x7']['complete']}
+    return {'templates': templates, 'ratios_branch_over_base': ratios, 'wrapped_graph': wrapped, 'bars': bars,
+            'reported': {'2e_graph_partial_ms_median_branch': templates.get(graph, {}).get('branch', {}).get('partial_ms_median'),
+                         **{f'replay_branch_x{f}': (wrapped.get('branch') or {}).get('replay', {}).get(f'x{f}') for f in SPEED_REPORTED_FACTORS}},
+            'equal_work_failures': fails, 'failure_total': len(fails) + sum(1 for ok in bars.values() if not ok)}
+
+
+def speed_c(args, side=None, load=None):
+    """Rule 2: Graph's, Sequence's and Tree's partial on the branch against the merge base, four fresh processes in ABBA order. Run
+    under the bench lock (the caller holds it). Refused (exit 3, `SPEED_LOAD_TOO_HIGH` on stderr, no report) when the one-minute load
+    is above `SPEED_LOAD_MAX` before any of the four processes. `side` and `load` are for tests."""
+    import e3d_measure as e3d
+    side = side or speed_side
+    load = load or (lambda: os.getloadavg()[0])
+    output = args.output
+    if not output:
+        raise SystemExit('speed_c: pass --output FILE')
+    if Path(output).resolve().is_relative_to((ROOT / 'verification').resolve()) and not getattr(args, 'ruled', False):
+        raise SystemExit('speed_c: writing under verification/ needs --ruled')
+    base, why = merge_base()
+    if base is None:
+        raise SystemExit(f'speed_c: {why}')
+    cases = [c for c in e3d.requests_of(e3d.SERVED, node_of(args), 'templates')['cases'] if c['name'].endswith('stated findings')]
+    graph = 'graph, stated findings'
+    loads, sides = [], []
+    with tempfile.TemporaryDirectory(prefix='d61c-speed-') as tmp, base_checkout(base) as base_root:
+        for i, label in enumerate(SPEED_ORDER):
+            now = load()
+            loads.append(round(now, 2))
+            if now > SPEED_LOAD_MAX:
+                print(f'SPEED_LOAD_TOO_HIGH: one-minute load {now:.2f} > {SPEED_LOAD_MAX} before process {i + 1} ({label}); '
+                      f'loads so far {loads}; no report written', file=sys.stderr)
+                return SPEED_REFUSED
+            sides.append((label, side(base_root if label == 'base' else ROOT, cases, e3d.SERVED, tmp, graph, f'{i + 1}-{label}')))
+    report = {'profile': 'd61c-speed-1.0', 'base': base, 'order': list(SPEED_ORDER), 'loads_1min': loads, 'load_max': SPEED_LOAD_MAX,
+              'search_budget': HOSTED_SEARCH_BUDGET, 'warmup_calls_per_template': SPEED_WARMUP, 'repeats': SPEED_REPEATS,
+              'deadline_s': DEADLINE_S, 'memory_tables': {f'{i + 1}-{label}': r.get('status_memory_tables') for i, (label, r) in enumerate(sides)},
+              **speed_of(sides, graph),
+              'processes': [{'label': label, 'calls': r['calls'], 'wrapped_graph': r['wrapped_graph']} for label, r in sides]}
+    write(output, report)
+    print(json.dumps({k: report[k] for k in ('loads_1min', 'ratios_branch_over_base', 'bars', 'reported', 'equal_work_failures',
+                                             'failure_total', 'memory_tables')}, indent=1), file=sys.stderr)
+    return 1 if report['failure_total'] else 0
+
+
 # --- regeneration (rule 12) and the ruled job: written, never run before the ruled run -----------------------------------------
 
 # Each regenerated report by its own tool on its own spent seeds (plan 6.2: 27 regenerated, 2 frozen).
@@ -2157,12 +2568,14 @@ def nest(report, nested):
     return report
 
 
-def ruled(args, commands=None):
+def ruled(args, commands=None, hosted_budget=False):
     """The ruled job: every rule the plan places in the ruled run, recorded in the five reports under `verification/`. Rules 1
     (answers unchanged, also against the merge base), 4 (structure), 11 (search budget), 13 (scope) and 15 (per-step counts)
     and the coupled fixture go into the census report; rules 1 and 15 on the ruled templates go into the arms report; the
     fixture also feeds `defects`, so `found_only_lattice` runs. Never run before the coordinator's ruled run (it spends seeds
-    7701-7760 and the two worlds labels). `commands` is the table of the rules' functions (a test substitutes it)."""
+    7701-7760 and the two worlds labels). `commands` is the table of the rules' functions (a test substitutes it). D61c
+    (`hosted_budget`): the census report also holds `rule_1_unchanged_hosted_budget`, rule 1 on the page census with every
+    request's search budget clamped to the hosted 1,000, against the same merge-base worktree."""
     import types
     commands = commands or COMMANDS
     node = node_of(args)
@@ -2173,7 +2586,7 @@ def ruled(args, commands=None):
     def run(name, **extra):
         ns = types.SimpleNamespace(**{'output': os.devnull, 'node': node, 'ruled': True, 'requests': None, 'snapshot': None,
                                       'only': None, 'set': 'census', 'base': None, 'with_u': False, 'extension': None,
-                                      'repeats': 8, 'label': None, 'cases': CASE_FLOOR, **extra})
+                                      'repeats': 8, 'label': None, 'cases': CASE_FLOOR, 'budget': None, **extra})
         return commands[name](ns)
 
     reports = {}
@@ -2183,13 +2596,17 @@ def ruled(args, commands=None):
         fixture = run('coupled', snapshot=snapshot)
         arms_report = run('arms', cohorts=','.join(map(str, ARM_SEEDS)), extension=ARM_EXTEND)
         used = ','.join(arms_report['seeds']['used'])
-        reports['census'] = nest(census_report, {
+        census_rules = {
             'rule_1_unchanged': run('unchanged', cohorts='page', base=str(base_root)),
             'rule_4_structure': run('structure', cohorts='page'),
             'rule_11_budget': run('budget', cohorts='page'),
             'rule_13_scope': run('scope'),
             'rule_15_step_counts': run('step_counts', cohorts='page'),
-            'coupled_fixture': fixture})
+            'coupled_fixture': fixture}
+        if hosted_budget:
+            census_rules['rule_1_unchanged_hosted_budget'] = run('unchanged', cohorts='page', base=str(base_root),
+                                                                 budget=HOSTED_SEARCH_BUDGET)
+        reports['census'] = nest(census_report, census_rules)
         reports['arms'] = nest(arms_report, {
             'rule_1_unchanged_on_ruled_templates': run('unchanged', cohorts=used, base=str(base_root)),
             'rule_15_step_counts_on_ruled_templates': run('step_counts', cohorts=used)})
@@ -2284,6 +2701,8 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv and argv[0] == '_digests':
         return _digests(argv[1], argv[2])
+    if argv and argv[0] == '_speed':
+        return _speed(argv[1], argv[2])
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest='command', required=True)
 
@@ -2303,6 +2722,7 @@ def main(argv=None):
             c.add_argument('--with-u', dest='with_u', action='store_true', help='add rule 8 and R2 (the truth-complete judge U)')
         if name == 'unchanged':
             c.add_argument('--base', help='a checkout of the merge base (a git worktree) to compare the answers against')
+            c.add_argument('--budget', type=int, help='D61c: clamp every request\'s search budget to this (both sides), e.g. 1000')
         if name == 'latency':
             c.add_argument('--repeats', type=int, default=8)
         if name == 'defects':
@@ -2328,8 +2748,11 @@ def main(argv=None):
     common(c, cohorts=False)
     c = sub.add_parser('scope_b')
     common(c, cohorts=False)
+    for name in ('ruled_c', 'scope_c', 'speed_c'):
+        c = sub.add_parser(name)
+        common(c, cohorts=False)
     args = p.parse_args(argv)
-    if args.command in ('ruled', 'ruled_b'):
+    if args.command in ('ruled', 'ruled_b', 'ruled_c'):
         if not args.ruled:
             raise SystemExit(f'{args.command}: pass --ruled (it spends the ruled seeds and labels, once)')
     elif args.command == 'census':
@@ -2338,6 +2761,8 @@ def main(argv=None):
         args.output = output_for(args, 'census')
     elif args.command in ('arms', 'worlds', 'defects', 'latency') and (args.ruled or args.output):
         args.output = output_for(args, args.command)
+    elif args.command == 'speed_c' and not args.output:
+        raise SystemExit('speed_c: pass --output FILE (and --ruled to write under verification/)')
     elif not args.output:
         raise SystemExit(f'{args.command}: pass --output FILE')
     if args.command == 'regenerate' and not args.output:
@@ -2353,7 +2778,8 @@ def main(argv=None):
 
 COMMANDS = {'census': census, 'structure': structure, 'step_counts': step_counts, 'unchanged': unchanged, 'coupled': coupled,
             'worlds': worlds, 'defects': defects, 'latency': latency, 'arms': arms, 'budget': budget, 'scope': scope,
-            'regenerate': regenerate, 'ruled': ruled, 'scope_b': scope_b, 'ruled_b': ruled_b}
+            'regenerate': regenerate, 'ruled': ruled, 'scope_b': scope_b, 'ruled_b': ruled_b, 'scope_c': scope_c, 'ruled_c': ruled_c,
+            'speed_c': speed_c}
 
 
 if __name__ == '__main__':
