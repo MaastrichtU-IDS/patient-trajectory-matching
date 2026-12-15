@@ -1254,9 +1254,9 @@ class D61c(unittest.TestCase):
         rule = lambda n, graphs: {'failures': {}, 'partial_digests_compared': n, 'partial_digests_excluded_stopped': [],  # noqa: E731
                                   'graph_stated_compared': graphs}
         for reports in (committed, current):
-            reports['census']['rule_1_unchanged'] = rule(934, ['page'])
-            reports['arms']['rule_1_unchanged_on_ruled_templates'] = rule(270, ['7701'])
-        current['census']['rule_1_unchanged_hosted_budget'] = rule(934, ['page'])
+            reports['census']['rule_1_unchanged'] = {**rule(934, ['page']), 'search_budget_clamp': None}
+            reports['arms']['rule_1_unchanged_on_ruled_templates'] = {**rule(270, ['7701']), 'search_budget_clamp': None}
+        current['census']['rule_1_unchanged_hosted_budget'] = {**rule(934, ['page']), 'search_budget_clamp': 1000}
         current = {k: m.bind(v, k) for k, v in current.items()}
         return committed, current
 
@@ -1292,6 +1292,29 @@ class D61c(unittest.TestCase):
             self.assertTrue(out['rule_1_d61c'][key]['problems'], (key, field, value))
             self.assertTrue(out['failure_total'], (key, field, value))
 
+    def test_compare_d61c_needs_the_hosted_clamp_on_its_pass_and_none_on_the_other_two(self):
+        # code review, F3: the hosted-budget pass is the one clamped to 1,000; the other two are not clamped at all
+        self.assertEqual(m.D61C_CLAMPS, {'rule_1_unchanged': None, 'rule_1_unchanged_hosted_budget': 1000,
+                                         'rule_1_unchanged_on_ruled_templates': None})
+        committed, current = self.complete()
+        out = m.compare_d61c(committed, current, [10])
+        self.assertEqual({k: (v['search_budget_clamp'], v['expected_clamp']) for k, v in out['rule_1_d61c'].items()},
+                         {'rule_1_unchanged': (None, None), 'rule_1_unchanged_hosted_budget': (1000, 1000),
+                          'rule_1_unchanged_on_ruled_templates': (None, None)})
+        for key, value in (('rule_1_unchanged_hosted_budget', None), ('rule_1_unchanged_hosted_budget', 999),
+                           ('rule_1_unchanged_hosted_budget', 1001), ('rule_1_unchanged_hosted_budget', 'missing'),
+                           ('rule_1_unchanged', 1000), ('rule_1_unchanged', 'missing'),
+                           ('rule_1_unchanged_on_ruled_templates', 1000), ('rule_1_unchanged_on_ruled_templates', 'missing')):
+            committed, current = self.complete()
+            report = current['arms' if 'ruled' in key else 'census'][key]
+            if value == 'missing':
+                del report['search_budget_clamp']
+            else:
+                report['search_budget_clamp'] = value
+            out = m.compare_d61c(committed, {k: m.bind(v, k) for k, v in current.items()}, [10])
+            self.assertTrue(any('clamp' in x for x in out['rule_1_d61c'][key]['problems']), (key, value))
+            self.assertTrue(out['failure_total'], (key, value))
+
     def test_compare_d61c_needs_the_copy_in_force_on_every_served_store(self):
         committed, current = self.complete()
         for seen in ([10, 0], [], [10, None], [9]):
@@ -1318,6 +1341,79 @@ class D61c(unittest.TestCase):
                      self.gate_text(problems=23), self.gate_text().replace('report provenance:', 'provenance:'),
                      self.gate_text() + '\n::error::verification/x.json: binds no artifact and is not listed in UNBOUND'):
             self.assertTrue(m.rule_5_before(text)['failure_total'], text[-200:])
+
+    def after(self):
+        """The state rule 5 needs after the ruled job and the regeneration: a clean gate counting 85, and the six reports bound with
+        the served file's current digest."""
+        reports = {}
+        for path, name in m.BOUND_AFTER_C.items():
+            report = {'profile': name, 'value': path, 'artifacts': {m.SERVED_CHANGE: 'new', 'other.py': 'x'}}
+            report['result_sha256'] = m.result_digest(report, name)
+            reports[path] = report
+        text = 'report provenance: 85 reports, 4300 bindings, 0 stale\n'
+        return text, reports, set(reports) | {'verification/other.json'}, {'verification/d61b-compare-report.json'}, 'new', 'old'
+
+    def test_rule_5_after_passes_the_regenerated_state_and_fails_each_planted_miss(self):
+        # code review, F2
+        self.assertEqual(set(m.BOUND_AFTER_C), {*m.REPORTS.values(), 'verification/d61c-compare-report.json'})
+        self.assertEqual(len(m.BOUND_AFTER_C), 6)
+        out = m.rule_5_after_of(*self.after())
+        self.assertEqual(out['failure_total'], 0, out['failures'])
+        self.assertEqual(out['reports_counted'], 85)
+        census, compare = m.REPORTS['census'], 'verification/d61c-compare-report.json'
+
+        def planted(change):
+            text, reports, tracked, skipped, served, base = self.after()
+            reports = json.loads(json.dumps(reports))
+            text, reports, tracked, skipped, served, base = change(text, reports, tracked, skipped, served, base) or \
+                (text, reports, tracked, skipped, served, base)
+            return m.rule_5_after_of(text, reports, tracked, skipped, served, base)
+
+        def binds_old(t, r, *rest):
+            r[census]['artifacts'][m.SERVED_CHANGE] = 'old'
+            r[census]['result_sha256'] = m.result_digest(r[census], 'census')
+        plants = {
+            'stale': lambda t, *rest: ('report provenance: 85 reports, 4300 bindings, 1 stale\n', *rest),
+            'an error line': lambda t, *rest: ('::error::verification/x.json: a.py no longer matches its recorded digest\n' + t, *rest),
+            'no count': lambda t, *rest: ('', *rest),
+            '84 reports': lambda t, *rest: ('report provenance: 84 reports, 4300 bindings, 0 stale\n', *rest),
+            'compare not tracked': lambda t, r, tr, *rest: (t, r, tr - {compare}, *rest),
+            'census skipped': lambda t, r, tr, sk, *rest: (t, r, tr, sk | {census}, *rest),
+            'compare missing': lambda t, r, *rest: r.update({compare: None}),
+            'census binds the old digest': binds_old,
+            'census not bound to the file': lambda t, r, *rest: r[census]['artifacts'].pop(m.SERVED_CHANGE) and None,
+            'result digest off': lambda t, r, *rest: r[compare].update(value='changed'),
+            'served file unchanged': lambda t, r, tr, sk, served, base: (t, r, tr, sk, served, served)}
+        for what, change in plants.items():
+            out = planted(change)
+            self.assertTrue(out['failure_total'], what)
+        self.assertTrue(any('compare-report' in x and 'not tracked' in x for x in planted(plants['compare not tracked'])['failures']))
+        self.assertEqual(m.exit_code(planted(plants['stale'])), 1)
+        self.assertEqual(m.exit_code(out := m.rule_5_after_of(*self.after())), 0, out)
+
+    def test_rule_5_after_runs_the_gate_and_reads_the_committed_reports(self):
+        import tempfile
+        from unittest.mock import patch
+        gate = types.SimpleNamespace(stdout='report provenance: 85 reports, 4300 bindings, 0 stale\n', stderr='', returncode=0)
+        real = subprocess.run
+        ran = []
+
+        def run(argv, **kw):
+            ran.append(argv)
+            if argv[-1].endswith('check_report_provenance.py'):
+                return gate
+            return real(argv, **kw)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(m, 'merge_base', return_value=('d0c38ac', None)), \
+                patch.object(m.subprocess, 'run', run):
+            out = Path(tmp) / 'after.json'
+            report = m.rule_5_after(types.SimpleNamespace(output=str(out)))
+            self.assertEqual(json.loads(out.read_text())['profile'], 'd61c-rule-5-after-1.0')
+        self.assertTrue(any(a[-1].endswith('check_report_provenance.py') for a in ran))
+        self.assertTrue(any(a[:2] == ['git', 'show'] and a[2] == f'd0c38ac:{m.SERVED_CHANGE}' for a in ran))
+        self.assertEqual(report['reports_counted'], 85)
+        self.assertEqual(set(report['reports']), set(m.BOUND_AFTER_C))
+        # in this worktree, before the ruled job, d61c-compare is not committed: the check fails by name
+        self.assertTrue(any(x.startswith('verification/d61c-compare-report.json') for x in report['failures']), report['failures'])
 
     def test_d61cs_scope_names_every_path_and_needs_the_served_change(self):
         ok_paths = [*m.ALLOWED_CHANGES_C]
@@ -1349,6 +1445,18 @@ class D61c(unittest.TestCase):
         self.assertEqual(m.replay(0.0, [], 9)['complete'], True)
         self.assertEqual(m.replay(0.0, [2.0, 0.1], 1, deadline=1.5)['stopped_after'], 1)   # the first sub-request is unguarded
 
+    def test_the_replay_in_order_puts_the_gaps_between_sub_requests_and_the_time_after_the_last_outside_the_guard(self):
+        # code review, F6. x2, before 0.1, gaps 0.025, after 0.1: clock 0.2 -> 0.3 (longest 0.1) -> gap 0.35; 0.35+0.1 -> 0.75 (0.4)
+        # -> 0.8; 0.8+0.4 -> 0.9 -> 0.95; 0.95+0.4 = 1.35 -> 1.55; complete, finish 1.55 + 0.2 = 1.75
+        subs, gaps = [0.05, 0.2, 0.05, 0.3], [0.025, 0.025, 0.025]
+        self.assertEqual(m.replay(0.1, subs, 2, gaps_s=gaps, after_s=0.1), {'complete': True, 'asked': 4, 'stopped_after': None, 'finish': 1.75})
+        # x3: 0.3 -> 0.45 -> 0.525; 0.525+0.15 -> 1.125 (0.6) -> 1.2; 1.2+0.6 = 1.8 >= 1.5: stops after 2, finish 1.2 + 0.3
+        self.assertEqual(m.replay(0.1, subs, 3, gaps_s=gaps, after_s=0.1), {'complete': False, 'asked': 2, 'stopped_after': 2, 'finish': 1.5})
+        # the time after the last sub-request never stops one; no gap follows the last
+        self.assertEqual(m.replay(0.0, [0.1], 1, gaps_s=[9.0], after_s=5.0), {'complete': True, 'asked': 1, 'stopped_after': None, 'finish': 5.1})
+        # with no gaps and nothing after, the replay in order is the conservative one
+        self.assertEqual(m.replay(0.068, subs, 7, gaps_s=[0.0] * 3), m.replay(0.068, subs, 7))
+
     def sides(self, base_ms=200, branch_ms=90, stopped=None, requests=10, digest='d'):
         base_subs = [0.0140, 0.0130, 0.0441, 0.0231, 0.0144, 0.0203, 0.0108, 0.0267, 0.0230, 0.0216]   # the plan's finding 1
         branch_subs = [x / 2 for x in base_subs]
@@ -1361,8 +1469,10 @@ class D61c(unittest.TestCase):
                                 'partial_requests': n, 'partial_stopped': stopped if (label == 'branch' and name.startswith('graph')) else None,
                                 'digest': digest if (label == 'branch' and name.startswith('graph')) else 'd'} for _ in range(21)]
             wrapped = [{'wall_s': outside + sum(subs), 'partial_ms': ms + 3, 'partial_requests': 10, 'partial_stopped': None, 'digest': 'd',
-                        'subs_s': list(subs), 'outside_s': outside} for _ in range(21)]
-            return {'calls': calls, 'wrapped_graph': wrapped, 'status_memory_tables': 10}
+                        'subs_s': list(subs), 'outside_s': outside, 'before_s': outside - 0.002, 'gaps_s': [0.0] * (len(subs) - 1),
+                        'after_s': 0.002} for _ in range(21)]
+            # the copy is in force on the branch (all ten tables) and absent at the merge base, whose status has no such key
+            return {'calls': calls, 'wrapped_graph': wrapped, 'status_memory_tables': 10 if label == 'branch' else None}
         base = lambda: ('base', process(base_ms, base_subs, 0.068, 'base'))  # noqa: E731
         branch = lambda: ('branch', process(branch_ms, branch_subs, 0.0388, 'branch'))  # noqa: E731
         return [base(), branch(), branch(), base()]
@@ -1373,7 +1483,7 @@ class D61c(unittest.TestCase):
         self.assertEqual(out['equal_work_failures'], [])
         self.assertTrue(all(out['bars'].values()), out['bars'])
         self.assertEqual(out['ratios_branch_over_base'][graph], 0.45)
-        self.assertFalse(out['wrapped_graph']['base']['replay']['x7']['complete'])      # the merge base stops at x7 (2d)
+        self.assertFalse(out['wrapped_graph']['base']['replay_in_order']['x7']['complete'])   # the merge base stops at x7 (2d)
         self.assertTrue(out['wrapped_graph']['branch']['replay']['x8']['complete'])     # the branch completes at x8 (2c)
         self.assertEqual(set(out['reported']), {'2e_graph_partial_ms_median_branch', 'replay_branch_x9', 'replay_branch_x10'})
         self.assertFalse(m.speed_of(self.sides(branch_ms=130), graph)['bars']['2a_graph_partial_ms_ratio_at_most_0.60'])
@@ -1382,6 +1492,44 @@ class D61c(unittest.TestCase):
             self.assertTrue(planted['equal_work_failures'], plant)
             self.assertTrue(planted['failure_total'], plant)
         self.assertTrue(m.speed_of(self.sides(), 'no such template')['equal_work_failures'])
+
+    def test_speed_reads_2d_from_the_replay_in_order_and_2c_from_the_conservative_one(self):
+        # code review, F6: a merge base whose time outside the lattice all falls after the last sub-request, with sub-requests at 85%,
+        # stops at x7 in the conservative replay but completes in order: 2d fails
+        graph, sides = 'graph, stated findings', self.sides()
+        for label, result in sides:
+            if label == 'base':
+                for call in result['wrapped_graph']:
+                    call.update(subs_s=[x * 0.85 for x in call['subs_s']], before_s=0.0, after_s=call['outside_s'])
+        out = m.speed_of(sides, graph)
+        self.assertFalse(out['wrapped_graph']['base']['replay']['x7']['complete'])
+        self.assertTrue(out['wrapped_graph']['base']['replay_in_order']['x7']['complete'])
+        self.assertFalse(out['bars']['2d_base_replay_stops_at_x7'])
+        self.assertTrue(out['failure_total'])
+        # a branch that completes at x8 only in order fails 2c, which reads the conservative replay
+        sides = self.sides()
+        for label, result in sides:
+            if label == 'branch':
+                for call in result['wrapped_graph']:
+                    call.update(outside_s=0.09, before_s=0.0, after_s=0.09)
+        out = m.speed_of(sides, graph)
+        self.assertFalse(out['wrapped_graph']['branch']['replay']['x8']['complete'])
+        self.assertTrue(out['wrapped_graph']['branch']['replay_in_order']['x8']['complete'])
+        self.assertFalse(out['bars']['2c_branch_replay_complete_at_x8'])
+
+    def test_speed_fails_a_side_without_the_copy_on_the_branch_or_with_it_at_the_merge_base(self):
+        # code review, F4
+        graph = 'graph, stated findings'
+        self.assertEqual(m.speed_of(self.sides(), graph)['failure_total'], 0)
+        for i, value in ((1, 0), (2, 9), (1, None), (0, 10), (3, 1)):
+            sides = self.sides()
+            sides[i][1]['status_memory_tables'] = value
+            out = m.speed_of(sides, graph)
+            self.assertTrue(any(f'process {i + 1}' in x and 'memory_tables' in x for x in out['equal_work_failures']), (i, value))
+            self.assertTrue(out['failure_total'], (i, value))
+        sides = self.sides()
+        sides[0][1]['status_memory_tables'] = 0             # a merge base with the key at 0 is the copy not in force too
+        self.assertEqual(m.speed_of(sides, graph)['failure_total'], 0)
 
     def test_speed_c_refuses_a_loaded_machine_before_any_process_and_writes_no_report(self):
         import contextlib
@@ -1431,10 +1579,10 @@ class D61c(unittest.TestCase):
             m.speed_c(types.SimpleNamespace(output=str(m.ROOT / 'verification/x.json'), ruled=False, node='node'))
 
     def test_the_new_commands_are_not_run_by_accident(self):
-        for argv in (['ruled_c'], ['speed_c'], ['scope_c']):
+        for argv in (['ruled_c'], ['speed_c'], ['scope_c'], ['rule_5_after']):
             with self.assertRaises(SystemExit):
                 m.main(argv)
-        for name in ('ruled_c', 'scope_c', 'speed_c'):
+        for name in ('ruled_c', 'scope_c', 'speed_c', 'rule_5_after'):
             self.assertIn(name, m.COMMANDS)
 
     def test_ruled_with_the_hosted_budget_adds_the_clamped_census_pass(self):

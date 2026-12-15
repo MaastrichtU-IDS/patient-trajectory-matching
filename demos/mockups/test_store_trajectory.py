@@ -479,7 +479,9 @@ class MemoryCopyTests(unittest.TestCase):
     first checks that the snapshot is still there. The answers are the views' whatever the copy's row order; a copy that loses
     a row is seen; a snapshot above the row cap is served from its views; a removed snapshot fails a match uncoded; a failed copy
     closes the store. Each store opens a copy of one snapshot built here (its build is the real one, done once), so the tests
-    differ only in how the copy is made."""
+    differ only in how the copy is made. The copies share one snapshot id, which keys the narrowing's, the simplification's and
+    the coded sources' caches, so those caches are emptied before each store starts and before it answers (`cold`): every store
+    computes its ranges, facts and sources from its own tables (code review, F1), and the tests check that it did."""
 
     @classmethod
     def setUpClass(cls):
@@ -497,6 +499,7 @@ class MemoryCopyTests(unittest.TestCase):
             cls.rows = sum(views._store.query(f'SELECT count(*) FROM {name}')[0][0] for name in es.TABLES)
             cls.events = views._store.query('SELECT count(*) FROM events')[0][0]
             cls.view_status = views.status()
+            cls.view_reads = views.d61c_reads
             # an event a template binds, for the planted drop (iii)
             cls.bound = next((r['patient_id'], d['id']) for answer in cls.raw.values() for r in answer['results']
                              for d in (r.get('binding') or {}).values() if not d.get('derived'))
@@ -506,6 +509,33 @@ class MemoryCopyTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.tmp.cleanup()
+
+    @staticmethod
+    def cold():
+        """Empty the per-snapshot caches of the narrowing (`index_hull`), the simplification (`index_simplify`) and the coded
+        sources (`store_conditions_coded`), so the next store reads its own tables (the modules themselves are not changed)."""
+        import index_hull
+        import index_simplify
+        from patterns import store_conditions_coded as scc
+        index_hull.clear_cache()
+        index_hull._CACHE['known'] = None   # `clear_cache` leaves it
+        index_simplify.clear_cache()
+        scc._SOURCES.clear()
+
+    @staticmethod
+    def reads():
+        """What the caches hold and how many facts queries ran so far: (facts queries, hull ranges, coded sources)."""
+        import index_hull
+        import index_simplify
+        from patterns import store_conditions_coded as scc
+        return index_simplify.CALLS['facts_queries'], len(index_hull._CACHE['ranges']), len(scc._SOURCES)
+
+    def assertReadItsOwnTables(self, store):
+        """The store's start and its answers ran the facts queries and filled the hull ranges and the coded sources themselves."""
+        facts, ranges, sources = store.d61c_reads
+        self.assertGreater(facts, 0, 'the facts were read from this store')
+        self.assertGreater(ranges, 0, 'the hull ranges were computed on this store')
+        self.assertGreater(sources, 0, 'the coded sources were read from this store')
 
     @classmethod
     def started(cls, name, copy_sql=None, **constants):
@@ -520,6 +550,7 @@ class MemoryCopyTests(unittest.TestCase):
         if copy_sql is not None:
             patches.append(mock.patch.object(store_trajectory, '_copy_sql', copy_sql))
         store = store_trajectory.TrajectoryStore(COHORT, cls.root / name)
+        cls.cold()
         with contextlib.ExitStack() as stack:
             for p in patches:
                 stack.enter_context(p)
@@ -532,6 +563,8 @@ class MemoryCopyTests(unittest.TestCase):
         `partial: true` at the template's own budget, the deadline lifted so that no load can stop a partial; a refusal by code."""
         from patterns import store_partial
         out, cls.raw = {}, {}
+        cls.cold()
+        facts = cls.reads()[0]
         with mock.patch.object(store_partial, 'DEADLINE_S', 1e9):
             for case in cls.cases:
                 try:
@@ -542,6 +575,8 @@ class MemoryCopyTests(unittest.TestCase):
                 cls.raw[case['name']] = answer
                 out[case['name']] = (cls.d61.result_sha256(cls.d61.strip_partial(answer)), cls.d61.partial_digest(answer),
                                      answer.get('partial_requests'), answer.get('partial_stopped'))
+        now = cls.reads()
+        store.d61c_reads = (now[0] - facts, now[1], now[2])   # all from this store: the caches were emptied before it answered
         return out
 
     @staticmethod
@@ -570,6 +605,7 @@ class MemoryCopyTests(unittest.TestCase):
         self.assertFalse([n for n, a in self.views.items() if a[0] == 'refused'])
         self.assertFalse([n for n, a in self.views.items() if a[3]], 'no partial stops with the deadline lifted')
         self.assertTrue(any(a[2] for a in self.views.values()), 'some template asks sub-requests')
+        self.assertTrue(all(x > 0 for x in self.view_reads), self.view_reads)
         real = store_trajectory._copy_sql
 
         def shuffled(name):
@@ -583,6 +619,7 @@ class MemoryCopyTests(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(store.status()['memory_tables'], len(es.TABLES))
                 self.assertEqual(self.answers(store), self.views)
+                self.assertReadItsOwnTables(store)
 
     def test_a_copy_that_drops_one_row_of_events_answers_otherwise(self):
         real = store_trajectory._copy_sql
@@ -597,6 +634,7 @@ class MemoryCopyTests(unittest.TestCase):
         self.assertEqual(store.status()['memory_tables'], len(es.TABLES))
         self.assertEqual(store._store.query('SELECT count(*) FROM events')[0][0], self.events - 1)
         self.assertNotEqual(self.answers(store), self.views)
+        self.assertReadItsOwnTables(store)
 
     def test_a_snapshot_above_the_row_cap_is_served_from_its_views_with_the_same_answers(self):
         store = self.started('capped', MEMORY_MAX_ROWS=self.rows - 1)
@@ -606,6 +644,7 @@ class MemoryCopyTests(unittest.TestCase):
         self.assertEqual((status['memory_tables'], status['memory_skipped']), (0, 'STORE_TOO_LARGE'))
         self.assertEqual(self.catalogue(store), (set(es.TABLES), set()))
         self.assertEqual(self.answers(store), self.views)
+        self.assertReadItsOwnTables(store)
 
     def test_a_removed_snapshot_fails_a_match_on_a_copied_store_uncoded(self):
         store = self.started('removed')
