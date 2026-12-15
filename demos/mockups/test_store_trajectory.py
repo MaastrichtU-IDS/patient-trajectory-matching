@@ -7,9 +7,13 @@ every refusal is named, that the store is served only for the synthetic cohort t
 lives outside the repository and is removed when the server closes. The MIMIC endpoints' tests are
 `test_store_query.py`, unchanged. Run after `synthetic/generate.py`, with DuckDB installed.
 """
+import contextlib
 import copy
 import json
+import os
 from pathlib import Path
+import shutil
+import subprocess
 import sys
 import tempfile
 import threading
@@ -453,6 +457,190 @@ class TrajectoryStoreTests(unittest.TestCase):
             self.assertEqual(bare.post(requests(self.pids)['plain']), (503, {'error': 'STORE_NOT_CONFIGURED'}))
         finally:
             bare.close()
+
+
+NODE = os.environ.get('NODE', 'node')
+
+
+def page_templates():
+    """The page's nine template requests (`e3d_requests.cjs --set templates`, the page's translator run by node over the served
+    cohort, as `tools/d61_measure.py` reads them); the test is skipped without node."""
+    try:
+        out = subprocess.run([NODE, str(HERE / 'e3d_requests.cjs'), '--cohort', str(COHORT), '--set', 'templates'],
+                             check=True, capture_output=True, text=True, cwd=ROOT).stdout
+    except OSError:
+        raise unittest.SkipTest('node is not available')
+    return json.loads(out)['cases']
+
+
+@unittest.skipUnless(COHORT.is_file(), 'run demos/mockups/synthetic/generate.py first')
+class MemoryCopyTests(unittest.TestCase):
+    """D61c: the served store copies its snapshot's views into in-memory tables at the start (`STORE_MEMORY`), and each match
+    first checks that the snapshot is still there. The answers are the views' whatever the copy's row order; a copy that loses
+    a row is seen; a snapshot above the row cap is served from its views; a removed snapshot fails a match uncoded; a failed copy
+    closes the store. Each store opens a copy of one snapshot built here (its build is the real one, done once), so the tests
+    differ only in how the copy is made."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import d61_measure
+        cls.d61 = d61_measure
+        cls.cases = page_templates()
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.root = Path(cls.tmp.name)
+        cohort = json.loads(COHORT.read_text())
+        cls.snapshot = store_served.build(cohort, cls.root / 'built', store_trajectory.STORE_LINK, time=store_trajectory.STORE_TIME)
+        views = cls.started('views', STORE_MEMORY=False)
+        try:
+            cls.views = cls.answers(views)
+            cls.rows = sum(views._store.query(f'SELECT count(*) FROM {name}')[0][0] for name in es.TABLES)
+            cls.events = views._store.query('SELECT count(*) FROM events')[0][0]
+            cls.view_status = views.status()
+            # an event a template binds, for the planted drop (iii)
+            cls.bound = next((r['patient_id'], d['id']) for answer in cls.raw.values() for r in answer['results']
+                             for d in (r.get('binding') or {}).values() if not d.get('derived'))
+        finally:
+            views.close()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    @classmethod
+    def started(cls, name, copy_sql=None, **constants):
+        """A started `TrajectoryStore` over a copy of the snapshot built once, with `store_trajectory`'s constants and its copy
+        statement (`_copy_sql`) patched for the start only."""
+        built = cls.snapshot
+
+        def from_built(cohort, root, link=None, time=None):
+            return Path(shutil.copytree(built, Path(root) / built.name))
+        patches = [mock.patch.object(store_served, 'build', from_built)]
+        patches += [mock.patch.object(store_trajectory, k, v) for k, v in constants.items()]
+        if copy_sql is not None:
+            patches.append(mock.patch.object(store_trajectory, '_copy_sql', copy_sql))
+        store = store_trajectory.TrajectoryStore(COHORT, cls.root / name)
+        with contextlib.ExitStack() as stack:
+            for p in patches:
+                stack.enter_context(p)
+            store.start().status()  # waits for the start, inside the patches
+        return store
+
+    @classmethod
+    def answers(cls, store):
+        """{template: (the answer's `result_sha256` without the partial, its `partial_digest`, `partial_requests`, stopped)} with
+        `partial: true` at the template's own budget, the deadline lifted so that no load can stop a partial; a refusal by code."""
+        from patterns import store_partial
+        out, cls.raw = {}, {}
+        with mock.patch.object(store_partial, 'DEADLINE_S', 1e9):
+            for case in cls.cases:
+                try:
+                    answer = store.match({**cls.d61.spec_of(case), 'partial': True})
+                except store_trajectory.RequestError as error:
+                    out[case['name']] = ('refused', str(error))
+                    continue
+                cls.raw[case['name']] = answer
+                out[case['name']] = (cls.d61.result_sha256(cls.d61.strip_partial(answer)), cls.d61.partial_digest(answer),
+                                     answer.get('partial_requests'), answer.get('partial_stopped'))
+        return out
+
+    @staticmethod
+    def catalogue(store):
+        views = {v for v, in store._store.query('SELECT view_name FROM duckdb_views() WHERE NOT internal')}
+        tables = {t for t, in store._store.query('SELECT table_name FROM duckdb_tables() WHERE NOT internal AND NOT temporary')}
+        return views, tables
+
+    def test_a_started_store_holds_its_tables_in_memory_and_no_view(self):
+        store = self.started('memory')
+        self.addCleanup(store.close)
+        status = store.status()
+        self.assertTrue(status['available'], status)
+        self.assertEqual(self.catalogue(store), (set(), set(es.TABLES)))
+        self.assertEqual(status['memory_tables'], len(es.TABLES))
+        self.assertIsInstance(status['memory_s'], float)
+        self.assertNotIn('memory_skipped', status)
+        self.assertLessEqual(self.rows, store_trajectory.MEMORY_MAX_ROWS)  # the page cohort is copied
+        # the views' store says it copied nothing
+        self.assertEqual(self.view_status['memory_tables'], 0)
+        self.assertNotIn('memory_skipped', self.view_status)
+
+    def test_the_page_templates_answer_the_same_from_the_views_the_copy_and_a_shuffled_copy(self):
+        self.assertEqual(len(self.views), 9, sorted(self.views))
+        self.assertIn('graph, stated findings', self.views)
+        self.assertFalse([n for n, a in self.views.items() if a[0] == 'refused'])
+        self.assertFalse([n for n, a in self.views.items() if a[3]], 'no partial stops with the deadline lifted')
+        self.assertTrue(any(a[2] for a in self.views.values()), 'some template asks sub-requests')
+        real = store_trajectory._copy_sql
+
+        def shuffled(name):
+            return f'SELECT setseed(0.42); {real(name)} ORDER BY hash(random())'
+        memory, shuffle = self.started('memory'), self.started('shuffle', copy_sql=shuffled)
+        self.addCleanup(memory.close)
+        self.addCleanup(shuffle.close)
+        order = 'SELECT patient_idx, event_id FROM events LIMIT 200'
+        self.assertNotEqual(memory._store.query(order), shuffle._store.query(order), 'the shuffled copy is in another order')
+        for name, store in (('memory', memory), ('shuffle', shuffle)):
+            with self.subTest(name):
+                self.assertEqual(store.status()['memory_tables'], len(es.TABLES))
+                self.assertEqual(self.answers(store), self.views)
+
+    def test_a_copy_that_drops_one_row_of_events_answers_otherwise(self):
+        real = store_trajectory._copy_sql
+        pid, eid = (x.replace("'", "''") for x in self.bound)
+
+        def dropped(name):
+            if name != 'events':
+                return real(name)
+            return f"{real(name)} WHERE NOT (event_id = '{eid}' AND patient_idx = (SELECT patient_idx FROM patients WHERE patient_id = '{pid}'))"
+        store = self.started('dropped', copy_sql=dropped)
+        self.addCleanup(store.close)
+        self.assertEqual(store.status()['memory_tables'], len(es.TABLES))
+        self.assertEqual(store._store.query('SELECT count(*) FROM events')[0][0], self.events - 1)
+        self.assertNotEqual(self.answers(store), self.views)
+
+    def test_a_snapshot_above_the_row_cap_is_served_from_its_views_with_the_same_answers(self):
+        store = self.started('capped', MEMORY_MAX_ROWS=self.rows - 1)
+        self.addCleanup(store.close)
+        status = store.status()
+        self.assertTrue(status['available'], status)
+        self.assertEqual((status['memory_tables'], status['memory_skipped']), (0, 'STORE_TOO_LARGE'))
+        self.assertEqual(self.catalogue(store), (set(es.TABLES), set()))
+        self.assertEqual(self.answers(store), self.views)
+
+    def test_a_removed_snapshot_fails_a_match_on_a_copied_store_uncoded(self):
+        store = self.started('removed')
+        self.addCleanup(store.close)
+        self.assertEqual(store.status()['memory_tables'], len(es.TABLES))
+        spec = {**self.d61.spec_of(next(c for c in self.cases if c['name'] == 'graph, stated findings')), 'partial': True}
+        self.assertIn('results', store.match(spec))
+        (store._store.path / 'manifest.json').unlink()
+        with self.assertRaises(FileNotFoundError) as caught:  # without the check the copy would still answer
+            store.match(spec)
+        self.assertNotIsInstance(caught.exception, (store_trajectory.RequestError, store_trajectory.Unavailable))
+        with self.assertRaises(FileNotFoundError):
+            store.match({k: v for k, v in spec.items() if k != 'partial'})
+
+    def test_a_failed_copy_closes_the_store_and_fails_its_start(self):
+        import duckdb
+        real, opened, open_store = store_trajectory._copy_sql, [], es.open_store
+
+        def planted(name):
+            if name == 'event_evidence':  # midway: two tables copied, the rest still views
+                raise RuntimeError('planted')
+            return real(name)
+
+        def recorded(*args, **kwargs):
+            opened.append(open_store(*args, **kwargs))
+            return opened[-1]
+        with mock.patch.object(es, 'open_store', recorded):
+            store = self.started('failed', copy_sql=planted)
+        self.addCleanup(store.close)
+        status = store.status()
+        self.assertEqual((status['available'], status['error']), (False, 'STORE_BUILD_FAILED'))
+        self.assertEqual(len(opened), 1)
+        with self.assertRaises(duckdb.ConnectionException):
+            opened[0].db.execute('SELECT 1')
+        self.assertEqual(list((self.root / 'failed').iterdir()), [], 'the failed start removed its build')
 
 
 if __name__ == '__main__':

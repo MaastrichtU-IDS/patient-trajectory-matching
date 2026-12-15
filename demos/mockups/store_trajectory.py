@@ -23,6 +23,13 @@ or `STORE_TIME` is not served (`STORE_LINK_MISMATCH`, `STORE_TIME_MISMATCH`). In
 `STORE_TIME = None`), and the build goes into a fresh temporary directory, removed when the server
 closes cleanly or on SIGTERM, SIGINT or SIGHUP (never on SIGKILL, which no process can catch); `root` (the server's
 `--trajectory-store-root`) puts that directory somewhere else, never inside this checkout or any git working tree.
+Since D61c (`STORE_MEMORY`) the opened snapshot is copied into memory once at the start, after the snapshot's checks and
+before anything reads it: each of its views over the Parquet files becomes an in-memory table of the same name and
+content, so a statement no longer rescans the files (Graph's partial about halves). A snapshot of more than
+`MEMORY_MAX_ROWS` rows is not copied and is served from its views (`status.memory_skipped`: `STORE_TOO_LARGE`);
+`status.memory_tables` says how many tables were copied. Because a copied store no longer reads its files, each match
+first checks that the snapshot is still there (its manifest): a removed snapshot fails the match uncoded, as it did when
+every statement read the files.
 
 **Per-patient answers, for synthetic data only.** Unlike the MIMIC endpoints (`store_query.py`, aggregate counts
 only), these answer per patient: the data are synthetic and the page already holds every record of the cohort. A
@@ -71,6 +78,12 @@ STORE_LINK = 'linked_v1'
 # narrows each mention's start to the range its letter's wording gives, clamped to D30's; `None` is D30's range under the
 # link (E3d's store). It needs `STORE_LINK` (a time without a link is refused); the snapshot names it (`status.mention_time`).
 STORE_TIME = 'normalised_v2'
+# D61c: how the served store reads its snapshot. `True` copies each of the snapshot's views over its Parquet files into an
+# in-memory table of the same name at the start (after the snapshot's checks, before the description of the events and the
+# pre-fill), so no statement rescans the files; `False` reads through the views (the store as served before D61c). A
+# snapshot of more than `MEMORY_MAX_ROWS` rows in total is served from its views (`status.memory_skipped`).
+STORE_MEMORY = True
+MEMORY_MAX_ROWS = 120_000  # about 4 times the page cohort's 29,685 rows: keeps a larger cohort within a worker's RLIMIT_AS
 COHORT = HERE / 'data' / 'synthetic-paediatric-rare.json'
 SYNTHETIC_DATASET = 'synthetic-paediatric-rare-v0'
 CODE = re.compile(r'[A-Z][A-Z0-9_]*')
@@ -189,6 +202,38 @@ def check_request(spec, patient_ids):
     return query, conditions, windows
 
 
+def _copy_sql(name):
+    """D61c: the statement that copies one of the snapshot's views into memory (no ORDER BY: the answers do not depend on
+    the rows' physical order, which a test holds with a shuffled copy)."""
+    return f'CREATE TABLE "_mem_{name}" AS SELECT * FROM {name}'
+
+
+def _in_memory(store):
+    """D61c: each of the snapshot's views replaced by an in-memory table of the same name and content, unless the snapshot
+    holds more than `MEMORY_MAX_ROWS` rows. Returns (tables copied, seconds, why the copy was skipped or None). The views must
+    be exactly the store's tables (else `STORE_TABLES_UNEXPECTED`); on any failure the store is closed and the error raised."""
+    from patterns import execution_store as es
+    started = time.perf_counter()
+    try:
+        views = {name for name, in store.query('SELECT view_name FROM duckdb_views() WHERE NOT internal')}
+        if views != set(es.TABLES):
+            raise Unavailable('STORE_TABLES_UNEXPECTED')
+        rows = sum(store.query(f'SELECT count(*) FROM {name}')[0][0] for name in es.TABLES)
+        if rows > MEMORY_MAX_ROWS:
+            return 0, round(time.perf_counter() - started, 3), 'STORE_TOO_LARGE'
+        for name in es.TABLES:
+            store.db.execute(_copy_sql(name))
+            store.db.execute(f'DROP VIEW {name}')
+            store.db.execute(f'ALTER TABLE "_mem_{name}" RENAME TO {name}')
+        left = store.query('SELECT view_name FROM duckdb_views() WHERE NOT internal')
+        if left:
+            raise AssertionError(f'views left after the copy: {sorted(v for v, in left)}')
+    except BaseException:
+        store.close()
+        raise
+    return len(es.TABLES), round(time.perf_counter() - started, 3), None
+
+
 def refusal_code(error):
     """The stable code of a store or engine refusal, or None when the error carries none."""
     code = getattr(error, 'code', None) or str(error).split(':')[0].strip()
@@ -211,6 +256,7 @@ class TrajectoryStore:
         self.prefill_s = None  # D52c: the narrowing's cache filled for the page's template anchors at the start
         self.prefill_keys = []
         self.prefill_error = None  # D52c review, S1: a failed pre-fill is reported; the store is still offered
+        self.memory_tables, self.memory_s, self.memory_skipped = 0, None, None  # D61c: the copy into memory
 
     def start(self):
         if self._thread is None:
@@ -261,6 +307,8 @@ class TrajectoryStore:
         if store.manifest.get('dataset_id') != SYNTHETIC_DATASET or ids != sorted(p['patient_id'] for p in cohort['patients']):
             store.close()
             raise Unavailable('STORE_NOT_THE_SERVED_COHORT')
+        if STORE_MEMORY:  # D61c: before anything reads the tables, so the description and the pre-fill read the copies too
+            self.memory_tables, self.memory_s, self.memory_skipped = _in_memory(store)
         self.births = store_parity.birth_micros(cohort)
         self.events = self._describe_all(store)
         self.patients = len(ids)
@@ -333,6 +381,8 @@ class TrajectoryStore:
                 'patients': self.patients, 'conditions_profiles': sc.profiles(),
                 'built_s': self.built_s, 'prefill_s': self.prefill_s, 'prefill_keys': self.prefill_keys,
                 **({'prefill_error': self.prefill_error} if self.prefill_error else {}),
+                'memory_tables': self.memory_tables, 'memory_s': self.memory_s,
+                **({'memory_skipped': self.memory_skipped} if self.memory_skipped else {}),
                 'mention_link': store_served.rule_of(store), 'mention_time': store_served.time_of(store),
                 'series': True, 'per_patient': True}
 
@@ -350,6 +400,7 @@ class TrajectoryStore:
         index, narrowed = spec.get('index'), None
         try:
             with self._lock:
+                (store.path / 'manifest.json').stat()  # D61c: the copy no longer reads the files; a removed snapshot fails uncoded
                 sent = store_parity.to_micros(query)
                 matched, simplified = sent, None
                 if index is not None:  # D52: each base window narrowed to the hull of the periods the records allow
