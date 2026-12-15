@@ -7977,8 +7977,15 @@ The measured worst overshoots on the Mac are 0.037 s (a sub-request over the lon
 
 **Ship rule.** Rules 1 to 5 hold, then merge and release 0.2.6; rule 6 is recorded after the rollout.
 
-**Ruled figures:** *(to be entered after the ruled job.)*
+**Ruled figures:** in the status line above (the ruled job of 2026-12-14).
 
 **Disclosures.** (a) The implementer did not run `ruled_b`, `ruled` or `regenerate`, nor anything on seeds 7701-7760 or the two ruled labels; development data only (the page cohort, 4601, 5201-5203). (b) Until the ruled job, the five D61 reports were listed as `PENDING` in `UNBOUND`; the commit that adds the rewritten reports removes those five lines (a listed report that binds fails the gate by design). (c) The throttled image step is untested here (no network for an image build); `--cpus=0.3` is a proxy for the cluster's slowness, with the runner's 3.3x factor. (d) E0d's own `ARTIFACTS` lacks `patterns/store_conditions_relative.py` and `patterns/series_values.py`, which the served path loads: a gap in E0d's binding and in the reports built on it, left for a follow-up (D61b binds them for its own reports).
 
 *Addendum (2026-12-14, after the merge): the throttled proxy's second run gave 0 of 10.* The image check of D61b's last commit (0d6bbeb, run 49332992836, the same step, now reporting) answered all 44 partials with none killed (wall at most 1.49 s), but Graph's singles completed in **0 of 10** repeats: every repeat stopped at level 1 by `DEADLINE`, with the main match slower on that runner (Graph wall 1.29-1.49 s against 1.19-1.31 s in the first run). So under a third of a CPU the Graph-singles rate swings between 8 of 10 and 0 of 10 with the runner, and the 8 of 10 the owner's exception cited is not a stable figure. What holds in both runs: no kill in 88 throttled partials. A larger deadline cannot make completion rarer than at 1.2 s, since the guard only ever starts more sub-requests. The figure that decides is ids3's own (rule 6, after rollout).
+
+*Addendum (2026-12-15): rule 6 on ids3, met.* 0.2.6 rolled out (services #826; one pod, `mockups:0.2.6@sha256:68d34e7c`, ready, no restarts). Thirty spaced partial requests (5 s apart, the page cohort's stated templates), all answered 200, none 503, none `MATCH_TIME_LIMIT` or `BUSY`, and nothing about killed workers in the pod log:
+- Graph: singles complete (`step_counts_complete` true) in **10 of 10**, against the expected at least 9. Every request stopped by `DEADLINE` at level 2, after 5-8 sub-requests; main match 373-463 ms, `partial_ms` 786-979, wall 1.26-1.41 s (the kill is at 2.0 s). At 1.2 s on 0.2.5, Graph stopped at level 1 in 3 of 4 tries.
+- Sequence: 10 of 10 complete, no stop; `partial_ms` 727-901, wall 1.05-1.24 s.
+- Tree: 10 of 10 complete, no stop; `partial_ms` 666-732, wall 1.01-1.11 s.
+
+The revert trigger did not fire, and no CPU-request change is needed. On the cluster, `--cpus=0.3` proved more pessimistic than ids3 itself: its 0-8 of 10 did not predict ids3's 10 of 10. The throttled step stays a kill check and only reports the Graph-singles rate. Graph's level 2 and above are still cut by the deadline on ids3, so the page says "at least k" there; cheaper singles and levels remain a candidate follow-up.
