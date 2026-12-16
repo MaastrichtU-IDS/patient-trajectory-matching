@@ -1391,7 +1391,9 @@ class D61c(unittest.TestCase):
         self.assertEqual(m.exit_code(planted(plants['stale'])), 1)
         self.assertEqual(m.exit_code(out := m.rule_5_after_of(*self.after())), 0, out)
 
-    def test_rule_5_after_runs_the_gate_and_reads_the_committed_reports(self):
+    def run_rule_5_after(self, untracked=()):
+        """`rule_5_after` with the gate stubbed clean (85 reports, 0 stale) and, optionally, `untracked` left out of the gate's
+        tracked-file listing; (report, the commands run)."""
         import tempfile
         from unittest.mock import patch
         gate = types.SimpleNamespace(stdout='report provenance: 85 reports, 4300 bindings, 0 stale\n', stderr='', returncode=0)
@@ -1402,18 +1404,31 @@ class D61c(unittest.TestCase):
             ran.append(argv)
             if argv[-1].endswith('check_report_provenance.py'):
                 return gate
-            return real(argv, **kw)
+            done = real(argv, **kw)
+            if argv[:2] == ['git', 'ls-files']:
+                done.stdout = ''.join(f'{line}\n' for line in done.stdout.split() if line not in untracked)
+            return done
         with tempfile.TemporaryDirectory() as tmp, patch.object(m, 'merge_base', return_value=('d0c38ac', None)), \
                 patch.object(m.subprocess, 'run', run):
             out = Path(tmp) / 'after.json'
             report = m.rule_5_after(types.SimpleNamespace(output=str(out)))
             self.assertEqual(json.loads(out.read_text())['profile'], 'd61c-rule-5-after-1.0')
+        return report, ran
+
+    def test_rule_5_after_runs_the_gate_and_reads_the_committed_reports(self):
+        compare = 'verification/d61c-compare-report.json'
+        # the committed state (the ruled reports are in the repository): nothing fails
+        report, ran = self.run_rule_5_after()
         self.assertTrue(any(a[-1].endswith('check_report_provenance.py') for a in ran))
+        self.assertTrue(any(a[:2] == ['git', 'ls-files'] for a in ran))
         self.assertTrue(any(a[:2] == ['git', 'show'] and a[2] == f'd0c38ac:{m.SERVED_CHANGE}' for a in ran))
         self.assertEqual(report['reports_counted'], 85)
         self.assertEqual(set(report['reports']), set(m.BOUND_AFTER_C))
-        # in this worktree, before the ruled job, d61c-compare is not committed: the check fails by name
-        self.assertTrue(any(x.startswith('verification/d61c-compare-report.json') for x in report['failures']), report['failures'])
+        self.assertEqual(report['failures'], [])
+        # d61c-compare not tracked (as before the reports' commit): the check fails by name, and on nothing else
+        report, _ = self.run_rule_5_after(untracked={compare})
+        self.assertEqual(report['failures'], [f'{compare}: not tracked'])
+        self.assertEqual(m.exit_code(report), 1)
 
     def test_d61cs_scope_names_every_path_and_needs_the_served_change(self):
         ok_paths = [*m.ALLOWED_CHANGES_C]
