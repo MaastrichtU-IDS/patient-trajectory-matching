@@ -158,10 +158,26 @@ jobs:
           import sys
           sys.path.insert(0, 'tools')
           from d61_measure import partial_digest
+          # D61c (3c): Graph's unthrottled answer must not stop and must be digest-compared (before D61c it completed at 413-602 ms
+          # against 1.5 s); the other templates are compared unless they stopped, as before. Collected and printed, then asserted.
+          graph_names = [n for n in hosted if n.startswith('graph')]
+          assert len(graph_names) == 1, ('D61c 3c: exactly one Graph template', sorted(hosted))
+          graph_name = graph_names[0]
+          compared, differing = [], []
           for name_, answer in hosted.items():
               if answer.get('partial_stopped'):
                   print(f'D61 rule 10: {name_} stopped hosted ({answer.get("partial_stopped")}, level {answer.get("partial_stopped_level")}): not compared')
                   continue
+              compared.append(name_)
+              if not partial_digest(answer) == recorded[name_]['digest']:
+                  differing.append(name_)
+          print('D61 rule 10: digest-compared', compared, '; differing', differing, '; Graph partial_ms', hosted[graph_name].get('partial_ms'),
+                ', partial_stopped', hosted[graph_name].get('partial_stopped'))
+          assert not hosted[graph_name].get('partial_stopped'), ('D61c 3c: Graph stopped unthrottled', hosted[graph_name].get('partial_stopped'),
+                                                                 hosted[graph_name].get('partial_stopped_level'), hosted[graph_name].get('partial_ms'))
+          assert graph_name in compared, ('D61c 3c: Graph was not digest-compared', compared)
+          for name_ in compared:
+              answer = hosted[name_]
               assert partial_digest(answer) == recorded[name_]['digest'], ('D61 rule 10: the hosted partial differs from the in-process one', name_)
           after = processes()
           assert len(workers(after)) >= 2, ('(a) match workers after', {p: v['cmd'] for p, v in after.items()})
@@ -216,6 +232,11 @@ jobs:
           # (a `503 MATCH_TIME_LIMIT` is the revert trigger: the partial was killed, the main answer lost with it), and Graph's singles
           # must complete (`partial_stopped_level` absent or at least 2). Every read fails the step by name; nothing here is masked.
           # templates.json is the previous step's.
+          # D61c (rule 3, set before measuring, following D61b's decision): (3a) Graph's count of repeats with no `partial_stopped`, its
+          # singles-complete count, and `partial_ms` and wall per repeat are printed, not asserted (the proxy's 0-8 of 10 did not predict
+          # ids3's 10 of 10); (3b) every throttled answer that did not stop must have the partial digest recorded in the bound
+          # verification/d61-latency-report.json (`hosted_digests`), and the compared count per template is printed, with no minimum.
+          # The kill and wall bars stay asserted (rule 4, the revert trigger).
           ref="$IMAGE:$VERSION"
           name=mockups-slow
           trap 'echo "--- container log ---"; docker logs "$name" 2>&1 | tail -80' ERR
@@ -245,7 +266,16 @@ jobs:
           assert len(cases) == 4, [c['name'] for c in cases]
           graph = [c['name'] for c in cases if c['name'].startswith('graph')]
           assert len(graph) == 1, graph
-          rows, killed, short, problems = [], [], [], []
+          import os, sys
+          latency_report = 'verification/d61-latency-report.json'
+          assert os.path.isfile(latency_report), 'D61c 3b: ' + latency_report + ' is missing: the ruled run writes it; until then this step fails'
+          recorded = json.load(open(latency_report)).get('hosted_digests', {}).get('templates')
+          assert recorded and sorted(recorded) == sorted(c['name'] for c in cases), ('D61c 3b: the recorded templates are not the posted ones',
+                                                                                      sorted(recorded or {}), [c['name'] for c in cases])
+          sys.path.insert(0, 'tools')
+          from d61_measure import partial_digest
+          compared = {c['name']: 0 for c in cases}
+          rows, killed, short, problems, differing = [], [], [], [], []
           # D61b D2: round -1 is a warm-up (a cold child at a third of a CPU): counted in the kill bar and the status checks, not in
           # the Graph-singles bar. D3: every failure is collected and the table printed before anything is asserted.
           for repeat in range(-1, REPEATS):
@@ -262,18 +292,29 @@ jobs:
                       continue
                   rows.append((repeat, c['name'], round(wall, 2), answer.get('partial_ms'), answer.get('partial_stopped'),
                                answer.get('partial_stopped_level')))
+                  if not answer.get('partial_stopped'):     # D61c 3b: every answer that did not stop, the warm-up's included
+                      compared[c['name']] += 1
+                      if partial_digest(answer) != recorded[c['name']]['digest']:
+                          differing.append((repeat, c['name']))
                   if repeat >= 0 and c['name'] == graph[0] and answer.get('partial_stopped_level') is not None and answer['partial_stopped_level'] < 2:
                       short.append(rows[-1])
                   time.sleep(0.5)
           for row in rows:
               print('D61b throttled: repeat %s %s wall %s s, partial_ms %s, stopped %s (level %s)' % row)
+          complete = [row for row in rows if row[0] >= 0 and row[1] == graph[0] and not row[4]]
+          print('D61c throttled (3a, recorded, not asserted): Graph answered with no partial_stopped in %d of %d repeats' % (len(complete), REPEATS))
+          print('D61c throttled (3b): partial digests compared per template (answers that did not stop):', compared, '; differing:', differing)
+          slow = [row for row in rows if row[2] >= 2.0]      # D61c rule 4: every wall under 2.0 s, asserted (the kill's time limit)
+          print('D61c throttled (rule 4): walls at or above 2.0 s:', slow, '; largest wall', max((row[2] for row in rows), default=None))
           assert not killed, ('D61b: MATCH_TIME_LIMIT on a template partial (the revert trigger: back to 1.2 s)', killed)
           assert not problems, ('D61b: a partial was not answered with partial_counts', problems)
+          assert not slow, ('D61c rule 4: a throttled partial took 2.0 s or more (the revert trigger)', slow)
           # The Graph-singles bar (10 of 10) MISSED in D61b's PR run (8 of 10, run 49301107300). By the owner's decision of
           # 2026-12-14 (engine-increment-log, D61b) D61b ships anyway; from then on the singles rate is reported, not asserted.
           # The kill bar above (the revert trigger) and the answers stay asserted.
           print('D61b throttled: Graph singles complete in %d of %d repeats (reported, not a bar since D61b)' % (REPEATS - len(short), REPEATS), short)
           assert len(rows) == (REPEATS + 1) * 4, ('D61b: answered', len(rows))
+          assert not differing, ('D61c 3b: a throttled partial that did not stop differs from the recorded hosted digest', differing)
           print('D61b throttled: %d partials answered, none killed' % len(rows))
           PY
           docker rm -f "$name"

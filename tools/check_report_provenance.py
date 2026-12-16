@@ -209,7 +209,10 @@ HISTORICAL = {'verification/v24-release-manifest.json', 'verification/v25-releas
               # `d61_measure.py` on D61's tree. Binding it to D61b's file digests without re-running it would be provenance it
               # does not have, and re-running it would refresh nothing, since D61b changes no file those 27 reports bind (as
               # `verification/e0d-regeneration-report.json` above and D54's figure-equality report).
-              'verification/d61-regeneration-report.json'}
+              'verification/d61-regeneration-report.json',
+              # D61c: D61b's comparison report records D61b's comparison against D61b's merge base by D61b's tool (`ruled_b`, the
+              # precedent of `d61-regeneration-report` above); D61c writes its own, bound (`verification/d61c-compare-report.json`).
+              'verification/d61b-compare-report.json'}
 
 
 # D61b: a tracked, non-historical report that binds nothing (no artifact map the gate recognises and no build record) used to be

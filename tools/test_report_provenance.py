@@ -149,6 +149,55 @@ class ReportProvenanceTests(unittest.TestCase):
         with patch.object(gate, 'digests', lambda path: {'0' * 64} if path == 'patterns/store_partial.py' else real(path)):
             self.assertEqual(gate.main(), 1, 'a changed store_partial.py stales the D61 reports')
 
+    def test_d61c_adds_exactly_d61b_s_comparison_to_the_reports_the_gate_skips(self):
+        """D61c rule 5: the reports the gate skips (`HISTORICAL` and `UNBOUND`) gain exactly `d61b-compare-report` over D61c's merge
+        base and lose none, so no other report left the gate's reading or entered it. The merge base's set (d0c38ac) is pinned as a
+        literal read from that commit's `check_report_provenance.py`, since a shallow CI checkout has no merge base to `git show`."""
+        at_merge_base = {  # HISTORICAL | UNBOUND at d0c38ac (77 reports)
+            'verification/completion-register.json', 'verification/d30-attribution-report.json',
+            'verification/d31-paired-verdict.json', 'verification/d32-paired-verdict.json',
+            'verification/d36-paired-verdict.json', 'verification/d36-rise-usefulness-report.json',
+            'verification/d38-gene-usefulness-report.json', 'verification/d38-paired-verdict.json',
+            'verification/d39-coded-usefulness-report.json', 'verification/d39-paired-verdict.json',
+            'verification/d42-gene-coded-usefulness-report.json', 'verification/d42-paired-verdict.json',
+            'verification/d43-coded-usefulness-report.json', 'verification/d43-paired-verdict.json',
+            'verification/d43b-coded-usefulness-report.json', 'verification/d43b-count-latency-verdict.json',
+            'verification/d43c-coded-usefulness-report.json', 'verification/d43c-count-latency-verdict.json',
+            'verification/d44-count-latency-verdict.json', 'verification/d44-exclusions-latency-verdict.json',
+            'verification/d44b-count-latency-verdict.json', 'verification/d45-coded-default-latency-verdict.json',
+            'verification/d45-coded-default-page-report.json', 'verification/d45-coded-default-usefulness-report.json',
+            'verification/d49-flip-census-report.json', 'verification/d51-count-investigation.json',
+            'verification/d52-anchor-census-report.json', 'verification/d52-anchor-defects-report.json',
+            'verification/d52-anchor-latency-verdict.json', 'verification/d52-anchor-reference-report.json',
+            'verification/d52-anchor-usefulness-report.json', 'verification/d52-anchor-worlds-report.json',
+            'verification/d52b-anchor-census-report.json', 'verification/d52b-anchor-defects-report.json',
+            'verification/d52b-anchor-latency-verdict.json', 'verification/d52b-anchor-reference-report.json',
+            'verification/d52b-anchor-usefulness-report.json', 'verification/d52b-anchor-worlds-report.json',
+            'verification/d52c-anchor-census-report.json', 'verification/d52c-anchor-defects-report.json',
+            'verification/d52c-anchor-latency-verdict.json', 'verification/d52c-anchor-reference-report.json',
+            'verification/d52c-anchor-usefulness-report.json', 'verification/d52c-anchor-worlds-report.json',
+            'verification/d52d-anchor-latency-verdict.json', 'verification/d53-coded-start-census-report.json',
+            'verification/d53-coded-start-trace-report.json', 'verification/d53-coded-start-usefulness-report.json',
+            'verification/d54-figure-equality-report.json', 'verification/d61-regeneration-report.json',
+            'verification/e0-mention-time-arms-report.json', 'verification/e0-mention-time-defects-report.json',
+            'verification/e0-mention-time-soundness-report.json', 'verification/e0c-fidelity-report.json',
+            'verification/e0c-letters-report.json', 'verification/e0c-ruled-verdict.json',
+            'verification/e0d-latency-verdict.json', 'verification/e0d-regeneration-report.json',
+            'verification/e3d-fidelity-report.json', 'verification/e3d-latency-verdict.json',
+            'verification/e5a-anchored-arms-report.json', 'verification/e5a-fidelity-page-report.json',
+            'verification/exact-interval-report.json', 'verification/mimic-demo-inputevents-report.json',
+            'verification/pro-solid-run/evidence.json', 'verification/pro-solid-run/match.json',
+            'verification/pro-solid-run/matcher-case.json', 'verification/reference-report.json',
+            'verification/structural-report.json', 'verification/test-count-report.json',
+            'verification/unique-claim-review-synthetic-report.json', 'verification/v21-additions-report.json',
+            'verification/v22-additions-report.json', 'verification/v23-additions-report.json',
+            'verification/v24-pro-solid-report.json', 'verification/v24-release-manifest.json',
+            'verification/v25-release-manifest.json'}
+        skipped = set(gate.HISTORICAL) | set(gate.UNBOUND)
+        self.assertEqual(skipped - at_merge_base, {'verification/d61b-compare-report.json'})
+        self.assertEqual(at_merge_base - skipped, set())
+        self.assertIn('verification/d61b-compare-report.json', gate.HISTORICAL)
+
     def test_the_historical_manifest_is_exempt_and_still_stale(self):
         """It is exempt because it describes the tree at its own release, which is the
         point of keeping it -- not because it was convenient to skip.

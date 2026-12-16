@@ -7989,3 +7989,254 @@ The measured worst overshoots on the Mac are 0.037 s (a sub-request over the lon
 - Tree: 10 of 10 complete, no stop; `partial_ms` 666-732, wall 1.01-1.11 s.
 
 The revert trigger did not fire, and no CPU-request change is needed. On the cluster, `--cpus=0.3` proved more pessimistic than ids3 itself: its 0-8 of 10 did not predict ids3's 10 of 10. The throttled step stays a kill check and only reports the Graph-singles rate. Graph's level 2 and above are still cut by the deadline on ids3, so the page says "at least k" there; cheaper singles and levels remain a candidate follow-up.
+
+## D61c Graph's partial completes on the cluster within the same 1.5 s deadline: the served store answers from an in-memory copy of its snapshot, with no answer changed
+
+*Status:* **rules 1, 2, 5 and 6 met (rule 5 after the regeneration: `rule_5_after` at f591021, 85 reports, 0 problems; `scope_c` 28 changed paths, 0 failures); rules 3 and 4 pending the PR's CI; rule 7 on ids3 after rollout.** The ruled job (a clean worktree at 08a127b, under the bench lock, 2026-12-15, the coordinator's) exited 0: `ruled_c` (65 min, failure 0), the 12-report regeneration (84 min, 12 of 12 equal, failure 0) and `speed_c` (attempt 2; attempt 1 refused, load 3.03 before process 2). Rule 1: every partial digest equal to the merge base's (d0c38ac) on 934 page census requests at their own budget, 934 at the hosted budget of 1,000 and 270 ruled-template requests on seeds 7701-7730, 0 problems, 0 stops, 0 excluded. Rule 2: Graph's partial on the branch over the merge base 0.463, Sequence 0.495, Tree 0.505; every bar met; the branch's Graph completes in replay at x9 and x10. Figures below (*Ruled figures*); the rule text above was written before measuring and is kept as written.
+
+*Context:* on 0.2.6 (D61b) Graph's partial on ids3 completes its singles in 10 of 10 spaced requests but stops by `DEADLINE` at level 2 every time, after 5-8 of its 10 sub-requests (D61b's addendum of 2026-12-15), so the page says "at least k" there. The goal: Graph's lattice completes inside the 1.5 s deadline, with no answer changed; the deadline stays 1.5 s and the lattice code (`patterns/store_partial.py`) is untouched, so the fix has to make each engine call cheaper. The plan, its independent review (findings F1-F10, verdict: approve with edits), the coordinator's rulings and the profiling scripts are outside the repository (`~/ptm-local/d61c/`). All profiling ran on development data only (the page cohort, 48 patients, sha256 e49da508...; seeds 4601 and 5201-5203), with timed runs under the bench lock on a Mac that was not idle (load average 2.1 to 2.9 from other sessions).
+
+**Findings (the planner's, development data).**
+1. *Graph's whole lattice is 10 sub-requests, and on the Mac the partial costs about 3.2 times the main match.* The page's `graph, stated findings` at the hosted search budget (1,000), in process, warm, one worker, a deadline of 1e9, medians of 21 repeats under the lock: counted steps B, C, E, D (A is anchor-identical); the 10 sub-requests are the fixed-only check, 4 singles, 4 pairs (B+E, B+D, C+D, E+D) and 1 triple (B+E+D), the pairs and the triple asked for only 1 to 7 patients. Call wall 279 ms, main `elapsed_ms` 65-66, `partial_ms` 209-212. Per sub-request (ms): {} 14.0, B 13.0, C 44.1 (the rise, profile 1.2), E 23.1, D 14.4, B+E 20.3, B+D 10.8, C+D 26.7, E+D 23.0, B+E+D 21.6.
+2. *Nearly all of a sub-request's time is DuckDB statements, and their number does not depend on how many patients are asked.* Over the 10 sub-requests (211 ms): `store_conditions.match` 209 ms, of it DuckDB execute and fetch 181 ms (86%) over 257 statements and Python 28 ms; `index_simplify.simplify` 0.4 ms in all (its facts are cached per snapshot), `index_simplify.apply` 1.0 ms, `store_parity.conditions_micros` about 0.1 ms, `restrict` negligible. B+D asked for 3 patients takes 10.8 ms and B asked for 39 takes 13.0: a fixed cost per statement. The largest single item is `_load_events`, 3.3 to 4.5 ms whether it returns 76 rows or 1,086; 120 of the 257 statements are temp-table DDL/DML (about 8 ms in all).
+3. *Each statement is expensive because the served store is DuckDB views over Parquet files* (`execution_store._attach`, one view per table, the partitioned tables through a `**/*.parquet` glob), so every statement scans the files again; the snapshot is 1.0 MB (8,334 events, 3,484 series rows, 98 closure rows). DuckDB's `parquet_metadata_cache` with `cache_local_files` changes nothing (Graph `partial_ms` 173 against 173). Copying the ten views into in-memory tables of the same names once after open (13-15 ms) about halves everything (ABBA by process under the lock, 21 repeats each; base -> memory): Graph main 65 / 66 -> 36 / 32 ms, `partial_ms` 212 / 209 -> 102 / 92 (ratio 0.46), call wall 279 / 280 -> 139 / 125; Sequence main 50 -> 27 / 23, `partial_ms` 121 -> 61 / 53, wall 171 -> 88 / 77; Tree main 53 -> 23 / 20, `partial_ms` 107 / 114 -> 53 / 48, wall 160 / 169 -> 77 / 69. After the copy Graph's 10 sub-requests take 102.7 ms: DuckDB 73 ms (the same 257 statements), Python 28 ms; C is still the longest at 23.0 ms.
+4. *Projected to ids3, the copy completes Graph's lattice with about 1.15 to 1.5 times margin.* A replay of the measured sequence through `store_partial`'s guard (a sub-request starts iff the clock plus the longest so far is under 1.5 s), scaled by a factor, with the call's time outside the lattice measured too. Calibration on the merge base: at x6, x7 and x8 the replay stops after 7, 5 and 4 sub-requests; ids3 stopped after 5-8, so ids3 is about x6-7 of these measurements (the reviewer found a base stop at every factor from x5 through x11). With the copy the replay completes all 10 at x6 to x9 (finish 0.85, 0.99, 1.13 and 1.27 s) and stops after 9 at x10. Estimate on ids3 (x6.5-7): main 0.21-0.26 s, partial 0.6-0.73 s, call about 0.85-1.0 s, against 1.26-1.41 s today, cut by the deadline. Faster sub-requests also shrink the overshoot the 0.5 s reserve covers (D61b), the unguarded first sub-request included.
+5. *No answer changes with the copy (development data).* The planner's run, page census (994 requests, each at its own search budget and at 1,000: 1,988 rows), the copy made after the store had started: 1,868 answered and 120 refused, each refusal with the same code on both sides; 0 plain-answer differences (`result_sha256` without the partial), 0 partial-digest differences, 0 stops. On the 1,014 rows with at least two counted steps `partial_ms` sums to 0.52 of base and main `elapsed_ms` to 0.55. Seeds 4601 and 5201-5203: 36 template requests, 0 differences. The reviewer's order-independence run (F2, the argument the change rests on), the same 1,988 rows in four fresh processes: `base` (the views), `plan` (the copy inside `_build`, before `_describe_all` and the pre-fill, as built), `reverse` (`ORDER BY ALL DESC`) and `shuffle` (`ORDER BY hash(random())` after `setseed(0.42)`): between `base` and each of the other three, 0 differences in plain digest, partial digest, refusal code, `partial_requests` and stop; 120 refusals on each side, 0 stops, 8,334 event descriptions. So on these paths the answers do not depend on the tables' physical row order. ("The copy keeps the scan order" was an observation about DuckDB's current CTAS and is withdrawn as an argument: a table scan has exact cardinalities where a Parquet scan has estimates, so join order, and the output order of an unordered statement, can differ.) The content cannot differ: each table is `CREATE TABLE t AS SELECT * FROM t_view` over files already verified at open (sha256 against the manifest, pinned to the snapshot id in the hosted child), with the same column types. A known order-sensitive spot: `_describe_all` is last-row-wins for an event with two `series` or two `event_evidence` rows, which the schema does not exclude (`series`' key includes `item_class`); the page cohort has none, and the shuffled-copy test covers it there.
+6. *Memory:* DuckDB's own count goes from 0 to 8.3 MiB, RSS from 232.9 to 233.0 MiB (Mac). Copies are per process (the server, each live child, the spare); hosted workers are at 283 MiB VmPeak against a bar of 360 and an RLIMIT_AS of 400 MiB. The MIMIC store is served by `store_query.StoreService` through `IsolatedStoreQuery` and never reaches `TrajectoryStore._build`, which refuses any cohort but the synthetic one, so the copy cannot reach it.
+7. *What touching the served module costs.* An edit to `demos/mockups/store_trajectory.py` stales 18 reports: the D61 five and `d61b-compare-report`; `e0c-arms`, `e0c-defects`, `e0c-soundness`; `e0d-arms`, `e0d-census`, `e0d-defects`, `e0d-fidelity`, `e0d-worlds`; `e3d-arms`, `e3d-census`, `e3d-defects`, `e3d-worlds`. (An edit to `patterns/execution_store.py` would stale 93, `store_conditions_gene.py` 74, `store_partial.py` 6; nothing inside `store_partial.py` alone reaches the needed cut.) The gate prints distinct (report, file) problems, not reports (F7): with every allowed file touched it prints 24, and with `d61b-compare` moved to `HISTORICAL`, 22 problems in 17 reports.
+8. *The copy alone breaks a D50c fail-closed property (F1, the reviewer's, verified).* `test_server_access.WorkerOpensTheServersSnapshotTests.test_a_removed_snapshot_fails_closed` expects that once the server's store is closed and its snapshot removed, a running child answers `internal`, is killed, and no new child starts (`STORE_CLOSED`). That relied on every statement reading the files; with the copy alone the child keeps answering from memory and the test fails ("RuntimeError not raised"). With `(store.path / 'manifest.json').stat()` as the first line inside the lock in `TrajectoryStore.match`, the removed snapshot raises an uncoded `FileNotFoundError` and the whole class passes (9 tests). The error must stay uncoded: `Unavailable('STORE_CLOSED')` would make the parent neither kill the child nor report `INTERNAL_ERROR`.
+
+**Change.** Only `demos/mockups/store_trajectory.py` changes among the served files.
+1. *The copy.* `STORE_MEMORY = True` (beside `STORE_LINK` and `STORE_TIME`) and `MEMORY_MAX_ROWS = 120_000`. `_in_memory(store)`, called in `_build` after the snapshot's checks (the rule labels, the dataset id and patients) and before `births`, `_describe_all` and the pre-fill: the non-internal views must be exactly `execution_store.TABLES` (else `STORE_TABLES_UNEXPECTED`); if the views hold more than `MEMORY_MAX_ROWS` rows in all, the copy is skipped and the store served from its views (`memory_skipped: 'STORE_TOO_LARGE'`); otherwise each view becomes `CREATE TABLE "_mem_<name>" AS SELECT * FROM <name>` (no ORDER BY; the statement comes from `_copy_sql`, which the tests patch), `DROP VIEW`, `ALTER TABLE ... RENAME`, and no non-internal view may remain. On any exception the store is closed and the error re-raised (`_open` names it `STORE_BUILD_FAILED`). The hosted child runs the same `_build` (`match_worker.open_parents_snapshot`), so neither the worker nor the server changes.
+2. *The snapshot guard (F1).* The first line inside `with self._lock:` in `TrajectoryStore.match` is `(store.path / 'manifest.json').stat()`, uncaught, so a removed snapshot fails the match uncoded (in process as before; in a worker the parent kills it and reports `INTERNAL_ERROR`).
+3. `status()` adds `memory_tables` (0 when off or skipped), `memory_s` and, only when skipped, `memory_skipped`.
+4. Tests in `demos/mockups/test_store_trajectory.py` (rule 4, (i)-(vi)); `verification/d61b-compare-report.json` to `HISTORICAL` (it records D61b's comparison against D61b's merge base by D61b's tool, on the precedent of `d61-regeneration-report`); `tools/d61_measure.py` gains `ruled_c`, `compare_d61c`, `scope_c` and `speed_c`, `unchanged`'s merge-base exclusion tightened and a `--budget` clamp; the image check (rule 3); docs (`docs/execution-store.md`, with the correction that `match_worker.py`'s docstring, left unedited because it is bound by 25 reports, still says the store reads through views).
+5. Deferred (recorded, not done): an engine-level per-snapshot memo of the statements over immutable tables only (gene findings and sources, tag counts and sources, posting candidates, the patient list): 60 statements and 44 ms of Graph's sub-requests before the copy, 13 ms of about 100 after it (13%); not needed, and it would stale 74 to 93 reports. Not adopted (F2.3, optional): refusing a store with two `series` or `event_evidence` rows for one event; the shuffled-copy test shows `_describe_all` order-independent on the page cohort, and a refusal would change availability on future data.
+
+**Candidates evaluated and rejected** (measured saving on Graph's partial): caching `simplify`'s store lookups and facts (0.4 ms of 211); caching condition compilation, window maps and `restrict` (about 0.1 ms); skipping the fixed-only check when the hull narrowing "knows" the answer (at most one sub-request, about 7%; the check's category feeds `period` and `anchor_counts` and the hull does not prove it, so equality is not provable); answering several sub-patterns in one engine pass (a new engine entry point, 93 reports, soundness obligations of its own); pruning implied sets top-down (relies on monotonicity of decidedness, which D61 records does not hold; changes `partial_requests` and could change `carry`); reordering the singles (0 total time); `parquet_metadata_cache` with `cache_local_files` (0). Chosen: the in-memory copy (partial 0.46x, main 0.52x under the lock; census sum 0.52x).
+
+**Rules, as frozen (copied from the amended plan).**
+
+
+Each rule names the function that evaluates it, what that function would silently skip, and what keeps it from passing
+vacuously.
+
+1. **Answer identity.**
+   - *Evaluated by:* a new `d61_measure ruled_c`. It is D61b's `ruled_b` with D61c's scope (`scope_c`) in place of D61's
+     rule 13, and its comparison is a new `compare_d61c`, written to `verification/d61c-compare-report.json`.
+   - *What it re-runs:* D61's ruled job, with the same seeds 7701-7730 and extension rule, the labels `d61-rule` and
+     `d61-defects-rule`, and the same fixture. This spends the ruled seeds and labels a third time (D61, D61b, D61c), on
+     D61b's precedent for an equality-only re-run. **Nothing is tuned on them, and the comparison is equality only.**
+   - *What must hold:*
+     - census, arms, worlds and defects are equal to the reports committed at the merge base on every compared path;
+     - latency's `/hosted_digests` are equal and its bars are met;
+     - `rule_1_unchanged` (page census, the request's own budget), **`rule_1_unchanged_hosted_budget`** (page census with
+       every request's `search_budget` clamped to 1,000) and `rule_1_unchanged_on_ruled_templates` show `result_sha256`
+       equal to the merge-base child's for every answered request, with refusals carrying the same code;
+     - per-request partial digests are equal to the merge base's on every request that **did not stop at the merge base**.
+   - *Changes to `unchanged_of`:*
+     - (i) a request is excluded from the digest comparison only when the **merge base** stopped; a stop on the branch side
+       alone is a failure ("stopped here, not at the merge base");
+     - (ii) a `--budget N` option clamps the spec's `search_budget` to N. The clamp is applied to the spec before both
+       `served.pair` calls here. For the merge-base child it is passed in `_digests`'s input JSON and applied to the spec
+       there before both of the child's `store.match` calls. The child still asserts that it imported the merge base's
+       code.
+   - *What `compare_d61c` checks:* everything `compare_d61` checks, and in addition, for each of `rule_1_unchanged`,
+     `rule_1_unchanged_hosted_budget` and `rule_1_unchanged_on_ruled_templates`:
+     - a missing key is a failure;
+     - non-empty `failures` is a failure;
+     - `partial_digests_compared` must equal exactly **934, 934 and 270**. The counts are constants in the function, not
+       only in this prose;
+     - a non-empty `partial_digests_excluded_stopped` is a failure, because the merge base does not stop locally.
+
+     A unit test feeds it a stubbed report that lacks `rule_1_unchanged_hosted_budget` and requires a failure.
+   - *The 12 regenerated reports:* the 12 non-D61 stale reports are regenerated by
+     `d61_measure regenerate --only e0c-soundness,e0c-defects,e0c-arms,e3d-arms,e3d-census,e3d-worlds,e3d-defects,e0d-arms,e0d-census,e0d-worlds,e0d-defects,e0d-fidelity`.
+     Each must satisfy `regeneration_equal`, with exit codes as `EXPECTED_EXIT`. **Volatile-path amendment, fixed now
+     (F9): none.** The reviewer's scan of the 12 committed reports finds only `/timings_seconds` (covered by `TIMING_KEYS`)
+     and the constant string `/seconds_note`. Startup timings that the copy moves appear only in the frozen
+     `e0d-latency-verdict.json`, which is not regenerated. The implementer still reads the values before the run and
+     reports any surprise; nothing may be added after the run.
+   - *Silently skipped:*
+     - `compare_d61` compares only the keys the committed report has (`project`) and drops `COMPARE_EXCLUDE`;
+     - `unchanged_of` drops merge-base-stopped requests;
+     - `regeneration_equal` drops `TIMING_KEYS` and `VOLATILE` paths;
+     - worlds and defects call `parts(..., deadline_s=1e9)` on their own stores;
+     - **`served_over` (F8)** wraps an `es.open_store` snapshot without `start()` or `_build`, so the coupled-case fixture
+       (rules 4 and 15) and defects' `found_only_lattice` run on Parquet views, not on the copy.
+
+     Equality on worlds, defects and the fixture therefore checks determinism only. The evidence for the change is the
+     census (both budgets), arms, latency and the 12 regenerated reports, which all go through `TrajectoryStore`. Among
+     them, `e3d_measure`'s byte comparison of its own tool (on `es.open_store` views) against `TrajectoryStore.match`
+     makes `e3d-arms` and `e3d-census` a direct views-against-copy check.
+   - *Non-vacuity:*
+     - the three exact counts above;
+     - the page's and every ruled seed's `graph, stated findings` are among the compared requests (listed in the report);
+     - **the copy was actually in force (added at amendment):** every `TrajectoryStore` that `d61_measure.Served` starts
+       records its `status()['memory_tables']` in a module-level list. `compare_d61c` requires each entry to equal
+       `len(execution_store.TABLES)`, so that no store fell back to views through the row cap. The fixture stores wrapped
+       by `served_over` are not counted, since they never copy. The entries go into `d61c-compare-report.json`. The cohorts
+       are 48 patients and about 30,000 rows each, well under the cap, so a fallback would point to a defect;
+     - a missing report, binding, key or count is a miss.
+2. **Speed (a no-regression bar plus the target).**
+   - *Evaluated by:* a new `d61_measure speed_c`, under the bench lock.
+   - **Load precondition:** `speed_c` refuses to run (exit 3, `SPEED_LOAD_TOO_HIGH`, no report written, neither a pass nor
+     a miss) when `os.getloadavg()[0]` is above **3.0** (this Mac has 14 cores; the plan's figures were taken at 2.1-2.9).
+     The load is checked before each of its four processes. A check above 3.0 discards the run and refuses. The 1-minute
+     load at each check is recorded in the report. The coordinator's job waits 5 minutes and retries, at most 24 times
+     (2 h). After that rule 2 is "not run" and goes back to the coordinator; the ship rule needs it run.
+   - *Method:* four fresh processes in ABBA order:
+     - merge base (a `base_checkout` worktree, its code first on `sys.path`, asserted as `_digests` asserts it);
+     - branch;
+     - branch;
+     - merge base.
+
+     Each process opens `TrajectoryStore` over the page cohort, runs 3 warm-up calls, then 21 timed **unwrapped** calls of
+     each stated template with `partial: true` at search budget 1,000. It records `partial_ms`, `elapsed_ms`, the call wall,
+     `partial_requests`, `partial_stopped` and the partial digest. Then it makes 21 further Graph calls with a timer wrapped
+     around `store_partial.parts`'s `run` argument, inside that process only (the served files are never edited). These
+     record each sub-request's wall and the call's time outside the lattice, for the replay. The wrapper's overhead (the
+     wrapped calls' median `partial_ms` against the unwrapped) is reported. **The ratio bars use the unwrapped
+     `partial_ms`; the replay uses the wrapped calls.** The replay function is shared with a unit test.
+   - *Bars:*
+     - **(2a)** Graph's median `partial_ms`, branch over merge base (pooled medians of the two processes each side), is
+       **at most 0.60**. Measured in development: 0.46.
+     - **(2b)** Sequence's and Tree's ratios are at most 1.00. Measured: 0.47 (Sequence) and 0.46 (Tree).
+     - **(2c)** Replay: the branch's per-position median sub-request walls and its median call time outside the lattice,
+       replayed through the guard scaled **x8**, complete every sub-request (no stop). Measured: complete at x8, finish
+       1.13 s. **x9 and x10 are reported, not bars** (development: x9 complete at 1.27 s, x10 stops after 9).
+     - **(2d)** Non-vacuity of the replay: the merge base's own sequence replayed at **x7** must stop before its last
+       sub-request, reproducing ids3's live finding. Measured: stops after 5. The reviewer found a stop at every factor from
+       x5 to x11.
+     - **(2e)** Absolute (reported, not a bar): Graph's median `partial_ms` on the branch. Measured 92-102 ms.
+   - *Silently skipped:* the comparison would be meaningless if the two sides did different work. So each side's timed
+     answers must not stop, must have equal `partial_requests` (Graph: 10), and must have equal partial digests on both
+     sides. Exactly one case named `graph, stated findings` must exist. Any violation fails the rule, not just the bar.
+3. **The image check: the throttled proxy is a record, the digests are bars (F4, following D61b's decision).**
+   - *Evaluated by:* `mockups-image.yml`.
+   - **(3a) Record, not asserted.** In the throttled step (`--cpus=0.3`, the four stated templates, ten repeats after a
+     warm-up), the step prints:
+     - Graph's no-`partial_stopped` count of 10;
+     - Graph's singles-complete count of 10;
+     - `partial_ms` and wall per repeat.
+
+     This follows D61b's decision (log addendum: "the throttled step stays a kill check and only reports the Graph-singles
+     rate"). The proxy's 0-8 of 10 did not predict ids3's 10 of 10, and an asserted figure would block a later tag's
+     `publish` job on a slow runner. It is set before measuring, not lowered after. Before D61c the count was 0 of 10 in
+     both D61b runs (49301107300, 49332992836).
+   - **(3b) Asserted.** Every throttled answer that did not stop has a partial digest equal to the bound latency report's
+     `hosted_digests`. The step prints the compared count per template. **No minimum count.** If 0 Graph answers complete
+     throttled, the record says so.
+   - **(3c) Asserted.** The unthrottled rule-10 step's Graph answer must not stop and must be digest-compared. Before D61c
+     it completed at 413-602 ms against 1.5 s.
+   - The kill and wall bars stay asserted (rule 4).
+   - *Silently skipped:* stopped answers are not digest-compared; the per-template compared counts make that visible.
+     Under 3c, Graph's unthrottled answer cannot be skipped, because a stop fails 3c.
+4. **Safety.**
+   - *Evaluated by:* `mockups-image.yml`, both steps, and the suites (`~/.claude-pcx/ci-local.sh`, the D61 suites,
+     `check_test_counts`, `check_manifest`).
+   - *What must hold:*
+     - no `MATCH_TIME_LIMIT` and no 5xx in any of the 44 throttled posts, and every wall under 2.0 s (asserted; the revert
+       trigger);
+     - at least 2 match workers read, with VmPeak under 360 MiB, read and printed (existing; a worker not read fails by
+       name);
+     - D61b's planted hosted tests (`test_server_access.HostedPartialDeadlineTests`, `d61b_planted_worker.py`) pass
+       unchanged;
+     - **`test_server_access.WorkerOpensTheServersSnapshotTests.test_a_removed_snapshot_fails_closed` passes unchanged**,
+       with the whole class (9 tests);
+     - `HOSTED_MATCH_TIME_LIMIT - DEADLINE_S >= PARTIAL_RESERVE_S` still holds (unchanged constants).
+   - *New tests in `demos/mockups/test_store_trajectory.py`:*
+     - (i) A started store has no non-internal view, its tables are exactly `execution_store.TABLES`, and
+       `status()['memory_tables'] == len(TABLES)`.
+     - (ii) The nine page templates with `partial: true` answer identically (`result_sha256` and `partial_digest`) across
+       three stores: `STORE_MEMORY = False` (views); `STORE_MEMORY = True`; and **a shuffled copy** (F2), whose tables are
+       made with `ORDER BY hash(random())` after `SELECT setseed(0.42)`, through a test-only patch of `_in_memory`'s select
+       (production keeps no ORDER BY).
+     - (iii) Non-vacuity of (ii): a planted copy of `events` with one row dropped must make the comparison fail.
+     - (iv) With `MEMORY_MAX_ROWS` patched below the page cohort's row count, the copy is skipped: `memory_tables == 0`,
+       `memory_skipped == 'STORE_TOO_LARGE'`, views remain, and the answers equal (ii)'s.
+     - (v) The snapshot guard in process (F1): after `close()`'s removal of the snapshot is simulated by deleting
+       `store.path / 'manifest.json'` (or the snapshot directory) on an open, copied store, `match` raises
+       `FileNotFoundError` (uncoded: not a `RequestError` and not `Unavailable`). Non-vacuity: the test is written so that
+       removing the guard line makes it fail (the copied store would answer).
+     - (vi) A failed copy closes the store: with `_in_memory`'s rename planted to raise, `start().status()` reports
+       `STORE_BUILD_FAILED` and the DuckDB connection is closed.
+   - *Silently skipped:* the image step's VmPeak check reads `/proc` and fails by name on a read failure. Nothing else is
+     masked.
+5. **Provenance (restated as sets, F7).**
+   - *Evaluated by:* `tools/check_report_provenance.py`. It prints distinct (report, file) problems.
+   - **Before regeneration**, at the D61c code commit (with `d61b-compare` already `HISTORICAL`):
+     - the distinct report paths the gate names are **exactly these 17**: the five D61 reports, the three e0c reports, the
+       five e0d reports and the four e3d reports of finding 7;
+     - the files it names are **only** `demos/mockups/store_trajectory.py` and `tools/d61_measure.py`;
+     - expected count: 22 problems.
+
+     The implementer records the gate's output verbatim in the PR. `ruled_c`'s report can also check the sets
+     mechanically.
+   - **After** the ruled job and the regeneration: 0 stale. The five D61 reports and `d61c-compare-report` are bound, with
+     `artifacts` that include `demos/mockups/store_trajectory.py` at its new digest and `result_sha256`.
+   - *Silently skipped:* reports in `HISTORICAL` and `UNBOUND`. So the set difference of `HISTORICAL ∪ UNBOUND` between the
+     merge base and the branch must be exactly `{verification/d61b-compare-report.json}`, checked by a test in
+     `tools/test_report_provenance.py`. The gate's report count must be at least 85.
+6. **Scope (`scope_c`, evaluated by `scope_c_of(changed_paths(base))`, run inside `ruled_c`).**
+   - *Allowed:*
+     - `demos/mockups/store_trajectory.py`, `demos/mockups/test_store_trajectory.py`;
+     - `tools/d61_measure.py`, `tools/test_d61_measure.py`;
+     - `tools/check_report_provenance.py`, `tools/test_report_provenance.py`;
+     - `tools/check_test_counts.py`, `verification/test-count-report.json`;
+     - `docs/execution-store.md`, `docs/status.md`, `docs/decisions/engine-increment-log.md`;
+     - `.github/workflows/mockups-image.yml`;
+     - the five `verification/d61-{census,arms,worlds,defects,latency}-report.json` and
+       `verification/d61c-compare-report.json`;
+     - **the 12 regenerated reports, listed by exact path** (no `verification/*-report.json` wildcard, which D61's
+       `scope_of` had).
+   - *Untouched (any change fails):*
+     - **every path starting with `patterns/`** (a prefix rule, F10, so that a new or forgotten module cannot slip
+       through), which includes `patterns/store_partial.py`;
+     - `demos/mockups/index_hull.py`, `index_simplify.py`, `server.py`, **`match_worker.py`**, `store_parity.py`,
+       `store_served.py`, **`test_server_access.py`**;
+     - `trajectory/app.js`, `trajectory/store_request.js`, `d61_partial.cjs`, `e3d_requests.cjs`;
+     - the generator (`demos/mockups/synthetic/`).
+   - *Silently skipped:* an explicit list admits only what it names. So `scope_c_of` lists every changed path under
+     `verification/`, and anything there outside the 18 named reports and the test-count report is a miss.
+   - *Non-vacuity:* `store_trajectory.py` must be among the changed paths.
+7. **ids3 after rollout (a record, not a bar).**
+   - 10 spaced requests (5 s apart) each for Graph, Sequence and Tree, `partial: true`.
+   - Record:
+     - **Graph: the count with no `partial_stopped`** (expected at least 9 of 10), and the singles-complete count;
+     - per template: `partial_ms`, `partial_requests`, main `elapsed_ms`, wall, any 503 (`MATCH_TIME_LIMIT`, `BUSY`) and
+       `match_killed` in the pod log;
+     - `status.memory_tables` (10 expected) to confirm the image.
+   - **Revert trigger:** any `MATCH_TIME_LIMIT` or 5xx on a template partial means going back to the 0.2.6 image first.
+   - Short of 9 of 10 without a kill: recorded. The next steps are the deferred engine memo, or a CPU request (the owner's
+     call).
+
+**Ship rule.**
+
+Merge and release (0.2.7) when rules 1, 2, 4, 5 and 6 hold and 3b and 3c hold in the PR's CI. 3a is recorded, not
+required. Rule 7 is recorded after rollout. If rule 2 is "not run" after its retries, it goes back to the coordinator.
+
+
+**The review's findings and how each was taken** (all before measuring; the coordinator's rulings).
+- *F1 (blocking): the copy breaks D50c's removed-snapshot test.* Taken as the reviewer's option (a): the `stat` guard as the first line inside the lock in `match`, uncoded; finding 8; test (v); the removed-snapshot test named in rule 4; `match_worker.py` and `test_server_access.py` explicitly untouched in rule 6; the correction in `docs/execution-store.md`, `match_worker.py`'s docstring left alone.
+- *F2 (should-fix): the identity argument rested on incidental scan order.* Taken: finding 5's argument replaced by the reviewer's four-mode census, the scan-order sentence withdrawn, a shuffled-copy store added to test (ii), `_describe_all` recorded as a known order-sensitive spot; F2.3 (refusing two rows per event) not adopted, with the reason above.
+- *F3 (nit): a cheap row cap.* Taken: `MEMORY_MAX_ROWS = 120_000`, `memory_skipped`, test (iv); because the cap adds a fallback, rule 1 checks that every `Served` store had the copy in force.
+- *F4 (should-fix): 3a re-asserted a bar D61b had made a record.* Taken: 3a is a record; 3b is asserted on unstopped answers with no minimum; 3c stays asserted; the kill and wall bars stay asserted; the ship rule changed accordingly.
+- *F5 (should-fix): 2c at x9 sat about 10% under the replay's own stop point.* Taken: 2c at x8, x9 and x10 reported; the load precondition (refuse above 3.0 with exit 3; the coordinator retries every 5 min, at most 24 times); unwrapped calls for the ratios, wrapped calls for the replay.
+- *F6 (should-fix): the hosted-budget census pass was invisible to `compare_d61`.* Taken: `rule_1_unchanged_hosted_budget` named; `compare_d61c` with the exact counts 934, 934 and 270 as constants and a missing-key test; the clamp placed in `_digests`.
+- *F7 (should-fix): the gate prints problems, not reports.* Taken: rule 5 restated as sets (17 reports, 2 files, 22 problems); finding 7 notes it.
+- *F8 (nit): `served_over` bypasses `_build`.* Taken: added to rule 1's skipped list; `e3d_measure`'s views-against-copy comparison named as positive evidence.
+- *F9 (nit): the volatile-path audit.* Taken: the amendment is fixed as "none" before the run.
+- *F10 (nits):* taken: the store closed on a failed copy (test (vi)); the `patterns/` prefix rule in rule 6; the status fields kept unconditionally; the ruled seeds' third use stated as equality only.
+
+**Ruled figures** (the ruled job at 08a127b, 2026-12-15, a clean worktree under the bench lock; log `~/ptm-local/d61c/ruled-run.log`, outside the repository).
+- *`ruled_c`* (65 min, `failure_total` 0; `verification/d61c-compare-report.json`, bound). Rule 1: `rule_1_unchanged` 934 partial digests compared, equal to the merge base's (clamp none); `rule_1_unchanged_hosted_budget` 934 (clamp 1,000); `rule_1_unchanged_on_ruled_templates` 270 on seeds 7701-7730, Graph (stated findings) compared on the page and on all 30 seeds; 0 problems, 0 stops, 0 requests excluded. Census, arms, worlds, defects and latency: 0 differences from the reports committed at the merge base on every compared path, 0 problems. `memory_tables_seen`: 69 served stores started, each with all 10 tables copied. Scope (`scope_c`): 15 changed paths, the served change present, 0 failures. Rule 5 before the regeneration (`rule_5_before`): the gate's 22 problems were exactly the 17 reports through the two files (`demos/mockups/store_trajectory.py`, `tools/d61_measure.py`), 84 reports counted, 0 failures.
+- *Regeneration* (`regenerate --only` the 12 reports of `REGENERATED_C`, 84 min, `failure_total` 0): e0c-soundness, e0c-defects, e0c-arms, e3d-arms, e3d-census, e3d-worlds, e3d-defects, e0d-arms, e0d-census, e0d-worlds, e0d-defects and e0d-fidelity, each written and equal to its committed figures, each at its expected exit status (e0c-defects 1, as expected; every other 0). With the 5 D61 reports and `d61c-compare`, 18 reports are committed; the gate shows 0 stale.
+- *`speed_c`* (rule 2; `~/ptm-local/d61c/speed-c-report.json`, outside the repository). Attempt 1 was refused by the load check (one-minute load 3.03 before process 2; no report). Attempt 2 at one-minute loads 1.16, 1.42, 1.55 and 1.51 before the four processes (merge base, branch, branch, merge base). Medians of the partial's `partial_ms` over 21 rounds per process, merge base to branch: Graph 175 to 81 ms (ratio 0.463, bar 2a at most 0.60), Sequence 101 to 50 (0.495) and Tree 99 to 50 (0.505; bar 2b at most 1.00); the main match (`elapsed_ms`) 55 to 30 ms on Graph. 2e (reported): Graph's median partial on the branch 81 ms. Equal work: no stop; Graph 10 sub-requests, Sequence 6, Tree 5, Blank 0 on both sides; one digest per template across all four processes; `memory_tables` absent on both merge-base processes and 10 on both branch processes; no equal-work failure. The wrapped Graph calls (21 per process; the wrap's overhead 1.029 on the merge base and 1.019 on the branch): time outside the lattice 56.2 ms on the merge base (55.5 before the first sub-request, 0.4 after the last, the 9 gaps under 0.1 ms each) and 31.0 ms on the branch (30.3 before, 0.4 after). Replay: 2c, the branch in the conservative replay at x8, completes (finish 0.897 s); 2d, the merge base in the replay in order at x7, stops after 8 sub-requests (the conservative replay also stops after 8); x9 complete (1.009 s), x10 complete (1.121 s), reported. The two replays differ by at most 3 ms in finish and never in where they stop, on either side, at x5 to x11. Every bar (2a to 2d) met.
+- *Pending:* rule 3 (3b and 3c) and rule 4's image step run in the PR's CI; rule 5's check after the regeneration (`rule_5_after`) runs on the reports' commit; rule 7 on ids3 after rollout.
+
+**Tooling as built (`tools/d61_measure.py`).** `unchanged --budget N` clamps each request's search budget as the hosted server does (`clamp_budget`, a test holds it equal to `server.hosted_request`) before both asks, and passes N to the merge-base child, which clamps before both of its matches and still asserts it imported the merge base's code (a test runs the child over a stub merge base). `unchanged_of` leaves a request out of the digest comparison only when the merge base stopped; a stop on this side alone counts as "stopped here, not at the merge base" (D61b's test of the old exclusion is changed to the new rule), and it lists the cohorts whose Graph (stated findings) partial was compared. `ruled(..., hosted_budget=True)` nests `rule_1_unchanged_hosted_budget` in the census report before it is bound. Every store `Served` starts records `status()['memory_tables']` (`MEMORY_TABLES_SEEN`). `compare_d61c` holds the counts 934, 934 and 270 as constants (`D61C_DIGESTS`) and also requires the page's and every used ruled seed's Graph among the compared, and the search-budget clamp each pass records: 1,000 on the hosted-budget pass, none on the other two (`D61C_CLAMPS`; code review F3). `ruled_c` first runs the provenance gate and checks rule 5's sets mechanically (`rule_5_before`: exactly the 17 reports, exactly the two files, 22 problems, no line of another kind; the gate counts 84 reports at that point, since `d61b-compare` is historical and `d61c-compare` not yet written, so rule 5's floor of 85 is the gate's own count once `d61c-compare-report.json` is committed), then the ruled job with `scope_c` and the hosted-budget pass, then `compare_d61c`, the scope and that check, into `verification/d61c-compare-report.json` (bound). `rule_5_after --output FILE` is rule 5's check after the ruled job's commit and the regeneration's, run by the coordinator (code review F2): the gate prints no problem line and 0 stale and counts at least 85 reports, and each of the five D61 reports and `d61c-compare-report.json` is tracked, not in the gate's `HISTORICAL` or `UNBOUND`, binds `demos/mockups/store_trajectory.py` at its current digest (which must differ from the merge base's) and carries the `result_sha256` of its own body; any miss is a non-zero exit. `speed_c` runs four fresh processes in ABBA order (the merge base from a `base_checkout` worktree, asserted), checks the load before each (above 3.0: exit 3, `SPEED_LOAD_TOO_HIGH`, no report), makes 3 warm-up rounds of the four stated templates, 21 unwrapped rounds, then 21 Graph calls with `store_partial.parts` wrapped in the child (the child imports `patterns.store_partial` by name, from the code root and asserted so, before its store starts, so the wrap does not depend on the warm-up; the evaluator still imports none of the code under test; code review F5), and computes the bars, the equal-work checks (no stop, one `partial_requests` per template on both sides and Graph's 10, one digest per template across both sides, one Graph case, and the copy: `memory_tables` 10 in each branch process and absent or 0 in each merge-base process, code review F4) and two replays, each unit-tested on a hand-computed sequence. The conservative replay puts all of a call's time outside the lattice before the first sub-request; the replay in order (code review F6) puts the time before the first sub-request first, each gap between sub-requests after the sub-request it follows, and the time after the last outside the guard (it only adds to the finish). Bar 2c (the branch completes at x8) reads the conservative replay, so it is no looser; bar 2d (the merge base stops at x7) reads the replay in order, which is stricter, since less time is on the clock when each sub-request is guarded. Both are in the report. Its `--output` is required, and writing under `verification/` needs `--ruled`. The image check: the throttled step compares the digest of every answer that did not stop (the warm-up's included) with the bound `hosted_digests`, prints the compared count per template, prints Graph's no-stop count (3a) and asserts no kill, every answer 200 and every wall under 2.0 s; the unthrottled step asserts that Graph did not stop and was digest-compared (3c).
+
+**Development runs (page cohort, seeds 4601 and 5201-5203; nothing ruled).** `unchanged` against a worktree of the merge base (d0c38ac): page census at each request's own budget, 934 answered requests compared, 60 refused with the same code (30 `INVALID_FACTOR`, 30 `VALUE_RELAXATION_MUST_WIDEN`), 0 failures, 934 partial digests equal, none excluded, Graph compared; the same with `--budget 1000`: 934, 0 failures, 934 equal, none excluded; seeds 4601 and 5201-5203 with `--budget 1000`: 36 of 36, 0 failures, 36 digests equal. `scope_c` on the branch: 0 failures, the served module among the changed paths. The image check's two Python blocks were run against an in-process store with the hosted budget clamp (no image): the throttled block compares 3 answers per template (2 repeats and the warm-up) equal to the committed `hosted_digests`, and fails on a planted recorded digest; the rule-10 comparison passes, and fails when Graph is planted as stopped or a digest is planted to differ (a stopped Tree is skipped, as before). After the code review, one branch child of `speed_c` with no warm-up and one repeat (no lock; not a measurement) wraps the partial and splits its time: 10 sub-requests, 9 gaps, 40.1 ms before the first, 0.5 ms after the last, 41.0 ms outside the lattice in all.
+
+**Disclosures.** (a) The implementer did not run `ruled_c`, `ruled_b`, `ruled` or `regenerate`, nor anything on seeds 7701-7760 or the labels `d61-rule` and `d61-defects-rule`; development data only (the page cohort, seeds 4601 and 5201-5203). (b) The tests' stores open copies of one snapshot built once by the real build (`store_served.build` patched to copy it into each store's own directory), so they differ only in how the copy into memory is made; each store starts and answers with the per-snapshot caches of `index_hull`, `index_simplify` and `store_conditions_coded` cleared (by the test, the modules unchanged), and the tests assert that each store ran its own facts query, hull ranges and coded sources (code review F1; with the clearing planted as a no-op, test (ii) fails). (c) The test of the snapshot guard was checked by hand to fail with the guard line removed ("FileNotFoundError not raised"). (d) The image check (rule 3) is untested here (no image build); the PR's CI runs it. (e) The development `speed_c` under the bench lock was not run: the implementer's session was refused the lock's shell commands by its permission settings. A functional check of `speed_c`'s four children (1 warm-up round, 2 repeats, no lock; not a measurement) ran: the merge-base children import the merge base's code (their status has no `memory_tables`), the branch's copy 10 tables, Graph asks 10 sub-requests on both sides, Sequence 6, Tree 5, Blank 0, every digest equal across the sides. (f) Rule 4's "every wall under 2.0 s" was not asserted in the throttled step before D61c (only printed); it is asserted now, as the rule says. (g) The truth stores of D61's arms (`d61_arms.served_over_births`, T and U) are also opened without `start()`, on views, like `served_over`; they are not counted in `memory_tables_seen` either. (h) Until the ruled job and the regeneration, three tests fail by design on the 17 stale reports (`test_report_provenance`: the committed reports bind their implementations, and an unlisted unbound report fails, which needs a clean gate; `test_d61_measure.RegenerateTable`'s stale set, D61's test, left as it is).
