@@ -17,6 +17,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from tools import bind_closure
 from tools import check_report_closure as check
 from tools import check_report_provenance as gate
 from tools import report_closure
@@ -455,6 +456,18 @@ class PendingTests(unittest.TestCase):
         present[new]['owner_ruling']['quote'] = 'b-report may stay pending'
         self.assertEqual(self.problems(present), [])
 
+    def test_a_new_key_admitted_by_a_ruling_may_be_pending_at_most_28_days_after_it(self):
+        """The coordinator's clarification: the ruling commit is dated 2026-12-17 (fixed), so 2027-01-14 (+28 days) passes and
+        2027-01-15 (+29) fails."""
+        new = 'verification/b-report.json'
+        ruling_commit = commit(self.root, 'Owner: b-report may stay pending until its rerun')
+        ruled = {**self.base_pending, new: {'missing': ['x.py'], 'until': '2027-01-14', 'reason': 'r',
+                                            'owner_ruling': {'commit': ruling_commit, 'quote': 'b-report may stay pending'}}}
+        self.assertEqual(self.problems(ruled), [])
+        ruled[new]['until'] = '2027-01-15'
+        self.assertEqual(self.problems(ruled), [f'{new}: its `until` 2027-01-15 is more than 28 days after its owner ruling '
+                                                f'({ruling_commit[:12]}, 2026-12-17)'])
+
     def test_d62_pending_keys_may_not_grow_against_the_base(self):
         problems = self.problems(self.base_pending, keys=frozenset({self.KEY, 'verification/b-report.json'}))
         self.assertTrue(any(p.startswith('D62_PENDING_KEYS grows') for p in problems), problems)
@@ -613,6 +626,86 @@ class LedgerTests(unittest.TestCase):
         self.assertFailsWith(redundant, 'binds README.md, which is not required')
 
 
+class BindTests(unittest.TestCase):
+    """`tools/bind_closure.py` writes an entry only when every rule 5 check passes, one positive case per evidence kind."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = new_repo(folder.name, {'README.md': 'start\n'})
+        self.p = commit(self.root, 'D99: the r report', {'tools/prod.py': PROD, 'tools/helper.py': 'H = 1\n',
+                                                          'tools/extra.py': 'E = 1\n', REPORT: report_text()})
+        patcher = patch.object(gate, 'ROOT', self.root)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.said = []
+
+    def bind(self, evidence):
+        st = mini_state(self.root, {REPORT: {'entries': ['tools/prod.py']}})
+        return bind_closure.bind(REPORT, evidence, st=st, out=self.said.append)
+
+    def ledger(self):
+        return check.load_ledger(self.root)
+
+    def test_content_rule_binds_the_missing_files_at_p(self):
+        commit(self.root, 'docs', {'README.md': 'later\n'})
+        self.assertEqual(self.bind('content_rule'), 0, self.said)
+        got = self.ledger()[REPORT]
+        self.assertEqual(got['producing_commit'], self.p)
+        self.assertEqual(set(got['artifacts']), {REPORT, 'tools/helper.py', 'tools/extra.py'})
+        self.assertEqual(got['evidence'], {'kind': 'content_rule'})
+        self.assertEqual(check.ledger_problems(mini_state(self.root, {REPORT: {'entries': ['tools/prod.py']}})), [])
+
+    def test_stated_binds_and_a_bad_quote_is_refused(self):
+        after = commit(self.root, 'docs', {'README.md': 'later\n'})
+        stated = commit(self.root, f'D99b. The ruled job at {after[:7]} wrote it', {REPORT: report_text() + '\n'})
+        self.assertEqual(self.bind(f'stated:{stated[:7]}:"The ruled job at {after[:7]}"'), 0, self.said)
+        self.assertEqual(self.ledger()[REPORT]['evidence'], {'kind': 'stated', 'commit': stated,
+                                                             'quote': f'The ruled job at {after[:7]}'})
+        (self.root / check.LEDGER).unlink()
+        self.assertEqual(self.bind(f'stated:{stated[:7]}:"The ruled job at 0000000"'), 1)
+        self.assertFalse((self.root / check.LEDGER).exists(), 'a refusal writes nothing')
+
+    def test_rerun_on_head_binds_and_elsewhere_is_refused_with_the_order_to_follow(self):
+        rerun = commit(self.root, 'rerun the r report', {REPORT: report_text(value=3)})
+        self.assertEqual(self.bind(f'rerun:{self.p}'), 1)
+        self.assertTrue(any('commit the rerun report first, then bind' in line for line in self.said), self.said)
+        self.assertEqual(self.bind(f'rerun:{rerun}'), 0, self.said)
+        commit(self.root, 'bind the rerun')
+        self.assertEqual(check.ledger_problems(mini_state(self.root, {REPORT: {'entries': ['tools/prod.py']}})), [])
+
+    def test_a_file_touched_since_p_is_refused(self):
+        commit(self.root, 'touch', {'tools/helper.py': 'H = 2\n'})
+        self.assertEqual(self.bind('content_rule'), 1)
+        self.assertTrue(any('tools/helper.py is touched by a commit in P..HEAD' in line for line in self.said), self.said)
+
+
+# ---- rule 6 ----------------------------------------------------------------------------------------------------------
+class GateReadsTheLedgerTests(unittest.TestCase):
+    def test_planted_a_one_byte_change_to_series_values_makes_the_gate_name_the_ledger(self):
+        """D61b's instance closed: in a temporary copy of the tree (the tracked files, as they are in the working tree), a
+        one-byte change to patterns/series_values.py makes the gate name verification/closure-bindings.json and that file."""
+        tracked = subprocess.run(['git', 'ls-files', '-z'], cwd=check.ROOT, capture_output=True, text=True,
+                                 check=True).stdout.split('\0')
+        self.assertIn(check.LEDGER, tracked)
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            for path in filter(None, tracked):
+                source = check.ROOT / path
+                if source.is_file():
+                    (root / path).parent.mkdir(parents=True, exist_ok=True)
+                    (root / path).write_bytes(source.read_bytes())
+            run_git(root, 'init', '-q')
+            run_git(root, 'add', '-A')
+            victim = root / 'patterns/series_values.py'
+            victim.write_bytes(victim.read_bytes() + b' ')
+            out = io.StringIO()
+            with patch.object(gate, 'ROOT', root), contextlib.redirect_stdout(out):
+                code = gate.main()
+        self.assertEqual(code, 1)
+        self.assertIn(f'::error::{check.LEDGER}: patterns/series_values.py no longer matches its recorded digest', out.getvalue())
+
+
 # ---- rule 7 ----------------------------------------------------------------------------------------------------------
 class CiTests(unittest.TestCase):
     def contracts(self):
@@ -658,8 +751,8 @@ class CiTests(unittest.TestCase):
         for workflow, step in {(w['workflow'], w['step']) for w in check.VERIFIED_BY_CI.values()}:
             with self.subTest(step=step):
                 text = (check.ROOT / workflow).read_text()
-                self.assertIn(f'name: {step}', text)
-                renamed = text.replace(f'name: {step}', f'name: {step} (renamed)')
+                self.assertEqual(text.count(step), 1)
+                renamed = text.replace(step, f'{step} (renamed)')
                 problems = check.ci_problems(check.State(), workflows={workflow: renamed})
                 self.assertTrue(any(f'step "{step}"' in p and 'does not exist' in p for p in problems), problems)
 

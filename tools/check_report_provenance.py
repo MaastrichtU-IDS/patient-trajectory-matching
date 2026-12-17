@@ -212,7 +212,20 @@ HISTORICAL = {'verification/v24-release-manifest.json', 'verification/v25-releas
               'verification/d61-regeneration-report.json',
               # D61c: D61b's comparison report records D61b's comparison against D61b's merge base by D61b's tool (`ruled_b`, the
               # precedent of `d61-regeneration-report` above); D61c writes its own, bound (`verification/d61c-compare-report.json`).
-              'verification/d61b-compare-report.json'}
+              'verification/d61b-compare-report.json',
+              # D62 requires every bound report to bind its producer's code (`tools/check_report_closure.py`). Five reports are
+              # frozen instead (coordinator as the owner's delegate, D62 plan finding 4), each with its reason:
+              # - d44b-exclusions-latency-verdict: paired verdict against a reference commit (D48b era); D55 precedent; frozen by
+              #   the coordinator as owner delegate, D62;
+              # - d48b-search-latency-verdict: paired verdict against a reference commit (D48b era); D55 precedent; frozen by the
+              #   coordinator as owner delegate, D62;
+              # - matcher-comparison-report: paired verdict against a reference commit (D48b era); D55 precedent; frozen by the
+              #   coordinator as owner delegate, D62;
+              # - claim-projection-report: no producer in the tree;
+              # - local-claim-projection-report: no producer in the tree.
+              'verification/d44b-exclusions-latency-verdict.json', 'verification/d48b-search-latency-verdict.json',
+              'verification/matcher-comparison-report.json',
+              'verification/claim-projection-report.json', 'verification/local-claim-projection-report.json'}
 
 
 # D61b: a tracked, non-historical report that binds nothing (no artifact map the gate recognises and no build record) used to be

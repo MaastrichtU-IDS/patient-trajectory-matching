@@ -55,6 +55,7 @@ CLOSURE_STEP = "Committed reports bind their producers' code (D62)"
 RULE7_STEP = 'D62 rule 7: R1 verifiers reproduce their committed reports'
 SEMANTIC_LOCK = 'patterns/requirements-semantic.lock.txt'
 HISTORY_REQUIRED = 'HISTORY_REQUIRED'
+OWNER_RULING_DAYS = 28
 
 # Rule 2. Each bound report's producer: `entries` (specs), `how` it was established, and an optional `writer` (a file the
 # entry calls to write the report, through which the report's profile is plausible). `how`: 'table' (a tool's own table of
@@ -948,6 +949,13 @@ def pending_problems(base, st=None):
                 problems.append(f'{name}: a new pending key (not in D62_PENDING_KEYS) without owner_ruling {{commit, quote}}')
             elif quote not in git(st.root, 'log', '-1', '--format=%B', commit):
                 problems.append(f'{name}: its owner_ruling quote does not occur in the message of {commit[:12]}')
+            else:
+                # Coordinator's clarification (D62, before measuring): route 3's "at most 4 weeks" holds for a key admitted by
+                # an owner ruling: its `until` is no later than the ruling commit's committer date plus 28 days.
+                ruled = datetime.datetime.fromisoformat(git(st.root, 'log', '-1', '--format=%cI', commit).strip()).date()
+                if until and until > ruled + datetime.timedelta(days=OWNER_RULING_DAYS):
+                    problems.append(f'{name}: its `until` {until} is more than {OWNER_RULING_DAYS} days after its owner ruling '
+                                    f'({commit[:12]}, {ruled})')
         if present and name in base_pending:
             grown = set(entry.get('missing') or ()) - set(base_pending[name].get('missing') or ())
             for f in sorted(grown):
@@ -965,10 +973,12 @@ def pending_line(st):
 
 
 # ---- rule 5 ----------------------------------------------------------------------------------------------------------
-def ledger_problems(st=None, head='HEAD'):
+def ledger_problems(st=None, head='HEAD', binding=False):
     """Rule 5, per ledger entry: P is an ancestor of HEAD; every newly bound file exists at P, is touched by no commit in
     P..HEAD and has P's blob; the run-tree witness holds; the report is bound at its current digest; the entry binds exactly
-    required minus the report's own maps; and its evidence holds (`content_rule`, `stated` or `rerun`)."""
+    required minus the report's own maps; and its evidence holds (`content_rule`, `stated` or `rerun`). `binding` is
+    `tools/bind_closure.py` checking an entry it is about to write: a rerun entry not yet committed then needs P == HEAD, the
+    first parent of the commit that will introduce it."""
     st = st or State()
     problems = []
     audited = set(st.audited())
@@ -1049,7 +1059,11 @@ def ledger_problems(st=None, head='HEAD'):
         elif kind == 'rerun':
             recorded = p
             introduced = introducing_commit(st.root, name)
-            if introduced is None:
+            if introduced is None and binding:
+                if rev(st.root, head) != p:
+                    problems.append(f'{tag}: rerun P {p[:12]} is not HEAD: commit the rerun report first, then bind on that '
+                                    'commit (P becomes the first parent of the commit that introduces the entry)')
+            elif introduced is None:
                 problems.append(f'{tag}: a rerun entry not yet committed (its introducing commit is not in the history)')
             else:
                 if first_parent(st.root, introduced) != p:
