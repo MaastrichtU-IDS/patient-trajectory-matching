@@ -759,7 +759,8 @@ class CiTests(unittest.TestCase):
     def test_dropping_fetch_depth_from_the_profile_job_fails(self):
         text = self.contracts()
         self.assertIn('fetch-depth: 0', text)
-        dropped = re.sub(r'\n\s+with:\n\s+fetch-depth: 0', '', text, count=1)
+        dropped = re.sub(r'\n +fetch-depth: 0 *(?=\n)', '', text, count=1)
+        self.assertNotIn('fetch-depth: 0', dropped)
         problems = check.ci_problems(check.State(), workflows={check.CONTRACTS: dropped})
         self.assertIn(f'{check.CONTRACTS}: job profile\'s actions/checkout lacks fetch-depth: 0 (the check needs history)', problems)
 
