@@ -205,6 +205,10 @@ Earlier version reports are explicit about their own limits:
 | `exact-interval-report.json` | Conformance and RDF round trip for `exact-interval-1.0` |
 | `structural-report.json` | `full_owl_reasoning_tested: false`, `production_services_tested: false` |
 
+### Reports bind their producers' code (D62)
+
+`tools/check_report_provenance.py` fails when a file a committed report binds changes. Until D62 a report bound only what its tool's own list named, and 76 of the 79 audited reports missed repository code their producer loads (1,229 pairs; `patterns/series_values.py` alone in 36). `tools/check_report_closure.py` (CI, `contracts.yml`, with the full history) now requires every bound report to bind its producer's static closure: 44 reports are bound through `verification/closure-bindings.json` without rerunning (each entry proved against its producing commit), 9 are re-run and compared whole by CI (the eight synthetic R1 verifiers and the research journey), 3 already bound everything, and 5 are frozen as historical with their reasons. The 23 reports whose rerun belongs to the coordinator (d60 and the public-demo, Linux-workflow and timed reruns) are pending until 2027-01-14 at the latest, with their exact missing sets; that list may only shrink. No report or producing tool changed. The procedure when a change stales reports is in [design.md](design.md), principle 7; decision log, D62.
+
 ## What passing does not establish
 
 The original exclusions in [addendum 2.4 §8](../addenda/specification-2.4.md) establish a limited verification scope. After adding the discrete bounded profile, the following remain outside the demonstrated capabilities:

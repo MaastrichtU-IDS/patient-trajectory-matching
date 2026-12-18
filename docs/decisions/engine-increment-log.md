@@ -8250,3 +8250,246 @@ required. Rule 7 is recorded after rollout. If rule 2 is "not run" after its ret
 - Tree: 10 of 10 complete (5 sub-requests); main 146-159 ms, `partial_ms` 316-540, wall 0.51-0.74 s (0.2.6: wall 1.01-1.11 s).
 
 The revert trigger did not fire. The plan's estimate for ids3 (call about 0.85-1.0 s, lattice complete) held; Graph's largest wall, 1.06 s, leaves about 0.44 s before the 1.5 s deadline and about 0.94 s before the 2.0 s kill. As under D61b, the throttled CI proxy (0 of 10 at `--cpus=0.3`) was more pessimistic than the cluster. D61c is closed.
+
+## D62 Every bound report binds the code its producing tool loads, and CI keeps it so
+
+*Status:* **rules 1(a)-(e), 2-6 and 8 met; d60 rerun byte-identical and bound by rerun; rule 7 in the PR's CI.** The coordinator's runs (2026-12-18, at the branch's final commits, development data only): **rule 1(a)**: for every Python producer file named in `PRODUCERS`, 43 of 43 (48 before the review's freezes and the CI class), `toplevel(file)` equals the repository files in `sys.modules` after importing it, 0 differences; **rule 1(e)**: the 11 `.cjs` subcommands traced under node (`trace/run_all.sh`'s hooks), every run exit 0, **0 files loaded outside the branch's own static closure** (`State.closure`); static files not loaded: d46 reference 3, d52d 1 each, d60 12; **d60's rerun** (`d60_stop_grouping.cjs census`, its declared seeds 5201-5230 and 6303-6330, at a468031, 82 s): every rule met and the report **byte-identical** to the committed one, so D61's page edits did not move d60's figures: stale in binding only, not in fact. It is bound by `rerun:a468031` (66b4358) and removed from `CLOSURE_PENDING` in the same change; the pending-set test now plants on a report that stays pending (77fd79d); **rule 8**: 11 changed paths, none in the base's 203-file closure union. On the final tree: the closure check 0 problems (79 reports checked, 9 verified by CI, 3,088 required pairs, 2,834 bound, 45 ledger entries; **22 reports pending, 254 files, until 2027-01-14**); the gate 81 reports, 5,160 bindings, 0 stale; suites `tools.test_report_closure` + `tools.test_report_provenance` 99 OK, `discover -s tools` 804 OK (6 skipped), `discover -s app` 218 OK, ci-local 118 of 118. The implementer's session ended with a machine restart after checkpoint 2 (its commits were intact); the coordinator verified checkpoint 2 and ran the rest. Implemented on `feature/d62-closure-bindings` from main a660444. No report's bytes and no producing tool changed; no served file changed, so no release.
+
+*Context:* `tools/check_report_provenance.py` (the gate) recognises any dict of repository paths to sha256 digests in a committed report as an artifact map and fails when a bound file changes. But each report's maps list only what its tool's hand-written `ARTIFACTS` named. The plan's audit (outside the repository, `~/ptm-local/d62/`, with its independent review) found that for **76 of the 79 audited reports** the producer loads repository code the maps omit, **1,229 (report, file) pairs**: `patterns/series_values.py` was loaded but unbound in 36 reports, `patterns/store_conditions_relative.py` in 27. A change to such a file staled the report silently. The review found one report possibly stale in fact: `d60_stop_grouping.cjs` runs `demos/mockups/trajectory/app.js` and `patient-first/app.js` in `vm` through wrappers, binds neither, and `trajectory/app.js` changed twice after d60's run.
+
+**Change.**
+1. `tools/report_closure.py` (new): the static closure of a producer (`Repo`, `closure`, `file_edges`, `py`, `js`, `toplevel`, `edge_kind`, `blob`). Edges: Python imports anywhere (module-level ones flagged), relative imports, `import_module('<literal>')`, `spec_from_file_location` with a literal or a module constant, `-m mod` and `python -c 'import x'` in run-like calls, repository paths (literal or module constant) in subprocess-like calls, JS `require('./...')`, and in JS any string literal naming a tracked `.js/.cjs/.mjs` file (review F1); `.py` and data literals count in JS only inside a run/exec/spawn call. `path::handler` cuts a multi-subcommand tool inside its own file only. `DYNAMIC` resolves five non-literal sites; an unresolved site fails the check. It reproduces the planner's `closure2.json` for all 79 producers exactly.
+2. `tools/check_report_closure.py` (new): `PRODUCERS` (79), `NO_PRODUCER` (the v26 manifest and the ledger), `VERIFIED_BY_CI` (9), `EXEMPT` (6, each tied to its from-file's blob), `D62_PENDING_KEYS` (23) and `CLOSURE_PENDING`; `producer_problems`, `exempt_problems`, `coverage_problems`, `ledger_problems`, `pending_problems(base)`, `ci_problems`, `scope_d62(base)`. On a shallow clone it exits 2 with `HISTORY_REQUIRED` and no verdict.
+3. `verification/closure-bindings.json` (new, `closure_bind_v1`): the ledger. **44 entries** (37 `content_rule`, 7 `stated` at f591021, "The ruled job at 08a127b"), **835 pairs**. Each entry binds the report itself at its current digest, so rewriting the report invalidates the entry.
+4. `tools/bind_closure.py` (new): writes or replaces one entry after every rule 5 check, or refuses with the reasons. `rerun:P` needs P = HEAD: commit the rerun report first, then bind.
+5. Five reports frozen as HISTORICAL in the gate, each with its reason: `d44b-exclusions-latency-verdict`, `d48b-search-latency-verdict`, `matcher-comparison-report` (paired verdicts against a reference commit, D48b era; D55 precedent) and `claim-projection-report`, `local-claim-projection-report` (no producer in the tree).
+6. **23 reports pending** until 2027-01-14 with their exact missing sets (275 pairs): d60 (the coordinator's synthetic rerun before merge), R2 public-demo (11), R3 Linux-workflow (5), R4 timed benchmarks (6).
+7. CI (`contracts.yml`): the `profile` job checks out the full history (`fetch-depth: 0`) and runs "Committed reports bind their producers' code (D62)" after the provenance step; the `semantic-support` job runs "D62 rule 7: R1 verifiers reproduce their committed reports" (sha256 of the eight reports, the eight verifiers, sha256 again, `git diff --exit-code`). `research-prototype.yml` is unchanged.
+8. Docs: the procedure when a change stales reports, in `docs/design.md` under principle 7; `docs/status.md`.
+
+**Rules (fixed before measuring; frozen as amended after the review).**
+
+1. **The closure contains the code the producer loads.**
+   - *Evaluated by:* `report_closure`, through `tools/test_report_closure.py`. (a) and (e) are coordinator rules, recorded
+     in the log.
+   - *What must hold:*
+     - **(a) Import-time identity.** For each Python producer file named in `PRODUCERS`, `toplevel(file)` equals the
+       repository files in `sys.modules` after importing it in a subprocess, run where its dependencies are installed (the
+       semantic lock). Package modules are imported by name; others by `spec_from_file_location` with the tool's folder
+       first. Today: 48 of 48.
+     - **(b) One fixture per edge kind** in a temporary tree. Each must put its target into the closure:
+       - a function-level import;
+       - a relative import;
+       - `import_module('lit')`;
+       - `spec_from_file_location` with a literal path, and with a module constant;
+       - a module-constant path passed to `subprocess.run`;
+       - `-m pkg.mod`;
+       - `python -c 'import x'`;
+       - a JS `require`;
+       - a JS `run(['x.py'])`;
+       - **a JS object property holding `'demos/x/app.js'`, read through a wrapper** (F1).
+     - **(c) Unresolved dynamic loads fail.** `import_module(name)` outside `DYNAMIC` must surface as unresolved, and the
+       check must fail.
+     - **(d) Non-empty closures.** Each `PRODUCERS` entry's closure is non-empty and contains its entry files. For
+       `path::handler`, a handler that does not exist fails.
+     - **(e) Dynamic ⊆ static for every `.cjs` producer subcommand.** Each of these is traced in one development run
+       (smoke mode or a declared non-ruled seed, after `generate.py` has written the served cohort) with
+       `trace/run_all.sh`'s node hook and Python `sitecustomize`:
+       - d46 census, reference, usefulness;
+       - d47 census, reference, usefulness;
+       - d49 usefulness;
+       - d52d census, reference, usefulness;
+       - d60 census.
+
+       Every repository code file loaded or read must be in the static closure of the report's producer, and every run
+       must exit 0 (a failed run proves nothing). Today: 11 of 11 (finding 10). A file outside the closure is a failure
+       of the helper. Fix the edge rule, never the trace.
+   - *Silently skipped:*
+     - libraries and node builtins;
+     - paths built at run time;
+     - Python embedded in JS strings (`d46_windows.cjs:558`, `d47_page.cjs:496`, both importing `generate`, which both
+       bind);
+     - data reads (advisory);
+     - **reads at a ref** (`git show BASE:path`, in D60's parity and `d44_measure.py:74`);
+     - **tree-state observations**, facts about the whole tree recorded at run time rather than functions of loaded code:
+       - `git diff --name-only BASE` scope checks: `d61_measure.py:1837`, `e1_measure.py:587`, `e3_evaluate.py:450`,
+         `e3_measure.py:787`, `d48_measure.py:360`, `benchmark_count_requests.py:336`, `d49_flip.cjs:276`;
+       - the gate's own output (`d61_measure.py:2218`, `e0c_measure.py:875`). The gate exemption is one instance.
+
+     The closure over-approximates function-level reach, and the four multi-subcommand tools are cut only inside their
+     own file. It under-approximates only through `EXEMPT` and the classes above. (e) is what holds the `.cjs` side to
+     that.
+2. **Every bound report has a declared, plausible producer.**
+   - *Evaluated by:* `producer_problems`.
+   - *What must hold:*
+     - every report the gate counts as bound has exactly one `PRODUCERS` entry, or is in `NO_PRODUCER`, which is exactly
+       `{v26-release-manifest, closure-bindings}`;
+     - every entry file exists;
+     - an entry for a report that is not bound fails as stale;
+     - **plausibility (F8):** the report's `profile` or `schema` value, or its file stem, occurs literally in an entry
+       file, or in the entry's named `writer`. Today 78 pass through an entry file and 1 through its writer
+       (`source-record-catalogue-demo-report` → `patterns/source_record_catalogue.py`). There are no exceptions;
+     - for every report in `d61_measure.REGENERATED`, the table's tool equals the entry's file, and for e0c, e0d and e3d
+       the table's subcommand equals the entry's handler.
+   - *Non-vacuity:*
+     - the audited count is exactly 79;
+     - a test drops an entry and requires a failure naming that report;
+     - a test changes a report's `profile` in a copy and requires a failure;
+     - a test names a `writer` that lacks the needle and requires a failure.
+3. **Exemptions are few, justified and live.**
+   - *Evaluated by:* `exempt_problems`.
+   - *What must hold:*
+     - `EXEMPT` is exactly six entries:
+       - (producer `tools/e1_evaluate.py`, `e1b2_evaluate.py`, `e1d_evaluate.py`, `e3_evaluate.py`):
+         `tools/e0_measure.py` → `demos/mockups/e0_requests.cjs`, run edge. Only `requests_of` runs node; it is reached
+         only from `arms_seed` (`e0_measure.py:366,436,439,533`), and these tools call neither;
+       - (producer `tools/e0c_measure.py`) `tools/e0c_measure.py` → `tools/check_report_provenance.py`, run edge;
+       - (producer `tools/d61_measure.py`) `tools/d61_measure.py` → `tools/check_report_provenance.py`, function-level.
+
+       The last two are tree-state observations, granted by the owner's delegate at review;
+     - each edge's kind per `edge_kind` is `'function'` or `'run'`, never `'top'`;
+     - each edge is reachable from its producer;
+     - **each entry's `from_blob` equals `blob(from)`.** A change to the from-file fails the check until the entry's
+       argument is re-made and its blob updated (F7).
+   - *Non-vacuity:* tests add an exemption on a module-level import, on a missing edge, and with a wrong `from_blob`.
+     Each must fail.
+4. **No bound report misses a file of its producer's closure, and the debt can only shrink.**
+   - *Evaluated by:* `coverage_problems` and `pending_problems(base)`, both run by `check_report_closure.main` in CI.
+   - *What must hold:*
+     - for each audited report, one of three holds:
+       - it is in `VERIFIED_BY_CI`;
+       - required − bound = ∅;
+       - required − bound equals `CLOSURE_PENDING[report]['missing']` exactly (a pending set that is too large or too
+         small both fail, and a pending entry with nothing missing fails as stale);
+     - **burn-down (F2):**
+       - every pending entry has an `until` date. A run on or after that date fails;
+       - `CLOSURE_PENDING` keys ⊆ `D62_PENDING_KEYS`. A new key fails unless its entry carries
+         `owner_ruling: {commit, quote}` and the quote occurs in that commit's message;
+       - against the merge base (`git show BASE:tools/check_report_closure.py`, parsed with `ast`, never imported), each
+         report's pending set ⊆ the base's set, and no `until` date is later than the base's;
+       - the run prints "closure pending: N reports, M files, earliest until YYYY-MM-DD" every time, then the reports
+         checked, required pairs, bound pairs, and advisory reads.
+   - *Non-vacuity:*
+     - a test removes `patterns/series_values.py` from `d46-window-census-report`'s ledger entry in memory and requires
+       exactly one problem naming that pair;
+     - a temporary tree whose producer gains a function-level import must fail;
+     - a test moves `until` into the past and requires a failure;
+     - a test adds a new pending key with no ruling and requires a failure;
+     - a test grows one pending set against a stub base and requires a failure;
+     - the reports checked must equal the gate's bound count minus `NO_PRODUCER`.
+5. **Every rebind names its producing commit, and its identity is proved per file.**
+   - *Evaluated by:* `ledger_problems`.
+   - *What must hold, for each entry:*
+     - P is an ancestor of HEAD;
+     - for every file in `artifacts` other than the report: it exists at P, **no commit in P..HEAD touches it**
+       (`git log P..HEAD -- file` is empty), and its recorded blob equals `git rev-parse P:file`;
+     - **run-tree witness:** every digest in the report's own maps, as recorded at R, equals the file at P under either
+       digest convention. R is P for `content_rule` and `rerun`, and COMMIT for `stated`. The witness cannot see
+       uncommitted edits to the newly bound files themselves; the log says so;
+     - the report's own path is in `artifacts` with its current sha256;
+     - `artifacts` − {report} = required − own maps, exactly. That is rule 4 restated per entry, so an entry cannot go
+       partly redundant or partly short;
+     - the evidence holds:
+       - `content_rule`: the check recomputes P (`--topo-order`) and requires equality;
+       - `stated`: the quote occurs in COMMIT's message and contains P's short hash, COMMIT changes the report, the
+         report's stripped content at COMMIT equals today's, and P is COMMIT's first parent;
+       - `rerun`: P is the first parent of the commit that introduced the entry (oldest commit by
+         `git log --reverse -S'"<report>"' -- ledger`), and the report is unchanged since that commit or changed only in
+         it.
+   - *History (F6):*
+     - `main` first checks `git rev-parse --is-shallow-repository`. If the clone is shallow, it exits **2** with
+       `HISTORY_REQUIRED` and no verdict line. That is neither a pass nor a staleness claim;
+     - the `profile` job has `fetch-depth: 0`, and `ci_problems` parses `contracts.yml` and fails if that job's checkout
+       lacks it. So the condition cannot be dropped silently;
+     - unit tests never inspect the real repository's history; they build temporary repositories.
+   - *Non-vacuity:* temporary-repository tests, each requiring a failure:
+     - a file touched in P..HEAD, even when it is changed and changed back;
+     - a file absent at P;
+     - P not an ancestor (a squash);
+     - the report rewritten after binding;
+     - a wrong content-rule P;
+     - a `stated` commit that does not change the report;
+     - a quote missing from the commit;
+     - a witness mismatch (a report whose recorded digest differs from the file at P);
+     - a `rerun` entry whose P is not the first parent of its introducing commit;
+     - a shallow clone, which must exit 2.
+6. **The gate is unchanged in behaviour and closes D61b's instance.**
+   - *Evaluated by:* `tools/check_report_provenance.py` and `tools/test_report_provenance.py`.
+   - *What must hold:*
+     - 0 stale;
+     - reports checked = the merge base's + 1 (the ledger) − 5 (frozen);
+     - **planted:** in a temporary copy of the tree, a one-byte change to `patterns/series_values.py` makes the gate name
+       `verification/closure-bindings.json` and that file;
+     - the difference of `HISTORICAL ∪ UNBOUND` between the merge base and the branch is exactly the five frozen reports.
+       A test checks that, and each new HISTORICAL entry carries its reason.
+   - *Silently skipped:* HISTORICAL and UNBOUND reports, by design, and listed in `audit.md`.
+7. **The R1 reports are verified by CI, and the journey by its test.**
+   - *Evaluated by:*
+     - the `contracts.yml` job `semantic-support`, step "D62 rule 7: R1 verifiers reproduce their committed reports". It
+       runs `python -m patterns.<m>` for `verify_mixed_record_query`, `verify_measurement_claims`,
+       `verify_reviewed_record_mappings`, `verify_source_record_catalogue`, `verify_reviewed_measurement_mappings`,
+       `verify_measurement_source_catalogue`, `verify_prepared_measurement_session` and `verify_source_mixed_query`, then
+       `git diff --exit-code` on their eight reports;
+     - for the journey, `research-prototype.yml` job `research-workflow`, step "Run research workflow tests", through
+       `app/test_server.py`'s whole-report `assertEqual`;
+     - `ci_problems` checks that each `VERIFIED_BY_CI` step exists with that name, that its `run` text names the
+       producer, and that the semantic job installs `patterns/requirements-semantic.lock.txt`.
+   - *What must hold:* byte-identical. Planner and reviewer, independently: 8 of 8. Any difference is a miss that goes to
+     the coordinator. It is not committed as a refresh.
+   - *Non-vacuity:*
+     - the step prints the eight report paths with their sha256 before and after;
+     - a test renames the step in a parsed copy of the YAML and requires `ci_problems` to fail.
+8. **Scope.**
+   - *Evaluated by:* `scope_d62(base)`, run by the coordinator before merge.
+   - *Allowed:*
+     - `tools/report_closure.py`, `tools/check_report_closure.py`, `tools/bind_closure.py`,
+       `tools/test_report_closure.py`;
+     - `verification/closure-bindings.json`;
+     - `.github/workflows/contracts.yml`;
+     - `tools/check_report_provenance.py` and `tools/test_report_provenance.py`, **only** for the five HISTORICAL entries
+       and their set-difference test;
+     - `tools/check_test_counts.py`, `verification/test-count-report.json`;
+     - `docs/status.md`, `docs/decisions/engine-increment-log.md`, and the provenance section of the docs;
+     - by exact path, the reports the coordinator reruns (d60, R2-R4).
+   - *Untouched:*
+     - every path in the union of all producers' closures at the merge base, computed with the base's tree and the
+       branch's helper and tables, `EXEMPT` applied (203 files today: 102 `patterns/`, 41 `tools/`, 35 `demos/`, 19
+       `app/`, 5 `services/`, `reference_oracle.py`). The gate is outside the union only because of the exemption;
+     - every path under `patterns/`, `demos/`, `app/`, `services/`;
+     - every other report.
+   - *Non-vacuity:*
+     - `tools/check_report_closure.py` and the ledger are among the changed paths;
+     - the union contains `patterns/series_values.py` and `demos/mockups/trajectory/app.js`.
+
+**Ship rule.**
+
+Merge when rules 1(b)-(d), 2-6 and 8 hold, rule 7 holds in the PR's CI, and rules 1(a) and 1(e) are recorded by the
+coordinator with no dynamic-not-static file.
+
+The 23 reports of `D62_PENDING_KEYS` (d60 and R2-R4) are each either rerun by the coordinator and bound with `rerun:P`,
+or pending with `until` = **2027-01-14** and their exact missing sets.
+
+d60's rerun is required before merge (the coordinator's: synthetic, on its declared non-ruled seeds 5201-5230 and
+6303-6330, minutes). A difference from the committed report is a finding sent to the coordinator. d60 then stays pending
+with that finding named. There is no automatic rebind and no freeze.
+
+No release: no served file changes.
+
+**Amendments before measuring (the coordinator's rulings, 2026-12-17).**
+- *Rule 7, the journey's step.* The plan named "Run research workflow tests", which does not exist in `research-prototype.yml`. `VERIFIED_BY_CI` names the real step, "Verify the integrated research journey through HTTP" (job `research-workflow`); the workflow is unchanged. For a discover step, "its run text names the producer" is mechanical, and both must hold: (i) the run text is a `unittest discover` with `-s DIR` and `-p PATTERN`, the producer lying directly in DIR and matching PATTERN (fnmatch); (ii) the producer contains the report's path as a literal (`app/test_server.py` compares the rebuilt journey report with the committed one). A renamed step, a changed `-s` or `-p`, and a producer that stops naming the report each fail `ci_problems` (planted tests).
+- *Rule 6, the set test.* D61c's set test is kept, not dropped: the test pins a660444's `HISTORICAL | UNBOUND` as a literal and asserts that it equals d0c38ac's literal plus `d61b-compare-report` (D61c's fact) and that the current set minus a660444's is exactly the five D62 freezes, each carrying its reason in the gate's comments.
+- *Rule 4, a pending key absent from the merge base's map.* The shrink and `until` checks apply to keys in the base's map; a key absent from it is governed by the key rule (in the base's `D62_PENDING_KEYS`, or a valid owner ruling); `D62_PENDING_KEYS` may not grow against the base. Clarification, to keep the procedure's "at most four weeks": a key admitted by an owner ruling must have `until` no later than the ruling commit's committer date plus 28 days (a planted test: +29 days fails).
+- *Rule 8, the provenance section of the docs* is `docs/design.md`, principle 7. `README.md` is untouched.
+- *Ledger encoding.* `evidence` is `{"kind": "content_rule"}`, `{"kind": "stated", "commit", "quote"}` or `{"kind": "rerun"}`; `producer` is the `PRODUCERS` spec.
+
+**Implementer's notes.**
+- Rule 1(b)'s fixture `python -c 'import x'` (a single statement) was not found by the prototype, which parsed embedded imports only in strings holding `;`, a newline or `sys.path`. Per rule 1 ("fix the edge rule"), any string after `-c` in a run-like call is now parsed; no real closure changed (`closure2.json` still reproduced exactly).
+- The witness cannot see uncommitted edits to the newly bound files themselves at the run; the repository's clean-worktree convention for ruled runs is the protection.
+- In 7 content-rule reports (d46 reference and usefulness, d49, e0b defects and soundness, e1d fidelity) the leading run includes digest-refresh commits that recorded real reruns "all equal" (D60 acd5bd5, D61 b540887, E1d b192154).
+- The 7 `stated` entries: `git log 08a127b..HEAD --name-only` at the branch touches none of their newly bound files (re-checked before binding).
+
+**Figures (implementer's run).** @@FIGURES@@
+
+**Disclosures.** The implementer ran no ruled seed or label, no timed, MIMIC-demo or Linux-workflow report, and nothing against the hosted server; `data/local-mimic/` was not touched. Runs: the synthetic cohort (`generate.py`), the eight synthetic R1 verifiers (8 of 8 byte-identical), and the test suites. Rules 1(a) and 1(e), d60's rerun, rule 8 and the R2-R4 reruns are the coordinator's.
+
+**Follow-up D62b (not part of D62).** New and rerun reports carry a runtime record of the modules actually loaded, children included (`runtime_record_v1`, `patterns/build_record.py`, and the node hook in the plan's `trace/`); the check then requires static module-level ⊆ record, and the ledger shrinks to the legacy reports.
