@@ -365,14 +365,22 @@ class CoverageTests(unittest.TestCase):
         self.assertTrue(problems[0].startswith('verification/grow-report.json: tools/extra.py is in its producer\'s closure'))
 
     def test_a_pending_set_too_large_or_too_small_fails(self):
-        victim = 'verification/configured-pressure-workload-report.json'
-        large = copy.deepcopy(check.CLOSURE_PENDING)
+        """Planted on its own pending entry (D62a: the real CLOSURE_PENDING may be empty): a ledger-bound report is dropped
+        from the ledger and made pending with its exact missing set, which passes; one file more or one fewer fails."""
+        victim = 'verification/d46-window-census-report.json'
+        ledger = {k: v for k, v in check.load_ledger(check.ROOT).items() if k != victim}
+        probe = check.State(ledger=ledger, pending={})
+        missing = sorted(probe.closure(victim)[0] - check.own_bound(probe.report(victim)))
+        self.assertTrue(missing)
+        exact = {victim: {'missing': missing, 'until': '2027-01-14', 'reason': 'planted'}}
+        self.assertEqual([p for p in check.coverage_problems(check.State(ledger=ledger, pending=exact)) if p.startswith(victim)], [])
+        large = copy.deepcopy(exact)
         large[victim]['missing'].append('demos/mockups/trajectory/not_there.js')
-        problems = check.coverage_problems(check.State(pending=large))
+        problems = check.coverage_problems(check.State(ledger=ledger, pending=large))
         self.assertTrue(any(p.startswith(victim) and 'too large' in p for p in problems), problems)
-        small = copy.deepcopy(check.CLOSURE_PENDING)
+        small = copy.deepcopy(exact)
         dropped = small[victim]['missing'].pop()
-        problems = check.coverage_problems(check.State(pending=small))
+        problems = check.coverage_problems(check.State(ledger=ledger, pending=small))
         self.assertTrue(any(p.startswith(f'{victim}: {dropped}') and 'not in its CLOSURE_PENDING set' in p for p in problems),
                         problems)
 
@@ -465,8 +473,29 @@ class PendingTests(unittest.TestCase):
                                             'owner_ruling': {'commit': ruling_commit, 'quote': 'b-report may stay pending'}}}
         self.assertEqual(self.problems(ruled), [])
         ruled[new]['until'] = '2027-01-15'
-        self.assertEqual(self.problems(ruled), [f'{new}: its `until` 2027-01-15 is more than 28 days after its owner ruling '
+        # today 2026-12-19, so the today + 28 bound (2027-01-16) holds and only the ruling's bound speaks (review F7, D62a)
+        self.assertEqual(self.problems(ruled, today=datetime.date(2026, 12, 19)), [f'{new}: its `until` 2027-01-15 is more than 28 days after its owner ruling '
                                                 f'({ruling_commit[:12]}, 2026-12-17)'])
+
+    def test_a_key_re_entering_the_pending_map_may_be_pending_at_most_28_days(self):
+        other = 'verification/b-report.json'
+        base = commit(self.root, 'base with two keys', {check.THIS: self.stub(self.base_pending, {self.KEY, other})})
+        keys = frozenset({self.KEY, other})
+        today = datetime.date(2026, 12, 17)
+        far = {**self.base_pending, other: {'missing': ['x.py'], 'until': str(today + datetime.timedelta(days=29)), 'reason': 'r'}}
+        self.assertEqual(self.problems(far, keys=keys, today=today, base=base),
+                         [f'{other}: a pending entry new against the merge base has `until` 2027-01-15, more than 28 days after '
+                          f'today ({today})'])
+        near = {**self.base_pending, other: {**far[other], 'until': str(today + datetime.timedelta(days=28))}}
+        self.assertEqual(self.problems(near, keys=keys, today=today, base=base), [])
+
+    def test_re_adding_d60_with_a_far_until_fails(self):
+        d60 = 'verification/d60-stop-grouping-census-report.json'
+        base = commit(self.root, 'base as main', {check.THIS: self.stub(check.CLOSURE_PENDING, check.D62_PENDING_KEYS)})
+        pending = {**check.CLOSURE_PENDING, d60: {'missing': ['demos/mockups/trajectory/app.js'], 'until': '2099-12-31',
+                                                  'reason': 'planted'}}
+        problems = self.problems(pending, keys=check.D62_PENDING_KEYS, base=base)
+        self.assertTrue(any(p.startswith(f'{d60}: a pending entry new against the merge base') for p in problems), problems)
 
     def test_d62_pending_keys_may_not_grow_against_the_base(self):
         problems = self.problems(self.base_pending, keys=frozenset({self.KEY, 'verification/b-report.json'}))
@@ -488,8 +517,8 @@ class PendingTests(unittest.TestCase):
         self.assertEqual(check.pending_problems(first, st), [])
         self.assertEqual(set(check.CLOSURE_PENDING) <= check.D62_PENDING_KEYS, True)
         self.assertEqual(len(check.D62_PENDING_KEYS), 23)
-        self.assertTrue(all(e['until'] == '2027-01-14' for e in check.CLOSURE_PENDING.values()))
-        self.assertRegex(check.pending_line(st), r'^closure pending: \d+ reports, \d+ files, earliest until \d{4}-\d\d-\d\d$')
+        # D62a: the map may be empty once every rerun is bound; then the line reads "earliest until -".
+        self.assertRegex(check.pending_line(st), r'^closure pending: \d+ reports, \d+ files, earliest until (\d{4}-\d\d-\d\d|-)$')
 
 
 # ---- rule 5 ----------------------------------------------------------------------------------------------------------
@@ -603,8 +632,9 @@ class LedgerTests(unittest.TestCase):
         ledger = {'rule': check.LEDGER_RULE, 'reports': {REPORT: entry(self.root, self.p, {'kind': 'rerun'})}}
         introducing = commit(self.root, 'bind the rerun', {check.LEDGER: json.dumps(ledger, indent=1)})
         problems = check.ledger_problems(mini_state(self.root, {REPORT: {'entries': ['tools/prod.py']}}))
-        self.assertTrue(any(f'is not the first parent of the entry\'s introducing commit {introducing[:12]}' in p
+        self.assertTrue(any(f'no commit in P..HEAD with first parent P {self.p[:12]} introduces this entry' in p
                             for p in problems), problems)
+        self.assertNotIn(introducing, ' '.join(problems))
 
     def test_10_a_shallow_clone_exits_2_with_history_required(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -624,6 +654,70 @@ class LedgerTests(unittest.TestCase):
         redundant = {REPORT: entry(self.root, self.p, {'kind': 'content_rule'},
                                    files=('tools/extra.py', 'tools/helper.py', 'README.md'))}
         self.assertFailsWith(redundant, 'binds README.md, which is not required')
+
+
+class SecondRerunTests(unittest.TestCase):
+    """A report can be rebound by a later rerun: `introducing_commit` is the commit that wrote its current entry (review F6,
+    D62a)."""
+
+    prods = {REPORT: {'entries': ['tools/prod.py']}}
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)
+        self.root = new_repo(folder.name, {'README.md': 'start\n'})
+        self.p = commit(self.root, 'D99: the r report', {'tools/prod.py': PROD, 'tools/helper.py': 'H = 1\n',
+                                                          'tools/extra.py': 'E = 1\n', REPORT: report_text()})
+        p = patch.object(gate, 'ROOT', self.root); p.start(); self.addCleanup(p.stop)
+        self.said = []
+    def bind(self, ev):
+        self.said.clear()
+        return bind_closure.bind(REPORT, ev, st=mini_state(self.root, self.prods), out=self.said.append)
+    def problems(self):
+        return check.ledger_problems(mini_state(self.root, self.prods))
+    def first_binding(self):
+        r1 = commit(self.root, 'rerun 1', {REPORT: report_text(value=3)})
+        self.assertEqual(self.bind(f'rerun:{r1}'), 0, self.said)
+        return r1, commit(self.root, 'bind rerun 1')
+
+    def test_a_second_rerun_binds_and_holds(self):
+        self.first_binding()
+        commit(self.root, 'shared module changes', {'tools/helper.py': 'H = 2\n'})
+        self.assertTrue(self.problems())                      # stale, correctly
+        r2 = commit(self.root, 'rerun 2', {REPORT: report_text(value=4)})
+        self.assertEqual(self.bind(f'rerun:{r2}'), 0, self.said)
+        commit(self.root, 'bind rerun 2')
+        self.assertEqual(self.problems(), [])
+
+    def test_a_later_unrelated_ledger_change_listing_the_report_does_not_move_it(self):
+        self.first_binding()
+        led = json.loads((self.root / check.LEDGER).read_text())
+        led['reports']['verification/other.json'] = {'artifacts': {REPORT: 'x'}}   # another entry naming the report
+        commit(self.root, 'other binding', {check.LEDGER: json.dumps(led, indent=1)})
+        st = mini_state(self.root, self.prods, ledger={REPORT: led['reports'][REPORT]})
+        self.assertEqual(check.ledger_problems(st), [])
+
+    def test_merged_with_a_merge_commit_over_a_concurrent_ledger_change(self):
+        base = run_git(self.root, 'rev-parse', 'HEAD')
+        run_git(self.root, 'checkout', '-q', '-b', 'feature')
+        self.first_binding()
+        run_git(self.root, 'checkout', '-q', 'main')
+        commit(self.root, 'concurrent', {'README.md': 'main moved\n'})
+        run_git(self.root, 'merge', '-q', '--no-ff', '--no-edit', 'feature')
+        self.assertEqual(self.problems(), [])
+
+    def test_entry_committed_together_with_the_report_is_refused(self):
+        after = commit(self.root, 'docs', {'README.md': 'later\n'})
+        (self.root / REPORT).write_text(report_text(value=5))
+        led = {'rule': check.LEDGER_RULE, 'reports': {REPORT: entry(self.root, after, {'kind': 'rerun'})}}
+        commit(self.root, 'report and entry together', {check.LEDGER: json.dumps(led, indent=1)})
+        self.assertTrue(any('is not the report at P' in p for p in self.problems()), self.problems())
+
+    def test_an_entry_edited_after_its_introducing_commit_is_refused(self):
+        self.first_binding()
+        led = json.loads((self.root / check.LEDGER).read_text())
+        led['reports'][REPORT]['producing_commit'] = self.p
+        commit(self.root, 'repoint by hand', {check.LEDGER: json.dumps(led, indent=1)})
+        self.assertTrue(self.problems())
 
 
 class BindTests(unittest.TestCase):

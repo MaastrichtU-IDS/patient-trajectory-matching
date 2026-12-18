@@ -56,6 +56,9 @@ RULE7_STEP = 'D62 rule 7: R1 verifiers reproduce their committed reports'
 SEMANTIC_LOCK = 'patterns/requirements-semantic.lock.txt'
 HISTORY_REQUIRED = 'HISTORY_REQUIRED'
 OWNER_RULING_DAYS = 28
+# Route 3 (docs/design.md, principle 7): a pending entry is "at most four weeks out". Enforced for every entry new against
+# the merge base (review F7, D62a), on top of the owner-ruling bound above.
+NEW_PENDING_DAYS = 28
 
 # Rule 2. Each bound report's producer: `entries` (specs), `how` it was established, and an optional `writer` (a file the
 # entry calls to write the report, through which the report's profile is plausible). `how`: 'table' (a tool's own table of
@@ -537,10 +540,16 @@ def witness(root, report, p, recorded):
     return sorted(bad)
 
 
-def introducing_commit(root, report):
-    """The oldest commit whose diff of the ledger changes the number of occurrences of `"<report>"`."""
-    out = git(root, 'log', '--reverse', f'-S"{report}"', '--format=%H', '--', LEDGER).split()
-    return out[0] if out else None
+def introducing_commit(root, report, p, entry, head='HEAD'):
+    """The commit that wrote the report's current rerun entry: a non-merge commit in P..HEAD that changes the ledger, whose
+    first parent is P and whose ledger holds exactly `entry` for the report; None when there is none."""
+    for commit in git(root, 'rev-list', '--no-merges', f'{p}..{head}', '--', LEDGER).split():
+        if first_parent(root, commit) != p:
+            continue
+        raw = at(root, commit, LEDGER)
+        if raw is not None and (json.loads(raw).get('reports') or {}).get(report) == entry:
+            return commit
+    return None
 
 
 def first_parent(root, commit):
@@ -952,6 +961,9 @@ def pending_problems(base, st=None):
             base_until = _date(base_pending[name].get('until'))
             if until and base_until and until > base_until:
                 problems.append(f'{name}: its `until` {until} is later than the merge base\'s {base_until}')
+        elif present and until and until > st.today + datetime.timedelta(days=NEW_PENDING_DAYS):
+            problems.append(f'{name}: a pending entry new against the merge base has `until` {until}, more than '
+                            f'{NEW_PENDING_DAYS} days after today ({st.today})')
     return problems
 
 
@@ -1047,17 +1059,18 @@ def ledger_problems(st=None, head='HEAD', binding=False):
                     problems.append(f'{tag}: P {p[:12]} is not the first parent of the stated commit {commit[:12]}')
         elif kind == 'rerun':
             recorded = p
-            introduced = introducing_commit(st.root, name)
+            introduced = introducing_commit(st.root, name, p, entry, head)
             if introduced is None and binding:
                 if rev(st.root, head) != p:
                     problems.append(f'{tag}: rerun P {p[:12]} is not HEAD: commit the rerun report first, then bind on that '
                                     'commit (P becomes the first parent of the commit that introduces the entry)')
             elif introduced is None:
-                problems.append(f'{tag}: a rerun entry not yet committed (its introducing commit is not in the history)')
+                problems.append(f'{tag}: no commit in P..HEAD with first parent P {p[:12]} introduces this entry (a rerun '
+                                'entry not yet committed, or P is not the first parent of the entry\'s introducing commit)')
             else:
-                if first_parent(st.root, introduced) != p:
-                    problems.append(f'{tag}: P {p[:12]} is not the first parent of the entry\'s introducing commit '
-                                    f'{introduced[:12]}')
+                if git(st.root, 'diff', '--name-only', p, introduced, '--', name).strip():
+                    problems.append(f'{tag}: the report at the entry\'s introducing commit {introduced[:12]} is not the report '
+                                    f'at P {p[:12]} (commit the rerun report on P first)')
                 if git(st.root, 'log', '--format=%H', f'{introduced}..{head}', '--', name).strip():
                     problems.append(f'{tag}: the report changed after the commit that introduced its rerun entry')
         else:
