@@ -250,17 +250,6 @@ CLOSURE_PENDING = {
             'patterns/verify_indexed_source_windows.py', 'reference_oracle.py', 'services/__init__.py',
             'services/cohort.py',
         ]},
-    'verification/d60-stop-grouping-census-report.json': {
-        'until': '2027-01-14', 'reason': "D62: awaits the coordinator's rerun (rerun d60 synthetic (finding, not a refresh))",
-        'missing': [
-            'demos/mockups/d46_windows.cjs', 'demos/mockups/d49_flip.cjs', 'demos/mockups/option_sweep.js',
-            'demos/mockups/patient-first/app.js', 'demos/mockups/store_parity.py', 'demos/mockups/synthetic/generate.py',
-            'demos/mockups/trajectory/app.js', 'demos/mockups/trajectory/store_request.js', 'patterns/__init__.py',
-            'patterns/_resources.py', 'patterns/execution_store.py', 'patterns/series_values.py',
-            'patterns/store_conditions.py', 'patterns/store_conditions_coded.py', 'patterns/store_conditions_counts.py',
-            'patterns/store_conditions_gene.py', 'patterns/store_conditions_relative.py', 'patterns/synthetic_ingest.py',
-            'patterns/temporal_stn.py', 'patterns/trajectory_graph.py', 'patterns/trajectory_times.py',
-        ]},
     'verification/indexed-source-windows-demo-report.json': {
         'until': '2027-01-14', 'reason': "D62: awaits the coordinator's rerun (rerun R2 public demo)",
         'missing': [

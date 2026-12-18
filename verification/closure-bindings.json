@@ -242,6 +242,60 @@
    "producer": "tools/d54_census.py",
    "producing_commit": "43473031f68e540cef9288de6b1c3f956f3097df"
   },
+  "verification/d60-stop-grouping-census-report.json": {
+   "artifacts": {
+    "demos/mockups/d46_windows.cjs": "4dd74b041bae312578e5c856435d526ae7ad12ee6a2e6efd5b166b5a14461225",
+    "demos/mockups/d49_flip.cjs": "8626569e1c27e58c465afaf535c0af3f6089acf34a3a46d15bcff06481b280d2",
+    "demos/mockups/option_sweep.js": "b4b66e9e323b17fb4909cdc6e47d5832e497e639d6c23b9aa871814d3be6616c",
+    "demos/mockups/patient-first/app.js": "d90b68fac3e1a2cbf37b52eafafb722f28ba7fe202ec71c0cfa6f9f79355702e",
+    "demos/mockups/store_parity.py": "45c8de14a85b6fad4b42ef0fbce067f051a402338eb613c3200c2b49dc904bed",
+    "demos/mockups/synthetic/generate.py": "4a26cfa1f3f7fc17a1c58f8d1ea527a3e306ef11d26b4f1239da4cb11b8d3804",
+    "demos/mockups/trajectory/app.js": "651a06d702cf0340308b6fb958e3a2ab50d30adfdb8bda328c45e36e433e0703",
+    "demos/mockups/trajectory/store_request.js": "1f0062087aa0c268bcc1fa60646d7e99da62a8006d83c25d75fb1bc617d7558e",
+    "patterns/__init__.py": "4dca8a0a2001bcdbd2a0d0134815985beb9eb03d21148141cf4a6ebdcd3d960f",
+    "patterns/_resources.py": "67a4d20bd213c4dfd624c94e4a34c3bc6740917342d66b532f28d442dd06faf5",
+    "patterns/execution_store.py": "f0d4f571a84c813f2bcbec93252c2120d791bcf8da5fecae1f076a078cb1abff",
+    "patterns/series_values.py": "6c0ed200c4271b29d1601fedd188391e0442b9ed739d0e68a1893db2b5baf2ab",
+    "patterns/store_conditions.py": "89319858350209606a1833c8ed2635510346e0aba17ec9c8b9f2fe42c159a895",
+    "patterns/store_conditions_coded.py": "e66ee91491433512f2c11d6a0149c356a5f5ae943b25d17402642ece00bce3ed",
+    "patterns/store_conditions_counts.py": "db08318aeb4050f71bb372356b05b8eb433c62a0fcd50938c8ba1df3dcbb9fcf",
+    "patterns/store_conditions_gene.py": "35da9259b7d2a0f93dcd1ffd255e3fe6eb8d6a9ac7ed4e753434f1caedb689c6",
+    "patterns/store_conditions_relative.py": "5f7b32e5bf740a6b50998c3ca29df79a8a068ad6abe930670b901392ff88fee5",
+    "patterns/synthetic_ingest.py": "d378756c60efcac713b3ad7283511f7f7bdb63c797e225aa1b364279dc015108",
+    "patterns/temporal_stn.py": "e0daa63c5c10fab8bcc089e0fa615c2d48f177bdc38b8057e27a2f480ddafe9e",
+    "patterns/trajectory_graph.py": "0e983c63310d769f0cef26c0f2637cc7b77a6fe85eeec4353e275951f8276182",
+    "patterns/trajectory_times.py": "07e01e290f48839a89bb15b0fad041c9021c1cec709d8dd128b15ecee375233b",
+    "verification/d60-stop-grouping-census-report.json": "e9ed0aba7cbf8e72e37c25a2366740aa00661f9e97e6ba7525d92fd589677c52"
+   },
+   "blobs_at_producing_commit": {
+    "demos/mockups/d46_windows.cjs": "ff80d92a07235b5e4f2cbd6b1adaf71a4735f0f9",
+    "demos/mockups/d49_flip.cjs": "cb37f91c8f551857c2bae0e2225c86b188727d63",
+    "demos/mockups/option_sweep.js": "d1fdb27551077701882996c17e2d302a865b5961",
+    "demos/mockups/patient-first/app.js": "f721030e30562772ca4abcc306cda873cd1f823c",
+    "demos/mockups/store_parity.py": "e62d6935ed197c69b416369bc2b305670224d5cc",
+    "demos/mockups/synthetic/generate.py": "914d501c3bd562f61dc9caa1428f116e4601558d",
+    "demos/mockups/trajectory/app.js": "30bb3819297d5a75b40ff082ac3dd7d38ffc51d6",
+    "demos/mockups/trajectory/store_request.js": "98b078d77745a5abc13a0f635c0181b056c6f5ab",
+    "patterns/__init__.py": "cb334f7e1e6ac41fce655eac241ce145c7743bd9",
+    "patterns/_resources.py": "2f1e1a61017b4c25ca495ae7b81ae4cd9cf23afe",
+    "patterns/execution_store.py": "1ea8cf35cc7f16cc251d7e7e95730bac4040ea91",
+    "patterns/series_values.py": "9a36f48ba670f6fb316089b68ed36b69ebc68267",
+    "patterns/store_conditions.py": "25f021f1975e6ef41674578e06af53c36135a500",
+    "patterns/store_conditions_coded.py": "5109ff4e644f90c5eb95ea6114d55bdfda71bbaf",
+    "patterns/store_conditions_counts.py": "8515c670abd39bed98c876a5141097832a44c908",
+    "patterns/store_conditions_gene.py": "ef91557ad0a0901e6ec41dea073c7d079df4d0a6",
+    "patterns/store_conditions_relative.py": "e599fec4a6b98ec2fe7cdcd91dc776c7ecd51ef8",
+    "patterns/synthetic_ingest.py": "0c2911816a1a20a1dffb75d8c138a43d5845e402",
+    "patterns/temporal_stn.py": "89f8da9af658ec23d5d97a2e838eac665ebf1022",
+    "patterns/trajectory_graph.py": "555c89bdd35950d8ef50d91dc33e9dbf988137c4",
+    "patterns/trajectory_times.py": "e02ff1b5ed8b3e7e628644aa26325f8f64e85b97"
+   },
+   "evidence": {
+    "kind": "rerun"
+   },
+   "producer": "demos/mockups/d60_stop_grouping.cjs",
+   "producing_commit": "a46803100e1811850ab77df45e87d33fe10001b2"
+  },
   "verification/d61-arms-report.json": {
    "artifacts": {
     "demos/mockups/access.py": "bdd9232c060d8f9bc2d8069131f363f190f7fceafb46ca666125e373b5273ad1",
