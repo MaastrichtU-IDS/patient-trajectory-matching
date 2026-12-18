@@ -365,7 +365,7 @@ class CoverageTests(unittest.TestCase):
         self.assertTrue(problems[0].startswith('verification/grow-report.json: tools/extra.py is in its producer\'s closure'))
 
     def test_a_pending_set_too_large_or_too_small_fails(self):
-        victim = 'verification/d60-stop-grouping-census-report.json'
+        victim = 'verification/configured-pressure-workload-report.json'
         large = copy.deepcopy(check.CLOSURE_PENDING)
         large[victim]['missing'].append('demos/mockups/trajectory/not_there.js')
         problems = check.coverage_problems(check.State(pending=large))
