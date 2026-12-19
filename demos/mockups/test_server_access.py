@@ -920,11 +920,32 @@ class DeadlineReserveTests(unittest.TestCase):
     def test_the_kill_leaves_the_partials_reserve_beyond_its_deadline(self):
         # D61b: the guard is not a bound (a sub-request can be several times the longest before it, and the first has no
         # estimate), so the kill must stay `PARTIAL_RESERVE_S` beyond the deadline. A `PTM_MATCH_TIME_LIMIT` under 2.0 is accepted
-        # (anything in (0, 30]) and makes a hosted partial killable: documented in docs/execution-store.md, a follow-up to derive it.
+        # (anything in (0, 30]) and makes a hosted partial killable; the next test holds every deployed configmap to the reserve.
         from patterns import store_partial
         self.assertEqual(server.HOSTED_MATCH_TIME_LIMIT, 2.0)
         self.assertGreaterEqual(server.HOSTED_MATCH_TIME_LIMIT - store_partial.DEADLINE_S, store_partial.PARTIAL_RESERVE_S)
         self.assertEqual(store_partial.PARTIAL_RESERVE_S, 0.5)
+
+    def test_every_deployed_match_time_limit_leaves_the_reserve(self):
+        # The deadline does not follow `PTM_MATCH_TIME_LIMIT` (deriving it would change served code); instead every
+        # deployment the repository holds must configure a limit that leaves `PARTIAL_RESERVE_S` beyond `DEADLINE_S`, so
+        # lowering the limit in a configmap without lowering the deadline fails here, before it reaches a cluster. A
+        # deployment that does not set it gets `HOSTED_MATCH_TIME_LIMIT`, held by the test above.
+        import re
+        from patterns import store_partial
+        maps = sorted((ROOT / 'deploy').rglob('configmap.yaml'))
+        found = {}
+        for path in maps:
+            for line in path.read_text().splitlines():
+                hit = re.match(r'\s*PTM_MATCH_TIME_LIMIT:\s*["\']?([^"\'\s#]+)', line)
+                if hit:
+                    found[path.relative_to(ROOT).as_posix()] = hit.group(1)
+        self.assertIn('deploy/ids3/ptm/dev/configmap.yaml', found, ('the hosted deployment sets no limit any more', maps))
+        for where, raw in found.items():
+            with mock.patch.dict(os.environ, {'PTM_MATCH_TIME_LIMIT': raw}):
+                limit = server.match_time_limit_from(None, hosted=True)   # the server's own parse and bounds
+            self.assertGreaterEqual(limit - store_partial.DEADLINE_S, store_partial.PARTIAL_RESERVE_S,
+                                    (where, raw, 'leaves less than the reserve beyond the partial deadline'))
 
 
 @unittest.skipUnless(store_trajectory.COHORT.is_file(), 'run demos/mockups/synthetic/generate.py first')
