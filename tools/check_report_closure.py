@@ -141,8 +141,8 @@ PRODUCERS = {
     'verification/reviewed-pressure-overlap-report.json': {'entries': ['patterns/verify_pressure_overlap.py'], 'how': 'profile'},
     'verification/reviewed-record-mappings-report.json': {'entries': ['patterns/verify_reviewed_record_mappings.py'], 'how': 'profile'},
     'verification/source-mixed-query-report.json': {'entries': ['patterns/verify_source_mixed_query.py'], 'how': 'profile'},
-    'verification/source-record-catalogue-demo-report.json': {'entries': ['patterns/verify_source_record_catalogue.py'], 'how': 'profile',
-                                                              'writer': 'patterns/source_record_catalogue.py'},
+    # D62b: its writer, the CLI that writes it (`python -m patterns.source_record_catalogue`; D62a finding 4).
+    'verification/source-record-catalogue-demo-report.json': {'entries': ['patterns/source_record_catalogue.py'], 'how': 'writes'},
     'verification/source-record-catalogue-synthetic-report.json': {'entries': ['patterns/verify_source_record_catalogue.py'], 'how': 'profile'},
     'verification/unique-claim-review-demo-report.json': {'entries': ['patterns/verify_unique_claim_review.py'], 'how': 'profile'},
 }
@@ -277,6 +277,20 @@ def blob_at(root, commit, path):
     return done.stdout.strip() if done.returncode == 0 else None
 
 
+def tree_blobs(root, commit):
+    """{path: blob id} of every file in `commit`'s tree (one `git ls-tree`)."""
+    out = {}
+    for line in git(root, 'ls-tree', '-r', '-z', '--full-tree', commit).split('\0'):
+        if line:
+            meta, _, path = line.partition('\t')
+            out[path] = meta.split()[2]
+    return out
+
+
+def git_bytes(root, *args):
+    return subprocess.run(['git', *args], cwd=root, capture_output=True, check=True).stdout
+
+
 def conventions(data):
     """Both digest conventions of some bytes: the bytes, and `read_text()` (CRLF and CR normalised), as the gate accepts."""
     out = {hashlib.sha256(data).hexdigest()}
@@ -359,14 +373,24 @@ def witness(root, report, p, recorded):
     return sorted(bad)
 
 
+def same_run(old, new, report):
+    """D62b rule 2: two rerun entries for `report` describe the same run: the same producing commit, the same evidence and
+    the same digest of the report. Their bound files may differ (an amendment); each file is proved at P separately."""
+    return (isinstance(old, dict) and old.get('producing_commit') == new.get('producing_commit')
+            and old.get('evidence') == new.get('evidence')
+            and (old.get('artifacts') or {}).get(report) is not None
+            and (old.get('artifacts') or {}).get(report) == (new.get('artifacts') or {}).get(report))
+
+
 def introducing_commit(root, report, p, entry, head='HEAD'):
-    """The commit that wrote the report's current rerun entry: a non-merge commit in P..HEAD that changes the ledger, whose
-    first parent is P and whose ledger holds exactly `entry` for the report; None when there is none."""
+    """The commit that wrote the report's rerun entry: a non-merge commit in P..HEAD that changes the ledger, whose first
+    parent is P and whose ledger holds an entry for the report describing the same run as `entry` (`same_run`: the same P,
+    evidence and report digest; D62b lets a later commit amend the bound files); None when there is none."""
     for commit in git(root, 'rev-list', '--no-merges', f'{p}..{head}', '--', LEDGER).split():
         if first_parent(root, commit) != p:
             continue
         raw = at(root, commit, LEDGER)
-        if raw is not None and (json.loads(raw).get('reports') or {}).get(report) == entry:
+        if raw is not None and same_run((json.loads(raw).get('reports') or {}).get(report), entry, report):
             return commit
     return None
 
@@ -653,7 +677,7 @@ def exempt_problems(st=None):
                     used |= st.closure(name)[3]
                 except KeyError:
                     pass
-        if kind in ('function', 'run') and (src, e.get('to')) not in used:
+        if kind in ('function', 'run', 'read') and (src, e.get('to')) not in used:
             problems.append(f'{label}: not reachable from its producer')
         if e.get('from_blob') != st.repo.blob(src):
             problems.append(f"{label}: from_blob {e.get('from_blob')} is not {src}'s blob {st.repo.blob(src)}: the from-file "
@@ -797,12 +821,12 @@ def ledger_problems(st=None, head='HEAD', binding=False):
     """Rule 5, per ledger entry: P is an ancestor of HEAD; every newly bound file exists at P, is touched by no commit in
     P..HEAD and has P's blob; the run-tree witness holds; the report is bound at its current digest; the entry binds exactly
     required minus the report's own maps; and its evidence holds (`content_rule`, `stated` or `rerun`). `binding` is
-    `tools/bind_closure.py` checking an entry it is about to write: a rerun entry not yet committed then needs P == HEAD, the
-    first parent of the commit that will introduce it."""
+    `tools/bind_closure.py` checking an entry it is about to write: a rerun entry whose run no commit has introduced yet then
+    needs P == HEAD, the first parent of the commit that will introduce it; an amendment of an introduced run (D62b) does not."""
     st = st or State()
     problems = []
     audited = set(st.audited())
-    touched = {}
+    touched, head_blobs, blob_digests = {}, None, {}
     for name, entry in sorted(st.ledger.items()):
         tag = f'{LEDGER}: {name}'
         if name not in audited or name not in st.producers:
@@ -838,6 +862,19 @@ def ledger_problems(st=None, head='HEAD', binding=False):
                 problems.append(f'{tag}: {f} is touched by a commit in P..HEAD ({p[:12]}..), so P\'s run may not have seen it')
             elif blobs.get(f) != here:
                 problems.append(f'{tag}: {f}\'s recorded blob is not its blob at P {p[:12]}')
+            else:
+                # D62b (review finding 1): `git log` shows no diff for a merge commit, so a file changed only by a merge's own
+                # resolution is not in `touched`; HEAD's blob must still be P's. And the recorded digest must be of the bytes
+                # at P, so an entry cannot pair P's blob with another content's digest.
+                if head_blobs is None:
+                    head_blobs = tree_blobs(st.root, head)
+                if head_blobs.get(f) != here:
+                    problems.append(f'{tag}: {f} at HEAD is not its blob at P {p[:12]} (changed by a merge commit\'s own '
+                                    'resolution?)')
+                if here not in blob_digests:
+                    blob_digests[here] = conventions(git_bytes(st.root, 'cat-file', 'blob', here))
+                if artifacts.get(f) not in blob_digests[here]:
+                    problems.append(f'{tag}: {f}\'s recorded digest is not the digest of its content at P {p[:12]}')
         if name not in artifacts:
             problems.append(f'{tag}: the report itself is not in artifacts')
         elif artifacts[name] not in conventions((st.root / name).read_bytes()):

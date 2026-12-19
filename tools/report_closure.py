@@ -46,6 +46,8 @@ CODE_SUFFIXES = {'.py', '.js', '.cjs', '.mjs'}
 JS_SUFFIXES = {'.js', '.cjs', '.mjs'}
 SEARCH_ROOTS = ['', 'tools', 'demos/mockups', 'demos/mockups/synthetic', 'demos/presentation', 'patterns']
 RUN_PY = re.compile(r'^(run|check_output|check_call|call|Popen|run_path|run_module|spawn\w*|exec\w*|node\w*|python\w*|_?run_\w+|\w*_run)$')
+READ_CALLS = ('read_bytes', 'read_text', 'open')
+READ_STATEMENTS = (ast.Assign, ast.AugAssign, ast.AnnAssign, ast.Expr, ast.Return)
 RUN_JS = re.compile(r'\b(execFileSync|execSync|spawnSync|spawn|execFile|run|runPy|python|node)\s*\(')
 EMBED_IMPORT = re.compile(r'(?:^|[;\n]\s*|\bsys\.path[^\n;]*;\s*)(?:from\s+([\w.]+)\s+import|import\s+([\w., ]+))')
 JS_REQUIRE = re.compile(r"""require\(\s*(['"])([^'"]+)\1\s*\)""")
@@ -138,8 +140,8 @@ class Repo:
                     consts[node.targets[0].id] = got
 
         def new():
-            return {'imports': set(), 'top_imports': set(), 'runs': set(), 'reads': set(), 'refs': set(), 'attrs': set(),
-                    'unresolved': []}
+            return {'imports': set(), 'top_imports': set(), 'runs': set(), 'reads': set(), 'code_reads': set(), 'refs': set(),
+                    'attrs': set(), 'unresolved': []}
 
         out = {'top': new(), 'funcs': {}, 'assigns': {}, 'classes': {}, 'import_calls': set(), 'main_guard': new()}
 
@@ -192,6 +194,7 @@ class Repo:
             scope['runs'] -= scope['imports']
             scope['imports'].discard(path)
             scope['runs'].discard(path)
+            scope['code_reads'] -= scope['imports'] | scope['runs'] | {path}
         self._py[path] = out
         return out
 
@@ -213,6 +216,8 @@ class Repo:
         return None
 
     def _node(self, node, scope, here, consts, path, top):
+        if isinstance(node, READ_STATEMENTS) or isinstance(node, ast.withitem):
+            self._code_reads(node, scope, here)
         if isinstance(node, ast.Import):
             for a in node.names:
                 got = self.module(a.name, here)
@@ -281,6 +286,22 @@ class Repo:
         if isinstance(node, ast.Constant) and isinstance(node.value, str) and 'import ' in node.value and (
                 'sys.path' in node.value or '\n' in node.value or ';' in node.value):
             self._embedded(node.value, scope)
+
+    def _code_reads(self, node, scope, here):
+        """D62b rule 1: a tracked code-file string literal in a simple statement (or a `with` item) that calls `read_bytes`,
+        `read_text`, `open` or `.open` is a required read: its digest may be folded into the report's content (`evidence_selection.py:244` hashes
+        `bounded_reference.py` into a context id). Required, never followed: reading a file runs none of its imports. Only
+        literals in the statement count: a path held in a name (a module constant, an `ARTIFACTS` tuple) is not resolved."""
+        calls = any(isinstance(n, ast.Call) and (
+            (isinstance(n.func, ast.Attribute) and n.func.attr in READ_CALLS) or (isinstance(n.func, ast.Name) and n.func.id == 'open'))
+            for n in ast.walk(node))
+        if not calls:
+            return
+        for n in ast.walk(node):
+            if isinstance(n, ast.Constant) and isinstance(n.value, str):
+                got = self.path(n.value, here)
+                if got and pathlib.PurePosixPath(got).suffix in CODE_SUFFIXES:
+                    scope['code_reads'].add(got)
 
     def _embedded(self, code, scope):
         """Imports in Python source held in a string (run with `python -c`)."""
@@ -355,13 +376,13 @@ class Repo:
         return git_blob((self.root / path).read_bytes())
 
     def file_edges(self, path, handler=None):
-        """(imports, runs, reads, unresolved, top_imports) of one file: the whole file, or one handler's reach."""
+        """(imports, runs, reads, unresolved, top_imports, code_reads) of one file: the whole file, or one handler's reach."""
         suffix = pathlib.PurePosixPath(path).suffix
         if suffix in JS_SUFFIXES:
             e = self.js(path)
-            return e['imports'], e['runs'], e['reads'], e['unresolved'], e['imports']
+            return e['imports'], e['runs'], e['reads'], e['unresolved'], e['imports'], set()
         if suffix != '.py':
-            return set(), set(), set(), [], set()
+            return set(), set(), set(), [], set(), set()
         a = self.py(path)
         if handler is None:
             scopes = [a['top'], a['main_guard'], *a['funcs'].values()]
@@ -390,7 +411,8 @@ class Repo:
         runs = set().union(*(s['runs'] for s in scopes))
         reads = set().union(*(s['reads'] for s in scopes))
         unresolved = [u for s in scopes for u in s['unresolved']]
-        return imports, runs, reads, unresolved, a['top']['top_imports']
+        code_reads = set().union(*(s['code_reads'] for s in scopes)) - imports - runs
+        return imports, runs, reads, unresolved, a['top']['top_imports'], code_reads
 
     def closure(self, specs, producer=None):
         """(code files, reads, unresolved, exempt edges used) for entry specs. `producer` selects the exempt edges that apply
@@ -398,7 +420,7 @@ class Repo:
         KeyError."""
         cut = {(e['from'], e['to']): e for e in self.exempt if e['producer'] in ('*', producer)}
         used = set()
-        seen, reads, unresolved = set(), set(), []
+        seen, reads, unresolved, code_reads = set(), set(), [], set()
         stack = []
         for spec in specs:
             path, _, handler = spec.partition('::')
@@ -409,16 +431,21 @@ class Repo:
             if key in seen:
                 continue
             seen.add(key)
-            imports, runs, rd, unres, _ = self.file_edges(f, handler)
+            imports, runs, rd, unres, _, crd = self.file_edges(f, handler)
             reads |= rd
             unresolved += unres
+            for n in crd:                                   # D62b: required, never followed
+                if (f, n) in cut:
+                    used.add((f, n))
+                else:
+                    code_reads.add(n)
             for n in imports | runs:
                 if (f, n) in cut:
                     used.add((f, n))
                     continue
                 if pathlib.PurePosixPath(n).suffix in CODE_SUFFIXES and (n, None) not in seen:
                     stack.append((n, None))
-        files = {f for f, _ in seen}
+        files = {f for f, _ in seen} | code_reads
         return files, reads, sorted(set(unresolved)), used
 
     def toplevel(self, path):
@@ -434,7 +461,8 @@ class Repo:
         return seen
 
     def edge_kind(self, src, dst):
-        """'top' (a module-level import: never exemptable), 'function', 'run', or None (no such edge)."""
+        """'top' (a module-level import: never exemptable), 'function', 'run', 'read' (a code file whose bytes a statement
+        reads; D62b), or None (no such edge)."""
         if src.endswith('.py'):
             a = self.py(src)
             if dst in a['top']['top_imports']:
@@ -444,6 +472,8 @@ class Repo:
                 return 'function'
             if any(dst in s['runs'] for s in scopes):
                 return 'run'
+            if any(dst in s['code_reads'] for s in scopes):
+                return 'read'
             return None
         e = self.js(src)
         return 'top' if dst in e['imports'] else ('run' if dst in e['runs'] else None)

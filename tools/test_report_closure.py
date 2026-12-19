@@ -178,6 +178,49 @@ class ClosureEdgeTests(unittest.TestCase):
         self.assertEqual(repo.toplevel('tools/p.py'), {'tools/p.py', 'tools/top_mod.py'})
 
 
+class CodeReadTests(unittest.TestCase):
+    """D62b rule 1: a tracked code file whose bytes a statement reads (read_bytes, read_text, open) is required, not followed."""
+
+    files = {'patterns/__init__.py': '', 'patterns/ref.py': 'import refdep\n', 'patterns/refdep.py': 'X = 1\n',
+             'patterns/data.json': '{}\n'}
+
+    def closure(self, src):
+        tree = FixtureTree(self, {**self.files, 'patterns/p.py': src})
+        return tree.closure('patterns/p.py')[0], report_closure.Repo(tree.root, (), {})
+
+    def test_a_hashed_code_file_is_required_and_not_followed(self):
+        got, repo = self.closure('import hashlib, pathlib\nROOT = pathlib.Path(__file__).parents[1]\n'
+                                 'def cid():\n    return {p: hashlib.sha256((ROOT / p).read_bytes()).hexdigest()\n'
+                                 '            for p in ("patterns/ref.py",)}\n')
+        self.assertIn('patterns/ref.py', got)
+        self.assertNotIn('patterns/refdep.py', got, 'a read runs none of the file\'s imports')
+        self.assertEqual(repo.edge_kind('patterns/p.py', 'patterns/ref.py'), 'read')
+
+    def test_open_path_open_and_read_text_count(self):
+        for src in ('def f():\n    with open("patterns/ref.py") as fh:\n        return fh.read()\n',
+                    'import pathlib\ndef f():\n    with pathlib.Path("patterns/ref.py").open("rb") as fh:\n        return fh.read()\n',
+                    'import pathlib\nS = pathlib.Path("patterns/ref.py").read_text()\n'):
+            self.assertIn('patterns/ref.py', self.closure(src)[0], src)
+
+    def test_a_data_read_or_a_code_path_not_read_is_not_required(self):
+        got = self.closure('import pathlib\nD = pathlib.Path("patterns/data.json").read_text()\n'
+                           'NAMES = ["patterns/ref.py"]\nprint(NAMES)\n')[0]
+        self.assertNotIn('patterns/data.json', got)
+        self.assertNotIn('patterns/ref.py', got)
+
+    def test_an_exempt_cut_applies_to_a_read(self):
+        tree = FixtureTree(self, {**self.files, 'patterns/p.py': 'import pathlib\nS = pathlib.Path("patterns/ref.py").read_bytes()\n'})
+        cut = [{'from': 'patterns/p.py', 'to': 'patterns/ref.py', 'producer': '*'}]
+        files, _, _, used = report_closure.Repo(tree.root, cut, {}).closure(['patterns/p.py'], 'patterns/p.py')
+        self.assertNotIn('patterns/ref.py', files)
+        self.assertEqual(used, {('patterns/p.py', 'patterns/ref.py')})
+
+    def test_the_real_bounded_reference_reads_are_required(self):
+        repo = report_closure.Repo(check.ROOT, (), {})
+        for src in ('patterns/evidence_selection.py', 'patterns/bounded_cohort.py'):
+            self.assertEqual(repo.edge_kind(src, 'patterns/bounded_reference.py'), 'read', src)
+
+
 class UnresolvedLoadTests(unittest.TestCase):
     """Rule 1(c): `import_module(name)` outside DYNAMIC surfaces as unresolved, and the check fails."""
 
@@ -255,14 +298,17 @@ class ProducerTests(unittest.TestCase):
         self.assertTrue(any(p.startswith(victim) and 'implausible' in p for p in problems), problems)
 
     def test_a_writer_without_the_needle_fails(self):
+        # D62b: no real entry uses `writer` any more; plant the D62 shape (the verifier as entry) to keep the mechanism tested.
         victim = 'verification/source-record-catalogue-demo-report.json'
         producers = copy.deepcopy(check.PRODUCERS)
-        producers[victim]['writer'] = 'patterns/__init__.py'
+        producers[victim] = {'entries': ['patterns/verify_source_record_catalogue.py'], 'how': 'profile',
+                             'writer': 'patterns/__init__.py'}
         problems = check.producer_problems(check.State(producers=producers))
         self.assertTrue(any(p.startswith(victim) and 'implausible' in p for p in problems), problems)
-        producers[victim].pop('writer')
+        producers[victim]['writer'] = 'patterns/source_record_catalogue.py'
         problems = check.producer_problems(check.State(producers=producers))
-        self.assertTrue(any(p.startswith(victim) and 'implausible' in p for p in problems), 'the writer is what makes it plausible')
+        self.assertFalse(any(p.startswith(victim) and 'implausible' in p for p in problems), 'the writer is what makes it plausible')
+        self.assertFalse(any('writer' in e for e in check.PRODUCERS.values()), 'D62b: no real entry names a writer')
 
     def test_regenerated_agrees_with_producers(self):
         st = check.State()
@@ -718,6 +764,142 @@ class SecondRerunTests(unittest.TestCase):
         led['reports'][REPORT]['producing_commit'] = self.p
         commit(self.root, 'repoint by hand', {check.LEDGER: json.dumps(led, indent=1)})
         self.assertTrue(self.problems())
+
+
+class AmendmentTests(unittest.TestCase):
+    """D62b rule 2: a later commit may amend a rerun entry's bound files (a closure-rule or PRODUCERS change), keeping its P,
+    evidence and report digest; every file it binds is still proved at P, so a file that changed after the run never binds."""
+
+    prods = {REPORT: {'entries': ['tools/prod.py']}}
+    grown = {REPORT: {'entries': ['tools/prod.py', 'tools/more.py']}}
+    cut = [{'from': 'tools/prod.py', 'to': 'tools/extra.py', 'producer': '*', 'why': 'planted'}]
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)
+        self.root = new_repo(folder.name, {'README.md': 'start\n'})
+        self.p = commit(self.root, 'D99: the r report', {'tools/prod.py': PROD, 'tools/helper.py': 'H = 1\n',
+                                                          'tools/extra.py': 'E = 1\n', 'tools/more.py': 'M = 1\n',
+                                                          REPORT: report_text()})
+        p = patch.object(gate, 'ROOT', self.root); p.start(); self.addCleanup(p.stop)
+        self.said = []
+        self.r1 = commit(self.root, 'rerun 1', {REPORT: report_text(value=3)})
+        self.assertEqual(self.bind(f'rerun:{self.r1}'), 0, self.said)
+        self.x = commit(self.root, 'bind rerun 1')
+
+    def st(self, producers=None, **kw):
+        return mini_state(self.root, producers or self.prods, **kw)
+
+    def bind(self, ev, **kw):
+        self.said.clear()
+        return bind_closure.bind(REPORT, ev, st=self.st(**kw), out=self.said.append)
+
+    def problems(self, **kw):
+        return check.ledger_problems(self.st(**kw))
+
+    def bound(self):
+        return set(json.loads((self.root / check.LEDGER).read_text())['reports'][REPORT]['artifacts']) - {REPORT}
+
+    def test_b1_an_amendment_that_drops_a_file_passes(self):
+        commit(self.root, 'docs', {'README.md': 'later\n'})
+        self.assertEqual(self.bind(f'rerun:{self.r1}', exempt=self.cut), 0, self.said)
+        commit(self.root, 'amend: extra.py cut')
+        self.assertEqual(self.bound(), {'tools/helper.py'})
+        self.assertEqual(self.problems(exempt=self.cut), [])
+
+    def test_b2_an_amendment_that_adds_a_file_untouched_since_p_passes(self):
+        commit(self.root, 'docs', {'README.md': 'later\n'})
+        self.assertEqual(self.bind(f'rerun:{self.r1}', producers=self.grown), 0, self.said)
+        commit(self.root, 'amend: more.py bound')
+        self.assertEqual(self.bound(), {'tools/extra.py', 'tools/helper.py', 'tools/more.py'})
+        self.assertEqual(self.problems(producers=self.grown), [])
+
+    def test_b3_an_amendment_that_adds_a_file_touched_after_p_fails(self):
+        commit(self.root, 'more.py changes after the run', {'tools/more.py': 'M = 2\n'})
+        self.assertEqual(self.bind(f'rerun:{self.r1}', producers=self.grown), 1)
+        self.assertTrue(any('tools/more.py is touched by a commit in P..HEAD' in s for s in self.said), self.said)
+        led = json.loads((self.root / check.LEDGER).read_text())           # the same entry written by hand
+        led['reports'][REPORT] = entry(self.root, self.r1, {'kind': 'rerun'},
+                                       files=('tools/extra.py', 'tools/helper.py', 'tools/more.py'))
+        led['reports'][REPORT]['producer'] = 'tools/prod.py tools/more.py'
+        led['reports'][REPORT]['blobs_at_producing_commit']['tools/more.py'] = run_git(self.root, 'rev-parse', 'HEAD:tools/more.py')
+        commit(self.root, 'amend by hand', {check.LEDGER: json.dumps(led, indent=1)})
+        problems = self.problems(producers=self.grown)
+        self.assertTrue(any('tools/more.py is touched by a commit in P..HEAD' in p for p in problems), problems)
+
+    def test_b4_an_amendment_with_a_changed_report_digest_fails(self):
+        commit(self.root, 'report rewritten after the run', {REPORT: report_text(value=9)})
+        self.assertEqual(self.bind(f'rerun:{self.r1}', exempt=self.cut), 1, self.said)
+        led = json.loads((self.root / check.LEDGER).read_text())
+        led['reports'][REPORT] = entry(self.root, self.r1, {'kind': 'rerun'}, files=('tools/helper.py',))
+        commit(self.root, 'amend by hand', {check.LEDGER: json.dumps(led, indent=1)})
+        problems = self.problems(exempt=self.cut)
+        self.assertTrue(any('introduces this entry' in p for p in problems), problems)
+
+    def test_b5_an_amendment_naming_another_p_fails(self):
+        """The amendment keeps X's report digest but names P0 (the original run), so no commit with first parent P0 wrote
+        that run. (An entry committed directly on top of a P is D62a's ordinary rerun binding, not an amendment.)"""
+        commit(self.root, 'docs', {'README.md': 'later\n'})
+        self.assertEqual(self.bind(f'rerun:{self.p}', exempt=self.cut), 1)
+        led = json.loads((self.root / check.LEDGER).read_text())
+        led['reports'][REPORT] = entry(self.root, self.p, {'kind': 'rerun'}, files=('tools/helper.py',))
+        commit(self.root, 'amend by hand to another P', {check.LEDGER: json.dumps(led, indent=1)})
+        problems = self.problems(exempt=self.cut)
+        self.assertTrue(any(f'no commit in P..HEAD with first parent P {self.p[:12]} introduces this entry' in p
+                            for p in problems), problems)
+
+    def test_b6_a_forged_rerun_entry_with_no_introducing_commit_fails(self):
+        led = json.loads((self.root / check.LEDGER).read_text())
+        other = 'verification/other.json'
+        led['reports'] = {other: led['reports'][REPORT]}                    # X holds only another report's entry
+        q = commit(self.root, 'a commit whose ledger lacks the report', {'README.md': 'q\n'})
+        commit(self.root, 'ledger without it', {check.LEDGER: json.dumps(led, indent=1)})
+        (self.root / REPORT).write_text(report_text(value=3))
+        forged = {'rule': check.LEDGER_RULE, 'reports': {REPORT: entry(self.root, q, {'kind': 'rerun'})}}
+        commit(self.root, 'forged', {check.LEDGER: json.dumps(forged, indent=1)})
+        problems = self.problems()
+        self.assertTrue(any(f'first parent P {q[:12]} introduces this entry' in p for p in problems), problems)
+
+    def test_b8_a_file_changed_only_by_a_merge_commits_own_resolution_fails(self):
+        """`git log --name-only` shows no diff for a merge, so `touched` misses a file a merge's resolution rewrote (review
+        finding 1). A hand-written amendment pairing P's blob with today's digest must still fail, on HEAD's blob."""
+        run_git(self.root, 'checkout', '-q', '-b', 'side')
+        commit(self.root, 'side', {'README.md': 'side\n'})
+        run_git(self.root, 'checkout', '-q', 'main')
+        commit(self.root, 'main', {'tools/unrelated.txt': 'u\n'})
+        run_git(self.root, 'merge', '-q', '--no-ff', '--no-commit', 'side')
+        (self.root / 'tools/more.py').write_text('CHANGED = 2\n')
+        run_git(self.root, 'add', 'tools/more.py')
+        run_git(self.root, 'commit', '-q', '-m', 'evil merge')
+        self.assertNotIn('tools/more.py', run_git(self.root, 'log', '--name-only', '--format=', f'{self.r1}..HEAD').split())
+        self.assertEqual(self.bind(f'rerun:{self.r1}', producers=self.grown), 1)
+        led = json.loads((self.root / check.LEDGER).read_text())
+        e = entry(self.root, self.r1, {'kind': 'rerun'}, files=('tools/extra.py', 'tools/helper.py', 'tools/more.py'))
+        e['producer'] = 'tools/prod.py tools/more.py'
+        led['reports'][REPORT] = e                      # digest of today's file (the gate agrees), blob of P's
+        commit(self.root, 'amend by hand', {check.LEDGER: json.dumps(led, indent=1)})
+        problems = self.problems(producers=self.grown)
+        self.assertTrue(any('tools/more.py at HEAD is not its blob at P' in p for p in problems), problems)
+        self.assertTrue(any("tools/more.py's recorded digest is not the digest of its content at P" in p for p in problems),
+                        problems)
+
+    def test_b9_a_recorded_digest_that_is_not_the_content_at_p_fails(self):
+        """The file is unchanged at HEAD, but the entry pairs P's blob with another digest."""
+        led = json.loads((self.root / check.LEDGER).read_text())
+        led['reports'][REPORT]['artifacts']['tools/helper.py'] = sha('H = 99\n')
+        commit(self.root, 'digest edited by hand', {check.LEDGER: json.dumps(led, indent=1)})
+        problems = self.problems()
+        self.assertTrue(any("tools/helper.py's recorded digest is not the digest of its content at P" in p for p in problems),
+                        problems)
+
+    def test_b7_same_run_compares_p_evidence_and_report_digest_only(self):
+        e = json.loads((self.root / check.LEDGER).read_text())['reports'][REPORT]
+        amended = dict(e, artifacts={REPORT: e['artifacts'][REPORT]}, blobs_at_producing_commit={})
+        self.assertTrue(check.same_run(e, amended, REPORT))
+        for key, value in (('producing_commit', self.p), ('evidence', {'kind': 'content_rule'})):
+            self.assertFalse(check.same_run(e, dict(e, **{key: value}), REPORT), key)
+        self.assertFalse(check.same_run(e, dict(e, artifacts={REPORT: '0' * 64}), REPORT))
+        self.assertFalse(check.same_run({'producing_commit': e['producing_commit'], 'evidence': e['evidence']},
+                                        dict(e, artifacts={}), REPORT), 'two missing digests are not the same run')
 
 
 class BindTests(unittest.TestCase):
