@@ -37,7 +37,7 @@ The server runs with no realm and serves only the public synthetic cohort. Every
 - the NetworkPolicies and JSON logs.
 
 `allow-keycloak-egress.yaml`, `vault.yaml` and the realm checklist are kept for **phase 2 (sign-in)**, which is
-deferred. Phase 2 adds the realm `ids-apps`, the `PTM_OIDC_*` settings and the two files back into the kustomization.
+deferred (owner, 2026-12-19: deferred, with the backup admin still to be named when it resumes). Phase 2 adds the realm `ids-apps`, the `PTM_OIDC_*` settings and the two files back into the kustomization.
 Everything below describes the full design; the parts about accounts and tokens apply from phase 2.
 
 ## 1. Architecture
