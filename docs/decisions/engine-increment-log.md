@@ -8493,3 +8493,20 @@ No release: no served file changes.
 **Disclosures.** The implementer ran no ruled seed or label, no timed, MIMIC-demo or Linux-workflow report, and nothing against the hosted server; `data/local-mimic/` was not touched. Runs: the synthetic cohort (`generate.py`), the eight synthetic R1 verifiers (8 of 8 byte-identical), and the test suites. Rules 1(a) and 1(e), d60's rerun, rule 8 and the R2-R4 reruns are the coordinator's.
 
 **Follow-up D62b (not part of D62).** New and rerun reports carry a runtime record of the modules actually loaded, children included (`runtime_record_v1`, `patterns/build_record.py`, and the node hook in the plan's `trace/`); the check then requires static module-level ⊆ record, and the ledger shrinks to the legacy reports.
+
+
+## D62a The 22 pending reports rerun and bound; a report can be rebound by a later rerun
+
+*Status:* **met; nothing pending.** Plan `~/ptm-local/d62a/d62a-plan.md` (independent review: approve with changes, 1 blocking, all adopted before measuring); evaluator `evaluate_reruns.py` sha256 bbef1fe4, fixed before the ruled runs and self-tested on 19 planted cases.
+
+*Context.* D62 left 22 reports in `CLOSURE_PENDING` until 2027-01-14: their missing files could only be bound by a rerun.
+
+*Change (repository code).* `tools/check_report_closure.py`: (1) `introducing_commit` finds the non-merge commit X in P..HEAD that changes the ledger, has first parent P, holds exactly the current entry, and has the report at X equal to the report at P. Before, it took the oldest commit that ever listed the report, so a report could be bound by `rerun` only once, which contradicted route 1 of the staleness procedure (`docs/design.md`, principle 7); the review showed the obvious alternative (the newest commit naming the report) unsafe. For a first binding X is the same commit as before. (2) A pending entry new against the merge base needs `until` at most today + 28 days, so a report cannot re-enter the pending map for years without an owner ruling. Five planted rerun tests and three `until` tests; the two tests that read the real pending map now plant their own entries.
+
+*The runs (the coordinator's, 2026-12-19, all on Q = ca84c71).*
+- **Mac job** (`mac-job.sh`, a fresh worktree at Q under the bench lock, every output deleted first and required non-empty after): 19 of 19 met. The 11 public-demo verifiers (R2; pinned open-access MIMIC-IV demo, sha256 checked against `data/clinical-source-demo-pin.json`) and `live-pressure-demo-report` are **byte-identical**; `public-demo-clinical-features` equal except its clock and four timings; the six timed pressure benchmarks and `configured-pressure-workload-report` equal on every compared field (59-78 leaves), with new timings recorded beside the old. Two of these were reclassified from "Linux": both record macOS and were produced on a Mac. `evaluation.json` sha256 d2704db3.
+- **Linux workflow** (`regenerate-linux-reports.yml`, unchanged, workflow_dispatch at Q): the first dispatch (run 50416803713) failed fetching the demo (physionet.org unreachable from the runner after 133 s; no report produced, the pin check never ran); the second (run 50417209988) succeeded at every step, including its invocation guard. 3 of 3 met (217, 483 and 33 leaves compared); `evaluation.json` sha256 c57b5e06. A development dispatch on main (run 50404295872, fb7f915) had met the same rules three weeks before the deadline.
+
+*Commits.* P = f325390 (Q plus the 10 reports whose bytes changed; each file's sha256 equals the evaluator's `new_sha256`); C = c857cb6 (first parent P): all 22 bound with `rerun:P`, `CLOSURE_PENDING` emptied. The ledger grows from 45 to 67 entries; the closure check reports 79 reports, 3,088 of 3,088 required pairs bound, 0 pending, 0 problems; the gate 81 reports, 0 stale; `--scope` 14 changed paths, none in the 203-file closure union. Merged with a merge commit (the `rerun` entries rely on it).
+
+*Follow-up (D62b, recorded):* a runtime record of the modules each tool actually loads, so the ledger shrinks to the legacy reports; the catalogue's `PRODUCERS` entry names the verifier rather than its writer.
