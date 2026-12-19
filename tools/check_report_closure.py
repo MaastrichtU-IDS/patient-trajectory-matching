@@ -56,6 +56,9 @@ RULE7_STEP = 'D62 rule 7: R1 verifiers reproduce their committed reports'
 SEMANTIC_LOCK = 'patterns/requirements-semantic.lock.txt'
 HISTORY_REQUIRED = 'HISTORY_REQUIRED'
 OWNER_RULING_DAYS = 28
+# Route 3 (docs/design.md, principle 7): a pending entry is "at most four weeks out". Enforced for every entry new against
+# the merge base (review F7, D62a), on top of the owner-ruling bound above.
+NEW_PENDING_DAYS = 28
 
 # Rule 2. Each bound report's producer: `entries` (specs), `how` it was established, and an optional `writer` (a file the
 # entry calls to write the report, through which the report's profile is plausible). `how`: 'table' (a tool's own table of
@@ -234,188 +237,7 @@ D62_PENDING_KEYS = frozenset({
 
 # Rule 4: what each pending report misses, exactly, with its deadline. An entry may only lose files against the merge base,
 # and its `until` may not move later. A key outside D62_PENDING_KEYS needs `owner_ruling: {commit, quote}`.
-CLOSURE_PENDING = {
-    'verification/clinical-source-preflight-demo-report.json': {
-        'until': '2027-01-14', 'reason': "D62: awaits the coordinator's rerun (rerun R2 public demo)",
-        'missing': [
-            'patterns/__init__.py', 'patterns/_resources.py', 'patterns/evidence_selection.py',
-            'patterns/exact_intervals.py', 'patterns/pro_solid.py', 'patterns/verify_clinical_source_preflight.py',
-            'reference_oracle.py',
-        ]},
-    'verification/configured-pressure-workload-report.json': {
-        'until': '2027-01-14', 'reason': "D62: awaits the coordinator's rerun (rerun R3 Linux workflow)",
-        'missing': [
-            'demos/presentation/pressure.js', 'patterns/__init__.py', 'patterns/_resources.py',
-            'patterns/evidence_selection.py', 'patterns/exact_intervals.py', 'patterns/pro_solid.py',
-            'patterns/verify_indexed_source_windows.py', 'reference_oracle.py', 'services/__init__.py',
-            'services/cohort.py',
-        ]},
-    'verification/indexed-source-windows-demo-report.json': {
-        'until': '2027-01-14', 'reason': "D62: awaits the coordinator's rerun (rerun R2 public demo)",
-        'missing': [
-            'patterns/__init__.py', 'patterns/_resources.py', 'patterns/evidence_selection.py',
-            'patterns/exact_intervals.py', 'patterns/pro_solid.py', 'patterns/verify_indexed_source_windows.py',
-            'reference_oracle.py',
-        ]},
-    'verification/integrated-recorded-evaluation.json': {
-        'until': '2027-01-14', 'reason': "D62: awaits the coordinator's rerun (rerun R3 Linux workflow)",
-        'missing': [
-            'app/__init__.py', 'app/temporal.py', 'demos/presentation/benchmark_configured_pressure.py',
-            'demos/presentation/configured_pressure.js', 'demos/presentation/pressure.js', 'demos/presentation/serve.py',
-            'demos/presentation/serve_mapped_pressure.py', 'patterns/__init__.py', 'patterns/_resources.py',
-            'patterns/evidence_selection.py', 'patterns/exact_intervals.py', 'patterns/extended_interval_query.py',
-            'patterns/mapped_pressure_session.py', 'patterns/measurement_source_catalogue.py',
-            'patterns/prepared_measurement_session.py', 'patterns/pro_solid.py',
-            'patterns/reviewed_measurement_mappings.py', 'patterns/reviewed_record_mappings.py',
-            'patterns/robust_relaxation.py', 'patterns/verify_indexed_source_windows.py', 'reference_oracle.py',
-            'services/__init__.py', 'services/cohort.py', 'tools/profile_pressure_workload.py',
-        ]},
-    'verification/live-pressure-demo-report.json': {
-        'until': '2027-01-14', 'reason': "D62: awaits the coordinator's rerun (rerun R4 timed benchmark)",
-        'missing': [
-            'demos/presentation/benchmark_prepared_pressure.py', 'demos/presentation/pressure.js',
-            'demos/presentation/serve.py', 'patterns/__init__.py', 'patterns/_resources.py',
-            'patterns/evidence_selection.py', 'patterns/exact_intervals.py', 'patterns/prepared_mixed_query.py',
-            'patterns/pro_solid.py', 'patterns/verify_indexed_source_windows.py', 'reference_oracle.py',
-            'services/__init__.py', 'services/cohort.py', 'services/pressure.py', 'services/pressure_cache.py',
-        ]},
-    'verification/mapped-pressure-synthetic-report.json': {
-        'until': '2027-01-14', 'reason': "D62: awaits the coordinator's rerun (rerun R4 timed benchmark)",
-        'missing': [
-            'patterns/__init__.py', 'patterns/_resources.py', 'patterns/evidence_selection.py',
-            'patterns/exact_intervals.py', 'patterns/pro_solid.py', 'patterns/verify_indexed_source_windows.py',
-            'reference_oracle.py', 'services/__init__.py', 'services/cohort.py',
-        ]},
-    'verification/mimic-claim-import-demo-report.json': {
-        'until': '2027-01-14', 'reason': "D62: awaits the coordinator's rerun (rerun R2 public demo)",
-        'missing': [
-            'patterns/__init__.py', 'patterns/_resources.py', 'patterns/evidence_selection.py',
-            'patterns/exact_intervals.py', 'patterns/pro_solid.py', 'patterns/temporal_stn.py',
-            'patterns/verify_mimic_claim_import.py', 'patterns/verify_mimic_demo.py', 'reference_oracle.py',
-        ]},
-    'verification/mimic-record-query-demo-report.json': {
-        'until': '2027-01-14', 'reason': "D62: awaits the coordinator's rerun (rerun R2 public demo)",
-        'missing': [
-            'patterns/__init__.py', 'patterns/_resources.py', 'patterns/verify_mimic_demo.py',
-            'patterns/verify_mimic_record_query.py', 'reference_oracle.py',
-        ]},
-    'verification/partitioned-window-demo-report.json': {
-        'until': '2027-01-14', 'reason': "D62: awaits the coordinator's rerun (rerun R2 public demo)",
-        'missing': [
-            'patterns/__init__.py', 'patterns/_resources.py', 'patterns/evidence_selection.py',
-            'patterns/exact_intervals.py', 'patterns/pro_solid.py', 'patterns/verify_indexed_source_windows.py',
-            'patterns/verify_partitioned_windows.py', 'reference_oracle.py',
-        ]},
-    'verification/prepared-pressure-arterial-report.json': {
-        'until': '2027-01-14', 'reason': "D62: awaits the coordinator's rerun (rerun R4 timed benchmark)",
-        'missing': [
-            'patterns/__init__.py', 'patterns/_resources.py', 'patterns/evidence_selection.py',
-            'patterns/exact_intervals.py', 'patterns/pro_solid.py', 'patterns/verify_indexed_source_windows.py',
-            'reference_oracle.py', 'services/__init__.py', 'services/cohort.py',
-        ]},
-    'verification/prepared-pressure-synthetic-report.json': {
-        'until': '2027-01-14', 'reason': "D62: awaits the coordinator's rerun (rerun R4 timed benchmark)",
-        'missing': [
-            'patterns/__init__.py', 'patterns/_resources.py', 'patterns/evidence_selection.py',
-            'patterns/exact_intervals.py', 'patterns/pro_solid.py', 'patterns/verify_indexed_source_windows.py',
-            'reference_oracle.py', 'services/__init__.py', 'services/cohort.py',
-        ]},
-    'verification/pressure-cache-arterial-report.json': {
-        'until': '2027-01-14', 'reason': "D62: awaits the coordinator's rerun (rerun R4 timed benchmark)",
-        'missing': [
-            'patterns/__init__.py', 'patterns/_resources.py', 'patterns/evidence_selection.py',
-            'patterns/exact_intervals.py', 'patterns/pro_solid.py', 'patterns/verify_indexed_source_windows.py',
-            'reference_oracle.py', 'services/__init__.py', 'services/cohort.py',
-        ]},
-    'verification/pressure-cache-synthetic-report.json': {
-        'until': '2027-01-14', 'reason': "D62: awaits the coordinator's rerun (rerun R4 timed benchmark)",
-        'missing': [
-            'patterns/__init__.py', 'patterns/_resources.py', 'patterns/evidence_selection.py',
-            'patterns/exact_intervals.py', 'patterns/pro_solid.py', 'patterns/verify_indexed_source_windows.py',
-            'reference_oracle.py', 'services/__init__.py', 'services/cohort.py',
-        ]},
-    'verification/pressure-workload-memory-report.json': {
-        'until': '2027-01-14', 'reason': "D62: awaits the coordinator's rerun (rerun R3 Linux workflow)",
-        'missing': [
-            'demos/presentation/pressure.js', 'patterns/__init__.py', 'patterns/_resources.py',
-            'patterns/evidence_selection.py', 'patterns/exact_intervals.py', 'patterns/pro_solid.py',
-            'patterns/verify_indexed_source_windows.py', 'reference_oracle.py', 'services/__init__.py',
-            'services/cohort.py',
-        ]},
-    'verification/public-demo-clinical-features.json': {
-        'until': '2027-01-14', 'reason': "D62: awaits the coordinator's rerun (rerun R3 Linux workflow)",
-        'missing': [
-            'app/__init__.py', 'app/recorded_store.py', 'app/temporal.py',
-            'demos/presentation/benchmark_configured_pressure.py', 'demos/presentation/configured_pressure.js',
-            'demos/presentation/pressure.js', 'demos/presentation/serve.py', 'demos/presentation/serve_mapped_pressure.py',
-            'patterns/__init__.py', 'patterns/_resources.py', 'patterns/bounded_cohort.py', 'patterns/bounded_intervals.py',
-            'patterns/bounded_rdf.py', 'patterns/claim_isolation.py', 'patterns/claim_projection.py',
-            'patterns/claim_rdf.py', 'patterns/evidence_selection.py', 'patterns/exact_intervals.py',
-            'patterns/extended_interval_query.py', 'patterns/indexed_source_windows.py', 'patterns/joint_evidence.py',
-            'patterns/local_claim_projection.py', 'patterns/mapped_pressure_session.py', 'patterns/measurement_claims.py',
-            'patterns/measurement_source_catalogue.py', 'patterns/mimic_claim_import.py', 'patterns/mixed_record_query.py',
-            'patterns/partitioned_window_query.py', 'patterns/patient_local.py', 'patterns/prepared_measurement_session.py',
-            'patterns/prepared_mixed_query.py', 'patterns/pro_solid.py', 'patterns/reviewed_measurement_mappings.py',
-            'patterns/reviewed_pressure_session.py', 'patterns/reviewed_record_mappings.py',
-            'patterns/reviewed_source_query.py', 'patterns/robust_relaxation.py', 'patterns/rustdl_worker.py',
-            'patterns/semantic_reference.py', 'patterns/semantic_support.py', 'patterns/source_fidelity_audit.py',
-            'patterns/source_mixed_query.py', 'patterns/source_mixed_reference.py', 'patterns/temporal_stn.py',
-            'patterns/unique_claim_review.py', 'patterns/verify_indexed_source_windows.py', 'reference_oracle.py',
-            'services/__init__.py', 'services/cohort.py', 'tools/evaluate_integrated_recorded.py',
-            'tools/profile_pressure_workload.py',
-        ]},
-    'verification/recorded-workflow-evaluation.json': {
-        'until': '2027-01-14', 'reason': "D62: awaits the coordinator's rerun (rerun R3 Linux workflow)",
-        'missing': [
-            'demos/presentation/benchmark_configured_pressure.py', 'demos/presentation/configured_pressure.js',
-            'demos/presentation/pressure.js', 'demos/presentation/serve.py', 'demos/presentation/serve_mapped_pressure.py',
-            'patterns/__init__.py', 'patterns/_resources.py', 'patterns/evidence_selection.py',
-            'patterns/exact_intervals.py', 'patterns/mapped_pressure_session.py',
-            'patterns/measurement_source_catalogue.py', 'patterns/prepared_measurement_session.py',
-            'patterns/pressure_service_config.py', 'patterns/pro_solid.py', 'patterns/reviewed_measurement_mappings.py',
-            'patterns/reviewed_record_mappings.py', 'patterns/verify_indexed_source_windows.py', 'reference_oracle.py',
-            'services/__init__.py', 'services/cohort.py', 'services/mapped_pressure.py',
-        ]},
-    'verification/reviewed-art-demo-report.json': {
-        'until': '2027-01-14', 'reason': "D62: awaits the coordinator's rerun (rerun R2 public demo)",
-        'missing': [
-            'patterns/__init__.py', 'patterns/_resources.py', 'patterns/evidence_selection.py',
-            'patterns/exact_intervals.py', 'patterns/pro_solid.py', 'reference_oracle.py',
-        ]},
-    'verification/reviewed-arterial-demo-report.json': {
-        'until': '2027-01-14', 'reason': "D62: awaits the coordinator's rerun (rerun R2 public demo)",
-        'missing': [
-            'patterns/__init__.py', 'patterns/_resources.py', 'patterns/evidence_selection.py',
-            'patterns/exact_intervals.py', 'patterns/pro_solid.py', 'reference_oracle.py',
-        ]},
-    'verification/reviewed-noninvasive-demo-report.json': {
-        'until': '2027-01-14', 'reason': "D62: awaits the coordinator's rerun (rerun R2 public demo)",
-        'missing': [
-            'patterns/__init__.py', 'patterns/_resources.py', 'patterns/evidence_selection.py',
-            'patterns/exact_intervals.py', 'patterns/pro_solid.py', 'reference_oracle.py',
-        ]},
-    'verification/reviewed-pressure-overlap-report.json': {
-        'until': '2027-01-14', 'reason': "D62: awaits the coordinator's rerun (rerun R2 public demo)",
-        'missing': [
-            'patterns/__init__.py', 'patterns/_resources.py', 'patterns/evidence_selection.py',
-            'patterns/exact_intervals.py', 'patterns/pro_solid.py', 'reference_oracle.py',
-        ]},
-    'verification/source-record-catalogue-demo-report.json': {
-        'until': '2027-01-14', 'reason': "D62: awaits the coordinator's rerun (rerun R2 public demo)",
-        'missing': [
-            'patterns/__init__.py', 'patterns/_resources.py', 'patterns/evidence_selection.py',
-            'patterns/exact_intervals.py', 'patterns/mimic_measurement_import.py', 'patterns/pro_solid.py',
-            'patterns/source_mixed_query.py', 'patterns/source_mixed_reference.py',
-            'patterns/verify_source_record_catalogue.py', 'reference_oracle.py',
-        ]},
-    'verification/unique-claim-review-demo-report.json': {
-        'until': '2027-01-14', 'reason': "D62: awaits the coordinator's rerun (rerun R2 public demo)",
-        'missing': [
-            'patterns/__init__.py', 'patterns/_resources.py', 'patterns/evidence_selection.py',
-            'patterns/exact_intervals.py', 'patterns/pro_solid.py', 'patterns/verify_indexed_source_windows.py',
-            'patterns/verify_unique_claim_review.py', 'reference_oracle.py',
-        ]},
-}
+CLOSURE_PENDING = {}
 
 # Rule 8: the paths the D62 branch may change. The reports the coordinator reruns are allowed by exact path through their
 # `rerun` ledger entries.
@@ -537,10 +359,16 @@ def witness(root, report, p, recorded):
     return sorted(bad)
 
 
-def introducing_commit(root, report):
-    """The oldest commit whose diff of the ledger changes the number of occurrences of `"<report>"`."""
-    out = git(root, 'log', '--reverse', f'-S"{report}"', '--format=%H', '--', LEDGER).split()
-    return out[0] if out else None
+def introducing_commit(root, report, p, entry, head='HEAD'):
+    """The commit that wrote the report's current rerun entry: a non-merge commit in P..HEAD that changes the ledger, whose
+    first parent is P and whose ledger holds exactly `entry` for the report; None when there is none."""
+    for commit in git(root, 'rev-list', '--no-merges', f'{p}..{head}', '--', LEDGER).split():
+        if first_parent(root, commit) != p:
+            continue
+        raw = at(root, commit, LEDGER)
+        if raw is not None and (json.loads(raw).get('reports') or {}).get(report) == entry:
+            return commit
+    return None
 
 
 def first_parent(root, commit):
@@ -952,6 +780,9 @@ def pending_problems(base, st=None):
             base_until = _date(base_pending[name].get('until'))
             if until and base_until and until > base_until:
                 problems.append(f'{name}: its `until` {until} is later than the merge base\'s {base_until}')
+        elif present and until and until > st.today + datetime.timedelta(days=NEW_PENDING_DAYS):
+            problems.append(f'{name}: a pending entry new against the merge base has `until` {until}, more than '
+                            f'{NEW_PENDING_DAYS} days after today ({st.today})')
     return problems
 
 
@@ -1047,17 +878,18 @@ def ledger_problems(st=None, head='HEAD', binding=False):
                     problems.append(f'{tag}: P {p[:12]} is not the first parent of the stated commit {commit[:12]}')
         elif kind == 'rerun':
             recorded = p
-            introduced = introducing_commit(st.root, name)
+            introduced = introducing_commit(st.root, name, p, entry, head)
             if introduced is None and binding:
                 if rev(st.root, head) != p:
                     problems.append(f'{tag}: rerun P {p[:12]} is not HEAD: commit the rerun report first, then bind on that '
                                     'commit (P becomes the first parent of the commit that introduces the entry)')
             elif introduced is None:
-                problems.append(f'{tag}: a rerun entry not yet committed (its introducing commit is not in the history)')
+                problems.append(f'{tag}: no commit in P..HEAD with first parent P {p[:12]} introduces this entry (a rerun '
+                                'entry not yet committed, or P is not the first parent of the entry\'s introducing commit)')
             else:
-                if first_parent(st.root, introduced) != p:
-                    problems.append(f'{tag}: P {p[:12]} is not the first parent of the entry\'s introducing commit '
-                                    f'{introduced[:12]}')
+                if git(st.root, 'diff', '--name-only', p, introduced, '--', name).strip():
+                    problems.append(f'{tag}: the report at the entry\'s introducing commit {introduced[:12]} is not the report '
+                                    f'at P {p[:12]} (commit the rerun report on P first)')
                 if git(st.root, 'log', '--format=%H', f'{introduced}..{head}', '--', name).strip():
                     problems.append(f'{tag}: the report changed after the commit that introduced its rerun entry')
         else:

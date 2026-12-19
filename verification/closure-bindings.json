@@ -16,6 +16,32 @@
    "producer": "tools/evaluate_retrieval.py",
    "producing_commit": "650da5cc887aa40981f7578f93af3ec0e784bea0"
   },
+  "verification/clinical-source-preflight-demo-report.json": {
+   "artifacts": {
+    "patterns/__init__.py": "4dca8a0a2001bcdbd2a0d0134815985beb9eb03d21148141cf4a6ebdcd3d960f",
+    "patterns/_resources.py": "67a4d20bd213c4dfd624c94e4a34c3bc6740917342d66b532f28d442dd06faf5",
+    "patterns/evidence_selection.py": "963db57aa008a85fe0b6b507b5af7c3790279022f390e3f1be0a45476e57b2dc",
+    "patterns/exact_intervals.py": "fb9103579e73bce558a55df9a0e500e86f76a83e807cddb1272d367ba6cfdfd4",
+    "patterns/pro_solid.py": "009a741167da180d061d54dd048f3f1542f0147c3b5812ea2b5fc5c96ef04b2a",
+    "patterns/verify_clinical_source_preflight.py": "713dee8badb973f8741b11e17962622a262ec51143937f4af5ddb60dc4212c99",
+    "reference_oracle.py": "fbc5bb4edcbb14be374ff99b366076b923ac9b193ba4c8008003c6a8227ab174",
+    "verification/clinical-source-preflight-demo-report.json": "f25324597a373757ee939fef74e9e30f1ad0c921144fed7ec523cce5dab77f88"
+   },
+   "blobs_at_producing_commit": {
+    "patterns/__init__.py": "cb334f7e1e6ac41fce655eac241ce145c7743bd9",
+    "patterns/_resources.py": "2f1e1a61017b4c25ca495ae7b81ae4cd9cf23afe",
+    "patterns/evidence_selection.py": "cdf5aa8af4a62addddf72a6245596bda82553168",
+    "patterns/exact_intervals.py": "9f4e91c2b05d1d4f100257cdca8f3388119143de",
+    "patterns/pro_solid.py": "c545f1b16d8d5d4ec568a0ea5a8895a6ec287e53",
+    "patterns/verify_clinical_source_preflight.py": "a194eb7ae90a96021dc199970e206a766fc47964",
+    "reference_oracle.py": "7713e572021ac76a1f05954f84d7ce0b539577f4"
+   },
+   "evidence": {
+    "kind": "rerun"
+   },
+   "producer": "patterns/verify_clinical_source_preflight.py",
+   "producing_commit": "f32539069153f376afbe753e419fcf5fe43a00ac"
+  },
   "verification/concept-measure-benchmark.json": {
    "artifacts": {
     "patterns/__init__.py": "4dca8a0a2001bcdbd2a0d0134815985beb9eb03d21148141cf4a6ebdcd3d960f",
@@ -29,6 +55,38 @@
    },
    "producer": "tools/evaluate_concept_measures.py",
    "producing_commit": "43473031f68e540cef9288de6b1c3f956f3097df"
+  },
+  "verification/configured-pressure-workload-report.json": {
+   "artifacts": {
+    "demos/presentation/pressure.js": "3030688aa8ede992426af8afe0b05d672dcb7614ed25c7fa5c11c23340b8c2b2",
+    "patterns/__init__.py": "4dca8a0a2001bcdbd2a0d0134815985beb9eb03d21148141cf4a6ebdcd3d960f",
+    "patterns/_resources.py": "67a4d20bd213c4dfd624c94e4a34c3bc6740917342d66b532f28d442dd06faf5",
+    "patterns/evidence_selection.py": "963db57aa008a85fe0b6b507b5af7c3790279022f390e3f1be0a45476e57b2dc",
+    "patterns/exact_intervals.py": "fb9103579e73bce558a55df9a0e500e86f76a83e807cddb1272d367ba6cfdfd4",
+    "patterns/pro_solid.py": "009a741167da180d061d54dd048f3f1542f0147c3b5812ea2b5fc5c96ef04b2a",
+    "patterns/verify_indexed_source_windows.py": "1755277d276fa40f117a4d9e071199135e9d6e556d71caa19113659c3711cac1",
+    "reference_oracle.py": "fbc5bb4edcbb14be374ff99b366076b923ac9b193ba4c8008003c6a8227ab174",
+    "services/__init__.py": "965b73cbb287eb6349fff880ed83dc0d0b98b22613f26b3c377c2e9d2b0aee99",
+    "services/cohort.py": "cb4cb1f915a016f926914a3b9d9591fa9d3a94ed2f54fe0dfa04bdbec3b88666",
+    "verification/configured-pressure-workload-report.json": "ce384e782e1d967b4e55946f916aa46d71d8df7ad311bcfdf7a09393a7ff5589"
+   },
+   "blobs_at_producing_commit": {
+    "demos/presentation/pressure.js": "d890994f6fbe4aa75c1631a7a9c3d5a26aa70a75",
+    "patterns/__init__.py": "cb334f7e1e6ac41fce655eac241ce145c7743bd9",
+    "patterns/_resources.py": "2f1e1a61017b4c25ca495ae7b81ae4cd9cf23afe",
+    "patterns/evidence_selection.py": "cdf5aa8af4a62addddf72a6245596bda82553168",
+    "patterns/exact_intervals.py": "9f4e91c2b05d1d4f100257cdca8f3388119143de",
+    "patterns/pro_solid.py": "c545f1b16d8d5d4ec568a0ea5a8895a6ec287e53",
+    "patterns/verify_indexed_source_windows.py": "a608a7e1c5504a21cbb9e875817033c69ec16fb9",
+    "reference_oracle.py": "7713e572021ac76a1f05954f84d7ce0b539577f4",
+    "services/__init__.py": "0708e0604a643976f34710034daf13548d3db3a4",
+    "services/cohort.py": "2b22920805888f188efe533b4104add3acb46175"
+   },
+   "evidence": {
+    "kind": "rerun"
+   },
+   "producer": "demos/presentation/benchmark_configured_pressure.py",
+   "producing_commit": "f32539069153f376afbe753e419fcf5fe43a00ac"
   },
   "verification/d46-window-census-report.json": {
    "artifacts": {
@@ -2265,6 +2323,720 @@
    },
    "producer": "tools/benchmark_execution_store.py",
    "producing_commit": "43473031f68e540cef9288de6b1c3f956f3097df"
+  },
+  "verification/indexed-source-windows-demo-report.json": {
+   "artifacts": {
+    "patterns/__init__.py": "4dca8a0a2001bcdbd2a0d0134815985beb9eb03d21148141cf4a6ebdcd3d960f",
+    "patterns/_resources.py": "67a4d20bd213c4dfd624c94e4a34c3bc6740917342d66b532f28d442dd06faf5",
+    "patterns/evidence_selection.py": "963db57aa008a85fe0b6b507b5af7c3790279022f390e3f1be0a45476e57b2dc",
+    "patterns/exact_intervals.py": "fb9103579e73bce558a55df9a0e500e86f76a83e807cddb1272d367ba6cfdfd4",
+    "patterns/pro_solid.py": "009a741167da180d061d54dd048f3f1542f0147c3b5812ea2b5fc5c96ef04b2a",
+    "patterns/verify_indexed_source_windows.py": "1755277d276fa40f117a4d9e071199135e9d6e556d71caa19113659c3711cac1",
+    "reference_oracle.py": "fbc5bb4edcbb14be374ff99b366076b923ac9b193ba4c8008003c6a8227ab174",
+    "verification/indexed-source-windows-demo-report.json": "8143206fea103e8cbdc30752dfdf290816330e097277aa3576739fd7220bdab6"
+   },
+   "blobs_at_producing_commit": {
+    "patterns/__init__.py": "cb334f7e1e6ac41fce655eac241ce145c7743bd9",
+    "patterns/_resources.py": "2f1e1a61017b4c25ca495ae7b81ae4cd9cf23afe",
+    "patterns/evidence_selection.py": "cdf5aa8af4a62addddf72a6245596bda82553168",
+    "patterns/exact_intervals.py": "9f4e91c2b05d1d4f100257cdca8f3388119143de",
+    "patterns/pro_solid.py": "c545f1b16d8d5d4ec568a0ea5a8895a6ec287e53",
+    "patterns/verify_indexed_source_windows.py": "a608a7e1c5504a21cbb9e875817033c69ec16fb9",
+    "reference_oracle.py": "7713e572021ac76a1f05954f84d7ce0b539577f4"
+   },
+   "evidence": {
+    "kind": "rerun"
+   },
+   "producer": "patterns/verify_indexed_source_windows.py",
+   "producing_commit": "f32539069153f376afbe753e419fcf5fe43a00ac"
+  },
+  "verification/integrated-recorded-evaluation.json": {
+   "artifacts": {
+    "app/__init__.py": "b6e27a9748958d3923485971be8332fe9edbff0f84d1b8b6b7fc7455dd07d51f",
+    "app/temporal.py": "706946a8d715287b5053b689685e9a40209a44cec680fdfe94bb8cda45216cdc",
+    "demos/presentation/benchmark_configured_pressure.py": "e8f82ab9fb1241e5efaeffdb14002c1e3beba31ebefd50357306942bc78659c3",
+    "demos/presentation/configured_pressure.js": "6ef9ae414cd14a1b4b7bf7e6876b5611223f3b3d442d127573f1fe9fce11cec1",
+    "demos/presentation/pressure.js": "3030688aa8ede992426af8afe0b05d672dcb7614ed25c7fa5c11c23340b8c2b2",
+    "demos/presentation/serve.py": "7d53fac634660fe23db4714738c6ab1baf6ffafd860a0ef046100bf2eed90724",
+    "demos/presentation/serve_mapped_pressure.py": "bd9bed5e3f0841df0706bf23673ef65fd703a666201633b26900b572ff8c47d2",
+    "patterns/__init__.py": "4dca8a0a2001bcdbd2a0d0134815985beb9eb03d21148141cf4a6ebdcd3d960f",
+    "patterns/_resources.py": "67a4d20bd213c4dfd624c94e4a34c3bc6740917342d66b532f28d442dd06faf5",
+    "patterns/evidence_selection.py": "963db57aa008a85fe0b6b507b5af7c3790279022f390e3f1be0a45476e57b2dc",
+    "patterns/exact_intervals.py": "fb9103579e73bce558a55df9a0e500e86f76a83e807cddb1272d367ba6cfdfd4",
+    "patterns/extended_interval_query.py": "7597e438443a89c169eac7372490fdd4de8245e1a5da546ed029b143952cbcb0",
+    "patterns/mapped_pressure_session.py": "c3b655a77f40c44ac8d148a3a8d52e650f104a55e7f19bd27b00d42f85fb6293",
+    "patterns/measurement_source_catalogue.py": "748b391bb404a305a52184af66b99311aa7fa215f77f8b6a09f398ff57737812",
+    "patterns/prepared_measurement_session.py": "2d5abb295021df23cb027955c27b6fd2584b27c6385163824744ccf45d73a727",
+    "patterns/pro_solid.py": "009a741167da180d061d54dd048f3f1542f0147c3b5812ea2b5fc5c96ef04b2a",
+    "patterns/reviewed_measurement_mappings.py": "5cff4610eb6f90e95ca32b8a1fda67b45976da981542d2477b11715a50c3f21c",
+    "patterns/reviewed_record_mappings.py": "5996f9e982abccff590df0a79faad95d94d8330ea5d6f30e61642b50885c327e",
+    "patterns/robust_relaxation.py": "34e2291f6315d3e5b085f0c8beec4bbd117498c9ce682718a5ce48d618cf581d",
+    "patterns/verify_indexed_source_windows.py": "1755277d276fa40f117a4d9e071199135e9d6e556d71caa19113659c3711cac1",
+    "reference_oracle.py": "fbc5bb4edcbb14be374ff99b366076b923ac9b193ba4c8008003c6a8227ab174",
+    "services/__init__.py": "965b73cbb287eb6349fff880ed83dc0d0b98b22613f26b3c377c2e9d2b0aee99",
+    "services/cohort.py": "cb4cb1f915a016f926914a3b9d9591fa9d3a94ed2f54fe0dfa04bdbec3b88666",
+    "tools/profile_pressure_workload.py": "198a4a38ab42a34fcab37442a7675e2b5d67cd482a80a6dc3d132e321ef976a2",
+    "verification/integrated-recorded-evaluation.json": "b9c32fe03343dd0ca5b261e6c3e06ae80ffbc490d60331c727ee4d94bf41eac4"
+   },
+   "blobs_at_producing_commit": {
+    "app/__init__.py": "52de07926e186de9bdafac466d987814c0d5acaa",
+    "app/temporal.py": "31f0960459f2a272536604954c73343fb37268c5",
+    "demos/presentation/benchmark_configured_pressure.py": "5eb8087774d40c8784d40ac836389039de2e2c7b",
+    "demos/presentation/configured_pressure.js": "369b4590de0fc9f2b776f96e8a3a4142aa133ea1",
+    "demos/presentation/pressure.js": "d890994f6fbe4aa75c1631a7a9c3d5a26aa70a75",
+    "demos/presentation/serve.py": "3cf7ab76bb9602abc2b8271d9725b50ffa817221",
+    "demos/presentation/serve_mapped_pressure.py": "092400e030896643027a3f1efcf1d8f18b600aea",
+    "patterns/__init__.py": "cb334f7e1e6ac41fce655eac241ce145c7743bd9",
+    "patterns/_resources.py": "2f1e1a61017b4c25ca495ae7b81ae4cd9cf23afe",
+    "patterns/evidence_selection.py": "cdf5aa8af4a62addddf72a6245596bda82553168",
+    "patterns/exact_intervals.py": "9f4e91c2b05d1d4f100257cdca8f3388119143de",
+    "patterns/extended_interval_query.py": "a7817b538191064e6a34ba55962b454c303be7d0",
+    "patterns/mapped_pressure_session.py": "a451f082543ae6715c5c3343b51c9d2f4c2eaf2d",
+    "patterns/measurement_source_catalogue.py": "7383ea4cf93706907f3f45e1205a60b42b7bd76c",
+    "patterns/prepared_measurement_session.py": "caaa788908e3b1562745e99aa4337d47fca7630b",
+    "patterns/pro_solid.py": "c545f1b16d8d5d4ec568a0ea5a8895a6ec287e53",
+    "patterns/reviewed_measurement_mappings.py": "7e60c7c1fe4cf0dee500e2b69324ee292e405867",
+    "patterns/reviewed_record_mappings.py": "d43680160a430a5f91589428575349b0582ee277",
+    "patterns/robust_relaxation.py": "a2d982670d7134c43ec766d7cb55f7841ccdd1e8",
+    "patterns/verify_indexed_source_windows.py": "a608a7e1c5504a21cbb9e875817033c69ec16fb9",
+    "reference_oracle.py": "7713e572021ac76a1f05954f84d7ce0b539577f4",
+    "services/__init__.py": "0708e0604a643976f34710034daf13548d3db3a4",
+    "services/cohort.py": "2b22920805888f188efe533b4104add3acb46175",
+    "tools/profile_pressure_workload.py": "d7459927885b34415e097fe5b02cf45796d518e0"
+   },
+   "evidence": {
+    "kind": "rerun"
+   },
+   "producer": "tools/evaluate_integrated_recorded.py",
+   "producing_commit": "f32539069153f376afbe753e419fcf5fe43a00ac"
+  },
+  "verification/live-pressure-demo-report.json": {
+   "artifacts": {
+    "demos/presentation/benchmark_prepared_pressure.py": "2f5dbbf2d90cd6dd8bfd7d35b52e90acba307b09f72c43880550b6c23ef2eded",
+    "demos/presentation/pressure.js": "3030688aa8ede992426af8afe0b05d672dcb7614ed25c7fa5c11c23340b8c2b2",
+    "demos/presentation/serve.py": "7d53fac634660fe23db4714738c6ab1baf6ffafd860a0ef046100bf2eed90724",
+    "patterns/__init__.py": "4dca8a0a2001bcdbd2a0d0134815985beb9eb03d21148141cf4a6ebdcd3d960f",
+    "patterns/_resources.py": "67a4d20bd213c4dfd624c94e4a34c3bc6740917342d66b532f28d442dd06faf5",
+    "patterns/evidence_selection.py": "963db57aa008a85fe0b6b507b5af7c3790279022f390e3f1be0a45476e57b2dc",
+    "patterns/exact_intervals.py": "fb9103579e73bce558a55df9a0e500e86f76a83e807cddb1272d367ba6cfdfd4",
+    "patterns/prepared_mixed_query.py": "9b5e9f558b1648600065b783d05b41c3c7104217876e3a16306296734975ad83",
+    "patterns/pro_solid.py": "009a741167da180d061d54dd048f3f1542f0147c3b5812ea2b5fc5c96ef04b2a",
+    "patterns/verify_indexed_source_windows.py": "1755277d276fa40f117a4d9e071199135e9d6e556d71caa19113659c3711cac1",
+    "reference_oracle.py": "fbc5bb4edcbb14be374ff99b366076b923ac9b193ba4c8008003c6a8227ab174",
+    "services/__init__.py": "965b73cbb287eb6349fff880ed83dc0d0b98b22613f26b3c377c2e9d2b0aee99",
+    "services/cohort.py": "cb4cb1f915a016f926914a3b9d9591fa9d3a94ed2f54fe0dfa04bdbec3b88666",
+    "services/pressure.py": "a04ed6553d65618f5f8d4c7804d792b37fb0d1dcc53d02133834f811d7cb87b5",
+    "services/pressure_cache.py": "de831b89a5f55802af01ff4a30f83a609f931a93ae006bf492449f5e9ee2bfa3",
+    "verification/live-pressure-demo-report.json": "ed88b8e39be297694dba9215821651d096a471a6e676333eb780c4eaa5f33b76"
+   },
+   "blobs_at_producing_commit": {
+    "demos/presentation/benchmark_prepared_pressure.py": "f0c64a4d87e578065f58d4c5bd11878ece197ecc",
+    "demos/presentation/pressure.js": "d890994f6fbe4aa75c1631a7a9c3d5a26aa70a75",
+    "demos/presentation/serve.py": "3cf7ab76bb9602abc2b8271d9725b50ffa817221",
+    "patterns/__init__.py": "cb334f7e1e6ac41fce655eac241ce145c7743bd9",
+    "patterns/_resources.py": "2f1e1a61017b4c25ca495ae7b81ae4cd9cf23afe",
+    "patterns/evidence_selection.py": "cdf5aa8af4a62addddf72a6245596bda82553168",
+    "patterns/exact_intervals.py": "9f4e91c2b05d1d4f100257cdca8f3388119143de",
+    "patterns/prepared_mixed_query.py": "3b3223a08b3fb1926e763e7913ba05755ff1e0ed",
+    "patterns/pro_solid.py": "c545f1b16d8d5d4ec568a0ea5a8895a6ec287e53",
+    "patterns/verify_indexed_source_windows.py": "a608a7e1c5504a21cbb9e875817033c69ec16fb9",
+    "reference_oracle.py": "7713e572021ac76a1f05954f84d7ce0b539577f4",
+    "services/__init__.py": "0708e0604a643976f34710034daf13548d3db3a4",
+    "services/cohort.py": "2b22920805888f188efe533b4104add3acb46175",
+    "services/pressure.py": "9be9cf386e026c3da517556557928fda93f0e1c9",
+    "services/pressure_cache.py": "0bc5f62250aa34be8855842635bf935c5d3c07e0"
+   },
+   "evidence": {
+    "kind": "rerun"
+   },
+   "producer": "demos/presentation/benchmark_prepared_pressure.py",
+   "producing_commit": "f32539069153f376afbe753e419fcf5fe43a00ac"
+  },
+  "verification/mapped-pressure-synthetic-report.json": {
+   "artifacts": {
+    "patterns/__init__.py": "4dca8a0a2001bcdbd2a0d0134815985beb9eb03d21148141cf4a6ebdcd3d960f",
+    "patterns/_resources.py": "67a4d20bd213c4dfd624c94e4a34c3bc6740917342d66b532f28d442dd06faf5",
+    "patterns/evidence_selection.py": "963db57aa008a85fe0b6b507b5af7c3790279022f390e3f1be0a45476e57b2dc",
+    "patterns/exact_intervals.py": "fb9103579e73bce558a55df9a0e500e86f76a83e807cddb1272d367ba6cfdfd4",
+    "patterns/pro_solid.py": "009a741167da180d061d54dd048f3f1542f0147c3b5812ea2b5fc5c96ef04b2a",
+    "patterns/verify_indexed_source_windows.py": "1755277d276fa40f117a4d9e071199135e9d6e556d71caa19113659c3711cac1",
+    "reference_oracle.py": "fbc5bb4edcbb14be374ff99b366076b923ac9b193ba4c8008003c6a8227ab174",
+    "services/__init__.py": "965b73cbb287eb6349fff880ed83dc0d0b98b22613f26b3c377c2e9d2b0aee99",
+    "services/cohort.py": "cb4cb1f915a016f926914a3b9d9591fa9d3a94ed2f54fe0dfa04bdbec3b88666",
+    "verification/mapped-pressure-synthetic-report.json": "7dfaa81d72dc8ad00bedb75760ab7074167244a059cff8cf5a38fc040acba356"
+   },
+   "blobs_at_producing_commit": {
+    "patterns/__init__.py": "cb334f7e1e6ac41fce655eac241ce145c7743bd9",
+    "patterns/_resources.py": "2f1e1a61017b4c25ca495ae7b81ae4cd9cf23afe",
+    "patterns/evidence_selection.py": "cdf5aa8af4a62addddf72a6245596bda82553168",
+    "patterns/exact_intervals.py": "9f4e91c2b05d1d4f100257cdca8f3388119143de",
+    "patterns/pro_solid.py": "c545f1b16d8d5d4ec568a0ea5a8895a6ec287e53",
+    "patterns/verify_indexed_source_windows.py": "a608a7e1c5504a21cbb9e875817033c69ec16fb9",
+    "reference_oracle.py": "7713e572021ac76a1f05954f84d7ce0b539577f4",
+    "services/__init__.py": "0708e0604a643976f34710034daf13548d3db3a4",
+    "services/cohort.py": "2b22920805888f188efe533b4104add3acb46175"
+   },
+   "evidence": {
+    "kind": "rerun"
+   },
+   "producer": "demos/presentation/benchmark_mapped_pressure.py",
+   "producing_commit": "f32539069153f376afbe753e419fcf5fe43a00ac"
+  },
+  "verification/mimic-claim-import-demo-report.json": {
+   "artifacts": {
+    "patterns/__init__.py": "4dca8a0a2001bcdbd2a0d0134815985beb9eb03d21148141cf4a6ebdcd3d960f",
+    "patterns/_resources.py": "67a4d20bd213c4dfd624c94e4a34c3bc6740917342d66b532f28d442dd06faf5",
+    "patterns/evidence_selection.py": "963db57aa008a85fe0b6b507b5af7c3790279022f390e3f1be0a45476e57b2dc",
+    "patterns/exact_intervals.py": "fb9103579e73bce558a55df9a0e500e86f76a83e807cddb1272d367ba6cfdfd4",
+    "patterns/pro_solid.py": "009a741167da180d061d54dd048f3f1542f0147c3b5812ea2b5fc5c96ef04b2a",
+    "patterns/temporal_stn.py": "e0daa63c5c10fab8bcc089e0fa615c2d48f177bdc38b8057e27a2f480ddafe9e",
+    "patterns/verify_mimic_claim_import.py": "8cb08c41ac86d9f822c88f6f4768515837a040b1e3c6ceb7c34610187c9f3023",
+    "patterns/verify_mimic_demo.py": "c3f3967718a2545aed07749ce0ab6480fd9e8652c6eb609d8de55a2b9187a273",
+    "reference_oracle.py": "fbc5bb4edcbb14be374ff99b366076b923ac9b193ba4c8008003c6a8227ab174",
+    "verification/mimic-claim-import-demo-report.json": "bf6789e05503d31826649b2e18aceca3c0b97737d7e2b67d0e2bf304a0fbe587"
+   },
+   "blobs_at_producing_commit": {
+    "patterns/__init__.py": "cb334f7e1e6ac41fce655eac241ce145c7743bd9",
+    "patterns/_resources.py": "2f1e1a61017b4c25ca495ae7b81ae4cd9cf23afe",
+    "patterns/evidence_selection.py": "cdf5aa8af4a62addddf72a6245596bda82553168",
+    "patterns/exact_intervals.py": "9f4e91c2b05d1d4f100257cdca8f3388119143de",
+    "patterns/pro_solid.py": "c545f1b16d8d5d4ec568a0ea5a8895a6ec287e53",
+    "patterns/temporal_stn.py": "89f8da9af658ec23d5d97a2e838eac665ebf1022",
+    "patterns/verify_mimic_claim_import.py": "93625ffbe5d431dfb2d1505bfdfb385201008c0f",
+    "patterns/verify_mimic_demo.py": "3cf1702f5611a7c17fba311113f338c88b0d65a1",
+    "reference_oracle.py": "7713e572021ac76a1f05954f84d7ce0b539577f4"
+   },
+   "evidence": {
+    "kind": "rerun"
+   },
+   "producer": "patterns/verify_mimic_claim_import.py",
+   "producing_commit": "f32539069153f376afbe753e419fcf5fe43a00ac"
+  },
+  "verification/mimic-record-query-demo-report.json": {
+   "artifacts": {
+    "patterns/__init__.py": "4dca8a0a2001bcdbd2a0d0134815985beb9eb03d21148141cf4a6ebdcd3d960f",
+    "patterns/_resources.py": "67a4d20bd213c4dfd624c94e4a34c3bc6740917342d66b532f28d442dd06faf5",
+    "patterns/verify_mimic_demo.py": "c3f3967718a2545aed07749ce0ab6480fd9e8652c6eb609d8de55a2b9187a273",
+    "patterns/verify_mimic_record_query.py": "795be6f76a8d7c6ae396fb377d56d8ff8d03bf1d438a69878f4e505f646b1cbf",
+    "reference_oracle.py": "fbc5bb4edcbb14be374ff99b366076b923ac9b193ba4c8008003c6a8227ab174",
+    "verification/mimic-record-query-demo-report.json": "1b6736e1e2d132c5570c90f2f224601d8689d3ea045488de1c47aafc74db49ec"
+   },
+   "blobs_at_producing_commit": {
+    "patterns/__init__.py": "cb334f7e1e6ac41fce655eac241ce145c7743bd9",
+    "patterns/_resources.py": "2f1e1a61017b4c25ca495ae7b81ae4cd9cf23afe",
+    "patterns/verify_mimic_demo.py": "3cf1702f5611a7c17fba311113f338c88b0d65a1",
+    "patterns/verify_mimic_record_query.py": "92501d5514b9591956ba4ec927e74ab1379eee51",
+    "reference_oracle.py": "7713e572021ac76a1f05954f84d7ce0b539577f4"
+   },
+   "evidence": {
+    "kind": "rerun"
+   },
+   "producer": "patterns/verify_mimic_record_query.py",
+   "producing_commit": "f32539069153f376afbe753e419fcf5fe43a00ac"
+  },
+  "verification/partitioned-window-demo-report.json": {
+   "artifacts": {
+    "patterns/__init__.py": "4dca8a0a2001bcdbd2a0d0134815985beb9eb03d21148141cf4a6ebdcd3d960f",
+    "patterns/_resources.py": "67a4d20bd213c4dfd624c94e4a34c3bc6740917342d66b532f28d442dd06faf5",
+    "patterns/evidence_selection.py": "963db57aa008a85fe0b6b507b5af7c3790279022f390e3f1be0a45476e57b2dc",
+    "patterns/exact_intervals.py": "fb9103579e73bce558a55df9a0e500e86f76a83e807cddb1272d367ba6cfdfd4",
+    "patterns/pro_solid.py": "009a741167da180d061d54dd048f3f1542f0147c3b5812ea2b5fc5c96ef04b2a",
+    "patterns/verify_indexed_source_windows.py": "1755277d276fa40f117a4d9e071199135e9d6e556d71caa19113659c3711cac1",
+    "patterns/verify_partitioned_windows.py": "a8e33df81babdacce4b5b9ddb54ada8a2b0bbce6d20fa9f830ac010ed5e420c7",
+    "reference_oracle.py": "fbc5bb4edcbb14be374ff99b366076b923ac9b193ba4c8008003c6a8227ab174",
+    "verification/partitioned-window-demo-report.json": "5633eeab70f0783fa937e924cf236f6185aace0dc23db2cda1eced2c639ebb61"
+   },
+   "blobs_at_producing_commit": {
+    "patterns/__init__.py": "cb334f7e1e6ac41fce655eac241ce145c7743bd9",
+    "patterns/_resources.py": "2f1e1a61017b4c25ca495ae7b81ae4cd9cf23afe",
+    "patterns/evidence_selection.py": "cdf5aa8af4a62addddf72a6245596bda82553168",
+    "patterns/exact_intervals.py": "9f4e91c2b05d1d4f100257cdca8f3388119143de",
+    "patterns/pro_solid.py": "c545f1b16d8d5d4ec568a0ea5a8895a6ec287e53",
+    "patterns/verify_indexed_source_windows.py": "a608a7e1c5504a21cbb9e875817033c69ec16fb9",
+    "patterns/verify_partitioned_windows.py": "c16b60bbda34a897c01887f1d8dc6a71e01e8c4f",
+    "reference_oracle.py": "7713e572021ac76a1f05954f84d7ce0b539577f4"
+   },
+   "evidence": {
+    "kind": "rerun"
+   },
+   "producer": "patterns/verify_partitioned_windows.py",
+   "producing_commit": "f32539069153f376afbe753e419fcf5fe43a00ac"
+  },
+  "verification/prepared-pressure-arterial-report.json": {
+   "artifacts": {
+    "patterns/__init__.py": "4dca8a0a2001bcdbd2a0d0134815985beb9eb03d21148141cf4a6ebdcd3d960f",
+    "patterns/_resources.py": "67a4d20bd213c4dfd624c94e4a34c3bc6740917342d66b532f28d442dd06faf5",
+    "patterns/evidence_selection.py": "963db57aa008a85fe0b6b507b5af7c3790279022f390e3f1be0a45476e57b2dc",
+    "patterns/exact_intervals.py": "fb9103579e73bce558a55df9a0e500e86f76a83e807cddb1272d367ba6cfdfd4",
+    "patterns/pro_solid.py": "009a741167da180d061d54dd048f3f1542f0147c3b5812ea2b5fc5c96ef04b2a",
+    "patterns/verify_indexed_source_windows.py": "1755277d276fa40f117a4d9e071199135e9d6e556d71caa19113659c3711cac1",
+    "reference_oracle.py": "fbc5bb4edcbb14be374ff99b366076b923ac9b193ba4c8008003c6a8227ab174",
+    "services/__init__.py": "965b73cbb287eb6349fff880ed83dc0d0b98b22613f26b3c377c2e9d2b0aee99",
+    "services/cohort.py": "cb4cb1f915a016f926914a3b9d9591fa9d3a94ed2f54fe0dfa04bdbec3b88666",
+    "verification/prepared-pressure-arterial-report.json": "a34612d20f37eda7f1cf2fe3aa7b01a1c5e0444e5390bac4d58ea7732f63ea41"
+   },
+   "blobs_at_producing_commit": {
+    "patterns/__init__.py": "cb334f7e1e6ac41fce655eac241ce145c7743bd9",
+    "patterns/_resources.py": "2f1e1a61017b4c25ca495ae7b81ae4cd9cf23afe",
+    "patterns/evidence_selection.py": "cdf5aa8af4a62addddf72a6245596bda82553168",
+    "patterns/exact_intervals.py": "9f4e91c2b05d1d4f100257cdca8f3388119143de",
+    "patterns/pro_solid.py": "c545f1b16d8d5d4ec568a0ea5a8895a6ec287e53",
+    "patterns/verify_indexed_source_windows.py": "a608a7e1c5504a21cbb9e875817033c69ec16fb9",
+    "reference_oracle.py": "7713e572021ac76a1f05954f84d7ce0b539577f4",
+    "services/__init__.py": "0708e0604a643976f34710034daf13548d3db3a4",
+    "services/cohort.py": "2b22920805888f188efe533b4104add3acb46175"
+   },
+   "evidence": {
+    "kind": "rerun"
+   },
+   "producer": "demos/presentation/benchmark_prepared_pressure.py",
+   "producing_commit": "f32539069153f376afbe753e419fcf5fe43a00ac"
+  },
+  "verification/prepared-pressure-synthetic-report.json": {
+   "artifacts": {
+    "patterns/__init__.py": "4dca8a0a2001bcdbd2a0d0134815985beb9eb03d21148141cf4a6ebdcd3d960f",
+    "patterns/_resources.py": "67a4d20bd213c4dfd624c94e4a34c3bc6740917342d66b532f28d442dd06faf5",
+    "patterns/evidence_selection.py": "963db57aa008a85fe0b6b507b5af7c3790279022f390e3f1be0a45476e57b2dc",
+    "patterns/exact_intervals.py": "fb9103579e73bce558a55df9a0e500e86f76a83e807cddb1272d367ba6cfdfd4",
+    "patterns/pro_solid.py": "009a741167da180d061d54dd048f3f1542f0147c3b5812ea2b5fc5c96ef04b2a",
+    "patterns/verify_indexed_source_windows.py": "1755277d276fa40f117a4d9e071199135e9d6e556d71caa19113659c3711cac1",
+    "reference_oracle.py": "fbc5bb4edcbb14be374ff99b366076b923ac9b193ba4c8008003c6a8227ab174",
+    "services/__init__.py": "965b73cbb287eb6349fff880ed83dc0d0b98b22613f26b3c377c2e9d2b0aee99",
+    "services/cohort.py": "cb4cb1f915a016f926914a3b9d9591fa9d3a94ed2f54fe0dfa04bdbec3b88666",
+    "verification/prepared-pressure-synthetic-report.json": "6b96fafb855c22e964580217fba67e124a16fd0c6822e36299a7ba0c8c35b1f4"
+   },
+   "blobs_at_producing_commit": {
+    "patterns/__init__.py": "cb334f7e1e6ac41fce655eac241ce145c7743bd9",
+    "patterns/_resources.py": "2f1e1a61017b4c25ca495ae7b81ae4cd9cf23afe",
+    "patterns/evidence_selection.py": "cdf5aa8af4a62addddf72a6245596bda82553168",
+    "patterns/exact_intervals.py": "9f4e91c2b05d1d4f100257cdca8f3388119143de",
+    "patterns/pro_solid.py": "c545f1b16d8d5d4ec568a0ea5a8895a6ec287e53",
+    "patterns/verify_indexed_source_windows.py": "a608a7e1c5504a21cbb9e875817033c69ec16fb9",
+    "reference_oracle.py": "7713e572021ac76a1f05954f84d7ce0b539577f4",
+    "services/__init__.py": "0708e0604a643976f34710034daf13548d3db3a4",
+    "services/cohort.py": "2b22920805888f188efe533b4104add3acb46175"
+   },
+   "evidence": {
+    "kind": "rerun"
+   },
+   "producer": "demos/presentation/benchmark_prepared_pressure.py",
+   "producing_commit": "f32539069153f376afbe753e419fcf5fe43a00ac"
+  },
+  "verification/pressure-cache-arterial-report.json": {
+   "artifacts": {
+    "patterns/__init__.py": "4dca8a0a2001bcdbd2a0d0134815985beb9eb03d21148141cf4a6ebdcd3d960f",
+    "patterns/_resources.py": "67a4d20bd213c4dfd624c94e4a34c3bc6740917342d66b532f28d442dd06faf5",
+    "patterns/evidence_selection.py": "963db57aa008a85fe0b6b507b5af7c3790279022f390e3f1be0a45476e57b2dc",
+    "patterns/exact_intervals.py": "fb9103579e73bce558a55df9a0e500e86f76a83e807cddb1272d367ba6cfdfd4",
+    "patterns/pro_solid.py": "009a741167da180d061d54dd048f3f1542f0147c3b5812ea2b5fc5c96ef04b2a",
+    "patterns/verify_indexed_source_windows.py": "1755277d276fa40f117a4d9e071199135e9d6e556d71caa19113659c3711cac1",
+    "reference_oracle.py": "fbc5bb4edcbb14be374ff99b366076b923ac9b193ba4c8008003c6a8227ab174",
+    "services/__init__.py": "965b73cbb287eb6349fff880ed83dc0d0b98b22613f26b3c377c2e9d2b0aee99",
+    "services/cohort.py": "cb4cb1f915a016f926914a3b9d9591fa9d3a94ed2f54fe0dfa04bdbec3b88666",
+    "verification/pressure-cache-arterial-report.json": "5abfe38e753042585d42e6b71fb0c3d79e2cec93fccd74097c6b54bf49c26c3f"
+   },
+   "blobs_at_producing_commit": {
+    "patterns/__init__.py": "cb334f7e1e6ac41fce655eac241ce145c7743bd9",
+    "patterns/_resources.py": "2f1e1a61017b4c25ca495ae7b81ae4cd9cf23afe",
+    "patterns/evidence_selection.py": "cdf5aa8af4a62addddf72a6245596bda82553168",
+    "patterns/exact_intervals.py": "9f4e91c2b05d1d4f100257cdca8f3388119143de",
+    "patterns/pro_solid.py": "c545f1b16d8d5d4ec568a0ea5a8895a6ec287e53",
+    "patterns/verify_indexed_source_windows.py": "a608a7e1c5504a21cbb9e875817033c69ec16fb9",
+    "reference_oracle.py": "7713e572021ac76a1f05954f84d7ce0b539577f4",
+    "services/__init__.py": "0708e0604a643976f34710034daf13548d3db3a4",
+    "services/cohort.py": "2b22920805888f188efe533b4104add3acb46175"
+   },
+   "evidence": {
+    "kind": "rerun"
+   },
+   "producer": "demos/presentation/benchmark_pressure_cache.py",
+   "producing_commit": "f32539069153f376afbe753e419fcf5fe43a00ac"
+  },
+  "verification/pressure-cache-synthetic-report.json": {
+   "artifacts": {
+    "patterns/__init__.py": "4dca8a0a2001bcdbd2a0d0134815985beb9eb03d21148141cf4a6ebdcd3d960f",
+    "patterns/_resources.py": "67a4d20bd213c4dfd624c94e4a34c3bc6740917342d66b532f28d442dd06faf5",
+    "patterns/evidence_selection.py": "963db57aa008a85fe0b6b507b5af7c3790279022f390e3f1be0a45476e57b2dc",
+    "patterns/exact_intervals.py": "fb9103579e73bce558a55df9a0e500e86f76a83e807cddb1272d367ba6cfdfd4",
+    "patterns/pro_solid.py": "009a741167da180d061d54dd048f3f1542f0147c3b5812ea2b5fc5c96ef04b2a",
+    "patterns/verify_indexed_source_windows.py": "1755277d276fa40f117a4d9e071199135e9d6e556d71caa19113659c3711cac1",
+    "reference_oracle.py": "fbc5bb4edcbb14be374ff99b366076b923ac9b193ba4c8008003c6a8227ab174",
+    "services/__init__.py": "965b73cbb287eb6349fff880ed83dc0d0b98b22613f26b3c377c2e9d2b0aee99",
+    "services/cohort.py": "cb4cb1f915a016f926914a3b9d9591fa9d3a94ed2f54fe0dfa04bdbec3b88666",
+    "verification/pressure-cache-synthetic-report.json": "f44d39424e2bc647c2668a4fa8a479fc554e5788855d865659bc2ba91ca60518"
+   },
+   "blobs_at_producing_commit": {
+    "patterns/__init__.py": "cb334f7e1e6ac41fce655eac241ce145c7743bd9",
+    "patterns/_resources.py": "2f1e1a61017b4c25ca495ae7b81ae4cd9cf23afe",
+    "patterns/evidence_selection.py": "cdf5aa8af4a62addddf72a6245596bda82553168",
+    "patterns/exact_intervals.py": "9f4e91c2b05d1d4f100257cdca8f3388119143de",
+    "patterns/pro_solid.py": "c545f1b16d8d5d4ec568a0ea5a8895a6ec287e53",
+    "patterns/verify_indexed_source_windows.py": "a608a7e1c5504a21cbb9e875817033c69ec16fb9",
+    "reference_oracle.py": "7713e572021ac76a1f05954f84d7ce0b539577f4",
+    "services/__init__.py": "0708e0604a643976f34710034daf13548d3db3a4",
+    "services/cohort.py": "2b22920805888f188efe533b4104add3acb46175"
+   },
+   "evidence": {
+    "kind": "rerun"
+   },
+   "producer": "demos/presentation/benchmark_pressure_cache.py",
+   "producing_commit": "f32539069153f376afbe753e419fcf5fe43a00ac"
+  },
+  "verification/pressure-workload-memory-report.json": {
+   "artifacts": {
+    "demos/presentation/pressure.js": "3030688aa8ede992426af8afe0b05d672dcb7614ed25c7fa5c11c23340b8c2b2",
+    "patterns/__init__.py": "4dca8a0a2001bcdbd2a0d0134815985beb9eb03d21148141cf4a6ebdcd3d960f",
+    "patterns/_resources.py": "67a4d20bd213c4dfd624c94e4a34c3bc6740917342d66b532f28d442dd06faf5",
+    "patterns/evidence_selection.py": "963db57aa008a85fe0b6b507b5af7c3790279022f390e3f1be0a45476e57b2dc",
+    "patterns/exact_intervals.py": "fb9103579e73bce558a55df9a0e500e86f76a83e807cddb1272d367ba6cfdfd4",
+    "patterns/pro_solid.py": "009a741167da180d061d54dd048f3f1542f0147c3b5812ea2b5fc5c96ef04b2a",
+    "patterns/verify_indexed_source_windows.py": "1755277d276fa40f117a4d9e071199135e9d6e556d71caa19113659c3711cac1",
+    "reference_oracle.py": "fbc5bb4edcbb14be374ff99b366076b923ac9b193ba4c8008003c6a8227ab174",
+    "services/__init__.py": "965b73cbb287eb6349fff880ed83dc0d0b98b22613f26b3c377c2e9d2b0aee99",
+    "services/cohort.py": "cb4cb1f915a016f926914a3b9d9591fa9d3a94ed2f54fe0dfa04bdbec3b88666",
+    "verification/pressure-workload-memory-report.json": "01b2999280c2a2a78184c95c2041d6ca0abe39cb69ecfc16f9a86251b7b43300"
+   },
+   "blobs_at_producing_commit": {
+    "demos/presentation/pressure.js": "d890994f6fbe4aa75c1631a7a9c3d5a26aa70a75",
+    "patterns/__init__.py": "cb334f7e1e6ac41fce655eac241ce145c7743bd9",
+    "patterns/_resources.py": "2f1e1a61017b4c25ca495ae7b81ae4cd9cf23afe",
+    "patterns/evidence_selection.py": "cdf5aa8af4a62addddf72a6245596bda82553168",
+    "patterns/exact_intervals.py": "9f4e91c2b05d1d4f100257cdca8f3388119143de",
+    "patterns/pro_solid.py": "c545f1b16d8d5d4ec568a0ea5a8895a6ec287e53",
+    "patterns/verify_indexed_source_windows.py": "a608a7e1c5504a21cbb9e875817033c69ec16fb9",
+    "reference_oracle.py": "7713e572021ac76a1f05954f84d7ce0b539577f4",
+    "services/__init__.py": "0708e0604a643976f34710034daf13548d3db3a4",
+    "services/cohort.py": "2b22920805888f188efe533b4104add3acb46175"
+   },
+   "evidence": {
+    "kind": "rerun"
+   },
+   "producer": "tools/profile_pressure_workload.py",
+   "producing_commit": "f32539069153f376afbe753e419fcf5fe43a00ac"
+  },
+  "verification/public-demo-clinical-features.json": {
+   "artifacts": {
+    "app/__init__.py": "b6e27a9748958d3923485971be8332fe9edbff0f84d1b8b6b7fc7455dd07d51f",
+    "app/recorded_store.py": "8b4f1f89f1d03aa5cfb8a85badeb69179ec2068b5232b6d06cd873bfe5712cf8",
+    "app/temporal.py": "706946a8d715287b5053b689685e9a40209a44cec680fdfe94bb8cda45216cdc",
+    "demos/presentation/benchmark_configured_pressure.py": "e8f82ab9fb1241e5efaeffdb14002c1e3beba31ebefd50357306942bc78659c3",
+    "demos/presentation/configured_pressure.js": "6ef9ae414cd14a1b4b7bf7e6876b5611223f3b3d442d127573f1fe9fce11cec1",
+    "demos/presentation/pressure.js": "3030688aa8ede992426af8afe0b05d672dcb7614ed25c7fa5c11c23340b8c2b2",
+    "demos/presentation/serve.py": "7d53fac634660fe23db4714738c6ab1baf6ffafd860a0ef046100bf2eed90724",
+    "demos/presentation/serve_mapped_pressure.py": "bd9bed5e3f0841df0706bf23673ef65fd703a666201633b26900b572ff8c47d2",
+    "patterns/__init__.py": "4dca8a0a2001bcdbd2a0d0134815985beb9eb03d21148141cf4a6ebdcd3d960f",
+    "patterns/_resources.py": "67a4d20bd213c4dfd624c94e4a34c3bc6740917342d66b532f28d442dd06faf5",
+    "patterns/bounded_cohort.py": "4c8c270061f2e08a4bce369614f07dc6150c7ebfdceacafdda68823d373405ef",
+    "patterns/bounded_intervals.py": "20b336e307fd5500575ac1b931ab84c6682904f26a4775647028149392860c43",
+    "patterns/bounded_rdf.py": "7226d99e30c54e6036906bbdf4df893d9e1de484bd183eeab53f9f74ab8797ad",
+    "patterns/claim_isolation.py": "6e005d16847f7f1ce9c48b1b42a90fabf7fada9d3b285d48b7e361e4285bf631",
+    "patterns/claim_projection.py": "abc7e457546dc2e6baa6dcd588971040398734e4eecd5212f86d86d1c3dd9bb5",
+    "patterns/claim_rdf.py": "27b30df4999331bfde44acb2da9be42647de7b1ce2706b435c2d46791dd5f1c6",
+    "patterns/evidence_selection.py": "963db57aa008a85fe0b6b507b5af7c3790279022f390e3f1be0a45476e57b2dc",
+    "patterns/exact_intervals.py": "fb9103579e73bce558a55df9a0e500e86f76a83e807cddb1272d367ba6cfdfd4",
+    "patterns/extended_interval_query.py": "7597e438443a89c169eac7372490fdd4de8245e1a5da546ed029b143952cbcb0",
+    "patterns/indexed_source_windows.py": "af5472843b6d143caa27fa42db1f029255b6d6a03c69380622c19a17a7dac81a",
+    "patterns/joint_evidence.py": "d26db82becc95aa9ce5a559da766c9ec09a5bb926d92c92bac821a252ea1bd13",
+    "patterns/local_claim_projection.py": "ec6cfd897830cad5e9457fcc5a7dbc5161282039543cc5026b173eb2cf91dd17",
+    "patterns/mapped_pressure_session.py": "c3b655a77f40c44ac8d148a3a8d52e650f104a55e7f19bd27b00d42f85fb6293",
+    "patterns/measurement_claims.py": "72d08366ff375ba57f021bfa1828d5ec7574b0f05d4d4d75ea8acd45d3397fdd",
+    "patterns/measurement_source_catalogue.py": "748b391bb404a305a52184af66b99311aa7fa215f77f8b6a09f398ff57737812",
+    "patterns/mimic_claim_import.py": "574c9a5ce5c0be410484392a84bf8881bd12493dcb7eaf9144942e8aa33bce1d",
+    "patterns/mixed_record_query.py": "ac4a19f6a5f91559eba1585bdcf0f8bd2a7d7f5e87b121e52fabdc300d0df2f1",
+    "patterns/partitioned_window_query.py": "49c134ab1575733cf58987659c8896a536312509f023c35a1dd1792fa803eabb",
+    "patterns/patient_local.py": "6c5c4152b341ecb0e5cbb2d076c2929ff2a6a71656e5b681e85e36d9a695c55b",
+    "patterns/prepared_measurement_session.py": "2d5abb295021df23cb027955c27b6fd2584b27c6385163824744ccf45d73a727",
+    "patterns/prepared_mixed_query.py": "9b5e9f558b1648600065b783d05b41c3c7104217876e3a16306296734975ad83",
+    "patterns/pro_solid.py": "009a741167da180d061d54dd048f3f1542f0147c3b5812ea2b5fc5c96ef04b2a",
+    "patterns/reviewed_measurement_mappings.py": "5cff4610eb6f90e95ca32b8a1fda67b45976da981542d2477b11715a50c3f21c",
+    "patterns/reviewed_pressure_session.py": "2c0455a101d48f15c528f20291b6286a3c5d2775d6ca714da13ab183f288eb66",
+    "patterns/reviewed_record_mappings.py": "5996f9e982abccff590df0a79faad95d94d8330ea5d6f30e61642b50885c327e",
+    "patterns/reviewed_source_query.py": "30ddba3a08a4be3406102e48417a6feb902b2ae29e0abbc9b3767432ec65b223",
+    "patterns/robust_relaxation.py": "34e2291f6315d3e5b085f0c8beec4bbd117498c9ce682718a5ce48d618cf581d",
+    "patterns/rustdl_worker.py": "5e7683d64c606414032f22e7dee863d38f651b85feb4075a1c198b9962ef2ce4",
+    "patterns/semantic_reference.py": "44df3f11dbe4c1c44ac444519a1d9bcd6923c152b88f3875c2bd9f1ff3e12c3e",
+    "patterns/semantic_support.py": "f9199e2777a33a111e422949c613ede4cfbe698e44b8955e511dd07e73a75e15",
+    "patterns/source_fidelity_audit.py": "2508b00b7c09b4d56f59bc0aa9f4a3f3c3ecb6e53aecb7d1fa24cea7a6c20172",
+    "patterns/source_mixed_query.py": "ab06e4844e248e3931840349525faaf8a8cf6fe996c3d379c154f20e5fb85c6c",
+    "patterns/source_mixed_reference.py": "d6b043b935226fac74944cc564462355434c633ce5694bed1f863384c5d733ff",
+    "patterns/temporal_stn.py": "e0daa63c5c10fab8bcc089e0fa615c2d48f177bdc38b8057e27a2f480ddafe9e",
+    "patterns/unique_claim_review.py": "5c149c94a7cfa497074dc5aa59904148dd903d5fe51ab369c0d09da89e3d1761",
+    "patterns/verify_indexed_source_windows.py": "1755277d276fa40f117a4d9e071199135e9d6e556d71caa19113659c3711cac1",
+    "reference_oracle.py": "fbc5bb4edcbb14be374ff99b366076b923ac9b193ba4c8008003c6a8227ab174",
+    "services/__init__.py": "965b73cbb287eb6349fff880ed83dc0d0b98b22613f26b3c377c2e9d2b0aee99",
+    "services/cohort.py": "cb4cb1f915a016f926914a3b9d9591fa9d3a94ed2f54fe0dfa04bdbec3b88666",
+    "tools/evaluate_integrated_recorded.py": "5a95d8a237cdaf1d76658bd7bc852c01e841d791ae6251680f725b5d850aa397",
+    "tools/profile_pressure_workload.py": "198a4a38ab42a34fcab37442a7675e2b5d67cd482a80a6dc3d132e321ef976a2",
+    "verification/public-demo-clinical-features.json": "fa41d3072efc8a3f67936e80725d2f27782eb27f5e3349118129f4b90b230de4"
+   },
+   "blobs_at_producing_commit": {
+    "app/__init__.py": "52de07926e186de9bdafac466d987814c0d5acaa",
+    "app/recorded_store.py": "a4a959d3c65a90df647599fc6e79864726c73ceb",
+    "app/temporal.py": "31f0960459f2a272536604954c73343fb37268c5",
+    "demos/presentation/benchmark_configured_pressure.py": "5eb8087774d40c8784d40ac836389039de2e2c7b",
+    "demos/presentation/configured_pressure.js": "369b4590de0fc9f2b776f96e8a3a4142aa133ea1",
+    "demos/presentation/pressure.js": "d890994f6fbe4aa75c1631a7a9c3d5a26aa70a75",
+    "demos/presentation/serve.py": "3cf7ab76bb9602abc2b8271d9725b50ffa817221",
+    "demos/presentation/serve_mapped_pressure.py": "092400e030896643027a3f1efcf1d8f18b600aea",
+    "patterns/__init__.py": "cb334f7e1e6ac41fce655eac241ce145c7743bd9",
+    "patterns/_resources.py": "2f1e1a61017b4c25ca495ae7b81ae4cd9cf23afe",
+    "patterns/bounded_cohort.py": "ad90d0a591d38d6ef1b7c5cf74b91b9ceda7d160",
+    "patterns/bounded_intervals.py": "8e6f1573228d0cc68b1772686e2de0a1debcfbbb",
+    "patterns/bounded_rdf.py": "c1be4bf2f71be4badec97c2a1edab83e3fa31678",
+    "patterns/claim_isolation.py": "c376391e40b9a62bafc30e4a4dbb8e4685b63463",
+    "patterns/claim_projection.py": "21b34cc620c47559bc7533e5c548a344bf354b08",
+    "patterns/claim_rdf.py": "326f049e476751f6e91a213c9370a88f7fbf8f03",
+    "patterns/evidence_selection.py": "cdf5aa8af4a62addddf72a6245596bda82553168",
+    "patterns/exact_intervals.py": "9f4e91c2b05d1d4f100257cdca8f3388119143de",
+    "patterns/extended_interval_query.py": "a7817b538191064e6a34ba55962b454c303be7d0",
+    "patterns/indexed_source_windows.py": "eece3ea083981f41576257647eff9c5b49da9b94",
+    "patterns/joint_evidence.py": "21a537d7b1a87437993b95654463af2111ce8415",
+    "patterns/local_claim_projection.py": "cb8ba2c13697f8337ebe86e086548f8c9e8151b4",
+    "patterns/mapped_pressure_session.py": "a451f082543ae6715c5c3343b51c9d2f4c2eaf2d",
+    "patterns/measurement_claims.py": "20429a33089de0f2d8ed92fb3acf148107e1fe81",
+    "patterns/measurement_source_catalogue.py": "7383ea4cf93706907f3f45e1205a60b42b7bd76c",
+    "patterns/mimic_claim_import.py": "b86a032e4e3db04239b77b8065a7bca90018da30",
+    "patterns/mixed_record_query.py": "15ae99a131eb0627db73db3714fa8223da388730",
+    "patterns/partitioned_window_query.py": "0906dd8a70b7cdce23e6fd7c179dbc69ede637ac",
+    "patterns/patient_local.py": "b849da276aa404c00984316c657c29068fc8871a",
+    "patterns/prepared_measurement_session.py": "caaa788908e3b1562745e99aa4337d47fca7630b",
+    "patterns/prepared_mixed_query.py": "3b3223a08b3fb1926e763e7913ba05755ff1e0ed",
+    "patterns/pro_solid.py": "c545f1b16d8d5d4ec568a0ea5a8895a6ec287e53",
+    "patterns/reviewed_measurement_mappings.py": "7e60c7c1fe4cf0dee500e2b69324ee292e405867",
+    "patterns/reviewed_pressure_session.py": "094b97d963f027ac0febf604920f71404a7d36f0",
+    "patterns/reviewed_record_mappings.py": "d43680160a430a5f91589428575349b0582ee277",
+    "patterns/reviewed_source_query.py": "013cd8a60dbe7cc171fd78d2c8203a67195cc1a5",
+    "patterns/robust_relaxation.py": "a2d982670d7134c43ec766d7cb55f7841ccdd1e8",
+    "patterns/rustdl_worker.py": "64323aeeed12e77b226e86d4f3b54701df096097",
+    "patterns/semantic_reference.py": "1a3f3f1b7cb2a820364213e8bcfb94666ed50189",
+    "patterns/semantic_support.py": "db0416ec5b6ec375efb81f628977528e14b945ff",
+    "patterns/source_fidelity_audit.py": "dff375225e321d9748c1d7bb028f5b151b9df1b3",
+    "patterns/source_mixed_query.py": "1a4277afb47e6f704c47efbe0d295c02d71264d0",
+    "patterns/source_mixed_reference.py": "99d56b8d222659b7cba01f155f219670fa9c5a9c",
+    "patterns/temporal_stn.py": "89f8da9af658ec23d5d97a2e838eac665ebf1022",
+    "patterns/unique_claim_review.py": "2d1d94942708fc65866bc5a1dbd23b5a48aa5e63",
+    "patterns/verify_indexed_source_windows.py": "a608a7e1c5504a21cbb9e875817033c69ec16fb9",
+    "reference_oracle.py": "7713e572021ac76a1f05954f84d7ce0b539577f4",
+    "services/__init__.py": "0708e0604a643976f34710034daf13548d3db3a4",
+    "services/cohort.py": "2b22920805888f188efe533b4104add3acb46175",
+    "tools/evaluate_integrated_recorded.py": "852792730541edf3ef110ca4368d72ced80b0846",
+    "tools/profile_pressure_workload.py": "d7459927885b34415e097fe5b02cf45796d518e0"
+   },
+   "evidence": {
+    "kind": "rerun"
+   },
+   "producer": "tools/evaluate_demo_clinical_features.py",
+   "producing_commit": "f32539069153f376afbe753e419fcf5fe43a00ac"
+  },
+  "verification/recorded-workflow-evaluation.json": {
+   "artifacts": {
+    "demos/presentation/benchmark_configured_pressure.py": "e8f82ab9fb1241e5efaeffdb14002c1e3beba31ebefd50357306942bc78659c3",
+    "demos/presentation/configured_pressure.js": "6ef9ae414cd14a1b4b7bf7e6876b5611223f3b3d442d127573f1fe9fce11cec1",
+    "demos/presentation/pressure.js": "3030688aa8ede992426af8afe0b05d672dcb7614ed25c7fa5c11c23340b8c2b2",
+    "demos/presentation/serve.py": "7d53fac634660fe23db4714738c6ab1baf6ffafd860a0ef046100bf2eed90724",
+    "demos/presentation/serve_mapped_pressure.py": "bd9bed5e3f0841df0706bf23673ef65fd703a666201633b26900b572ff8c47d2",
+    "patterns/__init__.py": "4dca8a0a2001bcdbd2a0d0134815985beb9eb03d21148141cf4a6ebdcd3d960f",
+    "patterns/_resources.py": "67a4d20bd213c4dfd624c94e4a34c3bc6740917342d66b532f28d442dd06faf5",
+    "patterns/evidence_selection.py": "963db57aa008a85fe0b6b507b5af7c3790279022f390e3f1be0a45476e57b2dc",
+    "patterns/exact_intervals.py": "fb9103579e73bce558a55df9a0e500e86f76a83e807cddb1272d367ba6cfdfd4",
+    "patterns/mapped_pressure_session.py": "c3b655a77f40c44ac8d148a3a8d52e650f104a55e7f19bd27b00d42f85fb6293",
+    "patterns/measurement_source_catalogue.py": "748b391bb404a305a52184af66b99311aa7fa215f77f8b6a09f398ff57737812",
+    "patterns/prepared_measurement_session.py": "2d5abb295021df23cb027955c27b6fd2584b27c6385163824744ccf45d73a727",
+    "patterns/pressure_service_config.py": "496d59f34386c315d5aa2ad4b3b6de840fe0682bb2e92c8b56365805b404ad11",
+    "patterns/pro_solid.py": "009a741167da180d061d54dd048f3f1542f0147c3b5812ea2b5fc5c96ef04b2a",
+    "patterns/reviewed_measurement_mappings.py": "5cff4610eb6f90e95ca32b8a1fda67b45976da981542d2477b11715a50c3f21c",
+    "patterns/reviewed_record_mappings.py": "5996f9e982abccff590df0a79faad95d94d8330ea5d6f30e61642b50885c327e",
+    "patterns/verify_indexed_source_windows.py": "1755277d276fa40f117a4d9e071199135e9d6e556d71caa19113659c3711cac1",
+    "reference_oracle.py": "fbc5bb4edcbb14be374ff99b366076b923ac9b193ba4c8008003c6a8227ab174",
+    "services/__init__.py": "965b73cbb287eb6349fff880ed83dc0d0b98b22613f26b3c377c2e9d2b0aee99",
+    "services/cohort.py": "cb4cb1f915a016f926914a3b9d9591fa9d3a94ed2f54fe0dfa04bdbec3b88666",
+    "services/mapped_pressure.py": "0ce191166164c547ed545ee07602252fcb7c1be795c7e61bc8f4c901c1a5bcd2",
+    "verification/recorded-workflow-evaluation.json": "c55aa37bbd36a7427d0b98675b173c5e2bcccb60676151122dbfbedf1ee20e55"
+   },
+   "blobs_at_producing_commit": {
+    "demos/presentation/benchmark_configured_pressure.py": "5eb8087774d40c8784d40ac836389039de2e2c7b",
+    "demos/presentation/configured_pressure.js": "369b4590de0fc9f2b776f96e8a3a4142aa133ea1",
+    "demos/presentation/pressure.js": "d890994f6fbe4aa75c1631a7a9c3d5a26aa70a75",
+    "demos/presentation/serve.py": "3cf7ab76bb9602abc2b8271d9725b50ffa817221",
+    "demos/presentation/serve_mapped_pressure.py": "092400e030896643027a3f1efcf1d8f18b600aea",
+    "patterns/__init__.py": "cb334f7e1e6ac41fce655eac241ce145c7743bd9",
+    "patterns/_resources.py": "2f1e1a61017b4c25ca495ae7b81ae4cd9cf23afe",
+    "patterns/evidence_selection.py": "cdf5aa8af4a62addddf72a6245596bda82553168",
+    "patterns/exact_intervals.py": "9f4e91c2b05d1d4f100257cdca8f3388119143de",
+    "patterns/mapped_pressure_session.py": "a451f082543ae6715c5c3343b51c9d2f4c2eaf2d",
+    "patterns/measurement_source_catalogue.py": "7383ea4cf93706907f3f45e1205a60b42b7bd76c",
+    "patterns/prepared_measurement_session.py": "caaa788908e3b1562745e99aa4337d47fca7630b",
+    "patterns/pressure_service_config.py": "82f06165bcfa7b9af53013f6ab8264bbcf994d2f",
+    "patterns/pro_solid.py": "c545f1b16d8d5d4ec568a0ea5a8895a6ec287e53",
+    "patterns/reviewed_measurement_mappings.py": "7e60c7c1fe4cf0dee500e2b69324ee292e405867",
+    "patterns/reviewed_record_mappings.py": "d43680160a430a5f91589428575349b0582ee277",
+    "patterns/verify_indexed_source_windows.py": "a608a7e1c5504a21cbb9e875817033c69ec16fb9",
+    "reference_oracle.py": "7713e572021ac76a1f05954f84d7ce0b539577f4",
+    "services/__init__.py": "0708e0604a643976f34710034daf13548d3db3a4",
+    "services/cohort.py": "2b22920805888f188efe533b4104add3acb46175",
+    "services/mapped_pressure.py": "cf384cbfc1aef44e5abdb6928449826dc8671902"
+   },
+   "evidence": {
+    "kind": "rerun"
+   },
+   "producer": "tools/evaluate_recorded_workflow.py",
+   "producing_commit": "f32539069153f376afbe753e419fcf5fe43a00ac"
+  },
+  "verification/reviewed-art-demo-report.json": {
+   "artifacts": {
+    "patterns/__init__.py": "4dca8a0a2001bcdbd2a0d0134815985beb9eb03d21148141cf4a6ebdcd3d960f",
+    "patterns/_resources.py": "67a4d20bd213c4dfd624c94e4a34c3bc6740917342d66b532f28d442dd06faf5",
+    "patterns/evidence_selection.py": "963db57aa008a85fe0b6b507b5af7c3790279022f390e3f1be0a45476e57b2dc",
+    "patterns/exact_intervals.py": "fb9103579e73bce558a55df9a0e500e86f76a83e807cddb1272d367ba6cfdfd4",
+    "patterns/pro_solid.py": "009a741167da180d061d54dd048f3f1542f0147c3b5812ea2b5fc5c96ef04b2a",
+    "reference_oracle.py": "fbc5bb4edcbb14be374ff99b366076b923ac9b193ba4c8008003c6a8227ab174",
+    "verification/reviewed-art-demo-report.json": "306df2581a5f3dd6bb0da86018fdb6f30fa2640d2472db394968b6f38f925cdf"
+   },
+   "blobs_at_producing_commit": {
+    "patterns/__init__.py": "cb334f7e1e6ac41fce655eac241ce145c7743bd9",
+    "patterns/_resources.py": "2f1e1a61017b4c25ca495ae7b81ae4cd9cf23afe",
+    "patterns/evidence_selection.py": "cdf5aa8af4a62addddf72a6245596bda82553168",
+    "patterns/exact_intervals.py": "9f4e91c2b05d1d4f100257cdca8f3388119143de",
+    "patterns/pro_solid.py": "c545f1b16d8d5d4ec568a0ea5a8895a6ec287e53",
+    "reference_oracle.py": "7713e572021ac76a1f05954f84d7ce0b539577f4"
+   },
+   "evidence": {
+    "kind": "rerun"
+   },
+   "producer": "patterns/reviewed_source_query.py",
+   "producing_commit": "f32539069153f376afbe753e419fcf5fe43a00ac"
+  },
+  "verification/reviewed-arterial-demo-report.json": {
+   "artifacts": {
+    "patterns/__init__.py": "4dca8a0a2001bcdbd2a0d0134815985beb9eb03d21148141cf4a6ebdcd3d960f",
+    "patterns/_resources.py": "67a4d20bd213c4dfd624c94e4a34c3bc6740917342d66b532f28d442dd06faf5",
+    "patterns/evidence_selection.py": "963db57aa008a85fe0b6b507b5af7c3790279022f390e3f1be0a45476e57b2dc",
+    "patterns/exact_intervals.py": "fb9103579e73bce558a55df9a0e500e86f76a83e807cddb1272d367ba6cfdfd4",
+    "patterns/pro_solid.py": "009a741167da180d061d54dd048f3f1542f0147c3b5812ea2b5fc5c96ef04b2a",
+    "reference_oracle.py": "fbc5bb4edcbb14be374ff99b366076b923ac9b193ba4c8008003c6a8227ab174",
+    "verification/reviewed-arterial-demo-report.json": "06fb1528e5ea790deee956cdb65cf85988d41fcfdf03533a080f58733df3cf35"
+   },
+   "blobs_at_producing_commit": {
+    "patterns/__init__.py": "cb334f7e1e6ac41fce655eac241ce145c7743bd9",
+    "patterns/_resources.py": "2f1e1a61017b4c25ca495ae7b81ae4cd9cf23afe",
+    "patterns/evidence_selection.py": "cdf5aa8af4a62addddf72a6245596bda82553168",
+    "patterns/exact_intervals.py": "9f4e91c2b05d1d4f100257cdca8f3388119143de",
+    "patterns/pro_solid.py": "c545f1b16d8d5d4ec568a0ea5a8895a6ec287e53",
+    "reference_oracle.py": "7713e572021ac76a1f05954f84d7ce0b539577f4"
+   },
+   "evidence": {
+    "kind": "rerun"
+   },
+   "producer": "patterns/reviewed_source_query.py",
+   "producing_commit": "f32539069153f376afbe753e419fcf5fe43a00ac"
+  },
+  "verification/reviewed-noninvasive-demo-report.json": {
+   "artifacts": {
+    "patterns/__init__.py": "4dca8a0a2001bcdbd2a0d0134815985beb9eb03d21148141cf4a6ebdcd3d960f",
+    "patterns/_resources.py": "67a4d20bd213c4dfd624c94e4a34c3bc6740917342d66b532f28d442dd06faf5",
+    "patterns/evidence_selection.py": "963db57aa008a85fe0b6b507b5af7c3790279022f390e3f1be0a45476e57b2dc",
+    "patterns/exact_intervals.py": "fb9103579e73bce558a55df9a0e500e86f76a83e807cddb1272d367ba6cfdfd4",
+    "patterns/pro_solid.py": "009a741167da180d061d54dd048f3f1542f0147c3b5812ea2b5fc5c96ef04b2a",
+    "reference_oracle.py": "fbc5bb4edcbb14be374ff99b366076b923ac9b193ba4c8008003c6a8227ab174",
+    "verification/reviewed-noninvasive-demo-report.json": "6d96b30bc9ea532e31d57f59d2e20a397127ad5618d79518de533bbb74a74c21"
+   },
+   "blobs_at_producing_commit": {
+    "patterns/__init__.py": "cb334f7e1e6ac41fce655eac241ce145c7743bd9",
+    "patterns/_resources.py": "2f1e1a61017b4c25ca495ae7b81ae4cd9cf23afe",
+    "patterns/evidence_selection.py": "cdf5aa8af4a62addddf72a6245596bda82553168",
+    "patterns/exact_intervals.py": "9f4e91c2b05d1d4f100257cdca8f3388119143de",
+    "patterns/pro_solid.py": "c545f1b16d8d5d4ec568a0ea5a8895a6ec287e53",
+    "reference_oracle.py": "7713e572021ac76a1f05954f84d7ce0b539577f4"
+   },
+   "evidence": {
+    "kind": "rerun"
+   },
+   "producer": "patterns/reviewed_source_query.py",
+   "producing_commit": "f32539069153f376afbe753e419fcf5fe43a00ac"
+  },
+  "verification/reviewed-pressure-overlap-report.json": {
+   "artifacts": {
+    "patterns/__init__.py": "4dca8a0a2001bcdbd2a0d0134815985beb9eb03d21148141cf4a6ebdcd3d960f",
+    "patterns/_resources.py": "67a4d20bd213c4dfd624c94e4a34c3bc6740917342d66b532f28d442dd06faf5",
+    "patterns/evidence_selection.py": "963db57aa008a85fe0b6b507b5af7c3790279022f390e3f1be0a45476e57b2dc",
+    "patterns/exact_intervals.py": "fb9103579e73bce558a55df9a0e500e86f76a83e807cddb1272d367ba6cfdfd4",
+    "patterns/pro_solid.py": "009a741167da180d061d54dd048f3f1542f0147c3b5812ea2b5fc5c96ef04b2a",
+    "reference_oracle.py": "fbc5bb4edcbb14be374ff99b366076b923ac9b193ba4c8008003c6a8227ab174",
+    "verification/reviewed-pressure-overlap-report.json": "b36f11a151c10bf249983b7dd4a816ba170f48060a6d663b665642a687888e64"
+   },
+   "blobs_at_producing_commit": {
+    "patterns/__init__.py": "cb334f7e1e6ac41fce655eac241ce145c7743bd9",
+    "patterns/_resources.py": "2f1e1a61017b4c25ca495ae7b81ae4cd9cf23afe",
+    "patterns/evidence_selection.py": "cdf5aa8af4a62addddf72a6245596bda82553168",
+    "patterns/exact_intervals.py": "9f4e91c2b05d1d4f100257cdca8f3388119143de",
+    "patterns/pro_solid.py": "c545f1b16d8d5d4ec568a0ea5a8895a6ec287e53",
+    "reference_oracle.py": "7713e572021ac76a1f05954f84d7ce0b539577f4"
+   },
+   "evidence": {
+    "kind": "rerun"
+   },
+   "producer": "patterns/verify_pressure_overlap.py",
+   "producing_commit": "f32539069153f376afbe753e419fcf5fe43a00ac"
+  },
+  "verification/source-record-catalogue-demo-report.json": {
+   "artifacts": {
+    "patterns/__init__.py": "4dca8a0a2001bcdbd2a0d0134815985beb9eb03d21148141cf4a6ebdcd3d960f",
+    "patterns/_resources.py": "67a4d20bd213c4dfd624c94e4a34c3bc6740917342d66b532f28d442dd06faf5",
+    "patterns/evidence_selection.py": "963db57aa008a85fe0b6b507b5af7c3790279022f390e3f1be0a45476e57b2dc",
+    "patterns/exact_intervals.py": "fb9103579e73bce558a55df9a0e500e86f76a83e807cddb1272d367ba6cfdfd4",
+    "patterns/mimic_measurement_import.py": "8416eccc868018d931a6a724f5a48831c573a941c03b515d006deee42540ae12",
+    "patterns/pro_solid.py": "009a741167da180d061d54dd048f3f1542f0147c3b5812ea2b5fc5c96ef04b2a",
+    "patterns/source_mixed_query.py": "ab06e4844e248e3931840349525faaf8a8cf6fe996c3d379c154f20e5fb85c6c",
+    "patterns/source_mixed_reference.py": "d6b043b935226fac74944cc564462355434c633ce5694bed1f863384c5d733ff",
+    "patterns/verify_source_record_catalogue.py": "47451ab391aa9b6bb30e9918426be69ad9d809454faa048a8d15c9327cc35ff9",
+    "reference_oracle.py": "fbc5bb4edcbb14be374ff99b366076b923ac9b193ba4c8008003c6a8227ab174",
+    "verification/source-record-catalogue-demo-report.json": "966543e838b11b3d4167bddf76ec27c2a3299fb23789d1654fc4263a94841ff6"
+   },
+   "blobs_at_producing_commit": {
+    "patterns/__init__.py": "cb334f7e1e6ac41fce655eac241ce145c7743bd9",
+    "patterns/_resources.py": "2f1e1a61017b4c25ca495ae7b81ae4cd9cf23afe",
+    "patterns/evidence_selection.py": "cdf5aa8af4a62addddf72a6245596bda82553168",
+    "patterns/exact_intervals.py": "9f4e91c2b05d1d4f100257cdca8f3388119143de",
+    "patterns/mimic_measurement_import.py": "c3a7abf1d5f7a3f72248e8ab7dc4fd93c18c8dca",
+    "patterns/pro_solid.py": "c545f1b16d8d5d4ec568a0ea5a8895a6ec287e53",
+    "patterns/source_mixed_query.py": "1a4277afb47e6f704c47efbe0d295c02d71264d0",
+    "patterns/source_mixed_reference.py": "99d56b8d222659b7cba01f155f219670fa9c5a9c",
+    "patterns/verify_source_record_catalogue.py": "0f3286a76476b9e4fe5b7484e8e4ea1da122f36f",
+    "reference_oracle.py": "7713e572021ac76a1f05954f84d7ce0b539577f4"
+   },
+   "evidence": {
+    "kind": "rerun"
+   },
+   "producer": "patterns/verify_source_record_catalogue.py",
+   "producing_commit": "f32539069153f376afbe753e419fcf5fe43a00ac"
+  },
+  "verification/unique-claim-review-demo-report.json": {
+   "artifacts": {
+    "patterns/__init__.py": "4dca8a0a2001bcdbd2a0d0134815985beb9eb03d21148141cf4a6ebdcd3d960f",
+    "patterns/_resources.py": "67a4d20bd213c4dfd624c94e4a34c3bc6740917342d66b532f28d442dd06faf5",
+    "patterns/evidence_selection.py": "963db57aa008a85fe0b6b507b5af7c3790279022f390e3f1be0a45476e57b2dc",
+    "patterns/exact_intervals.py": "fb9103579e73bce558a55df9a0e500e86f76a83e807cddb1272d367ba6cfdfd4",
+    "patterns/pro_solid.py": "009a741167da180d061d54dd048f3f1542f0147c3b5812ea2b5fc5c96ef04b2a",
+    "patterns/verify_indexed_source_windows.py": "1755277d276fa40f117a4d9e071199135e9d6e556d71caa19113659c3711cac1",
+    "patterns/verify_unique_claim_review.py": "40aa4f8566bcf7a76eb882021e3178f45e7b75cabee03cf081e4c0aaaa729182",
+    "reference_oracle.py": "fbc5bb4edcbb14be374ff99b366076b923ac9b193ba4c8008003c6a8227ab174",
+    "verification/unique-claim-review-demo-report.json": "1da0ef7391bb3a255f7da351440b586524447d357018f1855512b02ae861dd70"
+   },
+   "blobs_at_producing_commit": {
+    "patterns/__init__.py": "cb334f7e1e6ac41fce655eac241ce145c7743bd9",
+    "patterns/_resources.py": "2f1e1a61017b4c25ca495ae7b81ae4cd9cf23afe",
+    "patterns/evidence_selection.py": "cdf5aa8af4a62addddf72a6245596bda82553168",
+    "patterns/exact_intervals.py": "9f4e91c2b05d1d4f100257cdca8f3388119143de",
+    "patterns/pro_solid.py": "c545f1b16d8d5d4ec568a0ea5a8895a6ec287e53",
+    "patterns/verify_indexed_source_windows.py": "a608a7e1c5504a21cbb9e875817033c69ec16fb9",
+    "patterns/verify_unique_claim_review.py": "d75ee5e0a1a40c5e5977afc9ee68fff360090755",
+    "reference_oracle.py": "7713e572021ac76a1f05954f84d7ce0b539577f4"
+   },
+   "evidence": {
+    "kind": "rerun"
+   },
+   "producer": "patterns/verify_unique_claim_review.py",
+   "producing_commit": "f32539069153f376afbe753e419fcf5fe43a00ac"
   }
  },
  "rule": "closure_bind_v1"

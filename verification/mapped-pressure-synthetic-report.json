@@ -80,7 +80,7 @@
     "services/pressure_cache.py": "de831b89a5f55802af01ff4a30f83a609f931a93ae006bf492449f5e9ee2bfa3"
   },
   "python": "3.12.15",
-  "platform": "macOS-26.4-arm64-arm-64bit",
+  "platform": "macOS-26.7.4-arm64-arm-64bit",
   "session_context_id": "955789e7f3f8dd7378c5aa5d1f627b819f3cade130ca6a467fbc84d3b65fa57e",
   "mapping_files": {
     "request": "352f1846670cb6f03196b4bc3ce1a496949ed9bfab6d1aa0b1489c7678679db7",
@@ -127,41 +127,41 @@
     "anchor_sql_checks": 3
   },
   "cold_timing": {
-    "prepare_seconds": 0.104037,
-    "execute_seconds": 1.153067,
-    "final_validation_seconds": 0.002106,
-    "cache_seconds": 0.000455,
-    "total_seconds": 1.259665,
-    "original_execution_seconds": 1.151
+    "prepare_seconds": 0.28496,
+    "execute_seconds": 1.034221,
+    "final_validation_seconds": 0.002407,
+    "cache_seconds": 0.000413,
+    "total_seconds": 1.322002,
+    "original_execution_seconds": 1.032
   },
   "changed_timing": {
-    "prepare_seconds": 0.002451,
-    "execute_seconds": 0.018546,
-    "final_validation_seconds": 0.002011,
-    "cache_seconds": 0.00042,
-    "total_seconds": 0.023428,
-    "original_execution_seconds": 0.017
+    "prepare_seconds": 0.002841,
+    "execute_seconds": 0.020714,
+    "final_validation_seconds": 0.002271,
+    "cache_seconds": 0.000406,
+    "total_seconds": 0.026233,
+    "original_execution_seconds": 0.018
   },
   "repeated_timing": {
-    "prepare_seconds": 0.002368,
+    "prepare_seconds": 0.007108,
     "execute_seconds": 0,
-    "final_validation_seconds": 0.001921,
-    "cache_seconds": 0.000289,
-    "total_seconds": 0.004598,
-    "original_execution_seconds": 0.017
+    "final_validation_seconds": 0.005614,
+    "cache_seconds": 0.000805,
+    "total_seconds": 0.013573,
+    "original_execution_seconds": 0.018
   },
-  "fresh_mapped_session_execution_seconds": 1.132869,
+  "fresh_mapped_session_execution_seconds": 1.048393,
   "cold_preparation": {
     "reused_batches": 0,
     "fresh_batches": 3,
-    "fresh_seconds": 1.145152,
+    "fresh_seconds": 1.025633,
     "reevaluation_seconds": 0.0,
     "cache": {
       "hits": 0,
       "misses": 3,
       "admitted": 3,
       "evicted": 0,
-      "fresh_seconds": 1.1451520421542227,
+      "fresh_seconds": 1.0256330839984003,
       "reevaluation_seconds": 0.0,
       "entries": 3,
       "serialized_bytes": 600956,
@@ -175,14 +175,14 @@
     "reused_batches": 3,
     "fresh_batches": 0,
     "fresh_seconds": 0.0,
-    "reevaluation_seconds": 0.011071,
+    "reevaluation_seconds": 0.012281,
     "cache": {
       "hits": 3,
       "misses": 3,
       "admitted": 3,
       "evicted": 0,
-      "fresh_seconds": 1.1451520421542227,
-      "reevaluation_seconds": 0.011071332264691591,
+      "fresh_seconds": 1.0256330839984003,
+      "reevaluation_seconds": 0.012280958006158471,
       "entries": 3,
       "serialized_bytes": 600956,
       "max_entries": 1024,

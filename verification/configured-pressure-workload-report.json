@@ -106,14 +106,14 @@
   "clinical_mapping_verified": false,
   "patient_rows_or_identifiers_included": false,
   "python": "3.12.15",
-  "platform": "macOS-26.4-arm64-arm-64bit",
+  "platform": "macOS-26.7.4-arm64-arm-64bit",
   "stays_retained": 5,
   "anchors": 3,
   "batches": 3,
   "nonempty_measurement_batches": 1,
   "cold": {
-    "service_seconds": 0.487178,
-    "http_seconds": 0.527405,
+    "service_seconds": 0.576043,
+    "http_seconds": 0.634701,
     "operation_counts": {
       "source_audits": 1,
       "mapping_plans": 2,
@@ -149,11 +149,11 @@
       "anchors_verified": 3,
       "http_inspections_equal": 6,
       "all_result_fields_except_duration_equal": true,
-      "prepared_service_seconds": 0.014999,
-      "prepared_http_seconds": 0.0465,
-      "repeat_service_seconds": 0.005055,
-      "repeat_http_seconds": 0.091772,
-      "fresh_mapped_execution_seconds": 0.369696,
+      "prepared_service_seconds": 0.014579,
+      "prepared_http_seconds": 0.033292,
+      "repeat_service_seconds": 0.005184,
+      "repeat_http_seconds": 0.045494,
+      "fresh_mapped_execution_seconds": 0.332886,
       "repeat_execution_mode": "cached_complete_result",
       "prepared_operation_counts": {
         "source_audits": 0,
@@ -197,11 +197,11 @@
       "anchors_verified": 3,
       "http_inspections_equal": 6,
       "all_result_fields_except_duration_equal": true,
-      "prepared_service_seconds": 0.013881,
-      "prepared_http_seconds": 0.075956,
-      "repeat_service_seconds": 0.005013,
-      "repeat_http_seconds": 0.04662,
-      "fresh_mapped_execution_seconds": 0.377994,
+      "prepared_service_seconds": 0.013131,
+      "prepared_http_seconds": 0.051098,
+      "repeat_service_seconds": 0.00557,
+      "repeat_http_seconds": 0.046276,
+      "fresh_mapped_execution_seconds": 0.338392,
       "repeat_execution_mode": "cached_complete_result",
       "prepared_operation_counts": {
         "source_audits": 0,
@@ -245,11 +245,11 @@
       "anchors_verified": 3,
       "http_inspections_equal": 6,
       "all_result_fields_except_duration_equal": true,
-      "prepared_service_seconds": 0.013718,
-      "prepared_http_seconds": 0.046302,
-      "repeat_service_seconds": 0.004799,
-      "repeat_http_seconds": 0.053379,
-      "fresh_mapped_execution_seconds": 0.378658,
+      "prepared_service_seconds": 0.013462,
+      "prepared_http_seconds": 0.028569,
+      "repeat_service_seconds": 0.004982,
+      "repeat_http_seconds": 0.073888,
+      "fresh_mapped_execution_seconds": 0.331069,
       "repeat_execution_mode": "cached_complete_result",
       "prepared_operation_counts": {
         "source_audits": 0,
@@ -293,11 +293,11 @@
       "anchors_verified": 3,
       "http_inspections_equal": 6,
       "all_result_fields_except_duration_equal": true,
-      "prepared_service_seconds": 0.013632,
-      "prepared_http_seconds": 0.034003,
-      "repeat_service_seconds": 0.004959,
-      "repeat_http_seconds": 0.046254,
-      "fresh_mapped_execution_seconds": 0.374317,
+      "prepared_service_seconds": 0.013341,
+      "prepared_http_seconds": 0.029706,
+      "repeat_service_seconds": 0.005208,
+      "repeat_http_seconds": 0.037439,
+      "fresh_mapped_execution_seconds": 0.333939,
       "repeat_execution_mode": "cached_complete_result",
       "prepared_operation_counts": {
         "source_audits": 0,
@@ -341,11 +341,11 @@
       "anchors_verified": 3,
       "http_inspections_equal": 6,
       "all_result_fields_except_duration_equal": true,
-      "prepared_service_seconds": 0.013857,
-      "prepared_http_seconds": 0.033481,
-      "repeat_service_seconds": 0.005423,
-      "repeat_http_seconds": 0.044833,
-      "fresh_mapped_execution_seconds": 0.380547,
+      "prepared_service_seconds": 0.013508,
+      "prepared_http_seconds": 0.079851,
+      "repeat_service_seconds": 0.006765,
+      "repeat_http_seconds": 0.045295,
+      "fresh_mapped_execution_seconds": 0.346619,
       "repeat_execution_mode": "cached_complete_result",
       "prepared_operation_counts": {
         "source_audits": 0,
@@ -389,11 +389,11 @@
       "anchors_verified": 3,
       "http_inspections_equal": 6,
       "all_result_fields_except_duration_equal": true,
-      "prepared_service_seconds": 0.013868,
-      "prepared_http_seconds": 0.019379,
-      "repeat_service_seconds": 0.004771,
-      "repeat_http_seconds": 0.044966,
-      "fresh_mapped_execution_seconds": 0.378016,
+      "prepared_service_seconds": 0.013357,
+      "prepared_http_seconds": 0.036299,
+      "repeat_service_seconds": 0.00514,
+      "repeat_http_seconds": 0.045992,
+      "fresh_mapped_execution_seconds": 0.344961,
       "repeat_execution_mode": "cached_complete_result",
       "prepared_operation_counts": {
         "source_audits": 0,
@@ -424,33 +424,33 @@
       "query_index": 0,
       "prepared_service": {
         "samples": 3,
-        "minimum_seconds": 0.013718,
-        "median_seconds": 0.013857,
-        "maximum_seconds": 0.014999
+        "minimum_seconds": 0.013462,
+        "median_seconds": 0.013508,
+        "maximum_seconds": 0.014579
       },
       "prepared_http": {
         "samples": 3,
-        "minimum_seconds": 0.033481,
-        "median_seconds": 0.046302,
-        "maximum_seconds": 0.0465
+        "minimum_seconds": 0.028569,
+        "median_seconds": 0.033292,
+        "maximum_seconds": 0.079851
       },
       "cached_service": {
         "samples": 3,
-        "minimum_seconds": 0.004799,
-        "median_seconds": 0.005055,
-        "maximum_seconds": 0.005423
+        "minimum_seconds": 0.004982,
+        "median_seconds": 0.005184,
+        "maximum_seconds": 0.006765
       },
       "cached_http": {
         "samples": 3,
-        "minimum_seconds": 0.044833,
-        "median_seconds": 0.053379,
-        "maximum_seconds": 0.091772
+        "minimum_seconds": 0.045295,
+        "median_seconds": 0.045494,
+        "maximum_seconds": 0.073888
       },
       "fresh_mapped_execution": {
         "samples": 3,
-        "minimum_seconds": 0.369696,
-        "median_seconds": 0.378658,
-        "maximum_seconds": 0.380547
+        "minimum_seconds": 0.331069,
+        "median_seconds": 0.332886,
+        "maximum_seconds": 0.346619
       },
       "repeat_recomputations": 0
     },
@@ -458,33 +458,33 @@
       "query_index": 1,
       "prepared_service": {
         "samples": 3,
-        "minimum_seconds": 0.013632,
-        "median_seconds": 0.013868,
-        "maximum_seconds": 0.013881
+        "minimum_seconds": 0.013131,
+        "median_seconds": 0.013341,
+        "maximum_seconds": 0.013357
       },
       "prepared_http": {
         "samples": 3,
-        "minimum_seconds": 0.019379,
-        "median_seconds": 0.034003,
-        "maximum_seconds": 0.075956
+        "minimum_seconds": 0.029706,
+        "median_seconds": 0.036299,
+        "maximum_seconds": 0.051098
       },
       "cached_service": {
         "samples": 3,
-        "minimum_seconds": 0.004771,
-        "median_seconds": 0.004959,
-        "maximum_seconds": 0.005013
+        "minimum_seconds": 0.00514,
+        "median_seconds": 0.005208,
+        "maximum_seconds": 0.00557
       },
       "cached_http": {
         "samples": 3,
-        "minimum_seconds": 0.044966,
-        "median_seconds": 0.046254,
-        "maximum_seconds": 0.04662
+        "minimum_seconds": 0.037439,
+        "median_seconds": 0.045992,
+        "maximum_seconds": 0.046276
       },
       "fresh_mapped_execution": {
         "samples": 3,
-        "minimum_seconds": 0.374317,
-        "median_seconds": 0.377994,
-        "maximum_seconds": 0.378016
+        "minimum_seconds": 0.333939,
+        "median_seconds": 0.338392,
+        "maximum_seconds": 0.344961
       },
       "repeat_recomputations": 0
     }

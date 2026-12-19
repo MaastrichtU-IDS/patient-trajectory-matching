@@ -1,7 +1,7 @@
 {
   "schema": "public-demo-distinct-variable-evaluation-1",
   "status": "TECHNICALLY_VERIFIED",
-  "executed_at_utc": "2026-11-04T09:43:23.376658+00:00",
+  "executed_at_utc": "2026-12-19T00:36:14.162622+00:00",
   "stratum": "art",
   "extraction": {
     "schema": "public-demo-clinical-extraction-1",
@@ -100,10 +100,10 @@
     "temporal_result_preserved": true
   },
   "timings": {
-    "source_query_and_supplemental_admission_seconds": 28.547516,
-    "distinct_variable_comparison_seconds": 0.168179,
-    "durable_restart_readback_seconds": 0.5123,
-    "cold_source_backed_replay_seconds": 30.38162
+    "source_query_and_supplemental_admission_seconds": 25.78736,
+    "distinct_variable_comparison_seconds": 0.155643,
+    "durable_restart_readback_seconds": 0.484907,
+    "cold_source_backed_replay_seconds": 29.002636
   },
   "export_bytes": 5270235,
   "durable_restart_exact": true,
