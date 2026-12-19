@@ -37,8 +37,8 @@
 <main>
   <div class="eyebrow">PATIENT TRAJECTORY MATCHING · ROADMAP</div>
   <h1>What exists and what comes next</h1>
-  <p class="note">As of 22 November 2026. This is a research codebase, not a product: the completion register records full-product completion as false, and nothing here is a clinical claim. Scale evidence is synthetic data on one machine. Each item names the decisions (D-numbers in <code>docs/decisions/engine-increment-log.md</code>) or documents behind it.</p>
-  <p><a href="../">← all mockups</a> · <a href="../results/">results and evidence</a> · plain-language summary: <code>docs/decisions/briefing-2026-11.md</code></p>
+  <p class="note">As of 19 December 2026. This is a research codebase, not a product: the completion register records full-product completion as false, and nothing here is a clinical claim. Scale evidence is synthetic data on one machine. Each item names the decisions behind it (D, E and C numbers in <code>docs/decisions/engine-increment-log.md</code>) or its roadmap item (W numbers in <code>docs/roadmap.md</code>, which gives the order, the gates and how each item is checked).</p>
+  <p><a href="../">← all mockups</a> · <a href="../results/">results and evidence</a> · the ordered plan: <code>docs/roadmap.md</code></p>
 
   <div class="legend" aria-label="Status labels">
     <span class="badge b-now">✓ Built</span>
@@ -51,129 +51,116 @@
     <div class="fact"><b data-r="patients">1,000,000</b>synthetic patients built and verified in one store, under a 4 GB database limit</div>
     <div class="fact"><b data-r="p95">9.30 s</b>95th-percentile query at 300,000 patients, <span data-r="workers">14</span> workers, paired confirmation at the engine's default search budget (target 10 s, set in advance)</div>
     <div class="fact"><b data-r="rows">668,862</b>MIMIC-IV demo chart rows ingested and every one checked, <span data-r="mism">0</span> mismatches</div>
-    <div class="fact"><b>1,241</b>contract checks run on every push</div>
+    <div class="fact"><b>1,669</b>contract checks run on every push</div>
   </div>
 
   <h2><span class="badge b-now">✓ Built</span></h2>
   <p class="lede">Working code with tests and committed evidence.</p>
   <div class="grid">
+    <div class="item"><h3>Hosted on ids3</h3>
+      <p>The public synthetic demo runs on the ids3 cluster with no sign-in. Rate limits apply at the front door, each match runs in a child process with a time limit and a search budget, and only the synthetic cohort is served. Sign-in and the MIMIC-IV demo for approved users (phase 2) are deferred.</p>
+      <p class="ref">D50, D50c, D50d, D61c · <code>docs/hosting-plan.md</code></p></div>
     <div class="item"><h3>Trajectory matching engine</h3>
-      <p>A trajectory is steps plus timing constraints, as a sequence, a tree or a graph. Every patient gets a result, and the kinds stay apart: exact, possible, relaxed, unresolved, none and not comparable. Relaxations are priced within budgets, each event has one time, and an event can be marked as ending strictly after it starts. "First" and "last" are sound when the records leave their order uncertain: decided on the times the true first (or last) can take where that is exact, unresolved otherwise, and checked against every choice of times on small cases.</p>
+      <p>A trajectory is steps plus timing constraints, as a sequence, a tree or a graph. Every patient gets a result, and the kinds stay apart: exact, possible, relaxed, unresolved, none and not comparable. Relaxations are priced within budgets, each event has one time, and an event can be marked as ending strictly after it starts. "First" and "last" are sound when the records leave their order uncertain, and are checked against every choice of times on small cases.</p>
       <p class="ref">D13, D21, D24, D30 · <code>docs/trajectory-graph-profile.md</code> · mockup: <a href="../trajectory/">Define a trajectory</a></p></div>
-    <div class="item"><h3>Patient-first similarity</h3>
-      <p>Start from one patient's history and rank others. Concept similarity offers simGIC (the default), ancestor-Jaccard and best-match Resnik, with a selector.</p>
-      <p class="ref">mockup: <a href="../patient-first/">B · Start from a patient</a></p></div>
-    <div class="item"><h3>SULO source adapter</h3>
-      <p>Turns bounded, patient-local and claim sources into the engine's input and checks every answer against the source's own time network. Shared source times are kept exactly. What it cannot represent it refuses, rather than guessing.</p>
-      <p class="ref">D8, D9, D22, D24 · <code>docs/trajectory-graph-sulo-adapter.md</code></p></div>
-    <div class="item"><h3>Execution store</h3>
-      <p>DuckDB writing immutable Parquet snapshots. A snapshot is identified by a digest of its rows, and every build is verified by content. Patients stream in, so memory stays bounded. Candidates are pruned on stored time summaries before events are loaded, and matching runs in parallel worker processes, in Python.</p>
-      <p class="ref">D4–D7, D19–D26 · <code>docs/execution-store.md</code> · <a href="../results/">results</a></p></div>
-    <div class="item"><h3>MIMIC-IV demo pipeline</h3>
-      <p>The open demo's input events go through the full graph route. Chart events are built in bulk from the importer's claim identity, with every row and every store also checked on the demo. Rows that cannot be admitted are kept as excluded records, so the store says <i>not comparable</i> rather than a false <i>none</i>. Committed reports carry aggregate counts only.</p>
-      <p class="ref">D11, D14–D18, D27 · <code>docs/execution-store.md</code></p></div>
-    <div class="item"><h3>Packaging</h3>
-      <p>The engine and store install as a Python wheel, and installed code reads the same files as a checkout. Not published.</p>
-      <p class="ref">D1–D3</p></div>
-    <div class="item"><h3>Research workspace</h3>
-      <p>A bounded research workspace runs an integrated synthetic research journey. Against the full specification it is partial: the completion audit records 10 requirements supported, 64 partial, 4 blocked and 26 specification-only.</p>
-      <p class="ref"><code>app/</code> · <code>docs/status.md</code> · <code>docs/completion.md</code></p></div>
-    <div class="item"><h3>Queries on measurement values</h3>
-      <p>A step can carry a condition such as "heart rate above 120 per minute" or "MAP below 65 mmHg", matched exactly on the stored values with the unit matched literally. Relaxing a threshold only ever adds patients, and excluded rows of the same item make a result <i>not comparable</i>. The matching engine itself is unchanged; the store compiles each condition into a tag for that query.</p>
-      <p class="ref">D28 (chartevents stage 2) · <code>docs/execution-store.md</code></p></div>
-    <div class="item"><h3>Store query page (stage 1 of the mockups on the store)</h3>
-      <p>A mockup page builds trajectories on the MIMIC-IV demo's item classes, with value conditions and relaxations, and runs them in the execution store on the server. The server sends back aggregate counts only and refuses any snapshot that is not the open demo; tests check both. The server checks that the store holds the open demo's own patients, not just its label. Counts alone are not disclosure control, so it serves only the open demo. On the synthetic cohort, built by the converter itself emitting measurement values (D32), the store and the trajectory page agree on 555 of 672 patient results over fourteen trajectories, four of them with Nth occurrences and counts; each of the other 117 has a named cause from a closed list (letter mentions, merged records, medication courses, unitless measurements, uncertain first or last targets, the store's coverage rule, and, for Nth and counts, the store's envelope and its exact count timing against the page's record ranked N and its runs).</p>
-      <p class="ref">D29 · <code>demos/mockups/README.md</code> · mockup: <a href="../store-query/">Store query</a></p></div>
+    <div class="item"><h3>Partial matches</h3>
+      <p>For a patient the trajectory does not match, the page shows the largest part of it that the records do match ("matches k of n steps"), with per-step counts. This tells apart a patient who matches nothing from one who matches part of the expression. It completes within a fixed deadline on the hosted cluster.</p>
+      <p class="ref">D61, D61b, D61c</p></div>
     <div class="item"><h3>The store answers the trajectory page</h3>
       <p>The trajectory page asks the execution store for its answers by default. The store takes in what the page can ask for: Nth occurrences, counts, gene steps and measurement values. It refuses the rest by name, and the page then matches in the browser, labelled "in-browser fallback" with the reason. On the synthetic cohort the page and the store agree on most results, and every difference has a named cause.</p>
       <p class="ref">D37 to D44b · <code>demos/mockups/README.md</code> · mockup: <a href="../trajectory/">Define a trajectory</a></p></div>
     <div class="item"><h3>"Coded records only" is the default</h3>
-      <p>Under this setting nothing reads clinical notes, in the store or in the page's own search. All five page templates are answered by the store. The evidence options now read "Coded records only", "Coded records + findings stated in clinical notes" and "Coded records + uncertain findings in clinical notes". The owner chose this default after a readiness check found it sound and useful.</p>
+      <p>Under this setting nothing reads clinical notes, in the store or in the page's own search. All five page templates are answered by the store. The evidence options read "Coded records only", "Coded records + findings stated in clinical notes" and "Coded records + uncertain findings in clinical notes".</p>
       <p class="ref">D45, D49, D53</p></div>
+    <div class="item"><h3>Letter mentions timed and linked</h3>
+      <p>When findings stated in letters are included, the served store times each mention from the wording of its own sentence ("at 5 months", in English, Dutch and French), and links it to the coded record it restates, so a stated finding does not count twice.</p>
+      <p class="ref">E0 to E0d, E3a, E3d</p></div>
     <div class="item"><h3>No page uses the synthetic truth</h3>
-      <p>The page no longer reads the generator's hidden truth to group records into events or to place index periods. It uses a stated grouping rule (<code>reconcile_v1</code> at first, <code>reconcile_v2</code> since D60, which pairs each stop with an order as the store does), and records it cannot place are listed rather than guessed. Its timeline, inspector, own search and the patient-first page follow the same rule.</p>
-      <p class="ref">D46, D47</p></div>
+      <p>The page does not read the generator's hidden truth to group records into events or to place index periods. It uses a stated grouping rule (<code>reconcile_v2</code> since D60, which pairs each stop with an order as the store does), and records it cannot place are listed rather than guessed.</p>
+      <p class="ref">D46, D47, D60</p></div>
     <div class="item"><h3>Uncertain anchor dates are accounted for</h3>
-      <p>The index anchor, such as the first seizure, is now a hidden step of the query. The server narrows each window to the hull of the dates the records allow, then simplifies the hidden step. At 300,000 patients the 95th-percentile time is 7.8 s for Event frequency and 8.5 s for Blank, against a 10 s target. Shapes it cannot rewrite keep a point window, with a note. Trade-off under findings stated in notes: Sequence, Tree and Graph are mostly unresolved, while Blank becomes mostly exact.</p>
-      <p class="ref">D52, D52b, D52c, D52d</p></div>
-    <div class="item"><h3>No unresolved searches in the benchmark</h3>
-      <p>A search that has spent 1,000 steps checks once whether its steps' time ranges admit any choice at all, and stops complete when they do not. Every search that decided before decides as it did. At the default budget the benchmark has no unresolved result at scale.</p>
-      <p class="ref">D48b (D48 first)</p></div>
-    <div class="item"><h3>Hosting on ids3, built but not deployed</h3>
-      <p>A plan and draft manifests are written for the ids3 cluster. Sign-in uses Keycloak, with the owner approving each new account. Access is per dataset: synthetic data public, the MIMIC demo for approved users, and full MIMIC-IV refused for now. The design went through three review rounds and was hardened for security. Nothing is deployed.</p>
-      <p class="ref">D50 · <code>docs/hosting-plan.md</code> · <code>deploy/ids3/ptm/dev/</code></p></div>
-    <div class="item"><h3>Letter dates read from the letter's wording</h3>
-      <p>An option, off by default, times a letter mention from the wording of its own sentence ("at 8 months", "last week") instead of from birth to the letter. Under findings stated in notes, Blank's exact results go from 1 to 168 of 1,102. It is sound on the generator's own wording only, so it needs a held-out wording test before it could become the default.</p>
-      <p class="ref">E0, E0b</p></div>
-    <div class="item"><h3>Unique ids in the synthetic generator</h3>
-      <p>Every truth event and data-quality case now has its own id, and every link resolves; the generator checks both. Only the ids that had collided changed. No store, page or matching result moved, so scorers no longer need to work around reused ids.</p>
-      <p class="ref">D54 (E0b's follow-up)</p></div>
-    <div class="item"><h3>Measurement protocol</h3>
-      <p>Speed changes are judged with control-normalised timing, so slow drift across a session does not count as a change. Count requests are judged by the median over pairs, which a follow-up check found settles the Nth and count slowdown question as no slowdown. When two committed rules conflict, the record says which one governs, and the older report is frozen as historical.</p>
-      <p class="ref">D44, D51, D48b, D53</p></div>
-    <div class="item"><h3>Faster builds and checks</h3>
-      <p>Writing canonical rows a column at a time cut the 1,000,000-patient build by 12.0% and its content check by 38%, with identical content digests (snapshot identifiers change with the builder), under a rule set before measuring.</p>
-      <p>A change to matching alone no longer forces the scaling report's 1,000,000-patient build: each build records every repository file it loaded or read, and a later run may reuse the kept snapshots when a small probe build records the same (D34; first used at scale by D35, again by D36: 1,740 s each, against 9,197 s). The engine was split so that a build loads no matching code, with results unchanged.</p>
-      <p class="ref">D26, D28, D34, D35, D36</p></div>
-    <div class="item"><h3>Realistic search budgets in the benchmark</h3>
-      <p>Every benchmark query now runs at the engine's default search budget (40,000, what the pages send), with its shape unchanged; the old drawn budgets (1, 40, 300) are kept apart as a labelled stress test. "Unresolved at scale" was a benchmark artefact: 38 at 1,000 patients and 363 at 10,000 become 0 and 1 (one patient whose search still stops at 40,000), every moved result going from undecided to decided. The latency target still holds at 14 workers (p95 9.30 s); seed 19's searches, which used to stop at once, are now the p95.</p>
-      <p>That one patient is now decided too (D48b): a search that has spent 1,000 steps checks once whether its steps' time ranges admit any choice at all, and stops complete when they do not. Every search that decided before decides as it did, binding for binding; at the default budget "unresolved" at scale is now 0.</p>
-      <p class="ref">D35, D40, D41, D48, D48b</p></div>
+      <p>The index anchor, such as the first seizure, is a hidden step of the query. The server narrows each window to the hull of the dates the records allow, then simplifies the hidden step. At 300,000 patients the 95th-percentile time is 7.8 s for Event frequency and 8.5 s for Blank, against a 10 s target. The owner kept this behaviour on 2 December 2026.</p>
+      <p class="ref">D52 to D52d</p></div>
+    <div class="item"><h3>Patient-first similarity</h3>
+      <p>Start from one patient's history and rank others. Concept similarity offers simGIC (the default), ancestor-Jaccard and best-match Resnik, with a selector.</p>
+      <p class="ref">mockup: <a href="../patient-first/">B · Start from a patient</a></p></div>
+    <div class="item"><h3>Execution store</h3>
+      <p>DuckDB writing immutable Parquet snapshots. A snapshot is identified by a digest of its rows, and every build is verified by content. Patients stream in, so memory stays bounded. Candidates are pruned on stored time summaries before events are loaded, and matching runs in parallel worker processes, in Python.</p>
+      <p class="ref">D4–D7, D19–D26 · <code>docs/execution-store.md</code> · <a href="../results/">results</a></p></div>
+    <div class="item"><h3>MIMIC-IV demo pipeline</h3>
+      <p>The open demo's input events and chart events go through the SULO adapter into the store, with every row and every store checked. Rows that cannot be admitted are kept as excluded records, so the store says <i>not comparable</i> rather than a false <i>none</i>. Committed reports carry aggregate counts only.</p>
+      <p class="ref">D11, D14–D18, D27 · <code>docs/execution-store.md</code></p></div>
+    <div class="item"><h3>Queries on measurement values</h3>
+      <p>A step can carry a condition such as "heart rate above 120 per minute" or "MAP below 65 mmHg", matched exactly on the stored values with the unit matched literally. Relaxing a threshold only ever adds patients.</p>
+      <p class="ref">D28 · <code>docs/execution-store.md</code> · mockup: <a href="../store-query/">Store query</a></p></div>
+    <div class="item"><h3>SULO source adapter</h3>
+      <p>Turns bounded, patient-local and claim sources into the engine's input and checks every answer against the source's own time network. What it cannot represent it refuses, rather than guessing.</p>
+      <p class="ref">D8, D9, D22, D24 · <code>docs/trajectory-graph-sulo-adapter.md</code></p></div>
+    <div class="item"><h3>Reports bind the code that produced them</h3>
+      <p>Every committed report binds every code file its producing tool loads, and CI fails when one of them changes without a rerun. Speed changes are judged with control-normalised, paired timing, under rules set before measuring.</p>
+      <p class="ref">D44, D51, D62 to D62b</p></div>
+    <div class="item"><h3>Packaging and the research workspace</h3>
+      <p>The engine and store install as a Python wheel (not published). A bounded research workspace runs an integrated synthetic research journey; against the full specification it is partial (10 requirements supported, 64 partial, 4 blocked, 26 specification-only).</p>
+      <p class="ref">D1–D3 · <code>app/</code> · <code>docs/completion.md</code></p></div>
   </div>
 
   <h2><span class="badge b-next">→ Next</span></h2>
-  <p class="lede">Listed as next steps in the design documents; not started.</p>
+  <p class="lede">In the order of <code>docs/roadmap.md</code>. A change to the answers shown here ships only with the owner's OK.</p>
   <div class="grid">
-    <div class="item"><h3>Richer measurements</h3>
-      <p>Textual and unitless measurements (most of the 518,809 demo chart rows excluded today are one or both), unit equivalence, and reviewed item mappings.</p>
-      <p class="ref">D27 stage 3</p></div>
-    <div class="item"><h3>Selection "as known at" a date</h3>
-      <p>Records carry when they became available, but selection uses the latest version today. Applying availability would let a study see only what was known at its index date. The typed record fields of store 3.0 are what this needs.</p>
-      <p class="ref">D26 · <code>docs/execution-store.md</code>, "Deliberately not done"</p></div>
-    <div class="item"><h3>Incremental appends</h3>
-      <p>Adding patients without rebuilding the whole store: per-bucket digests, so an append rehashes only what it touches, with a per-patient (Merkle) input digest wired in at that point.</p>
-      <p class="ref">D23, D27</p></div>
-    <div class="item"><h3>Fewer "not comparable" answers</h3>
-      <p>The exclusion rule reads only a query's scope. Reading its anchor relations too would turn fewer results incomparable, once differential tests cover it.</p>
-      <p class="ref"><code>docs/execution-store.md</code>, "Next"</p></div>
-    <div class="item"><h3>More source shapes</h3>
-      <p>Sources whose time constraints link events to each other, beyond what per-event bounds express. These need the engine to take constraints between events.</p>
-      <p class="ref">D22</p></div>
-    <div class="item"><h3>Text extraction and linking</h3>
-      <p>Reading clinical text and linking each mention to the coded record it restates, so that stated findings stop counting twice. This is the extraction study's next piece.</p>
-      <p class="ref">E0b follow-ups · extraction study</p></div>
-    <div class="item"><h3>One course's stop grouped differently</h3>
-      <p>For patient C026's prednisolone course the page and the store group the stop record differently, under every setting. Making them agree is queued.</p>
-      <p class="ref">D53</p></div>
-    <div class="item"><h3>The count tool's subset defect</h3>
-      <p>The count-latency tool crashes after its timed runs when it is given a subset of requests, and loses its report. The fix needs the bar to apply only when its request runs, and results to be written as the run goes.</p>
-      <p class="ref">D51</p></div>
-    <div class="item"><h3>Interface mockups A and C</h3>
-      <p>Sketching a trajectory directly, and a live cohort funnel.</p>
-      <p class="ref"><a href="../">mockups</a></p></div>
+    <div class="item"><h3>One query surface and a small API</h3>
+      <p>The page's request becomes the project's one way to ask a trajectory question, with a written table of which features combine with which, and a small versioned engine API with a changelog.</p>
+      <p class="ref">W2a, W2b, W3</p></div>
+    <div class="item"><h3>"A or B" within a step</h3>
+      <p>One step that accepts any of several codes, such as "valproate or levetiracetam", chosen in the terminology search.</p>
+      <p class="ref">W4</p></div>
+    <div class="item"><h3>Timing from when an event ends</h3>
+      <p>"A seizure within 7 days after valproate was stopped", and bounds on how long an event lasts.</p>
+      <p class="ref">W5</p></div>
+    <div class="item"><h3>"No X recorded between A and B"</h3>
+      <p>Absence, answered as "not recorded", never as "did not happen", because records cannot show that something did not happen.</p>
+      <p class="ref">W6</p></div>
+    <div class="item"><h3>The trajectory workspace</h3>
+      <p>Terminology search on the server for real codes, a pairwise shared and unique view, and data-quality evidence on each event.</p>
+      <p class="ref">W8</p></div>
+    <div class="item"><h3>How much the sources leave out</h3>
+      <p>An estimate, from overlapping sources of the open MIMIC-IV demo, of how often a source that is observing fails to record an event. Evidence only; no answer changes.</p>
+      <p class="ref">W9</p></div>
+    <div class="item"><h3>Bridges and time normalization</h3>
+      <p>Translating the older interval profiles' queries into the one surface, and calendar ages that do not assume a fixed length of year.</p>
+      <p class="ref">W10, W11</p></div>
   </div>
 
   <h2><span class="badge b-later">○ Later, only if needed</span></h2>
   <p class="lede">Deliberately deferred, each with the condition that would bring it back.</p>
   <div class="grid">
-    <div class="item"><h3>A Rust matching engine</h3>
-      <p>Built only if Python misses the latency target and algorithmic work cannot recover it. Python meets it at 300,000 patients with 14 workers, so none was built. D30's sound <code>first</code> and <code>last</code> cost time (p95 9.46 s against 10 s). D31 replaced a repeat search for coupled <code>first</code> and <code>last</code> steps by one envelope search; a first attempt was reverted when run-to-run drift swamped the measurement, and a second, judged by a new paired protocol (both codes back to back, alternating order), kept it: p95 at 14 workers 8.49 s against main's 9.45 s in the same session: p95 12–20% lower in every pair, almost entirely one query (seed 26); total time per run unchanged (0.97–1.02); the slowest query unchanged. At 8 workers it is still missed (10.17 s). D32 (Nth occurrences and counts) left the path unchanged: paired p95 ratios 1.001 to 1.010 against main at 14 workers, p95 8.10 s (replication 8.51 s); at 8 workers about 10 s, on the line. A Rust engine would be a second implementation over the same snapshots, with the Python path as its reference.</p>
+    <div class="item"><h3>Two different events</h3>
+      <p>Two steps that must be different events. Built when a template needs it; counts and Nth occurrences already answer most such questions.</p>
+      <p class="ref">W7</p></div>
+    <div class="item"><h3>Sign-in and the MIMIC-IV demo hosted</h3>
+      <p>Phase 2 of the hosting plan, deferred by the owner. It resumes when the owner names a backup administrator.</p>
+      <p class="ref">D50 · <code>docs/hosting-plan.md</code></p></div>
+    <div class="item"><h3>A stricter coverage rule</h3>
+      <p>Studied and kept unchanged. Reopened when a model could surface a possibly missing data point.</p>
+      <p class="ref">log C1</p></div>
+    <div class="item"><h3>A phenotype timer</h3>
+      <p>Closed because reading dates from the letters' wording already closed the gap it was for. Reopened if the served time layer changes, or real data shows answers it would supply.</p>
+      <p class="ref">E5b, E5c</p></div>
+    <div class="item"><h3>Richer measurements, "as known at", appends</h3>
+      <p>Textual and unitless measurements with unit equivalence; selection of what was known at a date; adding patients without a rebuild.</p>
+      <p class="ref">D23, D26, D27</p></div>
+    <div class="item"><h3>A Rust matching engine, embeddings</h3>
+      <p>Built only if Python misses the latency target, or recall at full scale needs them. Python meets the target at 300,000 patients with 14 workers.</p>
       <p class="ref">D7, D21, D30, D31, D32</p></div>
-    <div class="item"><h3>Embeddings and a nearest-neighbour index</h3>
-      <p>Added only if recall at full scale needs it. Concept information content comes from the stored counts.</p>
-      <p class="ref">D7</p></div>
-    <div class="item"><h3>Postgres</h3>
-      <p>Kept for jobs, results and audit, not for the patient store.</p>
-      <p class="ref">D7 · FR-060, FR-061, FR-081</p></div>
   </div>
 
   <h2><span class="badge b-you">? Needs a decision from the project</span></h2>
-  <p class="lede">Not engineering choices; these need the project's owners or reviewers.</p>
+  <p class="lede">Not engineering choices; these need the project's owners, reviewers or partners.</p>
   <div class="grid">
-    <div class="item"><h3>Hosting and deployment</h3><p>The plan and manifests are built. We are waiting on the owner to name a backup Keycloak admin and to give the go-ahead to open the services-repo PR. The admin's Keycloak and Vault steps follow. Retiring the trajectory page's browser path (stage 3) waits for deployment.</p><p class="ref">D50</p></div>
-    <div class="item"><h3>Stated findings with uncertain anchors</h3><p>Keep the new behaviour (Sequence, Tree and Graph mostly unresolved, Blank mostly exact), or return to point windows.</p><p class="ref">D52 to D52d</p></div>
-    <div class="item"><h3>Clinical review</h3><p>The MIMIC store indexes the source's own item classes, not clinical concepts. Clinical mappings wait for a qualified reviewer.</p></div>
-    <div class="item"><h3>Full MIMIC-IV</h3><p>Conditions accepted on 2026-11-20: each user's PhysioNet credentialing is verified and recorded, a storage and backup review comes first, and credentialed users see per-patient results. It is still not hosted; reports commit aggregate counts only.</p><p class="ref">D17, D50</p></div>
+    <div class="item"><h3>Each change to served answers</h3><p>The owner's OK before a change to what this site answers is shipped.</p><p class="ref">W4 to W8</p></div>
+    <div class="item"><h3>The wording of absence answers</h3><p>How "no X recorded" reads, and what it says when no source that records X was observing.</p><p class="ref">W6</p></div>
+    <div class="item"><h3>Which page is the workspace</h3><p>These hosted pages, or the research workspace in <code>app/</code>.</p><p class="ref">W8</p></div>
+    <div class="item"><h3>Clinical review</h3><p>The MIMIC store indexes the source's own item classes, not clinical concepts. Four candidate mappings wait for a qualified reviewer.</p><p class="ref">W13</p></div>
+    <div class="item"><h3>Full MIMIC-IV</h3><p>Needs the authorized release, clinical review and a study team's definitions; a storage and backup review comes first. Reports commit aggregate counts only.</p><p class="ref">D17, W12</p></div>
     <div class="item"><h3>Publishing</h3><p>Whether and when to publish the package, and its import name before that.</p><p class="ref">D1–D3</p></div>
   </div>
 </main>
