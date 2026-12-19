@@ -94,12 +94,12 @@
       "label": "cold_preparation_and_query",
       "mode": "fresh_query",
       "timing": {
-        "prepare_seconds": 5.744823,
-        "execute_seconds": 240.080104,
-        "final_validation_seconds": 0.004274,
-        "cache_seconds": 0.014309,
-        "total_seconds": 245.843511,
-        "original_execution_seconds": 240.075
+        "prepare_seconds": 5.3749,
+        "execute_seconds": 196.888115,
+        "final_validation_seconds": 0.003608,
+        "cache_seconds": 0.011297,
+        "total_seconds": 202.277921,
+        "original_execution_seconds": 196.884
       },
       "full_result_equal": true,
       "all_inspections_equal": true,
@@ -113,12 +113,12 @@
       "label": "warm_preparation_fresh_query",
       "mode": "fresh_query",
       "timing": {
-        "prepare_seconds": 0.004395,
-        "execute_seconds": 223.983549,
-        "final_validation_seconds": 0.003543,
-        "cache_seconds": 0.042906,
-        "total_seconds": 224.034393,
-        "original_execution_seconds": 223.979
+        "prepare_seconds": 0.003979,
+        "execute_seconds": 201.192831,
+        "final_validation_seconds": 0.003604,
+        "cache_seconds": 0.012028,
+        "total_seconds": 201.212441,
+        "original_execution_seconds": 201.189
       },
       "full_result_equal": true,
       "all_inspections_equal": true,
@@ -132,12 +132,12 @@
       "label": "repeated_query_1",
       "mode": "cached_complete_result",
       "timing": {
-        "prepare_seconds": 0.004056,
+        "prepare_seconds": 0.004312,
         "execute_seconds": 0,
-        "final_validation_seconds": 0.004143,
-        "cache_seconds": 0.007966,
-        "total_seconds": 0.016167,
-        "original_execution_seconds": 223.979
+        "final_validation_seconds": 0.003802,
+        "cache_seconds": 0.007582,
+        "total_seconds": 0.015699,
+        "original_execution_seconds": 201.189
       },
       "full_result_equal": true,
       "all_inspections_equal": true,
@@ -151,12 +151,12 @@
       "label": "repeated_query_2",
       "mode": "cached_complete_result",
       "timing": {
-        "prepare_seconds": 0.003885,
+        "prepare_seconds": 0.003997,
         "execute_seconds": 0,
-        "final_validation_seconds": 0.003471,
-        "cache_seconds": 0.007589,
-        "total_seconds": 0.014947,
-        "original_execution_seconds": 223.979
+        "final_validation_seconds": 0.003545,
+        "cache_seconds": 0.007341,
+        "total_seconds": 0.014887,
+        "original_execution_seconds": 201.189
       },
       "full_result_equal": true,
       "all_inspections_equal": true,
@@ -170,12 +170,12 @@
       "label": "repeated_query_3",
       "mode": "cached_complete_result",
       "timing": {
-        "prepare_seconds": 0.003641,
+        "prepare_seconds": 0.004206,
         "execute_seconds": 0,
-        "final_validation_seconds": 0.00349,
-        "cache_seconds": 0.007631,
-        "total_seconds": 0.014763,
-        "original_execution_seconds": 223.979
+        "final_validation_seconds": 0.003733,
+        "cache_seconds": 0.007554,
+        "total_seconds": 0.015494,
+        "original_execution_seconds": 201.189
       },
       "full_result_equal": true,
       "all_inspections_equal": true,
