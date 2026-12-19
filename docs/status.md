@@ -4,6 +4,8 @@ What executes, what is specified, and what has been verified. Status labels are 
 
 **Summary: <!-- test-counts:total -->1669<!-- /test-counts:total --> contract checks and an integrated synthetic research journey. The current completion audit records 10 supported, 64 partial, 4 blocked and 26 specification-only requirements. Full-product completion remains false.**
 
+What comes next, in order and with each item's gate, is in the [roadmap](roadmap.md).
+
 The original `requirements.csv` remains byte-preserved as the historical authority. The [current completion register](completion.md) maps every original row to evidence and remaining clauses and separately tracks 16 additional profiles, including the interval work. The family table below reports the original CSV statuses; it is not the current implementation assessment.
 
 Do not infer production readiness from passing fixture reports. The verification reports certify this pack's internal consistency only.
@@ -281,4 +283,4 @@ The served store can tell a patient who matches no step of an expression from on
 
 D61b (rules met but the throttled Graph-singles proxy, 8 of 10; shipped by the owner's exception, 2026-12-14) moves the partial's deadline from 1.2 to 1.5 s so that Graph's singles complete on the cluster (the hosted worker is killed at 2.0 s; 1.5 s is the ceiling), makes D61's reports bind their implementations, and makes the provenance gate fail on a tracked report that binds nothing unless it is listed with a reason.
 
-D61c (draft, pending its ruled job) makes Graph's partial complete within the same 1.5 s deadline on the cluster by making each engine call cheaper: the served store copies its snapshot's tables into memory at the start (`STORE_MEMORY`, with a row cap), which about halves the main match and the partial with no answer changed, and each match first checks that the snapshot still exists, so a removed snapshot still fails closed. No engine, lattice, server, worker or page file changes.
+D61c (shipped; live on ids3 as 0.2.7) makes Graph's partial complete within the same 1.5 s deadline on the cluster by making each engine call cheaper: the served store copies its snapshot's tables into memory at the start (`STORE_MEMORY`, with a row cap), which about halves the main match and the partial with no answer changed, and each match first checks that the snapshot still exists, so a removed snapshot still fails closed. No engine, lattice, server, worker or page file changes.

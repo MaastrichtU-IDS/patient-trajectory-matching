@@ -76,7 +76,7 @@ Whether these converge into one matcher, or stay deliberately separate with a do
 
 The exact-interval evaluator exposes four request operators — `before`, `meets`, directional `overlaps` and bounded `gap` — and internally reports the single basic Allen relation for comparable inputs, including containment, equality and inverses.
 
-The full request interface specified in 2.1 §6 is not exposed. `during`, `starts`, `finishes` and the inverse relations cannot be requested directly.
+The full request interface specified in 2.1 §6 is not exposed. `during`, `starts`, `finishes` and the inverse relations cannot be requested directly. The separate [`extended-interval-query-1.0`](extended-interval-query.md) profile exposes all 13 basic Allen relations, signed gaps, duration bounds and a minimum overlap over bounded times; the trajectory-graph profile that answers the hosted page does not yet (roadmap W5).
 
 ### T2b. Broader uncertainty and RDF ingestion **[partial]**
 *Source: [bounded-temporal-uncertainty.md](bounded-temporal-uncertainty.md), [sulo-owl-time-review.md](sulo-owl-time-review.md) §11*

@@ -228,22 +228,63 @@ The [engine design](engine-design.md) analyses the items below in depth: how res
    - This also addresses part of T1.
 3. **Workspace adoption of the mockup designs.** Two-ended index windows with units and occurrence selectors, terminology search across codes, data-quality evidence on each event, and the pairwise shared/unique view.
 4. **The remaining reorganization.** The docs index regrouping (#102), the short README, and this document.
-5. **Hosting.** Choose between an organisation exception for `run.managed.requireInvokerIam`, a public ingress on the ids3 Kubernetes cluster (the launcher works there unchanged), or IAP with named accounts; then redeploy `ptm-demo` from `main`. Add a budget alert and an image cleanup policy.
+5. **Hosting.** Decided: the ids3 cluster. Phase 1, the public synthetic demo, is live (0.2.7). Phase 2, sign-in and the MIMIC-IV demo for approved users, is deferred by the owner (2026-12-19); see the [hosting plan](hosting-plan.md). Cloud Run stays blocked by organisation policy.
 6. **Test hygiene.** Done: the two macOS-only presentation tests are host-independent.
 
-## 11. Proposed roadmap
+## 11. Roadmap
 
-| Horizon | Work | Depends on |
-|---|---|---|
-| Next weeks | Decide hosting and redeploy; the execution store over the MIMIC-IV demo through the SULO adapter (stage 2); pass source variable ids through the adapter now that the engine shares them | team decisions only |
-| Next months | Engine public API; trajectory-graph profile integrated into the workspace with index windows and terminology search; time normalizer and calendar/age handling (T3, T4, TIME-002/003); a unified query surface (T1) | the above |
-| With partners | Full MIMIC-IV study (CLIN-001/002, UC-001); clinical mapping acceptance; usability study (UI-013); ADNI/FHIR adapter; SULO adoption decisions | D-DATA, D-CLINICAL, D-STUDY, D-USABILITY, D-ADNI-FHIR, D-SULO |
-| Product hardening | Governance, audit and sharing (FR-060/061/074); externalized operations and scaling (FR-081/082, NFR-004–006, NFR-014); the API service (A1/A2); neighbour graphs (FR-040–043) | D-DEPLOY and a hosting decision |
+The ordered plan is in the [roadmap](roadmap.md) (proposed 2026-12-19). It lists each item with its gate, whether it changes the hosted site, its size, the reports it stales and how it is checked.
+
+**Done since this section was last written:**
+- Hosting is decided: phase 1, the public synthetic demo on ids3, is live as 0.2.7, and phase 2 is deferred by the owner.
+- Execution store stage 2, the MIMIC-IV demo through the SULO adapter, is done.
+- Source variable ids pass through the adapter (D22).
+- Partial matches and report closure binding are merged (D61 to D62b).
+
+**In summary:**
+- **Order.** A written-down query surface (W2a, W2b) and a small versioned API (W3) come before the pattern-language additions, which are then made as minor versions of that one surface.
+- **Where the additions are built.** The served path does not answer queries with the four temporal profiles, the oracle or the Rust semantic support. So each addition is built in one engine (`trajectory_graph`), one store, and the trajectory page's own in-browser matcher, or refused there by name.
+- **Language order:**
+  1. alternatives within a step (W4);
+  2. timing from an event's end, and durations (W5);
+  3. absence, labelled "not recorded" (W6);
+  4. distinct events, only on a demonstrated need (W7).
+
+  Disjunctions between steps stay out.
+- **Then:**
+  - the trajectory workspace with index windows and terminology search (W8);
+  - estimating what the sources do not record, by cross-source agreement on the MIMIC-IV demo (W9);
+  - bridges from the older interval profiles, which close T1 (W10);
+  - the time normalizer and calendar age (W11).
+- **With partners:**
+  - the full MIMIC-IV study (W12);
+  - clinical mapping acceptance (W13);
+  - the usability study (W14);
+  - the ADNI and FHIR adapter (W15);
+  - SULO adoption (W16).
+- **Parked, each with its reopening condition:**
+  - hosting phase 2;
+  - a stricter coverage rule (log C1);
+  - E5, a phenotype timer;
+  - the runtime recorder and the per-snapshot memo;
+  - retiring the in-browser matcher;
+  - the R5 digest sweep;
+  - product hardening.
+- **Every open issue and requirement** is mapped to an item, or to parked or out of scope with a reason, in the roadmap's Appendix B.
+
+**Decisions taken by the coordinator under the owner's delegation (2026-12-19), revisable by the owner:**
+1. The served request form is the project's one query surface. The older profiles are bridged to it, not extended.
+2. The API exposes the request and answer form, not the graph. `schemas/openapi.json` (OpenAPI 3.1.0, contract version 2.0.0) is kept byte-for-byte and marked historical. Closing A1 or A2 is left to the owner.
+3. Distinct events are built only on a demonstrated need.
+4. `addenda/` stays at the root, because the byte-preserved `requirements.csv` cites it.
 
 ## 12. Open decisions
 
-1. **Hosting model** for the demonstration: organisation exception, ids3 Kubernetes, or IAP with named accounts.
-2. **Engine library scope and name**: confirm the staged approach and whether the eventual library is published.
-3. **Trajectory-graph profile**: its first version (`trajectory-graph-1.0`) leaves out absence ("no X between A and B"), alternatives ("A or B") and distinct events; decide which the next version adds.
-4. **Which mockup designs enter the workspace first**, and whether the synthetic paediatric cohort becomes a committed workspace fixture.
-5. **`addenda/` location**: it stays at the root because the byte-preserved `requirements.csv` cites it; moving it would mean editing that file or leaving pointers.
+Each is asked of the owner when its item comes up.
+
+1. **The ship OK for each change to served answers** (W4 to W8, and the hosted step-cap fix). Shipping means merging to main, then an image release, then a services pull request that the owner merges. The coordinator shows the owner each item's scope before its ruled measurement, and asks for the OK after it. W4 and W5 may be built on one branch and regenerated once, if the owner OKs both together.
+2. **What absence answers say (W6).** Proposed:
+   - "no X recorded between A and B", never "X did not happen";
+   - when no source that records X observed the period, the answer is flagged rather than changed.
+3. **Which page is the trajectory workspace (W8).** Proposed: the hosted mockup pages, which already match through the store with index windows and terminology search, rather than porting into `app/`. Whether the synthetic paediatric cohort becomes a committed workspace fixture goes with this decision.
+4. **Engine library publication and name.** The staged approach stands: package in place (done), a public API (W3), then rename or split. Whether and when the package is published, and under which import name, is open.
