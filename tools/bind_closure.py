@@ -17,6 +17,10 @@ Evidence (D62 rule 5):
                 that commit (P must be HEAD): the commit that introduces the entry then has P as its first parent, which the
                 check verifies later. Merge PRs carrying entries with a merge commit, never a squash or a rebase, so that P
                 stays an ancestor of main.
+                Amending (D62b): when the closure rule or the PRODUCERS entry changes the files a rerun entry must bind, run
+                `rerun:P` again with the entry's own P on any later commit. It writes the new file set under the same P,
+                evidence and report digest, and holds only while the commit that introduced that run (first parent P) still
+                exists and every file it binds is proved at P, exactly as for a new entry.
 
 A file that changed after the report's run can never be bound: no digest refresh without a run (docs/design.md, principle 7).
 When nothing is missing any more (an import removed), the report's entry is dropped.
