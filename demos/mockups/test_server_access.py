@@ -418,10 +418,14 @@ class HardeningTests(unittest.TestCase):
                     t.join(30)
             # Two were answered and the rest refused BUSY; on a slow machine a request that only arrives after the
             # release is answered too, which is fine: the property is that no more than two bodies were ever parsed.
+            # A refusal beyond the request threads is written by `Server.process_request` before the body is read, and
+            # the socket is then shut down: a client still uploading its large body may see a reset instead of the 503
+            # ('dropped', seen on a slow CI runner, PR #234). It is the same refusal, and its body was never parsed.
             self.assertEqual(len(codes), 14)
-            self.assertEqual(set(codes) - {200, 503}, set(), codes)
+            self.assertEqual(set(codes) - {200, 503, 'dropped'}, set(), codes)
             self.assertGreaterEqual(codes.count(200), 2, codes)
-            self.assertGreaterEqual(codes.count(503), 8, codes)
+            self.assertGreaterEqual(codes.count(503) + codes.count('dropped'), 8, codes)
+            self.assertGreaterEqual(codes.count(503), 1, ('at least one refusal is seen as BUSY', codes))
             self.assertEqual(peak[0], 2)
         finally:
             release.set()
