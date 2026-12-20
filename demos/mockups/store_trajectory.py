@@ -198,6 +198,10 @@ def check_request(spec, patient_ids):
         # F2: a count "within the window" would read the hull's narrowed window, not each world's period
         require(not any(isinstance(raw.get('count'), dict) and raw['count'].get('within') == 'window'
                         for raw in (conditions or {}).get('steps', {}).values()), 'INDEX_WINDOW_COUNT_UNSUPPORTED')
+        # F3, F4: a relaxation on a hidden step would be merged away (c2) or ignored by the hull's range (c1, c3)
+        tried = [x for x in (*query.get('relaxations', []), *((conditions or {}).get('relaxations') or []))
+                 if isinstance(x, dict)]
+        require(not any(isinstance(x.get('step'), str) and x['step'] in named for x in tried), 'INDEX_STEP_RELAXATION_UNSUPPORTED')
     point = spec.get('index_anchor')
     if point is not None:  # D52: a period kept as D49's point window, and why (echoed in the answer for the page)
         require(isinstance(point, dict) and set(point) == {'mode', 'reason'} and point['mode'] == 'point'

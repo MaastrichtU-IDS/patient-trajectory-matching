@@ -64,6 +64,7 @@ sub-request refusal is prefixed `PARTIAL_` (`store_trajectory.py:467-471`).
 | Hosted only: cost budget above 1 (and `search_budget` clamped to 1,000); a negative cost no longer buys past it, the engine refuses it (INVALID_COST, F5) | RELAXATION_BUDGET_ABOVE_HOSTED_MAX | `server.py:616-633` |
 | Query without a `relations` key | RELATIONS_REQUIRED | `store_trajectory.py:152` |
 | A value key (`unit`, `eq`, `gt`, `ge`, `lt`, `le`) on a step the `index` block names | INDEX_STEP_VALUE_CONDITION_UNSUPPORTED | `store_trajectory.py:194-197` |
+| A `widen_concept` or `conditions.relaxations` entry naming a step the `index` block names | INDEX_STEP_RELAXATION_UNSUPPORTED | `store_trajectory.py:202-204` |
 | `count.within: "window"` in a request with an `index` block | INDEX_WINDOW_COUNT_UNSUPPORTED | `store_trajectory.py:198-200` |
 | `index_anchor` with a non-null `index` | INDEX_ANCHOR_AND_INDEX_TOGETHER | `store_trajectory.py:194` |
 | Request shape: keys, times in whole minutes within ±10⁹, `partial` a boolean, the index block's sides | REQUEST_FIELDS, TIME_MUST_BE_WHOLE_MINUTES, TIME_OUT_OF_RANGE, PARTIAL_MUST_BE_BOOLEAN, INDEX_MUST_NAME_ITS_RULE_AND_SIDES, INDEX_SIDE_MUST_NAME_A_STEP and others | `store_trajectory.py:146-202` |
@@ -107,7 +108,7 @@ INVALID_COST, as for a negative cost, F5). Both are in §5.
 | `NC` | not computed, and the page says so |
 | `NO` | not offered by the page's editor |
 | `—` | the column never reads the feature |
-| `F1` to `F7` | answered wrongly today (§5) |
+| `F1` to `F7` | answered wrongly (§5); all seven are fixed by W4, so the grid holds none |
 
 `X@case` names a sub-case, and ` · ` separates the verdicts of one cell. The grid between the markers is parsed by the
 tests; edit it only together with the evidence and the tests.
@@ -120,7 +121,7 @@ tests; edit it only together with the evidence and the tests.
 | Q3 | relation `after` (min, max, START/END) | A | A | A | A | A | A↑ | A | A | A |
 | Q4 | relation `during` (grace) | A · R:NTH_STEP_HAS_NO_END@from-nth | A · R:NTH_STEP_HAS_NO_END@from-nth | A · R:NTH_STEP_HAS_NO_END@from-nth | A · R:NTH_STEP_HAS_NO_END@from-nth | A · R:NTH_STEP_HAS_NO_END@from-nth | A↑ | A | A | A · NO@from-non-medicine |
 | Q5 | scope (`from_start`, `within`, `after`) | A | A | A | A | A | A↑ | A | A | A |
-| Q6 | query relaxations (`widen_concept`, `extend_max`, `extend_grace`) and `budget` | A · R:INVALID_COST@negative-cost | A · R:INVALID_COST@negative-cost | A · R:INVALID_COST@negative-cost | A · R:GENE_STEP_RELAXATION_UNSUPPORTED@gene-step · R:INVALID_COST@negative-cost | A · R:GENE_STEP_RELAXATION_UNSUPPORTED@gene-step · R:INVALID_COST@negative-cost | A↑ | D | A · F3@hidden-step-merged · F4@hidden-step-widened · R:INVALID_COST@negative-cost | A |
+| Q6 | query relaxations (`widen_concept`, `extend_max`, `extend_grace`) and `budget` | A · R:INVALID_COST@negative-cost | A · R:INVALID_COST@negative-cost | A · R:INVALID_COST@negative-cost | A · R:GENE_STEP_RELAXATION_UNSUPPORTED@gene-step · R:INVALID_COST@negative-cost | A · R:GENE_STEP_RELAXATION_UNSUPPORTED@gene-step · R:INVALID_COST@negative-cost | A↑ | D | A · R:INDEX_STEP_RELAXATION_UNSUPPORTED@hidden-step-merged · R:INDEX_STEP_RELAXATION_UNSUPPORTED@hidden-step-widened · R:INVALID_COST@negative-cost | A |
 | Q7 | `search_budget` | A | A | A | A | A | A↑ | A | A | — |
 | Q8 | value condition (`unit` with `eq`/`gt`/`ge`/`lt`/`le`) | A | A · R:RELATIVE_WITH_ABSOLUTE@with-relative | A | A · R:GENE_WITH_OTHER_CONDITION@gene-step | A · R:GENE_WITH_OTHER_CONDITION@gene-step | A↑ | A | A · R:INDEX_STEP_VALUE_CONDITION_UNSUPPORTED@hidden-step | A · NO@eq-gt-lt |
 | Q9 | `widen_value` | A | A | A | A | A | A↑ | D | A | A |
@@ -139,7 +140,7 @@ tests; edit it only together with the evidence and the tests.
 <!-- composition:end -->
 
 <!-- composition-counts:start -->
-Parsed by `test_query_surface.py`: 21 rows, 189 cells, 233 verdicts (44 sub-cases beyond each cell's first): 149 `A`, 12 `A↑`, 49 `R:CODE`, 2 `S`, 4 `D`, 1 `NC`, 2 `NO`, 12 `—`, 2 findings.
+Parsed by `test_query_surface.py`: 21 rows, 189 cells, 233 verdicts (44 sub-cases beyond each cell's first): 149 `A`, 12 `A↑`, 51 `R:CODE`, 2 `S`, 4 `D`, 1 `NC`, 2 `NO`, 12 `—`, 0 findings.
 <!-- composition-counts:end -->
 
 **How the cells are run** (`test_query_surface.py`, item 4). Every triple in columns B to IX has a request, run in process
@@ -212,7 +213,7 @@ column of every row is named.
 - G and GC: a relaxation on the gene step is refused, GENE_STEP_RELAXATION_UNSUPPORTED (`gc:346-348`).
 - CNT: A↑; pass two is run with the tried sets (`cnt:20-28`).
 - PT: D, budget `'0'` and no relaxations (`sp:101-102`).
-- IX: `extend_max` is shifted with its relation (`sr:353`); F3 and F4 in §5; a negative cost is refused as on the other routes (F5, fixed).
+- IX: `extend_max` is shifted with its relation (`sr:353`); a relaxation on a hidden step is refused, R:INDEX_STEP_RELAXATION_UNSUPPORTED (F3 and F4, fixed); a negative cost is refused as on the other routes (F5, fixed).
 - BR: singles and pairs at a cost up to 1 only (`app:333-347, 365-369`); sets of three or four are not tried
   (`docs/trajectory-graph-profile.md:11`).
 
@@ -356,11 +357,11 @@ docs/query-surface.md §5 and the grid." All seven were deferred to roadmap W4, 
 shape by name; a fixed finding is marked so and its test asserts the refusal. F1 to F5 returned wrong statuses; F6 and F7 were
 answered 500 INTERNAL_ERROR instead of a named refusal.
 
-All seven can only be reached by shapes the page's translator never writes. F1 to F4 need an `index` block shaped in a way
+All seven could only be reached by shapes the page's translator never writes. F1 to F4 need an `index` block shaped in a way
 `store_request.js` never writes: across every census and template case, the only conditions on a hidden step carry the key
 `occurrence`, no relaxation names a hidden step, and no count within the window comes with an `index` block. F5 needs a
 negative cost, F6 a query without `relations` and F7 a cost with a non-ASCII digit, none of which the page sends. The hosted
-`/api/trajectory-store/match` is anonymous and public, so any caller can send them; the data are synthetic, so the impact is
+`/api/trajectory-store/match` is anonymous and public, so any caller could send them; the data are synthetic, so the impact is
 low.
 
 - **F1. A value condition on a hidden index step is ignored by the narrowing. Fixed in W4: refused INDEX_STEP_VALUE_CONDITION_UNSUPPORTED.**
@@ -385,16 +386,20 @@ low.
   - Pinned (Q12 × IX): at least three seizures within the window, the start at the first Dravet diagnosis, coded only, is
     refused; it was `exact` without the block and `none` or `possible` with it. Without the block it is answered, and a count
     within a span beside the block is unchanged.
-- **F3. A relaxation on a hidden step that c2 merges is refused INVALID_RELAXATION_FIELDS.**
+- **F3. A relaxation on a hidden step that c2 merges is refused INVALID_RELAXATION_FIELDS. Fixed in W4 with F4: refused INDEX_STEP_RELAXATION_UNSUPPORTED.**
   - c2 (`simp:176-199`) checks that the user step is not named by a relaxation, but not the hidden step. After the merge, the
-    relaxation names a step that no longer exists, and the engine refuses the rewritten request (`tg:125`).
-  - Pinned (Q6 × IX @hidden-step-merged): refused, `by: store`; without `index`, the same request is answered.
-  - F3 is the mildest: the request is still refused by name, under the wrong code.
-- **F4. A `widen_concept` on a hidden step is ignored by the narrowing.**
+    relaxation names a step that no longer exists, and the engine refused the rewritten request (`tg:125`), `by: store`.
+  - Now `check_request` refuses it earlier and under the right name (see F4). Pinned (Q6 × IX @hidden-step-merged): refused,
+    `by: server`; without `index`, the same request is answered.
+- **F4. A `widen_concept` on a hidden step is ignored by the narrowing. Fixed in W4 with F3: refused INDEX_STEP_RELAXATION_UNSUPPORTED.**
   - The hull's range key (`hull:156-172`) uses the step's own concept only; c3 (`simp:201-251`) checks relaxations on relations,
-    not on steps. With F1: the hull reads neither a widened concept nor the step's conditions.
+    not on steps. With F1: the hull read neither a widened concept nor the step's conditions. The hull and c1/c3 would have to
+    range over every tried concept, and the page never sends it.
+  - Now `check_request` refuses any `widen_concept` (query) or `conditions.relaxations` entry whose `step` is a step the
+    `index` block names: INDEX_STEP_RELAXATION_UNSUPPORTED, `by: server`. A relaxation on a user step, and the `extend_max` of
+    a relation (shifted with it, `sr:353`), are unchanged.
   - Pinned (Q6 × IX @hidden-step-widened): the hidden first Dravet diagnosis widened to DEE (cost 0.5, budget 1), a seizure
-    after it. Patients go `relaxed` without the block to `excluded` (INDEX_ANCHOR_NOT_RECORDED) with it.
+    after it, is refused (it went `relaxed` without the block to `excluded`, INDEX_ANCHOR_NOT_RECORDED, with it).
 - **F5. A negative integer cost is accepted, and buys relaxations above the budget. Fixed in W4: refused INVALID_COST.**
   - `trajectory_graph._cost` accepted any `int` (`tg:73-75`), for `budget` and for every relaxation's cost, the condition
     relaxations' included (they reach the engine as relaxations, `es:1690, 1726`). Sets are kept when their total is within
@@ -415,9 +420,9 @@ low.
   - Now `_cost` also requires `value.isascii()`, so both are refused, INVALID_COST, `by: store`; `"1."`, `".5"` and `"0.5"` are
     unchanged. The schema rejects both. Pinned by the agreement test.
 
-**Where the fixes belong** (roadmap W4, with the owner's OK, as a separable commit): refuse each shape by name in
-`store_trajectory.check_request`, or make `index_hull` and `index_simplify` honour F1 and F4, and make the engine refuse
-F5 and F7 and the converter refuse or default F6. Either way, the bound reports the W4 plan names are regenerated.
+**Where the fixes were made** (roadmap W4, a commit each): F5 and F7 in the engine's `_cost` (`trajectory_graph.py:73-75`);
+F1 to F4 and F6 in `store_trajectory.check_request`, which refuses each shape by name (`by: server`). The bound reports the W4
+plan names are regenerated.
 
 ## 6. The in-browser matcher's role
 
@@ -466,7 +471,7 @@ The agreement test also holds 17 malformed bodies, each rejected by the schema a
   1. the schema is valid 2020-12, with its `$id`, its `x-api-version` and its line in the wheel's file list;
   2. every request the page sends (`e3d_requests.cjs`, the census and the templates) fits the schema, with and without
      `partial`, and the census holds every feature the schema describes;
-  3. the agreement test (§8) and the pins of F5, F6 and F7;
+  3. the agreement test (§8) and the refusals that fixed F5, F6 and F7;
   4. every triple of the grid in columns B to IX has a request and gives its verdict; the triples are exactly the requests
      plus the ones not run (`—`); every row's evidence names every column; the counts line above is the parser's.
 - `demos/mockups/test_query_surface.cjs` (CI: the mockups workflow) reads column BR from the grid and checks it against the
