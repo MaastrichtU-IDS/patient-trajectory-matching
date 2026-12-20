@@ -186,6 +186,11 @@ VERIFIED_BY_CI = {
 _E0_REQUESTS = ('only requests_of (reached only from arms_seed, e0_measure.py:366,436,439,533) runs node; this tool calls '
                 'neither')
 _TREE_STATE = 'a tree-state observation: runs the gate as a pass/fail scope check (owner delegate grant at review, D62)'
+_E0C_TREE_STATE = (
+    '`ruled` (`e0c_measure.py:856`, the gate call at `:887`) runs the gate after `git add` and keeps only its exit status, as '
+    "`evidence.stale_reports` in the frozen verdict. W4's change is to `fidelity_case` (with `record_fidelity`), which "
+    'neither calls nor reads the gate. The edge is still a tree-state observation, and no rerun report\'s figure depends on '
+    "the gate's code.")
 EXEMPT = [
     {'producer': 'tools/e1_evaluate.py', 'from': 'tools/e0_measure.py', 'to': 'demos/mockups/e0_requests.cjs',
      'from_blob': 'da5570725cb3af066838bf54b58cd1fb4bce99a4', 'kind': 'run', 'reason': _E0_REQUESTS},
@@ -196,7 +201,7 @@ EXEMPT = [
     {'producer': 'tools/e3_evaluate.py', 'from': 'tools/e0_measure.py', 'to': 'demos/mockups/e0_requests.cjs',
      'from_blob': 'da5570725cb3af066838bf54b58cd1fb4bce99a4', 'kind': 'run', 'reason': _E0_REQUESTS},
     {'producer': 'tools/e0c_measure.py', 'from': 'tools/e0c_measure.py', 'to': 'tools/check_report_provenance.py',
-     'from_blob': 'f800b7595cd548d583a56d020f742f3ecea1fc04', 'kind': 'run', 'reason': _TREE_STATE},
+     'from_blob': 'feff596f639c6b391c9ce717e051ad2a34e6fe59', 'kind': 'run', 'reason': _E0C_TREE_STATE},
     {'producer': 'tools/d61_measure.py', 'from': 'tools/d61_measure.py', 'to': 'tools/check_report_provenance.py',
      'from_blob': 'b966564ae7b46607bdc9176da1b6f82a4ca9214f', 'kind': 'function', 'reason': _TREE_STATE},
 ]
