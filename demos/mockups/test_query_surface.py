@@ -270,6 +270,21 @@ class CensusTests(unittest.TestCase):
         self.assertEqual(bad, [])
         self.assertEqual(CENSUS_FEATURES - seen, set(), 'the census lost a feature the schema describes')
 
+    def test_every_w4_census_case_fits_the_schema(self):
+        """W4: the alternatives census (`w4_requests.cjs`: lists of 2, 3, 4 and 8, sibling variants, Blank chains) as sent and
+        with `partial: true`; the list form is in it and the schema accepts every list."""
+        try:
+            out = subprocess.run([NODE, str(HERE / 'w4_requests.cjs'), '--cohort', str(COHORT)], check=True,
+                                 capture_output=True, text=True, cwd=ROOT).stdout
+        except OSError:
+            self.skipTest('node is not available')
+        cases = json.loads(out)['cases']
+        self.assertGreater(len(cases), 600)
+        bad, _ = self.check(cases)
+        self.assertEqual(bad, [])
+        sizes = {len(st['concept']) for c in cases for st in c['query']['steps'] if isinstance(st['concept'], list)}
+        self.assertEqual(sizes, {2, 3, 4, 8}, 'the census lost a list size')
+
 
 # --- item 3: agreement ----------------------------------------------------------------------------------------------------
 
