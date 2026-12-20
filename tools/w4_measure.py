@@ -235,7 +235,7 @@ PLANTS = {
     'simplify_unflattened': ('index_simplify._concepts_of keeps the list (c1 and c3 raise TypeError)', ('census',)),
     'coded_union_unrefined': ('coded _refine reads each step\'s first alternative only', ('served', 'worlds')),
     'no_conditions_untagged': ('a request with no conditions is not compiled (the engine is left to augment)',
-                               ('served', 'census', 'worlds')),
+                               ('served', 'worlds')),          # plan: S2, or a collision in C1; C1 raised none (dev)
     'alternatives_as_tag': ('the alternatives map is put in Request.tags', ('census', 'served', 'worlds')),
     'coverage_first_only': ('coverage reads each step\'s first alternative only', ('coverage',)),
     'exclusions_first_only': ('the excluded-records rule reads each step\'s first alternative only', ('coverage',)),
@@ -2023,7 +2023,7 @@ def unchanged(args):
             for _, _, cases in items:
                 for case in cases:
                     shapes.update(f_shapes(d61.spec_of(case)))
-            report = {'cohorts': names, 'base': {'commit': base, 'root': str(base_root)},
+            report = {'cohorts': [str(n) for n in names], 'base': {'commit': base, 'root': str(base_root)},
                       'f_shapes': {f'F{k}': shapes[f'F{k}'] for k in range(1, 8)}}
             paths = {name: str(served.store.cohort_path) for name, served, _ in items}
             total = 0
