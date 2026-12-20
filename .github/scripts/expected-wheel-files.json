@@ -34,6 +34,7 @@
     "patterns/_contracts/schemas/mimic-measurement-import.schema.json",
     "patterns/_contracts/schemas/mimic-record-query.schema.json",
     "patterns/_contracts/schemas/mixed-record-query.schema.json",
+    "patterns/_contracts/schemas/mockup-server.openapi.json",
     "patterns/_contracts/schemas/openapi.json",
     "patterns/_contracts/schemas/partitioned-window-review.schema.json",
     "patterns/_contracts/schemas/patient-local-record.schema.json",

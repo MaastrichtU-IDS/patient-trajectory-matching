@@ -261,7 +261,10 @@ Several contract surfaces exist at **different versions**, which is easy to misr
 
 | Surface | Version | Describes |
 |---|---|---|
-| `schemas/openapi.json` | 2.0.0 | 14 REST paths over the Event model |
+| `schemas/openapi.json` | 2.0.0 | 14 REST paths over the Event model. **Historical** (roadmap decision 2): nothing serves it, and it is kept byte for byte |
+| `schemas/mockup-server.openapi.json` | 1.0.0 | The 14 operations `demos/mockups/server.py` routes, each with its own body and statuses (OpenAPI 3.1, checked against the server by `demos/mockups/test_openapi.py`) |
+| `schemas/served-request.schema.json` | `x-api-version` 1.0.0 | The served request of `POST /api/trajectory-store/match` ([query-surface.md](query-surface.md)) |
+| `patterns/api.py` | `API_VERSION` 1.0.0 | The public engine API: nine names, everything else in `patterns/` internal ([api.md](api.md)) |
 | `schemas/contracts.schema.json` | 2.0 | 22 JSON Schema definitions |
 | Graph contract | 2.4 | PRO/SOLID role and bearer model |
 | `schemas/interval-cohort.schema.json` | 1.0 | Interval cohort query contract — **executable** |
@@ -269,7 +272,7 @@ Several contract surfaces exist at **different versions**, which is easy to misr
 
 The OpenAPI document describes the pre-PRO/SOLID event model and **contains no role or bearer vocabulary at all**. The projection stage is what bridges the 2.4 graph to the 2.0 DTOs.
 
-A reader who opens `openapi.json` first will not find the architecture described on this page. That relationship is deliberate — the DTO is a projection — but it is not self-evident from the file. None of the 14 REST paths have an implementation behind them.
+`openapi.json` is **historical (roadmap decision 2)**. A reader who opens it first will not find the architecture described on this page. That relationship is deliberate — the DTO is a projection — but it is not self-evident from the file. None of the 14 REST paths have an implementation behind them.
 
 The interval-cohort and bounded-interval schemas are live contracts, validated and enforced on every run, with additional semantic checks.
 
