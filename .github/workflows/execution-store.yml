@@ -27,6 +27,7 @@ jobs:
       - run: python -m unittest -v patterns.test_coded_only
       - run: python -m unittest -v patterns.test_gene_coded
       - run: python -m unittest -v patterns.test_count_narrowing
+      - run: python -m unittest -v patterns.test_api
       - run: python -m unittest -v patterns.test_synthetic_mentions
       - run: python -m unittest -v patterns.test_mention_layer
       - run: python -m unittest -v patterns.test_mention_link tools.test_e3_evaluate

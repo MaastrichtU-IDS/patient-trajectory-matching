@@ -1,0 +1,1316 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Mockup server API",
+    "version": "1.0.0",
+    "description": "The 14 operations `demos/mockups/server.py` routes (roadmap W3). Not served by anything: `schemas/openapi.json` (2.0.0) is historical. `demos/mockups/test_openapi.py` checks this file against the server. The served request is `served-request.schema.json`; the facade of `patterns/api.py` is `docs/api.md`."
+  },
+  "tags": [
+    {
+      "name": "probes"
+    },
+    {
+      "name": "datasets"
+    },
+    {
+      "name": "store"
+    },
+    {
+      "name": "trajectory-store"
+    },
+    {
+      "name": "engine"
+    }
+  ],
+  "paths": {
+    "/api/health": {
+      "get": {
+        "operationId": "health",
+        "summary": "The engine profile",
+        "description": "The trajectory-graph engine profile the server runs. Served by a reserve thread when the server is saturated.",
+        "tags": [
+          "probes"
+        ],
+        "responses": {
+          "200": {
+            "description": "The profile.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "profile"
+                  ],
+                  "properties": {
+                    "profile": {
+                      "type": "string",
+                      "const": "trajectory-graph-1.0"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/503"
+          }
+        }
+      }
+    },
+    "/api/ready": {
+      "get": {
+        "operationId": "ready",
+        "summary": "Readiness",
+        "description": "Ready once every started dataset is ready (200 `{ready: true}`), else 503 `{ready: false}`. Never opens a store. The owner (local server, no realm) also gets the dataset counts.",
+        "tags": [
+          "probes"
+        ],
+        "responses": {
+          "200": {
+            "description": "Ready.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ready"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/503"
+          }
+        }
+      }
+    },
+    "/api/auth-config": {
+      "get": {
+        "operationId": "authConfig",
+        "summary": "The realm configuration the page needs to sign in",
+        "description": "Public configuration of the OIDC realm; `{enabled: false}` without one.",
+        "tags": [
+          "probes"
+        ],
+        "responses": {
+          "200": {
+            "description": "The configuration.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "`enabled` and, when a realm is configured, what a client needs to sign in.",
+                  "additionalProperties": true,
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/503"
+          }
+        }
+      }
+    },
+    "/api/limits": {
+      "get": {
+        "operationId": "limits",
+        "summary": "What bounds a search here",
+        "description": "`{hosted: false}` locally; hosted, the search budget, the match time limit and the step, relation and relaxation caps.",
+        "tags": [
+          "probes"
+        ],
+        "responses": {
+          "200": {
+            "description": "The limits.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "`hosted`, and when it is true the hosted caps.",
+                  "additionalProperties": true,
+                  "properties": {
+                    "hosted": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/503"
+          }
+        }
+      }
+    },
+    "/api/datasets": {
+      "get": {
+        "operationId": "datasets",
+        "summary": "The datasets the caller may use",
+        "description": "Each dataset visible to the caller, and who the caller is.",
+        "tags": [
+          "datasets"
+        ],
+        "responses": {
+          "200": {
+            "description": "The list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "503": {
+            "$ref": "#/components/responses/503"
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/store/status": {
+      "get": {
+        "operationId": "storeStatus",
+        "summary": "The MIMIC demo store status (older route)",
+        "description": "The first `mimic-demo-aggregate` dataset the caller may use; with none, the status of an unconfigured store (200, `configured: false`).",
+        "tags": [
+          "store"
+        ],
+        "responses": {
+          "200": {
+            "description": "The store service status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "The store service status. `available` says whether a store is being served.",
+                  "additionalProperties": true,
+                  "properties": {
+                    "profile": {
+                      "type": "string"
+                    },
+                    "available": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          },
+          "503": {
+            "$ref": "#/components/responses/503"
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/store/catalogue": {
+      "get": {
+        "operationId": "storeCatalogue",
+        "summary": "The MIMIC demo store catalogue (older route)",
+        "description": "As `/api/datasets/{id}/catalogue` for the first `mimic-demo-aggregate` dataset the caller may use. With none: 503 STORE_NOT_CONFIGURED.",
+        "tags": [
+          "store"
+        ],
+        "responses": {
+          "200": {
+            "description": "The store catalogue: aggregate counts only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "The catalogue of the MIMIC demo store.",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          },
+          "503": {
+            "$ref": "#/components/responses/503"
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/trajectory-store/status": {
+      "get": {
+        "operationId": "trajectoryStoreStatus",
+        "summary": "The synthetic trajectory store status (older route)",
+        "description": "The first `synthetic-trajectory` dataset the caller may use. With none: 200 with `available: false` and STORE_NOT_CONFIGURED.",
+        "tags": [
+          "trajectory-store"
+        ],
+        "responses": {
+          "200": {
+            "description": "The store service status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "The store service status. `available` says whether a store is being served.",
+                  "additionalProperties": true,
+                  "properties": {
+                    "profile": {
+                      "type": "string"
+                    },
+                    "available": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          },
+          "503": {
+            "$ref": "#/components/responses/503"
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/datasets/{id}/status": {
+      "get": {
+        "operationId": "datasetStatus",
+        "summary": "A dataset's status",
+        "description": "The status of a dataset the caller may use.",
+        "tags": [
+          "datasets"
+        ],
+        "responses": {
+          "200": {
+            "description": "The store service status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "The store service status. `available` says whether a store is being served.",
+                  "additionalProperties": true,
+                  "properties": {
+                    "profile": {
+                      "type": "string"
+                    },
+                    "available": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          },
+          "503": {
+            "$ref": "#/components/responses/503"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "A dataset id, as `GET /api/datasets` lists it. A dataset the caller may not use is a 404, like an unknown one."
+          }
+        ],
+        "security": [
+          {},
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/datasets/{id}/catalogue": {
+      "get": {
+        "operationId": "datasetCatalogue",
+        "summary": "A MIMIC demo dataset's catalogue",
+        "description": "Aggregate counts of a `mimic-demo-aggregate` dataset. A 404 (NOT_FOUND) for a `synthetic-trajectory` dataset, which has no catalogue.",
+        "tags": [
+          "datasets"
+        ],
+        "responses": {
+          "200": {
+            "description": "The store catalogue: aggregate counts only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "The catalogue of the MIMIC demo store.",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          },
+          "503": {
+            "$ref": "#/components/responses/503"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "A dataset id, as `GET /api/datasets` lists it. A dataset the caller may not use is a 404, like an unknown one."
+          }
+        ],
+        "security": [
+          {},
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/trajectory-graph/match": {
+      "post": {
+        "operationId": "engineMatch",
+        "summary": "The engine on patients the caller sends",
+        "description": "Local server only: `x-hosted` is false, so a hosted server answers 404 NOT_FOUND. The body is exactly `{query, patients}`; no stored data, no dataset, no policy.",
+        "tags": [
+          "engine"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EngineRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The engine answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "profile",
+                    "results"
+                  ],
+                  "additionalProperties": true,
+                  "properties": {
+                    "profile": {
+                      "type": "string"
+                    },
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "411": {
+            "$ref": "#/components/responses/411"
+          },
+          "413": {
+            "$ref": "#/components/responses/413"
+          },
+          "415": {
+            "$ref": "#/components/responses/415"
+          },
+          "503": {
+            "$ref": "#/components/responses/503"
+          }
+        },
+        "x-hosted": false
+      }
+    },
+    "/api/store/match": {
+      "post": {
+        "operationId": "storeMatch",
+        "summary": "A MIMIC demo store query (older route)",
+        "description": "The store-query form, answered with aggregate counts only, by the first `mimic-demo-aggregate` dataset the caller may use. Without a configured MIMIC dataset, the body is not read and the answer is 503 STORE_NOT_CONFIGURED.",
+        "tags": [
+          "store"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoreQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Aggregate counts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Aggregate counts only; an answer that is not is never sent (500 AGGREGATE_RULE_VIOLATION).",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "411": {
+            "$ref": "#/components/responses/411"
+          },
+          "413": {
+            "$ref": "#/components/responses/413"
+          },
+          "415": {
+            "$ref": "#/components/responses/415"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          },
+          "503": {
+            "$ref": "#/components/responses/503"
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/trajectory-store/match": {
+      "post": {
+        "operationId": "trajectoryStoreMatch",
+        "summary": "A served request on the synthetic trajectory store (older route)",
+        "description": "The served request of `docs/query-surface.md`, answered by the first `synthetic-trajectory` dataset the caller may use. With none configured: 503 STORE_NOT_CONFIGURED. 400 carries `by`: `server` for its own size and shape checks, `store` for a refusal by the store or the engine.",
+        "tags": [
+          "trajectory-store"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "served-request.schema.json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/TrajectoryAnswer"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "411": {
+            "$ref": "#/components/responses/411"
+          },
+          "413": {
+            "$ref": "#/components/responses/413"
+          },
+          "415": {
+            "$ref": "#/components/responses/415"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          },
+          "503": {
+            "$ref": "#/components/responses/503"
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/datasets/{id}/match": {
+      "post": {
+        "operationId": "datasetMatch",
+        "summary": "A match on a dataset",
+        "description": "The body depends on the dataset's kind: a `synthetic-trajectory` dataset takes the served request, a `mimic-demo-aggregate` dataset the store-query form.",
+        "tags": [
+          "datasets"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "served-request.schema.json",
+                    "description": "For a dataset of kind `synthetic-trajectory`."
+                  },
+                  {
+                    "$ref": "#/components/schemas/StoreQuery",
+                    "description": "For a dataset of kind `mimic-demo-aggregate`."
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The dataset kind's answer: the trajectory answer for `synthetic-trajectory`, aggregate counts for `mimic-demo-aggregate`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "411": {
+            "$ref": "#/components/responses/411"
+          },
+          "413": {
+            "$ref": "#/components/responses/413"
+          },
+          "415": {
+            "$ref": "#/components/responses/415"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          },
+          "503": {
+            "$ref": "#/components/responses/503"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "A dataset id, as `GET /api/datasets` lists it. A dataset the caller may not use is a 404, like an unknown one."
+          }
+        ],
+        "security": [
+          {},
+          {
+            "bearer": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "An access token of the OIDC realm. Optional: a public dataset needs none, and a local server (no realm) treats an unauthenticated loopback caller as its owner."
+      }
+    },
+    "responses": {
+      "400": {
+        "description": "A request refused by name: 400 `{error, by?}`. `by` is `server` (its size, shape and JSON checks) or `store` (the store or engine refused it), on the trajectory routes.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "error"
+              ],
+              "properties": {
+                "error": {
+                  "type": "string"
+                },
+                "by": {
+                  "type": "string",
+                  "enum": [
+                    "server",
+                    "store"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "401": {
+        "description": "Not authenticated: LOGIN_REQUIRED, TOKEN_INVALID or AUTH_NOT_CONFIGURED. A `WWW-Authenticate` challenge says how.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "error"
+              ],
+              "properties": {
+                "error": {
+                  "type": "string",
+                  "enum": [
+                    "LOGIN_REQUIRED",
+                    "TOKEN_INVALID",
+                    "AUTH_NOT_CONFIGURED"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "headers": {
+          "WWW-Authenticate": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "404": {
+        "description": "NOT_FOUND (an unknown route, a catalogue the dataset has not, a hosted engine route) or DATASET_NOT_FOUND (unknown, or one the caller may not use). A caller who is not allowed a dataset gets 404 DATASET_NOT_FOUND, by design, so a dataset's existence is not revealed; the server never returns 403.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "error"
+              ],
+              "properties": {
+                "error": {
+                  "type": "string",
+                  "enum": [
+                    "NOT_FOUND",
+                    "DATASET_NOT_FOUND"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "411": {
+        "description": "LENGTH_REQUIRED: no usable Content-Length.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "error"
+              ],
+              "properties": {
+                "error": {
+                  "type": "string",
+                  "enum": [
+                    "LENGTH_REQUIRED"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "413": {
+        "description": "BODY_TOO_LARGE.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "error"
+              ],
+              "properties": {
+                "error": {
+                  "type": "string",
+                  "enum": [
+                    "BODY_TOO_LARGE"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "415": {
+        "description": "JSON_REQUIRED: the Content-Type is not application/json.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "error"
+              ],
+              "properties": {
+                "error": {
+                  "type": "string",
+                  "enum": [
+                    "JSON_REQUIRED"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "500": {
+        "description": "INTERNAL_ERROR, or AGGREGATE_RULE_VIOLATION on a store-query route. No detail is sent.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "error"
+              ],
+              "properties": {
+                "error": {
+                  "type": "string",
+                  "enum": [
+                    "INTERNAL_ERROR",
+                    "AGGREGATE_RULE_VIOLATION"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "503": {
+        "description": "Not available now: BUSY (a match slot or thread, with Retry-After), STORE_BUILDING, MATCH_TIME_LIMIT, STORE_NOT_CONFIGURED, AUTH_UNAVAILABLE (the realm's keys cannot be fetched), or another store code (STORE_DEPENDENCY_MISSING, NO_SYNTHETIC_COHORT, STORE_BUILD_FAILED, ...). On `/api/ready`, `{ready: false}`.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "error"
+              ],
+              "properties": {
+                "error": {
+                  "type": "string"
+                },
+                "ready": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      },
+      "TrajectoryAnswer": {
+        "description": "The store's answer, per patient, times in minutes from birth (`docs/query-surface.md`).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "profile",
+                "snapshot_id",
+                "context_id",
+                "match_profile",
+                "store_profile",
+                "conditions_profile",
+                "counts",
+                "elapsed_ms",
+                "results"
+              ],
+              "additionalProperties": true,
+              "properties": {
+                "profile": {
+                  "type": "string"
+                },
+                "snapshot_id": {
+                  "type": "string"
+                },
+                "context_id": {
+                  "type": "string"
+                },
+                "match_profile": {
+                  "type": "string"
+                },
+                "store_profile": {
+                  "type": "string"
+                },
+                "conditions_profile": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "counts": {
+                  "type": "object"
+                },
+                "elapsed_ms": {
+                  "type": "integer"
+                },
+                "results": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Ready": {
+        "type": "object",
+        "required": [
+          "ready"
+        ],
+        "properties": {
+          "ready": {
+            "type": "boolean"
+          },
+          "datasets": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      "DatasetList": {
+        "type": "object",
+        "required": [
+          "auth",
+          "caller",
+          "datasets"
+        ],
+        "properties": {
+          "auth": {
+            "type": "object",
+            "required": [
+              "enabled"
+            ],
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              }
+            }
+          },
+          "caller": {
+            "type": "object",
+            "required": [
+              "signed_in",
+              "approved",
+              "owner"
+            ],
+            "properties": {
+              "signed_in": {
+                "type": "boolean"
+              },
+              "approved": {
+                "type": "boolean"
+              },
+              "owner": {
+                "type": "boolean"
+              }
+            }
+          },
+          "datasets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "kind"
+              ],
+              "additionalProperties": true,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "synthetic-trajectory",
+                    "mimic-demo-aggregate"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "EngineRequest": {
+        "type": "object",
+        "description": "Exactly `query` and `patients` (server.py engine_match). The query is a trajectory-graph-1.0 query (`examples/trajectory-graph/query.json` is one), each patient `{patient_id, window, events}`. The server caps patients and events, and the step, relation and relaxation counts.",
+        "required": [
+          "query",
+          "patients"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "object"
+          },
+          "patients": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "StoreQuery": {
+        "type": "object",
+        "description": "The MIMIC demo store-query form (`store_query.py` compile): `steps`, `window` and `scope` are required. Hosted, the step, relation, relaxation and budget caps are lower (`GET /api/limits`).",
+        "required": [
+          "steps",
+          "window",
+          "scope"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "steps": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 6,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "concept"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "enum": [
+                    "A",
+                    "B",
+                    "C",
+                    "D",
+                    "E",
+                    "F"
+                  ]
+                },
+                "concept": {
+                  "type": "string"
+                },
+                "occurrence": {
+                  "type": "string",
+                  "enum": [
+                    "any",
+                    "first",
+                    "last"
+                  ]
+                },
+                "condition": {
+                  "$ref": "#/components/schemas/StoreCondition"
+                },
+                "widen_value": {
+                  "type": "object",
+                  "required": [
+                    "condition",
+                    "cost"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "condition": {
+                      "$ref": "#/components/schemas/StoreCondition"
+                    },
+                    "cost": {
+                      "$ref": "#/components/schemas/Cost"
+                    }
+                  }
+                },
+                "widen_concept": {
+                  "type": "object",
+                  "required": [
+                    "concept",
+                    "cost"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "concept": {
+                      "type": "string"
+                    },
+                    "cost": {
+                      "$ref": "#/components/schemas/Cost"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "relations": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "from",
+                "to"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "after",
+                    "during"
+                  ]
+                },
+                "from": {
+                  "type": "string",
+                  "enum": [
+                    "A",
+                    "B",
+                    "C",
+                    "D",
+                    "E",
+                    "F"
+                  ]
+                },
+                "to": {
+                  "type": "string",
+                  "enum": [
+                    "A",
+                    "B",
+                    "C",
+                    "D",
+                    "E",
+                    "F"
+                  ]
+                },
+                "min": {
+                  "$ref": "#/components/schemas/Duration"
+                },
+                "max": {
+                  "$ref": "#/components/schemas/Duration"
+                },
+                "grace": {
+                  "$ref": "#/components/schemas/Duration"
+                },
+                "extend_max": {
+                  "type": "object",
+                  "required": [
+                    "max",
+                    "cost"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "max": {
+                      "$ref": "#/components/schemas/Duration"
+                    },
+                    "cost": {
+                      "$ref": "#/components/schemas/Cost"
+                    }
+                  }
+                },
+                "extend_grace": {
+                  "type": "object",
+                  "required": [
+                    "grace",
+                    "cost"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "grace": {
+                      "$ref": "#/components/schemas/Duration"
+                    },
+                    "cost": {
+                      "$ref": "#/components/schemas/Cost"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "window": {
+            "type": "string",
+            "enum": [
+              "first_stay",
+              "first_stay_24h",
+              "all_stays"
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "any",
+              "from_start",
+              "within",
+              "after"
+            ]
+          },
+          "budget": {
+            "type": "string",
+            "enum": [
+              "0",
+              "0.5",
+              "1",
+              "1.5",
+              "2"
+            ]
+          }
+        }
+      },
+      "StoreCondition": {
+        "type": "object",
+        "required": [
+          "unit"
+        ],
+        "additionalProperties": false,
+        "minProperties": 2,
+        "properties": {
+          "unit": {
+            "type": "string"
+          },
+          "lower": {
+            "$ref": "#/components/schemas/StoreBound"
+          },
+          "upper": {
+            "$ref": "#/components/schemas/StoreBound"
+          }
+        }
+      },
+      "StoreBound": {
+        "type": "object",
+        "required": [
+          "op",
+          "value"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "type": "string",
+            "enum": [
+              "gt",
+              "ge",
+              "lt",
+              "le"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+            "maxLength": 40,
+            "description": "A plain decimal, as a string."
+          }
+        }
+      },
+      "Cost": {
+        "type": "string",
+        "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+        "maxLength": 12,
+        "description": "A plain decimal string, at most 2."
+      },
+      "Duration": {
+        "type": "object",
+        "required": [
+          "amount",
+          "unit"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "minute",
+              "hour",
+              "day"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
