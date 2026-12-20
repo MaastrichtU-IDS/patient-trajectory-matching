@@ -35,9 +35,21 @@ vm.runInContext(fs.readFileSync(path.join(here, 'shared/core.js'), 'utf8') + '\n
     'two seizures then a febrile seizure': {nodes: [{id: 'A', concept: 'seizure', occ: 'any'}, {id: 'B', concept: 'seizure', occ: 'any'}, {id: 'C', concept: 'febrile_seizure', occ: 'any'}],
       edges: [{from: 'A', to: 'B', rel: 'after', min: 1, max: 24, unit: 'month'}, {from: 'B', to: 'C', rel: 'after', min: 1, max: 24, unit: 'month'}]},
   };
+  // W4: "or" within a step. The engine path binds each step to this page's candidates (the union over the alternatives), so the
+  // two must agree on every trajectory below, with any, first and last, a class beside a medication, and two "or" steps.
+  var ALTERNATIVES = {
+    'Dravet syndrome or a febrile seizure, then valproate or levetiracetam': {nodes: [{id: 'A', concept: 'dravet', or: ['febrile_seizure'], occ: 'first'},
+      {id: 'B', concept: 'valproate', or: ['levetiracetam'], occ: 'first'}], edges: [{from: 'A', to: 'B', rel: 'after', min: -24, max: 36, unit: 'month'}]},
+    'the last of seizure or status epilepticus, then a blocker class or stiripentol': {nodes: [{id: 'A', concept: 'seizure', or: ['status_epilepticus'], occ: 'last'},
+      {id: 'B', concept: 'sodium_channel_blocker', or: ['stiripentol'], occ: 'any'}], edges: [{from: 'B', to: 'A', rel: 'after', min: -12, max: 36, unit: 'month'}]},
+    'a blocker class or valproate while a seizure is recorded': {nodes: [{id: 'A', concept: 'sodium_channel_blocker', or: ['valproate'], occ: 'first'},
+      {id: 'B', concept: 'seizure', occ: 'any'}], edges: [{from: 'A', to: 'B', rel: 'during', grace: 30, unit: 'day'}]},
+    'any of three, alone': {nodes: [{id: 'A', concept: 'status_epilepticus', or: ['febrile_seizure', 'dravet'], occ: 'any'}], edges: [{from: 'START', to: 'A', rel: 'after', min: 0, max: 24, unit: 'month'}]},
+    'the sequence template with its blocker step as "or"': {nodes: TEMPLATES.sequence.nodes.map(n => n.id === 'B' ? {...n, or: ['stiripentol']} : n), edges: TEMPLATES.sequence.edges},
+  };
   var parity = function () {
     const out = [];
-    const defs = [...Object.entries(TEMPLATES), ...Object.entries(HEAVY)].map(([name, t]) => [name, {...defaultDef(), ...clone(t)}]);
+    const defs = [...Object.entries(TEMPLATES), ...Object.entries(HEAVY), ...Object.entries(ALTERNATIVES)].map(([name, t]) => [name, {...defaultDef(), ...clone(t)}]);
     const key = x => x.status + (x.certainty ? '/' + x.certainty : '') + (x.relaxKeys ? ' ' + [...x.relaxKeys].sort().join('+') : '');
     for (const [name, def] of defs) {
       const a = analyse(def);

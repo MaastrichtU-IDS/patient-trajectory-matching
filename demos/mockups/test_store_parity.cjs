@@ -138,6 +138,26 @@ vm.runInContext(fs.readFileSync(path.join(here, 'shared/core.js'), 'utf8') + '\n
       nodes: TEMPLATES.tree.nodes, edges: TEMPLATES.tree.edges},
     'the graph template, coded only': {scope: 'from_start', window, freeText: 'off',
       nodes: TEMPLATES.graph.nodes, edges: TEMPLATES.graph.edges},
+    // W4: "or" within a step (alternatives, one candidate per event that carries any of them). The editor offers them for
+    // findings, diagnoses and medicines, with any, first or last; the store takes the sorted list.
+    'Dravet syndrome or a febrile seizure, then valproate or levetiracetam': {scope: 'any', window: {start: {kind: 'birth'}, end: {kind: 'age', amount: 6, unit: 'year'}},
+      nodes: [{id: 'A', concept: 'dravet', or: ['febrile_seizure'], occ: 'first'}, {id: 'B', concept: 'valproate', or: ['levetiracetam'], occ: 'first'}],
+      edges: [{from: 'A', to: 'B', rel: 'after', min: -24, max: 36, unit: 'month'}]},
+    'a sodium-channel blocker or stiripentol, then the last seizure': {scope: 'any', window,
+      nodes: [{id: 'A', concept: 'sodium_channel_blocker', or: ['stiripentol'], occ: 'first'}, {id: 'B', concept: 'seizure', occ: 'last'}],
+      edges: [{from: 'A', to: 'B', rel: 'after', min: 0, max: 36, unit: 'month'}]},
+    'status epilepticus or a febrile seizure within 6 months of the period start': {scope: 'within', window,
+      nodes: [{id: 'A', concept: 'status_epilepticus', or: ['febrile_seizure'], occ: 'any'}],
+      edges: [{from: 'START', to: 'A', rel: 'after', min: 0, max: 6, unit: 'month'}]},
+    'the last of Dravet syndrome or a febrile seizure, then levetiracetam, coded only': {scope: 'any', window, freeText: 'off',
+      nodes: [{id: 'A', concept: 'dravet', or: ['febrile_seizure'], occ: 'last'}, {id: 'B', concept: 'levetiracetam', occ: 'any'}],
+      edges: [{from: 'A', to: 'B', rel: 'after', min: -12, max: 36, unit: 'month'}]},
+    'a medicine or its class, while taking it': {scope: 'any', window,
+      nodes: [{id: 'A', concept: 'valproate', or: ['sodium_channel_blocker'], occ: 'first'}, {id: 'B', concept: 'seizure', occ: 'any'}],
+      edges: [{from: 'A', to: 'B', rel: 'during', grace: 30, unit: 'day'}]},
+    'a rise template step beside an "or" step': {scope: 'from_start', window, freeText: 'off',
+      nodes: [{id: 'A', concept: 'seizure', or: ['status_epilepticus'], occ: 'first'}, {id: 'B', concept: 'seizure_frequency', cond: 'above', param: 8}],
+      edges: [{from: 'A', to: 'B', rel: 'after', min: 0, max: 60, unit: 'day'}]},
   };
   // Each case's free-text setting: the page's own default (stated findings) unless the case says otherwise.
   var withFreeText = function (name, fn) {
@@ -155,7 +175,7 @@ vm.runInContext(fs.readFileSync(path.join(here, 'shared/core.js'), 'utf8') + '\n
       const {query, conditions, windows, index} = storeRequest(def, state.freeText, pids);
       const own = (conditions || {steps: {}}).steps;
       const wanted = {};
-      for (const n of def.nodes) wanted['step:' + n.id] = {concept: n.concept, ...(own[n.id] && own[n.id].unit ? {condition: own[n.id]} : {}),
+      for (const n of def.nodes) wanted['step:' + n.id] = {concept: hasOr(n) ? [...new Set(stepConcepts(n))].sort() : n.concept, ...(own[n.id] && own[n.id].unit ? {condition: own[n.id]} : {}),
         ...(own[n.id] && own[n.id].relative ? {relative: own[n.id].relative} : {}), ...(own[n.id] && own[n.id].gene ? {gene: true} : {})};
       // D52: the hidden steps that place an event's period (the replay binds them as the store does).
       for (const st of query.steps) if (st.id.startsWith('@index_')) wanted['step:' + st.id] = {concept: st.concept};
@@ -906,6 +926,95 @@ const EXPECTED = {
     C043: "coverage+index-anchor: page none, store not_comparable",
     C048: "coverage: page none, store not_comparable",
   },
+  "Dravet syndrome or a febrile seizure, then valproate or levetiracetam": {
+    C003: "letter-mentions+medication-records+record-reconciliation: page none, store possible",
+    C040: "letter-mentions+medication-records+record-reconciliation: page relaxed exact edge:0, store possible",
+  },
+  "a sodium-channel blocker or stiripentol, then the last seizure": {
+    C001: "index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C008: "index-anchor+letter-mentions+medication-records+record-reconciliation: page none, store possible",
+    C015: "index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C016: "index-anchor: page excluded, store none",
+    C017: "index-anchor+letter-mentions+medication-records: page exact, store possible",
+    C020: "index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C021: "index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C023: "index-anchor+letter-mentions+medication-records: page exact, store possible",
+    C024: "index-anchor: page excluded, store none",
+    C027: "index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C029: "index-anchor+letter-mentions+medication-records: page none, store possible",
+    C036: "index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C037: "index-anchor: page excluded, store none",
+    C038: "index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C044: "index-anchor+letter-mentions+medication-records+record-reconciliation: page none, store possible",
+    C045: "index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C047: "index-anchor+letter-mentions+medication-records+record-reconciliation: page none, store possible",
+  },
+  "status epilepticus or a febrile seizure within 6 months of the period start": {
+    C001: "index-anchor+letter-mentions+record-reconciliation: page exact, store possible",
+    C002: "index-anchor+letter-mentions: page exact, store possible",
+    C003: "index-anchor+letter-mentions+record-reconciliation: page exact, store possible",
+    C004: "index-anchor+letter-mentions+record-reconciliation: page exact, store possible",
+    C006: "index-anchor+letter-mentions+record-reconciliation: page exact, store possible",
+    C015: "index-anchor+letter-mentions+record-reconciliation: page exact, store possible",
+    C016: "index-anchor: page excluded, store possible",
+    C017: "index-anchor+letter-mentions: page exact, store possible",
+    C019: "index-anchor+letter-mentions: page exact, store possible",
+    C023: "index-anchor+letter-mentions+record-reconciliation: page exact, store possible",
+    C024: "index-anchor: page excluded, store possible",
+    C025: "index-anchor+letter-mentions: page exact, store possible",
+    C027: "index-anchor+letter-mentions+record-reconciliation: page exact, store possible",
+    C028: "index-anchor+letter-mentions+record-reconciliation: page exact, store possible",
+    C029: "index-anchor+letter-mentions+record-reconciliation: page exact, store possible",
+    C031: "index-anchor+letter-mentions+record-reconciliation: page exact, store possible",
+    C037: "index-anchor: page excluded, store possible",
+    C040: "index-anchor+letter-mentions: page exact, store possible",
+    C042: "index-anchor+letter-mentions+record-reconciliation: page exact, store possible",
+    C044: "index-anchor+letter-mentions+record-reconciliation: page exact, store possible",
+  },
+  "the last of Dravet syndrome or a febrile seizure, then levetiracetam, coded only": {
+    C014: "index-anchor: page excluded, store none",
+    C016: "index-anchor: page excluded, store none",
+    C024: "index-anchor: page excluded, store none",
+    C037: "index-anchor: page excluded, store none",
+  },
+  "a medicine or its class, while taking it": {
+    C001: "index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C004: "index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C005: "index-anchor+letter-mentions+medication-records+record-reconciliation: page none, store possible",
+    C008: "index-anchor+letter-mentions+medication-records+record-reconciliation: page none, store possible",
+    C014: "index-anchor+letter-mentions+medication-records: page none, store possible",
+    C015: "index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C016: "index-anchor: page excluded, store none",
+    C017: "index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C020: "index-anchor+letter-mentions+medication-records: page exact, store possible",
+    C021: "index-anchor+letter-mentions+medication-records: page exact, store possible",
+    C023: "index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C024: "index-anchor: page excluded, store none",
+    C027: "index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C029: "index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C036: "index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C037: "index-anchor: page excluded, store none",
+    C038: "index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C040: "index-anchor+letter-mentions+medication-records: page exact, store possible",
+    C041: "index-anchor+letter-mentions+medication-records+record-reconciliation: page none, store possible",
+    C043: "index-anchor+letter-mentions+medication-records+record-reconciliation: page none, store possible",
+    C044: "index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C045: "index-anchor+letter-mentions+medication-records: page exact, store possible",
+    C047: "index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+  },
+  "a rise template step beside an \"or\" step": {
+    C001: "index-anchor+measurement-observability+record-reconciliation: page not_comparable, store none",
+    C014: "index-anchor: page excluded, store not_comparable",
+    C015: "index-anchor+measurement-observability: page not_comparable, store none",
+    C016: "index-anchor: page excluded, store not_comparable",
+    C022: "measurement-observability: page not_comparable, store none",
+    C023: "index-anchor+record-reconciliation: page exact, store possible",
+    C024: "index-anchor: page excluded, store not_comparable",
+    C032: "measurement-observability: page not_comparable, store none",
+    C037: "index-anchor: page excluded, store not_comparable",
+    C039: "index-anchor+measurement-observability+record-reconciliation: page not_comparable, store none",
+    C047: "index-anchor+measurement-observability+record-reconciliation: page not_comparable, store none",
+  },
 };
 
 
@@ -964,6 +1073,14 @@ const REFUSALS = vm.runInContext(`(() => {
     'blank template, coded only, the store option refused on request (D49)': refusalOf({...defaultDef(), ...clone(BLANK)}, 'off', {codedOnly: null}),
     'gene step (tree template), coded only, the store option refused on request (D49)': refusalOf(d('tree'), 'off', {codedOnly: false}),
     'a count alone, coded only, the store option refused on request (D49)': refusalOf({...defaultDef(), nodes: [{id: 'A', concept: 'febrile_seizure', occ: 'count', n: 2, within: 'period'}], edges: []}, 'off', {codedOnly: null}),
+    // W4: "or" within a step. The page's analyse refuses these shapes first (the editor offers none of them); the translator
+    // and the store refuse them by name too, so a caller that skips analyse meets ALTERNATIVES_WITH_CONDITION.
+    'an "or" on a gene step': refusalOf({...defaultDef(), nodes: [{id: 'A', concept: 'gene:SCN1A', or: ['gene:SCN1A']}], edges: []}, 'off'),
+    'an "or" on a measurement': refusalOf({...defaultDef(), nodes: [{id: 'A', concept: 'weight', or: ['height'], cond: 'above', param: 10}], edges: []}, 'off'),
+    'an "or" on a count': refusalOf({...defaultDef(), nodes: [{id: 'A', concept: 'seizure', or: ['dravet'], occ: 'count', n: 2, within: 'period'}], edges: []}, 'off'),
+    'an "or" on a 2nd occurrence': refusalOf({...defaultDef(), nodes: [{id: 'A', concept: 'seizure', or: ['dravet'], occ: 'nth', n: 2}], edges: []}, 'off'),
+    'an "or" on a medicine, first': refusalOf({...defaultDef(), nodes: [{id: 'A', concept: 'valproate', or: ['levetiracetam'], occ: 'first'}], edges: []}, 'off'),
+    'an "or" on a 1st occurrence': refusalOf({...defaultDef(), nodes: [{id: 'A', concept: 'seizure', or: ['dravet'], occ: 'nth', n: 1}], edges: []}, 'off'),
   };
 })()`, context);
 assert.deepEqual(JSON.parse(JSON.stringify(REFUSALS)), {
@@ -1007,6 +1124,13 @@ assert.deepEqual(JSON.parse(JSON.stringify(REFUSALS)), {
   'blank template, coded only, the store option refused on request (D49)': 'FREE_TEXT_CODED_ONLY_UNSUPPORTED',
   'gene step (tree template), coded only, the store option refused on request (D49)': 'GENE_WITH_CODED_ONLY_UNSUPPORTED',
   'a count alone, coded only, the store option refused on request (D49)': null,  // D32's reading: a count is coded only
+  // W4: an "or" step beside a condition of its own is refused by name; the plain forms are translated.
+  'an "or" on a gene step': 'ALTERNATIVES_WITH_CONDITION',
+  'an "or" on a measurement': 'ALTERNATIVES_WITH_CONDITION',
+  'an "or" on a count': 'ALTERNATIVES_WITH_CONDITION',
+  'an "or" on a 2nd occurrence': 'ALTERNATIVES_WITH_CONDITION',
+  'an "or" on a medicine, first': null,
+  'an "or" on a 1st occurrence': null,
 });
 /* D52: the index period as a hidden step (rewritten), or, for a shape the rewrite cannot write, D49's point window with
    its reason (review, S2; the page then says the anchor's uncertainty is not accounted for). */
@@ -1122,6 +1246,42 @@ else assert.deepEqual(sweepTally, {
 console.log(`Option sweep: ${SWEEP_CASES.length} page definitions; ${sweepTally.answered} answered by the store; refused by the translator `
   + `${Object.entries(sweepTally.translator).sort().map(([k, v]) => `${k} ${v}`).join(', ')}; refused by the store `
   + `${Object.entries(sweepTally.store).sort().map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}; none without a code.`);
+// 220 definitions: the frequency template under stated findings counts a step over free text, which the translator refuses.
+const ALT_TALLY = {answered: 219, translator: {FREE_TEXT_COUNT_UNSUPPORTED: 1}, store: {}};
+/* W4: the alternatives sweep, pinned separately from the option sweep above (whose tally does not move). A fixed grid of page
+   definitions that use "or" within a step (alternatives_sweep.js), each valid on the page, is translated and run in the store the
+   same way: each is answered or refused by a named code, and the tally is pinned. The shapes `analyse` refuses never reach the
+   translator, and the translator's own refusal of them (ALTERNATIVES_WITH_CONDITION) is held in REFUSALS above. */
+const ALT_CASES = (() => {
+  vm.runInContext(fs.readFileSync(path.join(here, 'alternatives_sweep.js'), 'utf8'), context);
+  return JSON.parse(vm.runInContext('JSON.stringify(alternativesSweepCases())', context));
+})();
+const altRejected = JSON.parse(vm.runInContext('JSON.stringify(alternativesRejectedDefinitions())', context));
+assert.equal(altRejected.length, 9);
+for (const r of altRejected) assert.ok(r.errors.length, `${r.name}: analyse accepts a shape the page must refuse`);
+const altScratch = fs.mkdtempSync(path.join(os.tmpdir(), 'store-alt-'));
+const altSnapshot = run([path.join(here, 'store_parity.py'), 'build', cohort, path.join(altScratch, 'store')]).trim();
+const altNarrowed = JSON.parse(run([path.join(here, 'index_hull.py'), 'narrow', altSnapshot], JSON.stringify({cohort, cases: ALT_CASES.filter(c => !c.refused)}))).cases;
+const altRun = JSON.parse(run([path.join(here, 'index_simplify.py'), 'simplify', altSnapshot], JSON.stringify({cohort, cases: altNarrowed}))).cases;
+const altStore = JSON.parse(run([path.join(here, 'store_parity.py'), 'sweep', altSnapshot], JSON.stringify({cohort, cases: altRun})));
+fs.rmSync(altScratch, {recursive: true, force: true});
+const altTally = {answered: 0, translator: {}, store: {}}, altUnnamed = [];
+for (const c of ALT_CASES) {
+  if (c.refused) { altTally.translator[c.refused] = (altTally.translator[c.refused] || 0) + 1; if (c.refused.startsWith('UNNAMED')) altUnnamed.push(c.name); continue; }
+  const answer = altStore[c.name];
+  if (answer.error === 'UNNAMED') altUnnamed.push(`${c.name}: ${answer.message}`);
+  if (answer.error) { altTally.store[answer.error] = (altTally.store[answer.error] || 0) + 1; continue; }
+  assert.equal(Object.values(answer.counts).reduce((a, b) => a + b, 0), patientCount, `${c.name}: every patient has a result`);
+  assert.ok(Array.isArray(c.query.steps.find(st => Array.isArray(st.concept))?.concept), `${c.name}: an alternatives definition sent no list`);
+  altTally.answered += 1;
+}
+assert.deepEqual(altUnnamed, [], 'alternatives that are neither answered by the store nor refused by a named code');
+if (process.env.STORE_PARITY_PRINT) console.log(JSON.stringify({altTally, cases: ALT_CASES.length}));
+if (DEV_COHORT) console.log('alternatives sweep tally (development cohort): ' + JSON.stringify(altTally));
+else assert.deepEqual(altTally, ALT_TALLY, 'the alternatives sweep changed');
+console.log(`Alternatives sweep: ${ALT_CASES.length} page definitions; ${altTally.answered} answered by the store; refused by the translator `
+  + `${Object.entries(altTally.translator).sort().map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}; refused by the store `
+  + `${Object.entries(altTally.store).sort().map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}; none without a code.`);
 /* D38, no change without the new fields: every parity and sweep request without a gene step gives, on the snapshot
    store_parity.py builds now (the converter wrapper of store_conditions_gene), the same output as on main's build
    (no gene reports), every field equal except the snapshot's and the context's identifiers and the labels' copy. */
