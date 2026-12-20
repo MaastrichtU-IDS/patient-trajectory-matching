@@ -57,6 +57,79 @@ function alternativesSweepDefinitions() {
                      ['graph', 'B', 'blocker class or stiripentol'], ['graph', 'D', 'valproate or levetiracetam'],
                      ['frequency', 'B', 'blocker class or stiripentol']];
   for (const [t, id, set] of templates) add(`${t} template with ${id} as ${set}`, onStep(t, id, set));
+  for (const {name, def} of [...alternativesTemplateSizes(), ...alternativesBlankChains()]) add(name, def);
+  return out;
+}
+
+/* Plan section 10, C1 (b): each template with 2, 4 and 8 alternatives on its medicine step (its own concept first, then the pool
+   in order; 8 is the hosted per-step cap) and (c): Blank-based chains of 1 to 6 steps, "while taking" or "after", first and last,
+   each step with 2 alternatives (12 in all at six steps, inside the hosted 16 per request). */
+const ALTERNATIVES_MEDICINES = ['valproate', 'levetiracetam', 'carbamazepine', 'stiripentol', 'topiramate', 'clobazam', 'vigabatrin',
+                                'sodium_channel_blocker', 'antiseizure'];
+function alternativesTemplateSizes() {
+  const out = [];
+  const steps = {sequence: ['B'], tree: ['C'], graph: ['B', 'D'], frequency: ['B']};
+  for (const [t, ids] of Object.entries(steps)) for (const id of ids) for (const size of [2, 4, 8]) {
+    const tpl = clone(TEMPLATES[t]);
+    const own = tpl.nodes.find(n => n.id === id).concept;
+    const set = [own, ...ALTERNATIVES_MEDICINES.filter(c => c !== own)].slice(0, size);
+    tpl.nodes = tpl.nodes.map(n => n.id === id ? {...n, ...alternativesOf(set, n.occ || 'any')} : n);
+    out.push({name: `${t} template with ${id} as ${size} alternatives`, def: {...defaultDef(), nodes: tpl.nodes, edges: tpl.edges}});
+  }
+  return out.filter(x => !analyse(x.def).errors.length);
+}
+
+function alternativesBlankChains() {
+  const medicine = [['valproate', 'levetiracetam'], ['sodium_channel_blocker', 'stiripentol'], ['carbamazepine', 'topiramate']];
+  const finding = [['seizure', 'dravet'], ['febrile_seizure', 'status_epilepticus'], ['dravet', 'dev_delay']];
+  const out = [], seen = new Set();
+  for (let k = 1; k <= 6; k++) for (const occ of ['first', 'last']) for (const rel of ['after', 'during']) {
+    const nodes = [], edges = [];
+    for (let i = 0; i < k; i++) {
+      const isMedicine = i % 2 === 0, set = (isMedicine ? medicine : finding)[(i >> 1) % 3];
+      nodes.push({id: 'ABCDEF'[i], ...alternativesOf(set, occ)});
+      if (i) edges.push(rel === 'during' && isMedicine === false
+        ? {from: 'ABCDEF'[i - 1], to: 'ABCDEF'[i], rel: 'during', grace: 30, unit: 'day'}
+        : {from: 'ABCDEF'[i - 1], to: 'ABCDEF'[i], rel: 'after', min: 0, max: 24, unit: 'month'});
+    }
+    const def = {...defaultDef(), scope: 'any', nodes, edges}, key = JSON.stringify(def);
+    if (seen.has(key) || analyse(def).errors.length) continue;   // one step has no relation, so "while taking" repeats "after"
+    seen.add(key);
+    out.push({name: `blank chain of ${k} step${k > 1 ? 's' : ''} / ${occ} / ${rel}`, def});
+  }
+  return out;
+}
+
+/* Plan section 10, C1 (a): for each census definition (the option sweep's, and the page's templates and Blank) with a finding,
+   diagnosis or medicine step that takes "or" (any, first or last), a variant with the first such step given its concept and the
+   next sibling under the same parent (deterministic: the siblings in id order, the next one after it, wrapping). Read-only: the
+   source definitions are not changed, so the 994 census requests do not move. */
+function alternativesSibling(concept) {
+  const c = state.concepts[concept];
+  let peers;
+  if (c.kind === 'medication') { const k = classesOf(concept)[0]; peers = Object.keys(state.concepts).filter(id => state.concepts[id].kind === 'medication' && classesOf(id)[0] === k); }
+  else if (c.kind === 'drug_class') peers = Object.keys(state.concepts).filter(id => state.concepts[id].kind === 'drug_class');
+  else peers = Object.keys(state.concepts).filter(id => state.concepts[id].kind === c.kind && (state.concepts[id].parents[0] || null) === (c.parents[0] || null));
+  peers.sort();
+  return peers.length > 1 ? peers[(peers.indexOf(concept) + 1) % peers.length] : null;
+}
+
+function alternativesSiblingDefinitions() {
+  const sources = [];
+  const w = defaultDef().window;
+  for (const [t, tpl] of Object.entries({...TEMPLATES, blank: BLANK})) sources.push({name: `template ${t}`, def: {window: clone(w), scope: 'from_start', nodes: clone(tpl.nodes), edges: clone(tpl.edges)}});
+  for (const {name, def} of optionSweepDefinitions()) sources.push({name: `sweep: ${name}`, def});
+  const out = [], seen = new Set();
+  for (const {name, def} of sources) {
+    const at = def.nodes.findIndex(n => ['occurrence', 'medicine'].includes(stepKind(n)) && ['any', 'first', 'last', undefined].includes(n.occ) && !n.or && alternativesSibling(n.concept));
+    if (at < 0) continue;
+    const variant = clone(def);
+    variant.nodes[at].or = [alternativesSibling(variant.nodes[at].concept)];
+    const key = JSON.stringify(variant);
+    if (seen.has(key) || analyse(variant).errors.length) continue;
+    seen.add(key);
+    out.push({name: `sibling variant of ${name}`, def: variant});
+  }
   return out;
 }
 
@@ -81,7 +154,7 @@ function alternativesRejectedDefinitions() {
 function alternativesSweepCases(options) {
   const pids = [...state.patients.keys()];
   const runs = [];
-  for (const {name, def} of alternativesSweepDefinitions()) for (const freeText of ['present', 'off']) runs.push({name: `${name} / ${freeText}`, def, freeText});
+  for (const {name, def} of [...alternativesSweepDefinitions(), ...alternativesSiblingDefinitions()]) for (const freeText of ['present', 'off']) runs.push({name: `${name} / ${freeText}`, def, freeText});
   return runs.map(({name, def, freeText}) => {
     const before = state.freeText;
     state.freeText = freeText;

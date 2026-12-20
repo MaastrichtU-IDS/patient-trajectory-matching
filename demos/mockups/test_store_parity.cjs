@@ -1246,8 +1246,11 @@ else assert.deepEqual(sweepTally, {
 console.log(`Option sweep: ${SWEEP_CASES.length} page definitions; ${sweepTally.answered} answered by the store; refused by the translator `
   + `${Object.entries(sweepTally.translator).sort().map(([k, v]) => `${k} ${v}`).join(', ')}; refused by the store `
   + `${Object.entries(sweepTally.store).sort().map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}; none without a code.`);
-// 220 definitions: the frequency template under stated findings counts a step over free text, which the translator refuses.
-const ALT_TALLY = {answered: 219, translator: {FREE_TEXT_COUNT_UNSUPPORTED: 1}, store: {}};
+// 362 definitions run under two evidence settings (724 runs): the hand-built grid, the templates with 2, 4 and 8 alternatives, the
+// Blank chains of 1-6 steps, and a sibling variant of every census definition that takes one. The translator's refusals are the
+// existing ones (a count or Nth over stated findings, an Nth start under "while taking"); the store's two are the option sweep's own
+// (a rise to a factor of 1, and the relaxed "at most -1"), page options with no meaning in its language.
+const ALT_TALLY = {answered: 671, translator: {FREE_TEXT_COUNT_UNSUPPORTED: 35, NTH_STEP_HAS_NO_END: 2}, store: {INVALID_FACTOR: 8, VALUE_RELAXATION_MUST_WIDEN: 8}};
 /* W4: the alternatives sweep, pinned separately from the option sweep above (whose tally does not move). A fixed grid of page
    definitions that use "or" within a step (alternatives_sweep.js), each valid on the page, is translated and run in the store the
    same way: each is answered or refused by a named code, and the tally is pinned. The shapes `analyse` refuses never reach the
@@ -1294,9 +1297,24 @@ console.log(`Alternatives sweep: ${ALT_CASES.length} page definitions; ${altTall
     const lists = c.query.steps.filter(st => Array.isArray(st.concept));
     assert.ok(lists.length, `${c.name}: no list sent`);
     for (const st of lists) assert.deepEqual(st.concept, [...new Set(st.concept)].sort(), `${c.name}: not sorted and distinct`);
-    assert.equal(c.anchor_mode, 'index', c.name);
+    // sibling variants keep their source definition's anchor (some are point-anchored); everything else is index-anchored
+    if (!c.name.startsWith('sibling variant of ')) assert.equal(c.anchor_mode, 'index', c.name);
   }
-  assert.deepEqual([...new Set(Object.values(census.refusals))].sort(), ['FREE_TEXT_COUNT_UNSUPPORTED', 'FREE_TEXT_HEDGED_UNSUPPORTED']);
+  assert.deepEqual([...new Set(Object.values(census.refusals))].sort(), ['FREE_TEXT_COUNT_UNSUPPORTED', 'FREE_TEXT_HEDGED_UNSUPPORTED', 'NTH_STEP_HAS_NO_END']);
+  // C1's shapes: lists of 2, 3, 4 and 8, never above the hosted caps (8 a step, 16 a request); the four templates with 2, 4 and 8
+  // on a medicine step; Blank chains of 1 to 6 steps.
+  const sizes = {};
+  for (const c of census.cases) {
+    const lists = c.query.steps.filter(st => Array.isArray(st.concept)).map(st => st.concept.length);
+    assert.ok(Math.max(...lists) <= 8 && lists.reduce((a, b) => a + b, 0) <= 16, `${c.name}: above the hosted alternatives caps`);
+    for (const n of lists) sizes[n] = (sizes[n] || 0) + 1;
+  }
+  assert.deepEqual(sizes, {2: 731, 3: 66, 4: 9, 8: 9}, 'the sizes of the lists the census sends');
+  const named = prefix => census.cases.filter(c => c.name.startsWith(prefix)).length;
+  for (const size of [2, 4, 8]) assert.ok(census.cases.some(c => c.name.includes(`template with`) && c.name.includes(`as ${size} alternatives`)), `${size} alternatives on a template`);
+  assert.equal(new Set(census.cases.filter(c => c.name.startsWith('blank chain of')).map(c => c.query.steps.length)).size, 6, 'Blank chains of 1-6 steps (plus the index step)');
+  assert.deepEqual([census.definitions, census.cases.length, Object.keys(census.refusals).length], [362, 687, 399], 'the census changed');
+  assert.ok(named('sibling variant of ') > 150);
   assert.equal(Object.keys(census.rejected).length, 9);
   for (const [name, errors] of Object.entries(census.rejected)) assert.ok(errors.length, name);
   console.log(`Alternatives census (w4_requests.cjs): ${census.definitions} definitions, ${census.cases.length} distinct requests that send a list, ${Object.keys(census.refusals).length} refused by the translator by name; ${Object.keys(census.rejected).length} shapes analyse refuses.`);

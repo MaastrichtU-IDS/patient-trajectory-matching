@@ -33,6 +33,7 @@ function pageContext(cohortText) {
       finally { state.freeText = before; }
     };
   `, context);
+  vm.runInContext(fs.readFileSync(path.join(here, 'option_sweep.js'), 'utf8'), context);   // read only: the source of the sibling variants
   vm.runInContext(fs.readFileSync(path.join(here, 'alternatives_sweep.js'), 'utf8'), context);
   return context;
 }
@@ -43,7 +44,7 @@ const caseOf = (name, q, setting) => ({name, setting, query: q.query, conditions
 
 function census(cohortText) {
   const context = pageContext(cohortText);
-  const defs = inContext(context, 'alternativesSweepDefinitions()');
+  const defs = inContext(context, '[...alternativesSweepDefinitions(), ...alternativesSiblingDefinitions()]');
   const cases = [], refusals = {};
   for (const {name, def} of defs) {
     for (const [setting, freeText] of [['coded only', 'off'], ['stated findings', 'present'], ['uncertain findings', 'possible']]) {
