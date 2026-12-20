@@ -5,7 +5,8 @@
    Locally, and on static hosting, nothing is shown. */
 (function () {
   const root = new URL('..', document.currentScript ? document.currentScript.src : location.href);
-  fetch(new URL('api/limits', root)).then(r => (r.ok ? r.json() : null)).then(limits => {
+  // One request, shared with the trajectory page's own (window.ptmLimits); the page starts it first.
+  (window.ptmLimits || (window.ptmLimits = fetch(new URL('api/limits', root)).then(r => (r.ok ? r.json() : null)).catch(() => null))).then(limits => {
     const box = document.getElementById('hosted-limits');
     if (!box || !limits || !limits.hosted) return;
     const fmt = n => Number(n).toLocaleString('en');

@@ -274,8 +274,34 @@ test('Q22| the editor: the "or" control, its combos and its caps (what the step 
     assert.ok(html(0).includes('disabled'), 'three of three');
     page.run(`state.def.nodes[0].or = ['levetiracetam']; state.def.nodes.push({id: 'D', concept: 'seizure', or: ['dravet', 'febrile_seizure'], occ: 'first'})`);
     assert.ok(html(0).includes('disabled'), 'five in the request is the cap');
+    // analyse enforces the caps too, naming the numbers (a definition loaded or edited past the editor's button)
+    const capErrors = () => page.run('analyse(state.def).errors.filter(e => e.includes("alternatives"))');
+    assert.deepEqual(capErrors(), []);
+    page.run(`state.def.nodes[3].or = ['dravet', 'febrile_seizure', 'status_epilepticus']`);
+    assert.deepEqual(capErrors(), ['Step D lists 4 alternatives; this server allows at most 3 in a step.']);
+    page.run(`state.def.nodes[3].or = ['dravet', 'febrile_seizure']; state.def.nodes[0].or = ['levetiracetam', 'carbamazepine']`);
+    assert.deepEqual(capErrors(), ['The steps list 6 alternatives in all; this server allows at most 5 in a query.']);
+    assert.match(page.run('STORE_REFUSAL.TOO_MANY_ALTERNATIVES()'), /at most 3 alternatives in a step and 5 in a query/);
+    // hosted, but /api/limits unavailable (a served copy that cannot say): the hosted defaults, 8 and 16, not 64
+    page.run(`state.limits = null; state.limitsFailed = true`);
+    assert.deepEqual(page.run('alternativesLimit()'), {perStep: 8, total: 16});
+    assert.deepEqual(capErrors(), []);
+    // real concepts of each kind group, so only the caps speak
+    page.run(`var __occ = Object.keys(state.concepts).filter(c => conceptKind(c) === 'occurrence'), __med = Object.keys(state.concepts).filter(c => conceptKind(c) === 'medicine')`);
+    assert.ok(page.run('__occ.length >= 20 && __med.length >= 10'));
+    const setSteps = (...sizes) => page.run(`state.def.nodes = ${JSON.stringify(sizes)}.map((k, i) => ({id: 'S' + i, concept: __occ[0], or: __occ.slice(1, k), occ: 'first'})); state.def.edges = [];`);
+    setSteps(9);
+    assert.deepEqual(capErrors(), ['Step S0 lists 9 alternatives; this server allows at most 8 in a step.']);
+    setSteps(8, 8);
+    assert.deepEqual(capErrors(), [], 'sixteen in all is the cap');
+    setSteps(8, 8, 2);
+    assert.deepEqual(capErrors(), ['The steps list 18 alternatives in all; this server allows at most 16 in a query.']);
+    assert.match(page.run('STORE_REFUSAL.TOO_MANY_ALTERNATIVES()'), /at most 8 alternatives in a step and 16 in a query/);
+    // a served copy that answers /api/limits as not hosted keeps the engine's 64
+    page.run(`state.limitsFailed = false`);
+    assert.equal(page.run('alternativesLimit().perStep'), 64);
   } finally {
-    page.run('state.limits = null; run = __run; render = __render;');
+    page.run('state.limits = null; state.limitsFailed = false; run = __run; render = __render;');
   }
 });
 

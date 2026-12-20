@@ -35,8 +35,12 @@ const stepKind = n => conceptKind(n.concept);
 const stepConcepts = n => [n.concept, ...(n.or || [])];
 const hasOr = n => Array.isArray(n.or) && n.or.length > 0;
 const KIND_GROUP_KINDS = {occurrence: ['phenotype', 'diagnosis'], medicine: ['medication', 'drug_class']};
-// What bounds the alternatives a step may list: the engine's 64, and on a hosted copy /api/limits' (8 a step, 16 a request).
-const alternativesLimit = () => state.limits ? {perStep: state.limits.max_alternatives_per_step || 64, total: state.limits.max_alternatives || Infinity} : {perStep: 64, total: Infinity};
+// What bounds the alternatives a step may list: the engine's 64, and on a hosted copy /api/limits' (8 a step, 16 a request). A
+// served copy whose /api/limits is missing or unreadable (state.limitsFailed) may be a hosted one, so it keeps the hosted figures.
+const HOSTED_ALTERNATIVES = {perStep: 8, total: 16};
+const alternativesLimit = () => state.limits
+  ? {perStep: state.limits.max_alternatives_per_step || HOSTED_ALTERNATIVES.perStep, total: state.limits.max_alternatives || HOSTED_ALTERNATIVES.total}
+  : state.limitsFailed ? HOSTED_ALTERNATIVES : {perStep: 64, total: Infinity};
 const SCOPES = {any: 'anywhere in the record', from_start: 'from the start of the index period onward',
   within: 'inside the index period', after: 'after the index period ends'};
 const STATUS = {
@@ -107,6 +111,13 @@ function analyse(def) {
     if (kind === 'gene' || kind === 'measure') errors.push(`Step ${n.id}: "or" is not offered for a ${kind === 'gene' ? 'gene' : 'measurement'} step.`);
     if (n.occ === 'count' || (['nth', 'nth_last'].includes(n.occ) && +n.n > 1)) errors.push(`Step ${n.id}: "or" cannot be combined with a count or an Nth occurrence; choose any, first or last.`);
   });
+  // The most alternatives this server takes (the engine's 64 a step; hosted, /api/limits' 8 a step and 16 a request).
+  {
+    const limit = alternativesLimit(), counted = def.nodes.filter(hasOr).filter(n => stepKind(n)).map(n => [n, new Set(stepConcepts(n).filter(Boolean)).size]);
+    for (const [n, size] of counted) if (size > limit.perStep) errors.push(`Step ${n.id} lists ${size} alternatives; this server allows at most ${limit.perStep} in a step.`);
+    const total = counted.reduce((sum, [, size]) => sum + size, 0);
+    if (total > limit.total && counted.every(([, size]) => size <= limit.perStep)) errors.push(`The steps list ${total} alternatives in all; this server allows at most ${limit.total} in a query.`);
+  }
   def.edges.forEach((e, k) => {
     const name = `Constraint ${k + 1}`;
     if (!(e.from in byId) && !isAnchor(e.from)) errors.push(`${name} starts from a step that no longer exists.`);
@@ -622,9 +633,9 @@ const STORE_REFUSAL = {
   VALUE_NOT_A_PLAIN_DECIMAL: 'a threshold or factor is not a plain decimal number',
   STORE_UNREACHABLE: 'the store could not be reached',
   // W4: "or" within a step. The page's own checks keep the first two from being sent; they are the store's and the server's words.
-  ALTERNATIVES_WITH_CONDITION: 'the store takes "or" only on a step with no condition of its own (not a count, an Nth occurrence, a measurement or a gene)',
+  ALTERNATIVES_WITH_CONDITION: 'the store takes "or" only on a step with no condition of its own (not a count, an Nth occurrence beyond the first, a measurement or a gene)',
   INDEX_ALTERNATIVES_UNSUPPORTED: 'the store places an index period by one event, not by a list of alternatives',
-  TOO_MANY_ALTERNATIVES: 'this server allows only a few alternatives in a step and in a query',
+  TOO_MANY_ALTERNATIVES: () => { const {perStep, total} = alternativesLimit(); return `this server allows at most ${perStep} alternatives in a step and ${total} in a query`; },
   // Refused by the store itself (the option sweep in test_store_parity.cjs finds these two among the page's options).
   INVALID_FACTOR: 'the store takes a rise or fall only by a factor above 1',
   VALUE_RELAXATION_MUST_WIDEN: 'the relaxed threshold would narrow the condition instead of widening it (a negative "at most")',
@@ -1217,7 +1228,7 @@ function backendBanner() {
   if (state.matcher === 'store' && state.fallback) {
     const f = state.fallback;
     return `<div class="backend fallback" role="status"><strong>In-browser fallback: ${esc(f.code)}</strong>
-      <span>${esc(STORE_REFUSAL[f.code] || (f.by === 'the store' ? 'the store refused the query by name' : `${f.by} could not answer`))}${f.detail && f.detail !== f.code ? ` (${esc(f.detail)})` : ''}. Matched by ${esc(pageBy)} instead.</span></div>`;
+      <span>${esc((typeof STORE_REFUSAL[f.code] === 'function' ? STORE_REFUSAL[f.code]() : STORE_REFUSAL[f.code]) || (f.by === 'the store' ? 'the store refused the query by name' : `${f.by} could not answer`))}${f.detail && f.detail !== f.code ? ` (${esc(f.detail)})` : ''}. Matched by ${esc(pageBy)} instead.</span></div>`;
   }
   if (state.matcher === 'store' && state.storeMeta) {
     const s = state.storeMeta;
@@ -1495,6 +1506,8 @@ async function main() {
     $('#workspace').innerHTML = `<p class="loading">Could not load the synthetic dataset (${esc(error.message)}). Serve the <code>demos/mockups/</code> directory over HTTP.</p>`;
     return;
   }
+  // /api/limits is fetched once, beside /api/health (shared/limits.js reads the same promise for its banner).
+  const limitsRequest = window.ptmLimits || (window.ptmLimits = fetch('../api/limits').then(r => r.ok ? r.json() : null).catch(() => null));
   try {
     const health = await fetch('../api/health');
     if (health.ok) { state.engine = (await health.json()).profile; state.matcher = 'engine'; }
@@ -1507,10 +1520,11 @@ async function main() {
       if (value.available) { state.store = value; state.matcher = 'store'; } else state.storeError = value.error;
     } catch (error) { state.storeError = 'STORE_UNREACHABLE'; }
   }
-  try {
-    const limits = await fetch('../api/limits');
-    if (limits.ok) { const v = await limits.json(); if (v.hosted) state.limits = v; }
-  } catch (error) { /* static hosting: the engine's own cap */ }
+  {
+    const v = await limitsRequest;
+    if (v && v.hosted) state.limits = v;
+    else if (!v && state.engine) state.limitsFailed = true;  // a served copy that cannot say: keep the hosted figures
+  }
   state.def = defaultDef();
   run();
   wire();
