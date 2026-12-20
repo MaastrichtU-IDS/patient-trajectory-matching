@@ -560,6 +560,27 @@ def index_relations(data):
                and r.get('kind') == 'after' and any(isinstance(end, str) and end in anchors for end in (r.get('from'), r.get('to'))))
 
 
+def hidden_step_count(data):
+    """How many of a match request's steps the page's translator added for an index period and the user did not write
+    (I2): the distinct step ids that `index.start.step` and `index.end.step` name, each a string naming a step of the
+    query. A side that is null is absent. Anything else (an `index` that is not an object, a side that is not an object,
+    a `step` that is not a string or names no step) makes the block malformed, and then no step is hidden: every step is
+    the user's. The type is checked before the membership test, since a list is unhashable."""
+    index = data.get('index') if isinstance(data, dict) else None
+    query = data.get('query') if isinstance(data, dict) else None
+    if not isinstance(index, dict) or not isinstance(query, dict) or not isinstance(query.get('steps'), list):
+        return 0
+    ids = {s['id'] for s in query['steps'] if isinstance(s, dict) and isinstance(s.get('id'), str)}
+    named = set()
+    for side in (index.get('start'), index.get('end')):
+        if side is None:
+            continue
+        if not isinstance(side, dict) or not isinstance(side.get('step'), str) or side['step'] not in ids:
+            return 0
+        named.add(side['step'])
+    return len(named)
+
+
 def check_size(data, hosted=False):
     """`data`, after checking that a match request's query is within the step, relation and relaxation caps (lower
     when hosted). The stores and the engine check shape; this bounds the work any one request can ask for.
@@ -568,13 +589,17 @@ def check_size(data, hosted=False):
     D52d) are bounded by the request's step count (`max_index_relations`), and the others by the relation cap (D50d):
     the anchored templates carry up to 12 of the first and 4 of the second. Any caller may send that shape, so the
     relations of a request are at most the relation cap plus 3 * the step cap - 1 (25 hosted); the time limit bounds
-    the work they ask for."""
+    the work they ask for.
+
+    The step cap counts the user's steps: those the index block names (`hidden_step_count`) are the translator's, and
+    each is a `first`, `last` or Nth of a known concept (`index_hull.validate`). With 8 steps `max_index_relations` is 23,
+    so a hosted request can carry 8 + 23 = 31 relations, not 25 (I2)."""
     steps, relations, relaxations = ((HOSTED_MAX_STEPS, HOSTED_MAX_RELATIONS, HOSTED_MAX_RELAXATIONS) if hosted
                                      else (MAX_STEPS, MAX_RELATIONS, MAX_RELATIONS))
     query = data.get('query') if isinstance(data, dict) else None
     if isinstance(query, dict):
         step_count = len(query['steps']) if isinstance(query.get('steps'), list) else 0
-        if step_count > steps:
+        if step_count - hidden_step_count(data) > steps:
             raise SizeError('TOO_MANY_STEPS')
         if isinstance(query.get('relations'), list):
             index = index_relations(data)
