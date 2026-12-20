@@ -61,7 +61,7 @@ sub-request refusal is prefixed `PARTIAL_` (`store_trajectory.py:467-471`).
 | Non-index relations above 40 (8 hosted) | TOO_MANY_RELATIONS | `server.py:579-582` |
 | `index:` relations above 3·steps−1 | TOO_MANY_INDEX_RELATIONS | `server.py:583-584` |
 | Relaxations above 40 (6 hosted) | TOO_MANY_RELAXATIONS | `server.py:585-586` |
-| Hosted only: cost budget above 1 (and `search_budget` clamped to 1,000) | RELAXATION_BUDGET_ABOVE_HOSTED_MAX | `server.py:616-633` |
+| Hosted only: cost budget above 1 (and `search_budget` clamped to 1,000); a negative cost no longer buys past it, the engine refuses it (INVALID_COST, F5) | RELAXATION_BUDGET_ABOVE_HOSTED_MAX | `server.py:616-633` |
 | `index_anchor` with a non-null `index` | INDEX_ANCHOR_AND_INDEX_TOGETHER | `store_trajectory.py:194` |
 | Request shape: keys, times in whole minutes within ±10⁹, `partial` a boolean, the index block's sides | REQUEST_FIELDS, TIME_MUST_BE_WHOLE_MINUTES, TIME_OUT_OF_RANGE, PARTIAL_MUST_BE_BOOLEAN, INDEX_MUST_NAME_ITS_RULE_AND_SIDES, INDEX_SIDE_MUST_NAME_A_STEP and others | `store_trajectory.py:146-202` |
 | Body too big, wrong type, bad JSON | BODY_TOO_LARGE, JSON_REQUIRED, LENGTH_REQUIRED, MALFORMED_REQUEST | `server.py:417-430` |
@@ -116,7 +116,7 @@ tests; edit it only together with the evidence and the tests.
 | Q3 | relation `after` (min, max, START/END) | A | A | A | A | A | A↑ | A | A | A |
 | Q4 | relation `during` (grace) | A · R:NTH_STEP_HAS_NO_END@from-nth | A · R:NTH_STEP_HAS_NO_END@from-nth | A · R:NTH_STEP_HAS_NO_END@from-nth | A · R:NTH_STEP_HAS_NO_END@from-nth | A · R:NTH_STEP_HAS_NO_END@from-nth | A↑ | A | A | A · NO@from-non-medicine |
 | Q5 | scope (`from_start`, `within`, `after`) | A | A | A | A | A | A↑ | A | A | A |
-| Q6 | query relaxations (`widen_concept`, `extend_max`, `extend_grace`) and `budget` | A · F5@negative-cost | A · F5@negative-cost | A · F5@negative-cost | A · R:GENE_STEP_RELAXATION_UNSUPPORTED@gene-step · F5@negative-cost | A · R:GENE_STEP_RELAXATION_UNSUPPORTED@gene-step · F5@negative-cost | A↑ | D | A · F3@hidden-step-merged · F4@hidden-step-widened · F5@negative-cost | A |
+| Q6 | query relaxations (`widen_concept`, `extend_max`, `extend_grace`) and `budget` | A · R:INVALID_COST@negative-cost | A · R:INVALID_COST@negative-cost | A · R:INVALID_COST@negative-cost | A · R:GENE_STEP_RELAXATION_UNSUPPORTED@gene-step · R:INVALID_COST@negative-cost | A · R:GENE_STEP_RELAXATION_UNSUPPORTED@gene-step · R:INVALID_COST@negative-cost | A↑ | D | A · F3@hidden-step-merged · F4@hidden-step-widened · R:INVALID_COST@negative-cost | A |
 | Q7 | `search_budget` | A | A | A | A | A | A↑ | A | A | — |
 | Q8 | value condition (`unit` with `eq`/`gt`/`ge`/`lt`/`le`) | A | A · R:RELATIVE_WITH_ABSOLUTE@with-relative | A | A · R:GENE_WITH_OTHER_CONDITION@gene-step | A · R:GENE_WITH_OTHER_CONDITION@gene-step | A↑ | A | A · F1@hidden-step | A · NO@eq-gt-lt |
 | Q9 | `widen_value` | A | A | A | A | A | A↑ | D | A | A |
@@ -135,7 +135,7 @@ tests; edit it only together with the evidence and the tests.
 <!-- composition:end -->
 
 <!-- composition-counts:start -->
-Parsed by `test_query_surface.py`: 21 rows, 189 cells, 233 verdicts (44 sub-cases beyond each cell's first): 149 `A`, 12 `A↑`, 41 `R:CODE`, 2 `S`, 4 `D`, 1 `NC`, 2 `NO`, 12 `—`, 10 findings.
+Parsed by `test_query_surface.py`: 21 rows, 189 cells, 233 verdicts (44 sub-cases beyond each cell's first): 149 `A`, 12 `A↑`, 47 `R:CODE`, 2 `S`, 4 `D`, 1 `NC`, 2 `NO`, 12 `—`, 4 findings.
 <!-- composition-counts:end -->
 
 **How the cells are run** (`test_query_surface.py`, item 4). Every triple in columns B to IX has a request, run in process
@@ -204,11 +204,11 @@ column of every row is named.
 
 **Q6, query relaxations.**
 - B to GC: `tg:118-138` (each relaxation's shape) and `tg:1796-1809` (sets in cost order within the budget, at most one per
-  step or relation). A negative integer cost is accepted (`tg:73-75`): F5.
+  step or relation). A negative integer cost is refused, INVALID_COST (`tg:73-75`, F5 fixed in W4).
 - G and GC: a relaxation on the gene step is refused, GENE_STEP_RELAXATION_UNSUPPORTED (`gc:346-348`).
 - CNT: A↑; pass two is run with the tried sets (`cnt:20-28`).
 - PT: D, budget `'0'` and no relaxations (`sp:101-102`).
-- IX: `extend_max` is shifted with its relation (`sr:353`); F3, F4 and F5 in §5.
+- IX: `extend_max` is shifted with its relation (`sr:353`); F3 and F4 in §5; a negative cost is refused as on the other routes (F5, fixed).
 - BR: singles and pairs at a cost up to 1 only (`app:333-347, 365-369`); sets of three or four are not tried
   (`docs/trajectory-graph-profile.md:11`).
 
@@ -233,7 +233,7 @@ column of every row is named.
 - B: `es:1679-1692`.
 - RF to GC: `rc:208-221`.
 - CNT: A↑, as Q1.
-- PT: D (`sp:101-102`). The relaxation's cost is read as Q6's (F5).
+- PT: D (`sp:101-102`). The relaxation's cost is read as Q6's (INVALID_COST on a negative one, F5 fixed).
 - IX: the conditions and their relaxations reach the store unchanged (`st:417`).
 - BR: the relaxed threshold (`app:340`, `sr:162-164`).
 
@@ -269,7 +269,7 @@ column of every row is named.
 - B: `es:1663-1678`; under 1.0 the check falls through to the value check, INVALID_VALUE_RELAXATION (`es:1663, 1679-1681`).
 - RF to GC: `rc:193-207`.
 - CNT: the widened count is a count tag the post-pass decides (`cnt:9-28`).
-- PT: D. The relaxation's cost is read as Q6's (F5).
+- PT: D. The relaxation's cost is read as Q6's (INVALID_COST on a negative one, F5 fixed).
 - IX: the conditions and their relaxations reach the store unchanged (`st:417`).
 - BR: `app:338, 189`; the translator writes the parent-and-one-fewer pair as one `widen_count` (`sr:165-171`).
 
@@ -289,7 +289,7 @@ column of every row is named.
 - RF: `rc:176-191`; a factor that does not widen, FACTOR_RELAXATION_MUST_WIDEN (`rc:189-190`).
 - C, G and GC: compiled as 1.2 (`cc:99`, `gc:349-352`).
 - CNT: S, as Q14.
-- PT: D. The relaxation's cost is read as Q6's (F5).
+- PT: D. The relaxation's cost is read as Q6's (INVALID_COST on a negative one, F5 fixed).
 - IX: the conditions and their relaxations reach the store unchanged (`st:417`).
 - BR: `sr:159-161`, `app:340`.
 
@@ -346,9 +346,10 @@ column of every row is named.
 
 ## 5. Findings: answered wrongly today
 
-Each finding is pinned by a test that asserts today's behaviour; its failure message reads "Fn fixed? Update
-docs/query-surface.md §5 and the grid." All seven are deferred to roadmap W4, as a separable commit, with the owner's OK. F1 to
-F5 return wrong statuses; F6 and F7 are answered 500 INTERNAL_ERROR instead of a named refusal.
+Each finding was pinned by a test that asserts the behaviour; its failure message reads "Fn fixed? Update
+docs/query-surface.md §5 and the grid." All seven were deferred to roadmap W4, which fixes them one commit each by refusing the
+shape by name; a fixed finding is marked so and its test asserts the refusal. F1 to F5 returned wrong statuses; F6 and F7 were
+answered 500 INTERNAL_ERROR instead of a named refusal.
 
 All seven can only be reached by shapes the page's translator never writes. F1 to F4 need an `index` block shaped in a way
 `store_request.js` never writes: across every census and template case, the only conditions on a hidden step carry the key
@@ -382,15 +383,15 @@ low.
     not on steps. With F1: the hull reads neither a widened concept nor the step's conditions.
   - Pinned (Q6 × IX @hidden-step-widened): the hidden first Dravet diagnosis widened to DEE (cost 0.5, budget 1), a seizure
     after it. Patients go `relaxed` without the block to `excluded` (INDEX_ANCHOR_NOT_RECORDED) with it.
-- **F5. A negative integer cost is accepted, and buys relaxations above the budget.**
-  - `trajectory_graph._cost` accepts any `int` (`tg:73-75`), for `budget` and for every relaxation's cost, the condition
+- **F5. A negative integer cost is accepted, and buys relaxations above the budget. Fixed in W4: refused INVALID_COST.**
+  - `trajectory_graph._cost` accepted any `int` (`tg:73-75`), for `budget` and for every relaxation's cost, the condition
     relaxations' included (they reach the engine as relaxations, `es:1690, 1726`). Sets are kept when their total is within
-    the budget (`tg:1806-1807`), so a relaxation of cost −1 pays for one of cost 1.
-  - Pinned (Q6 × B, RF, C, G, GC and IX @negative-cost): an `extend_max` of cost 1 at budget `'0'` is not tried alone; with a
-    `widen_concept` of cost −1 beside it, patients go `none` to `relaxed`, reported at cost `"0"`. The agreement test pins a
-    `widen_value` of cost −1 and a budget of −1 as answered.
-  - The same arithmetic gets past the hosted budget cap: the server checks only `budget` against 1 (`server.py:616-633`), so a
-    relaxation above the cap can be bought with a negative one.
+    the budget (`tg:1806-1807`), so a relaxation of cost −1 paid for one of cost 1. It also got past the hosted budget cap,
+    which the server checks only against `budget` (`server.py:616-633`).
+  - Now `_cost` takes an `int` only when it is not negative, so every route and the engine refuse it, `INVALID_COST`, `by:
+    store`. Pinned (Q6 × B, RF, C, G, GC and IX @negative-cost): an `extend_max` of cost 1 at budget `'0'` beside a
+    `widen_concept` of cost −1 is refused; without the `widen_concept` it is answered and not tried. The agreement test pins a
+    `widen_value` of cost −1 and a budget of −1 as refused.
 - **F6. A query without `relations` is answered 500 INTERNAL_ERROR.**
   - `store_parity.to_micros` reads `query['relations']` (`store_parity.py:97`); the engine and `check_request` allow the key
     to be absent. The KeyError is not a refusal, and the server answers 500 INTERNAL_ERROR (`server.py:522-523`).
@@ -431,7 +432,7 @@ server answers", and checks that the server reads each spelling exactly:
 2. decimal spellings in value conditions beyond the schema's plain form, such as `".5"`, `"1e3"` and `"+1"`, which the
    measurement decimal rule admits (`patterns/series_values.py:21`).
 
-A negative integer cost is not a lenience but a defect (F5), and so is a non-ASCII digit in a cost (F7).
+A negative integer cost was not a lenience but a defect (F5, fixed in W4: INVALID_COST), and so is a non-ASCII digit in a cost (F7).
 
 **The schema accepts what the server refuses by name.** This is the allowed direction, since the schema is structural. The
 agreement test pins each:

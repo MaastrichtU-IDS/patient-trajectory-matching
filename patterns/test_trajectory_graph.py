@@ -287,6 +287,19 @@ class ValidationTests(unittest.TestCase):
                 with self.assertRaisesRegex(tg.TrajectoryError, code):
                     tg.validate_query(q)
 
+    def test_a_cost_is_a_non_negative_integer_or_a_decimal_string(self):
+        """W4 F5: a negative integer cost bought relaxations above the budget."""
+        relax = lambda cost: {**SEQUENCE, 'relaxations': [  # noqa: E731
+            {'id': 'x', 'kind': 'extend_max', 'cost': cost, 'relation': 'BC', 'max': 100}]}
+        for good in (0, 1, '0', '1', '0.5', '1.', '.5'):
+            tg.validate_query(relax(good))
+            tg.validate_query({**SEQUENCE, 'budget': good})
+        for bad in (-1, -2, '-1', True, 1.0, None):
+            for q in (relax(bad), {**SEQUENCE, 'budget': bad}):
+                with self.subTest(cost=bad):
+                    with self.assertRaisesRegex(tg.TrajectoryError, 'INVALID_COST'):
+                        tg.validate_query(q)
+
     def test_patient_records_outside_the_profile_are_refused_by_name(self):
         for code, p in {'INVALID_EVENT_START': patient([event('a', 'x', (5, 1))]),
                         'INVALID_EVENT_END': patient([event('a', 'x', (5, 6), (1, 2))]),

@@ -9,10 +9,10 @@ store, the counts pass, partial matches, the index rewrite and the page's own ma
    without `partial`, and that the census holds every feature the schema describes (skipped without node);
 3. that the schema and the server agree on malformed bodies: each is rejected by the schema and refused by name by
    `TrajectoryStore.match`, with its code and `by`; the known leniences (the server answers what the schema rejects, and reads
-   it exactly) and the findings F5 to F7 are pinned, so a new disagreement shows up as a failure;
+   it exactly) and the findings F6 and F7 are pinned (F5 is fixed: its cost is refused), so a new disagreement shows up as a failure;
 4. every cell of the table in columns B to IX, through `TrajectoryStore.match` in process, with the verdict the table gives
    (the `A` verdicts of the condition and relaxation rows also differ from the same request with the feature removed). The
-   findings F1 to F7 are pinned as they are today; each failure message says what to update when one is fixed (roadmap W4).
+   findings F1 to F4 are pinned as they are today (F5 is fixed and its cells are refusals); each failure message says what to update when one is fixed (roadmap W4).
 
 The BR column (the page's matcher) is `test_query_surface.cjs`. Synthetic data only; the store is built once, outside the
 repository, and removed at the end. Run after `synthetic/generate.py`, with DuckDB and jsonschema installed.
@@ -425,15 +425,12 @@ class AgreementTests(unittest.TestCase):
                 self.assertTrue(self.v.is_valid(r), 'the schema rejects it now: move it to MALFORMED')
                 self.assertEqual(refusal(r), (code, by))
 
-    def test_f5_a_negative_condition_relaxation_cost_is_answered(self):
-        """F5 (doc §5): `trajectory_graph._cost` accepts any int, so a relaxation of cost -1 is answered (the grid's Q6
-        cells pin what it does to the budget)."""
-        r = self.body(widen_value(-1))
-        self.assertFalse(self.v.is_valid(r))
-        self.assertIsNone(refusal(r), fixed('F5'))
-        r = self.body(put(('query', 'budget'), -1))
-        self.assertFalse(self.v.is_valid(r))
-        self.assertIsNone(refusal(r), fixed('F5'))
+    def test_f5_a_negative_cost_is_refused(self):
+        """F5 (doc §5), fixed: `trajectory_graph._cost` refuses a negative integer cost, so a relaxation of cost -1 (a
+        condition relaxation's included) or a budget of -1 is `INVALID_COST` (the grid's Q6 cells pin it on every route)."""
+        for r in (self.body(widen_value(-1)), self.body(put(('query', 'budget'), -1))):
+            self.assertFalse(self.v.is_valid(r))
+            self.assertEqual(refusal(r), ('INVALID_COST', 'store'))
 
     def test_f6_a_query_without_relations_fails_uncoded(self):
         """F6 (doc §5): `store_parity.to_micros` reads `query['relations']`, so a query without the key fails with a KeyError,
@@ -784,12 +781,12 @@ def build_cells():
     for c in ROUTED:
         out['Q4', c, 'from-nth'] = refused(ask(c, [SCB, SEIZURE], [during('d', 'B', 'A')], conds={'B': {'occurrence': {'nth': 2}}}),
                                            'NTH_STEP_HAS_NO_END')
-    # Q6: a relaxation on a gene step; F5 on every route and IX; F3 and F4 on IX.
+    # Q6: a relaxation on a gene step; a negative cost (F5, fixed) on every route and IX; F3 and F4 on IX.
     for c in ('G', 'GC'):
         out['Q6', c, 'gene-step'] = refused(ask(c, [SEIZURE], [after('r', 'A', 'G')], [widen('G', 'gene:PCDH19', '0.5')], budget='1'),
                                             'GENE_STEP_RELAXATION_UNSUPPORTED')
     for c in ROUTED + ('IX',):
-        out['Q6', c, 'negative-cost'] = cell(f5_request(c), f5_request(c, False))
+        out['Q6', c, 'negative-cost'] = refused(f5_request(c), 'INVALID_COST')
     out['Q6', 'IX', 'hidden-step-merged'] = cell(f3_request())
     out['Q6', 'IX', 'hidden-step-widened'] = cell(f4_request())
     # Q8: a value condition with a relative one; on a gene step; on a hidden step (F1).
@@ -1052,8 +1049,7 @@ class GridTests(unittest.TestCase):
     def test_the_findings_are_where_the_grid_says(self):
         found = {k: v for k, v in self.table.items() if kind(v) == 'F'}
         self.assertEqual(found, {('Q6', 'IX', 'hidden-step-merged'): 'F3', ('Q6', 'IX', 'hidden-step-widened'): 'F4',
-                                 ('Q8', 'IX', 'hidden-step'): 'F1', ('Q12', 'IX', ''): 'F2',
-                                 **{('Q6', c, 'negative-cost'): 'F5' for c in ROUTED + ('IX',)}})
+                                 ('Q8', 'IX', 'hidden-step'): 'F1', ('Q12', 'IX', ''): 'F2'})
 
     # --- the findings, pinned as they are today (roadmap W4 fixes them)
 
@@ -1087,13 +1083,11 @@ class GridTests(unittest.TestCase):
         self.assertTrue(any(a == 'relaxed' and b == 'excluded' for a, b in diff.values()), fixed('F4'))
         self.assertIsNone(refusal(spec))
 
-    def test_f5_a_negative_cost_buys_a_relaxation_above_the_budget(self):
-        """At budget '0', an `extend_max` of cost 1 is applied once a `widen_concept` of cost -1 stands beside it."""
+    def test_f5_a_negative_cost_no_longer_buys_a_relaxation_above_the_budget(self):
+        """At budget '0', a `widen_concept` of cost -1 beside an `extend_max` of cost 1 is refused on every route; without it
+        the `extend_max` is not tried, and the request is answered."""
         for c in ROUTED + ('IX',):
             with self.subTest(c):
-                cell_ = cells()['Q6', c, 'negative-cost']
-                got, alone = answer(cell_['spec']), answer(cell_['without'])
-                bought = [r for r in got['results'] if r['status'] == 'relaxed' and 'x' in r['relaxations']]
-                self.assertTrue(bought, fixed('F5'))
-                self.assertTrue(all(r['cost'] == '0' for r in bought), fixed('F5'))
-                self.assertFalse([r for r in alone['results'] if r['status'] == 'relaxed'], fixed('F5'))
+                self.assertEqual(refusal(f5_request(c)), ('INVALID_COST', 'store'))
+                alone = answer(f5_request(c, False))
+                self.assertFalse([r for r in alone['results'] if r['status'] == 'relaxed'])
