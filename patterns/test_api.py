@@ -51,7 +51,7 @@ def _run_test(dotted):
 class NamesTests(unittest.TestCase):
     def test_the_public_names_are_pinned(self):
         self.assertEqual({n for n in vars(api) if not n.startswith('_')}, PUBLIC)
-        self.assertEqual(api.API_VERSION, '1.0.0')
+        self.assertEqual(api.API_VERSION, '1.1.0')
 
     def test_the_schema_carries_the_api_version(self):
         schema = json.loads((ROOT / 'schemas/served-request.schema.json').read_text())

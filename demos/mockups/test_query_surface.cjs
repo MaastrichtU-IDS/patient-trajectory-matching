@@ -9,7 +9,7 @@
      with a reason). The page's relaxations are not written by the user: relaxOptions offers them from the definition, so a
      relaxation row's definition without the feature is the same definition with those options withheld;
    - `NO`: the editor does not offer it (CONDITIONS holds exactly rise, fall, above and below; analyse refuses a "while taking"
-     from a step that is not a medicine);
+     from a step that is not a medicine; no step lists alternatives yet, W4);
    - `NC`: a two-step definition answered by the page's own search says "part not computed" on its non-matching rows;
    - `—`: in NOT_RUN, with the reason the doc gives in that row's evidence.
 
@@ -136,7 +136,7 @@ test('the BR triples are the cells, the editor checks, NC and the ones not run',
   const by = v => Object.keys(column).filter(k => column[k] === v).sort();
   assert.deepEqual(by('A'), Object.keys(CELLS).sort());
   assert.deepEqual(by('—'), Object.keys(NOT_RUN).sort());
-  assert.deepEqual(by('NO'), ['Q4|from-non-medicine', 'Q8|eq-gt-lt']);
+  assert.deepEqual(by('NO'), ['Q22|', 'Q4|from-non-medicine', 'Q8|eq-gt-lt']);
   assert.deepEqual(by('NC'), ['Q21|']);
   assert.deepEqual(Object.keys(column).filter(k => !['A', '—', 'NO', 'NC'].includes(column[k])), [], 'a BR verdict this test does not run');
   for (const [k, reason] of [...Object.entries(NOT_RUN), ...Object.entries(NO_EFFECT_ON_COHORT)]) {
@@ -167,6 +167,11 @@ test('Q4|from-non-medicine NO: the editor refuses a "while taking" from a step t
 
 test('Q8|eq-gt-lt NO: the editor offers rise, fall, above and below only (above is ge, below is le)', () => {
   assert.deepEqual(page.run('Object.keys(CONDITIONS)'), ['rise', 'fall', 'above', 'below']);
+});
+
+test('Q22| NO: the editor offers no step alternatives yet (roadmap W4 adds the "or" control in P6)', () => {
+  assert.equal(page.run('typeof stepConcepts'), 'undefined');
+  assert.ok(!/\bn\.or\b/.test(fs.readFileSync(path.join(here, 'trajectory/app.js'), 'utf8')));
 });
 
 test('Q21| NC: a two-step definition answered by the page itself says "part not computed" on its non-matching rows', () => {

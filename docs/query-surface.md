@@ -37,7 +37,7 @@ bridged to the surface or retired under roadmap W10.
 **The schema.** `schemas/served-request.schema.json` (JSON Schema 2020-12) describes the request's structure. It is
 structural only: it does not check that ids exist, that bounds are in order, that a concept is known, the one-relaxation-per-
 step rule, or that a relaxation widens. The server refuses those by name. The query's `relations` key is required, because the
-server cannot answer without it (F6). Its `x-api-version` (1.0.0) moves with the facade's `API_VERSION` (roadmap W3), and W4 to
+server cannot answer without it (F6). Its `x-api-version` (1.1.0 since W4's step alternatives) moves with the facade's `API_VERSION` (roadmap W3), and W4 to
 W7 bump both together. The wheel carries it under `patterns/_contracts/schemas/`; the server does not read it.
 
 **The path.** The served routes (`server.py:386-399, 448-452`) reach `TrajectoryStore.match` (`store_trajectory.py:389-440`):
@@ -61,6 +61,7 @@ sub-request refusal is prefixed `PARTIAL_` (`store_trajectory.py:467-471`).
 | Non-index relations above 40 (8 hosted) | TOO_MANY_RELATIONS | `server.py:579-582` |
 | `index:` relations above 3·steps−1 | TOO_MANY_INDEX_RELATIONS | `server.py:583-584` |
 | Relaxations above 40 (6 hosted) | TOO_MANY_RELAXATIONS | `server.py:585-586` |
+| Hosted only: a step listing more than 8 alternatives, or a request more than 16 in all (W4) | TOO_MANY_ALTERNATIVES | `server.py:619-623` |
 | Hosted only: cost budget above 1 (and `search_budget` clamped to 1,000); a negative cost no longer buys past it, the engine refuses it (INVALID_COST, F5) | RELAXATION_BUDGET_ABOVE_HOSTED_MAX | `server.py:616-633` |
 | Query without a `relations` key | RELATIONS_REQUIRED | `store_trajectory.py:152` |
 | A value key (`unit`, `eq`, `gt`, `ge`, `lt`, `le`) on a step the `index` block names | INDEX_STEP_VALUE_CONDITION_UNSUPPORTED | `store_trajectory.py:194-197` |
@@ -137,10 +138,11 @@ tests; edit it only together with the evidence and the tests.
 | Q19 | `index` block (hidden steps, `index_anchor_v1`) | A | A | A | A | A | A | A | A · R:INDEX_CONCEPT_UNKNOWN@unknown-concept · R:INDEX_OCCURRENCE_UNSUPPORTED@any-hidden | — |
 | Q20 | `index_anchor` (point-window marker) | — | — | — | — | — | — | — | — | — |
 | Q21 | `partial: true` | A | A | A | A | A | A↑ | A | A | NC |
+| Q22 | step alternatives (`concept` a list) | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A | A · R:INDEX_ALTERNATIVES_UNSUPPORTED@hidden-step | NO |
 <!-- composition:end -->
 
 <!-- composition-counts:start -->
-Parsed by `test_query_surface.py`: 21 rows, 189 cells, 233 verdicts (44 sub-cases beyond each cell's first): 149 `A`, 12 `A↑`, 51 `R:CODE`, 2 `S`, 4 `D`, 1 `NC`, 2 `NO`, 12 `—`, 0 findings.
+Parsed by `test_query_surface.py`: 22 rows, 198 cells, 249 verdicts (51 sub-cases beyond each cell's first): 157 `A`, 12 `A↑`, 58 `R:CODE`, 2 `S`, 4 `D`, 1 `NC`, 3 `NO`, 12 `—`, 0 findings.
 <!-- composition-counts:end -->
 
 **How the cells are run** (`test_query_surface.py`, item 4). Every triple in columns B to IX has a request, run in process
@@ -348,6 +350,21 @@ column of every row is named.
   (`sp:40-42, 206-214`, `st:489-491`).
 - IX: the hidden steps are fixed in every part, and each sub-request is simplified (`sp:170-172`, `st:449-463`).
 - BR: NC, the rows read "part not computed" (`app:767-769`); the page asks only with two counted steps (`app:727-736`).
+
+**Q22, step alternatives (W4).**
+- B to GC: the list is compiled to one name in every `Request` (`es:1641-1650`, `rc:158`, `cc:105`, `gc:359`), or by
+  `engine_query` without conditions (`es:1652-1662`); the loader adds the name to each event carrying an alternative
+  (`es:1665-1676`, `es:2677, 2722`), and both prunes take the union of the alternatives' summaries (`es:1679-1696, 2620`,
+  `gc:526`). A condition entry on the step, or a gene alternative, is ALTERNATIVES_WITH_CONDITION (`es:1618-1625`, run
+  by `rc:130`, `cc:103` and `gc:329`); a concept beginning `any-of:` in a request with a list is RESERVED_CONCEPT_PREFIX
+  (`sc:63-87`).
+- CNT: the post-pass builds the routed module's `Request` (`cnt:416-427`), so it reads the compiled query; a count on
+  the step itself is refused as in B.
+- PT: a part keeps each step as given (`sp:70` compares a list with no hidden step's concept), so sub-requests carry the
+  list and the store answers them.
+- IX: a hidden step's concept may not be a list, INDEX_ALTERNATIVES_UNSUPPORTED (`hull:106-107`); user steps are read
+  through `_concepts_of`, which flattens a list (`simp:123-129`), and c2 never merges one (`simp:183`).
+- BR: NO, the page's editor offers no alternatives yet (roadmap W4, P6).
 <!-- evidence:end -->
 
 ## 5. Findings: answered wrongly today

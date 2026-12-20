@@ -1,7 +1,7 @@
 # Public engine API
 
 What other code may call, in place of reaching into the engine's internals. It is one module, `patterns/api.py`, version
-**1.0.0** (roadmap W3). Changes are recorded in [api-changelog.md](api-changelog.md).
+**1.1.0** (roadmap W3; 1.1.0 adds step alternatives, W4). Changes are recorded in [api-changelog.md](api-changelog.md).
 
 ```python
 from patterns import api
@@ -27,7 +27,7 @@ then made together with `API_VERSION` and the changelog.
 
 | Name | Signature | Calls, at call time |
 |---|---|---|
-| `API_VERSION` | `'1.0.0'` | none. Semver; equal to the `x-api-version` of `schemas/served-request.schema.json` |
+| `API_VERSION` | `'1.1.0'` | none. Semver; equal to the `x-api-version` of `schemas/served-request.schema.json` |
 | `engine_profile()` | | `trajectory_graph.PROFILE_ID` |
 | `conditions_profiles()` | | `store_conditions.profiles()` |
 | `match_events(query, patients)` | | `trajectory_graph.run`. The engine's form: each patient is `{patient_id, window, events}` |
@@ -43,6 +43,23 @@ The answers are those of the modules called, byte for byte. `patterns/test_api.p
 
 `match_request` (a function taking the served request itself) is **not** part of 1.0. It would have looked like the served
 request but taken the store's clock, so a schema-valid request in minutes would have been silently misread.
+
+## Step alternatives (1.1.0)
+
+A step's `concept` may be a list of 2 to 64 distinct concepts (roadmap W4): an event carrying any of them, through the
+closure, is a candidate for the step, and one carrying two is one candidate. `first` and `last` are taken over the union.
+The order of the list does not change a result; `context_id` digests the request as sent. `match_events` and `match` both
+accept it. A request without a list is unchanged, byte for byte.
+
+- `ALTERNATIVES_WITH_CONDITION`: the step has a condition entry (a value, an Nth occurrence, a count, a rise or fall, or a
+  gene), or an alternative is a gene concept.
+- `RESERVED_CONCEPT_PREFIX`: in a request with a list, a concept (a step's, an alternative or a widening) begins
+  `any-of:`, the prefix of the name the engine matches a list by.
+- `ALTERNATIVES_NAME_COLLISION`: an event the engine is given already carries a list's name (`match_events` only).
+- `INVALID_CONCEPT`: a one-element list, a repeated or empty alternative, or more than 64.
+
+The mockup server adds `TOO_MANY_ALTERNATIVES` hosted (at most 8 per step and 16 per request, `GET /api/limits`) and
+`INDEX_ALTERNATIVES_UNSUPPORTED` for a step an index block names.
 
 ## The store's clock
 

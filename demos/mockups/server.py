@@ -97,6 +97,8 @@ MAX_RELATIONS = 40       # relations, and separately relaxations, in any match r
 HOSTED_MAX_STEPS = 6
 HOSTED_MAX_RELATIONS = 8
 HOSTED_MAX_RELAXATIONS = 6
+HOSTED_MAX_ALTERNATIVES_PER_STEP = 8   # W4: a step's alternatives (the engine's own cap is 64), and
+HOSTED_MAX_ALTERNATIVES = 16           # the alternatives of all a request's steps
 HOSTED_COST_BUDGET = Fraction(1)
 HOSTED_SEARCH_BUDGET = 1000      # clamped server-side; a search that reaches it is the engine's own `unresolved`
 HOSTED_MATCH_TIME_LIMIT = 2.0    # seconds; a store match still running is killed (match_worker.py)
@@ -322,6 +324,8 @@ class Handler(SimpleHTTPRequestHandler):
             return {'hosted': False}
         return {'hosted': True, 'search_budget': HOSTED_SEARCH_BUDGET, 'match_time_limit_s': self.match_time_limit or None,
                 'max_steps': HOSTED_MAX_STEPS, 'max_relaxations': HOSTED_MAX_RELAXATIONS,
+                'max_alternatives_per_step': HOSTED_MAX_ALTERNATIVES_PER_STEP,
+                'max_alternatives': HOSTED_MAX_ALTERNATIVES,
                 'store_query': {'search_budget': HOSTED_STORE_SEARCH_BUDGET, 'max_steps': HOSTED_STORE_MAX_STEPS,
                                 'max_relations': HOSTED_STORE_MAX_RELATIONS,
                                 'max_relaxations': HOSTED_STORE_MAX_RELAXATIONS,
@@ -594,7 +598,10 @@ def check_size(data, hosted=False):
 
     The step cap counts the user's steps: those the index block names (`hidden_step_count`) are the translator's, and
     each is a `first`, `last` or Nth of a known concept (`index_hull.validate`). With 8 steps `max_index_relations` is 23,
-    so a hosted request can carry 8 + 23 = 31 relations, not 25 (I2)."""
+    so a hosted request can carry 8 + 23 = 31 relations, not 25 (I2).
+
+    Hosted, a step lists at most 8 alternatives and a request 16 in all (W4, `TOO_MANY_ALTERNATIVES`); locally the
+    engine's cap of 64 per step holds."""
     steps, relations, relaxations = ((HOSTED_MAX_STEPS, HOSTED_MAX_RELATIONS, HOSTED_MAX_RELAXATIONS) if hosted
                                      else (MAX_STEPS, MAX_RELATIONS, MAX_RELATIONS))
     query = data.get('query') if isinstance(data, dict) else None
@@ -610,6 +617,10 @@ def check_size(data, hosted=False):
                 raise SizeError('TOO_MANY_INDEX_RELATIONS')
         if isinstance(query.get('relaxations'), list) and len(query['relaxations']) > relaxations:
             raise SizeError('TOO_MANY_RELAXATIONS')
+        if hosted and isinstance(query.get('steps'), list):  # W4
+            sizes = [len(s['concept']) for s in query['steps'] if isinstance(s, dict) and isinstance(s.get('concept'), list)]
+            if any(n > HOSTED_MAX_ALTERNATIVES_PER_STEP for n in sizes) or sum(sizes) > HOSTED_MAX_ALTERNATIVES:
+                raise SizeError('TOO_MANY_ALTERNATIVES')
     return data
 
 

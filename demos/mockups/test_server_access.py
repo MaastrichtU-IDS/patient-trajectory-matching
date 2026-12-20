@@ -1076,9 +1076,23 @@ class HostedStoreBoundTests(unittest.TestCase):
         missing = self.adversarial()
         del missing['query']['search_budget']
         self.assertEqual(server.hosted_request(missing)['query']['search_budget'], server.HOSTED_SEARCH_BUDGET)
+        # W4: a step lists at most 8 alternatives hosted, a request 16 in all; locally only the engine's 64 per step.
+        def listing(*sizes):
+            body = self.adversarial(steps=len(sizes), relaxations=0)
+            for step, n in zip(body['query']['steps'], sizes):
+                step['concept'] = [f'c{k}' for k in range(n)]
+            return body
+        self.assertEqual(call(listing(server.HOSTED_MAX_ALTERNATIVES_PER_STEP + 1)),
+                         (400, {'error': 'TOO_MANY_ALTERNATIVES', 'by': 'server'}))
+        self.assertEqual(call(listing(8, 8, 1 + 1)), (400, {'error': 'TOO_MANY_ALTERNATIVES', 'by': 'server'}))
+        for sizes in ((8, 8), (8,), (2, 2, 2)):
+            server.check_size(listing(*sizes), hosted=True)
+        server.check_size(listing(9, 9), hosted=False)
         self.assertEqual(self.client.call('/api/limits')[1],
                          {'hosted': True, 'search_budget': server.HOSTED_SEARCH_BUDGET, 'match_time_limit_s': 1.0,
                           'max_steps': server.HOSTED_MAX_STEPS, 'max_relaxations': server.HOSTED_MAX_RELAXATIONS,
+                          'max_alternatives_per_step': server.HOSTED_MAX_ALTERNATIVES_PER_STEP,
+                          'max_alternatives': server.HOSTED_MAX_ALTERNATIVES,
                           'store_query': {'search_budget': server.HOSTED_STORE_SEARCH_BUDGET,
                                           'max_steps': server.HOSTED_STORE_MAX_STEPS,
                                           'max_relations': server.HOSTED_STORE_MAX_RELATIONS,

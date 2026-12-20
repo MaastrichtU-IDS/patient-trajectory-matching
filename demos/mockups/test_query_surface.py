@@ -44,7 +44,7 @@ WHEEL = ROOT / '.github' / 'scripts' / 'expected-wheel-files.json'
 COHORT = st.COHORT
 NODE = os.environ.get('NODE', 'node')
 SCHEMA_ID = 'https://github.com/MaastrichtU-IDS/patient-trajectory-matching/schemas/served-request.schema.json'
-API_VERSION = '1.0.0'  # equal to patterns.api.API_VERSION (roadmap W3)
+API_VERSION = '1.1.0'  # equal to patterns.api.API_VERSION (roadmap W3)
 DAY = 1440  # minutes
 P = 'trajectory-graph-1.0'
 
@@ -473,7 +473,7 @@ KEEPER = ({'id': 'K', 'concept': 'height', 'occurrence': 'any'}, {'unit': 'cm', 
 COMPANION = ({'id': 'N', 'concept': 'dravet', 'occurrence': 'any'}, {'count': {'at_least': 2, 'within': 'window'}})
 HIDDEN = '@index_start'
 # Diff rows (§6.3): their `A` cells in B to GC and IX differ from the request with the feature removed.
-DIFF_ROWS = ('Q2', 'Q6', 'Q8', 'Q9', 'Q10', 'Q11', 'Q12', 'Q13', 'Q14', 'Q15', 'Q16', 'Q17')
+DIFF_ROWS = ('Q2', 'Q6', 'Q8', 'Q9', 'Q10', 'Q11', 'Q12', 'Q13', 'Q14', 'Q15', 'Q16', 'Q17', 'Q22')
 DIFF_COLUMNS = ROUTED + ('IX',)
 NONMATCH = ('none', 'not_comparable')
 
@@ -699,8 +699,15 @@ def q21(c, on=True):
     return spec
 
 
+def q22(c, on=True):
+    """Step alternatives (W4): the first status epilepticus or febrile seizure, then a sodium channel blocker within 30 days;
+    without the feature, the step's first alternative alone."""
+    return ask(c, [s('A', ALTERNATIVES if on else ALTERNATIVES[0], 'first'), SCB], [after('r', 'A', 'B', 0, 30 * DAY)])
+
+
+ALTERNATIVES = ['status_epilepticus', 'febrile_seizure']
 ROWS = {'Q1': q1, 'Q2': q2, 'Q3': q3, 'Q4': q4, 'Q5': q5, 'Q6': q6, 'Q7': q7, 'Q8': q8, 'Q9': q9, 'Q10': q10, 'Q11': q11,
-        'Q12': q12, 'Q13': q13, 'Q14': q14, 'Q15': q15, 'Q16': q16, 'Q17': q17, 'Q18': q18, 'Q19': q19, 'Q21': q21}
+        'Q12': q12, 'Q13': q13, 'Q14': q14, 'Q15': q15, 'Q16': q16, 'Q17': q17, 'Q18': q18, 'Q19': q19, 'Q21': q21, 'Q22': q22}
 # Rows whose feature, once removed, leaves the request of another row or of none (§6.3): no `without`.
 NO_WITHOUT = ('Q1', 'Q19', 'Q21')
 
@@ -846,6 +853,16 @@ def build_cells():
                  crelax=[{'id': 'f', 'kind': 'widen_factor', 'step': 'M', 'cost': '0.5', 'factor': '1.5'}] if row == 'Q15' else None,
                  budget='1' if row == 'Q15' else '0', profile=PROFILES['RF'])
         out[row, 'CNT', ''] = cell(on, control=ask('CNT', [ASM, FREQ], [after('r', 'B', 'M')], profile=PROFILES['RF']))
+    # Q22 (W4): a condition on an alternatives step, on every route that takes conditions; a hidden step with a list.
+    weight_or_height = s('M', ['weight', 'height'])
+    for c in ('B', 'RF', 'C', 'G', 'GC'):
+        out['Q22', c, 'condition-on-step'] = refused(ask(c, [SEIZURE, weight_or_height], [after('r', 'A', 'M')],
+                                                         conds={'M': {'unit': 'kg', 'ge': '15'}}), 'ALTERNATIVES_WITH_CONDITION')
+    out['Q22', 'CNT', 'condition-on-step'] = refused(ask('CNT', [s('A', ALTERNATIVES), SCB], [after('r', 'A', 'B')],
+                                                         conds={'A': {'count': {'at_least': 2, 'within': 'window'}}}),
+                                                     'ALTERNATIVES_WITH_CONDITION')
+    out['Q22', 'IX', 'hidden-step'] = refused(hidden_request(['seizure', 'febrile_seizure'], 'first'),
+                                              'INDEX_ALTERNATIVES_UNSUPPORTED')
     # CNT for the gene step and coded only: the routed profile, with the companion.
     out['Q16', 'CNT', ''] = cell(ask('CNT', [s('A', 'seizure', 'first')], [after('r', 'A', 'G', 0, 5 * YEAR)], gene=True,
                                      profile=PROFILES['G']))
