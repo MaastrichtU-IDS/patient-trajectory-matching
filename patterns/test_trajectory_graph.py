@@ -300,6 +300,18 @@ class ValidationTests(unittest.TestCase):
                     with self.assertRaisesRegex(tg.TrajectoryError, 'INVALID_COST'):
                         tg.validate_query(q)
 
+    def test_a_cost_with_a_non_ascii_digit_is_refused(self):
+        """W4 F7: `str.isdigit` admits `"²"` (then a ValueError in `Fraction`, no code) and `"١"` (read as 1)."""
+        relax = lambda cost: {**SEQUENCE, 'relaxations': [  # noqa: E731
+            {'id': 'x', 'kind': 'extend_max', 'cost': cost, 'relation': 'BC', 'max': 100}]}
+        for bad in ('²', '١', '١.٥', '1٫5', '१'):
+            for q in (relax(bad), {**SEQUENCE, 'budget': bad}):
+                with self.subTest(cost=bad):
+                    with self.assertRaisesRegex(tg.TrajectoryError, 'INVALID_COST'):
+                        tg.validate_query(q)
+        for kept in ('1.', '.5', '0.5', '10'):   # byte-identical spellings stay
+            tg.validate_query({**SEQUENCE, 'budget': kept})
+
     def test_patient_records_outside_the_profile_are_refused_by_name(self):
         for code, p in {'INVALID_EVENT_START': patient([event('a', 'x', (5, 1))]),
                         'INVALID_EVENT_END': patient([event('a', 'x', (5, 6), (1, 2))]),

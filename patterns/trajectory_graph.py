@@ -71,7 +71,7 @@ MAX_SEARCH_BUDGET = 10_000_000
 
 
 def _cost(value):
-    require((type(value) is int and value >= 0) or (type(value) is str and value.replace('.', '', 1).isdigit()), 'INVALID_COST')
+    require((type(value) is int and value >= 0) or (type(value) is str and value.isascii() and value.replace('.', '', 1).isdigit()), 'INVALID_COST')
     return Fraction(value)
 
 

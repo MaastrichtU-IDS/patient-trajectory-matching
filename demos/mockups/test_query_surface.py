@@ -9,10 +9,10 @@ store, the counts pass, partial matches, the index rewrite and the page's own ma
    without `partial`, and that the census holds every feature the schema describes (skipped without node);
 3. that the schema and the server agree on malformed bodies: each is rejected by the schema and refused by name by
    `TrajectoryStore.match`, with its code and `by`; the known leniences (the server answers what the schema rejects, and reads
-   it exactly) and the findings F6 and F7 are pinned (F5 is fixed: its cost is refused), so a new disagreement shows up as a failure;
+   it exactly) and the finding F6 is pinned (F5 and F7 are fixed: their costs are refused), so a new disagreement shows up as a failure;
 4. every cell of the table in columns B to IX, through `TrajectoryStore.match` in process, with the verdict the table gives
    (the `A` verdicts of the condition and relaxation rows also differ from the same request with the feature removed). The
-   findings F1 to F4 are pinned as they are today (F5 is fixed and its cells are refusals); each failure message says what to update when one is fixed (roadmap W4).
+   findings F1 to F4 are pinned as they are today (F5 is fixed and its cells are refusals; F7 is fixed); each failure message says what to update when one is fixed (roadmap W4).
 
 The BR column (the page's matcher) is `test_query_surface.cjs`. Synthetic data only; the store is built once, outside the
 repository, and removed at the end. Run after `synthetic/generate.py`, with DuckDB and jsonschema installed.
@@ -442,19 +442,15 @@ class AgreementTests(unittest.TestCase):
         with self.assertRaises(KeyError, msg=fixed('F6')):
             match(r)
 
-    def test_f7_non_ascii_digits_in_a_cost(self):
-        """F7 (doc §5): `trajectory_graph._cost` admits any `str.isdigit()` spelling: '²' then fails in `Fraction` with a
-        ValueError that carries no code (the server's 500 INTERNAL_ERROR), and '١' (Arabic-Indic one) is read as 1."""
-        r = self.body(put(('query', 'budget'), '²'))
-        self.assertFalse(self.v.is_valid(r))
-        with self.assertRaises(ValueError, msg=fixed('F7')) as caught:
-            match(r)
-        self.assertNotIsInstance(caught.exception, st.RequestError, fixed('F7'))
-        self.assertIsNone(st.refusal_code(caught.exception), fixed('F7'))
-        r = self.body(put(('query', 'budget'), '١'))
-        self.assertFalse(self.v.is_valid(r))
-        self.assertIsNone(refusal(r), fixed('F7'))
-        self.assertEqual(statuses(match(r)), statuses(match(base_request())), fixed('F7'))
+    def test_f7_non_ascii_digits_in_a_cost_are_refused(self):
+        """F7 (doc §5), fixed: `trajectory_graph._cost` refuses a cost with a non-ASCII digit, `INVALID_COST` (`"²"` was a
+        ValueError with no code, answered 500, and `"١"` was read as 1)."""
+        for cost in ('²', '١'):
+            r = self.body(put(('query', 'budget'), cost))
+            self.assertFalse(self.v.is_valid(r))
+            self.assertEqual(refusal(r), ('INVALID_COST', 'store'))
+        r = self.body(widen_value('²'))
+        self.assertEqual(refusal(r), ('INVALID_COST', 'store'))
 
 
 

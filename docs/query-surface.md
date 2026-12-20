@@ -72,8 +72,9 @@ sub-request refusal is prefixed `PARTIAL_` (`store_trajectory.py:467-471`).
 | Hosted match killed after 2 s | 503 MATCH_TIME_LIMIT | `match_worker.py:409-439`; the 2 s at `server.py:101` |
 | No free slot | 503 BUSY | `server.py:482-494` |
 
-Two request shapes reach no named refusal today and are answered 500 INTERNAL_ERROR (`server.py:522-523`): a query with no
-`relations` key (F6) and a cost spelled with a non-ASCII digit such as `"²"` (F7). Both are in §5.
+One request shape reaches no named refusal today and is answered 500 INTERNAL_ERROR (`server.py:522-523`): a query with no
+`relations` key (F6, §5). A cost spelled with a non-ASCII digit such as `"²"` was the other (F7); the engine now refuses it,
+INVALID_COST, as it does a negative one (F5).
 
 ## 3. Routing by profile
 
@@ -396,10 +397,11 @@ low.
   - `store_parity.to_micros` reads `query['relations']` (`store_parity.py:97`); the engine and `check_request` allow the key
     to be absent. The KeyError is not a refusal, and the server answers 500 INTERNAL_ERROR (`server.py:522-523`).
   - The schema requires the key. Pinned by the agreement test (the in-process KeyError).
-- **F7. A cost with a non-ASCII digit.**
-  - `trajectory_graph._cost` tests `str.isdigit()` (`tg:73-75`), which admits non-ASCII digits: `"²"` then fails in `Fraction`
-    with a ValueError that carries no code, answered 500 INTERNAL_ERROR, and `"١"` (Arabic-Indic one) is read as 1.
-  - The schema rejects both. Pinned by the agreement test.
+- **F7. A cost with a non-ASCII digit. Fixed in W4: refused INVALID_COST.**
+  - `trajectory_graph._cost` tested `str.isdigit()` (`tg:73-75`), which admits non-ASCII digits: `"²"` then failed in `Fraction`
+    with a ValueError that carries no code, answered 500 INTERNAL_ERROR, and `"١"` (Arabic-Indic one) was read as 1.
+  - Now `_cost` also requires `value.isascii()`, so both are refused, INVALID_COST, `by: store`; `"1."`, `".5"` and `"0.5"` are
+    unchanged. The schema rejects both. Pinned by the agreement test.
 
 **Where the fixes belong** (roadmap W4, with the owner's OK, as a separable commit): refuse each shape by name in
 `store_trajectory.check_request`, or make `index_hull` and `index_simplify` honour F1, F2 and F4, and make the engine refuse
@@ -432,7 +434,7 @@ server answers", and checks that the server reads each spelling exactly:
 2. decimal spellings in value conditions beyond the schema's plain form, such as `".5"`, `"1e3"` and `"+1"`, which the
    measurement decimal rule admits (`patterns/series_values.py:21`).
 
-A negative integer cost was not a lenience but a defect (F5, fixed in W4: INVALID_COST), and so is a non-ASCII digit in a cost (F7).
+A negative integer cost was not a lenience but a defect (F5, fixed in W4: INVALID_COST), and so was a non-ASCII digit in a cost (F7, fixed in W4: INVALID_COST).
 
 **The schema accepts what the server refuses by name.** This is the allowed direction, since the schema is structural. The
 agreement test pins each:
