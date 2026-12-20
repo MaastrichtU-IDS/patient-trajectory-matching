@@ -43,6 +43,7 @@
     "patterns/_contracts/schemas/reviewed-measurement-selector.schema.json",
     "patterns/_contracts/schemas/reviewed-record-mappings.schema.json",
     "patterns/_contracts/schemas/robust-relaxation.schema.json",
+    "patterns/_contracts/schemas/served-request.schema.json",
     "patterns/_contracts/schemas/source-fidelity-review-declaration.schema.json",
     "patterns/_contracts/schemas/source-mixed-query.schema.json",
     "patterns/_contracts/schemas/source-record-catalogue.schema.json",

@@ -43,5 +43,7 @@ jobs:
         run: node demos/mockups/test_store_parity.cjs
       - name: The trajectory page's partial matches (D61), from canned answers
         run: node demos/mockups/test_d61_partial.cjs
+      - name: Query surface, in-browser matcher column (W2a)
+        run: node demos/mockups/test_query_surface.cjs
       - name: The pages' sign-in (PKCE, tokens in memory and the tab's storage), with the browser stubbed
         run: node demos/mockups/test_auth_page.cjs

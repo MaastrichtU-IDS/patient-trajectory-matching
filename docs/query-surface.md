@@ -1,0 +1,468 @@
+# The query surface
+
+*Status: implemented and checked. The served request form, its schema (`schemas/served-request.schema.json`, `x-api-version`
+1.0.0) and the composition table below are checked by `demos/mockups/test_query_surface.py` (the schema, the page's requests,
+the server's refusals and every cell in columns B to IX) and `demos/mockups/test_query_surface.cjs` (the page's own matcher,
+column BR). Roadmap W2a and W2b.*
+
+This page describes the request the trajectory store answers, what the server checks before it routes a request, which
+module answers each feature, and where a feature is refused by name or answered wrongly today. Paths in the evidence are
+abbreviated (§4.2). Times are whole minutes from the patient's birth throughout.
+
+## 1. The surface
+
+**Three request forms are served today.**
+
+| Route | Body | Hosted |
+|---|---|---|
+| `POST /api/trajectory-store/match`, and `POST /api/datasets/{id}/match` for a `synthetic-trajectory` dataset | **the served request** (below) | yes |
+| `POST /api/store/match`, and `POST /api/datasets/{id}/match` for a `mimic-demo-aggregate` dataset | the store-query page's form `{steps, relations, window, scope, budget}` (`store_query.py:388-389`) | yes |
+| `POST /api/trajectory-graph/match` | `{query, patients}`: the engine on events the caller sends (`server.py:463`) | no: a 404 when hosted (`server.py:454-457`) |
+
+The first form is the project's query surface (§10). The other two are older forms: they are not extended, and they are
+bridged to the surface or retired under roadmap W10.
+
+**The served request** is a JSON object with six keys (`store_trajectory.py:92`), of which `query` and `windows` are required
+(`store_trajectory.py:149`):
+
+| Key | Content |
+|---|---|
+| `query` | the engine's query (`trajectory-graph-1.0`): steps, relations, query relaxations, `budget`, `search_budget`, `scope` |
+| `conditions` | null, or step conditions under one profile (`execution-store-conditions-1.0`, `-1.1`, `-1.2`, `-1.3`, `-gene-1.0`, `-gene-coded-1.0`), with their relaxations |
+| `windows` | per patient, `{start, end}` in minutes from birth, or null (the patient is `excluded`, NO_INDEX_WINDOW) |
+| `index` | null, or `{rule: "index_anchor_v1", start, end}`: the hidden steps that place each patient's period (D52) |
+| `index_anchor` | null, or `{mode: "point", reason}`: a period kept as D49's point window; echoed in the answer |
+| `partial` | a boolean: with `true`, the answer adds the partial matches (D61) |
+
+**The schema.** `schemas/served-request.schema.json` (JSON Schema 2020-12) describes the request's structure. It is
+structural only: it does not check that ids exist, that bounds are in order, that a concept is known, the one-relaxation-per-
+step rule, or that a relaxation widens. The server refuses those by name. The query's `relations` key is required, because the
+server cannot answer without it (F6). Its `x-api-version` (1.0.0) moves with the facade's `API_VERSION` (roadmap W3), and W4 to
+W7 bump both together. The wheel carries it under `patterns/_contracts/schemas/`; the server does not read it.
+
+**The path.** The served routes (`server.py:386-399, 448-452`) reach `TrajectoryStore.match` (`store_trajectory.py:389-440`):
+1. `check_request` (`store_trajectory.py:146-202`) checks the shape, with `by: server` on a refusal;
+2. `store_parity.to_micros` converts to the store's clock;
+3. with an `index` block, `index_hull.narrow` narrows each window and `index_simplify.simplify` rewrites the request
+   (`store_trajectory.py:406-416`);
+4. `store_conditions.match` routes by profile and runs the counts post-pass when a step has a count (`store_trajectory.py:417`);
+5. the answer is mapped back to minutes (`store_trajectory.py:418-419`);
+6. with `partial: true`, `store_partial.parts` runs each sub-request through the same simplify, match and apply path
+   (`store_trajectory.py:442-473`).
+
+A refusal by the store or the engine carries its own code with `by: store` (`store_trajectory.py:424-428`); a partial's
+sub-request refusal is prefixed `PARTIAL_` (`store_trajectory.py:467-471`).
+
+## 2. Server checks before routing
+
+| Check | Code | Where |
+|---|---|---|
+| Steps above 12 (6 hosted) | TOO_MANY_STEPS | `server.py:575-578` |
+| Non-index relations above 40 (8 hosted) | TOO_MANY_RELATIONS | `server.py:579-582` |
+| `index:` relations above 3·steps−1 | TOO_MANY_INDEX_RELATIONS | `server.py:583-584` |
+| Relaxations above 40 (6 hosted) | TOO_MANY_RELAXATIONS | `server.py:585-586` |
+| Hosted only: cost budget above 1 (and `search_budget` clamped to 1,000) | RELAXATION_BUDGET_ABOVE_HOSTED_MAX | `server.py:616-633` |
+| `index_anchor` with a non-null `index` | INDEX_ANCHOR_AND_INDEX_TOGETHER | `store_trajectory.py:194` |
+| Request shape: keys, times in whole minutes within ±10⁹, `partial` a boolean, the index block's sides | REQUEST_FIELDS, TIME_MUST_BE_WHOLE_MINUTES, TIME_OUT_OF_RANGE, PARTIAL_MUST_BE_BOOLEAN, INDEX_MUST_NAME_ITS_RULE_AND_SIDES, INDEX_SIDE_MUST_NAME_A_STEP and others | `store_trajectory.py:146-202` |
+| Body too big, wrong type, bad JSON | BODY_TOO_LARGE, JSON_REQUIRED, LENGTH_REQUIRED, MALFORMED_REQUEST | `server.py:417-430` |
+| Sign-in: no or invalid token, auth not configured | 401 LOGIN_REQUIRED, TOKEN_INVALID, AUTH_NOT_CONFIGURED | `access.py:123, 244-267, 327`; refused at `server.py:186-195` |
+| Sign-in: not approved, or role missing | 403 NOT_APPROVED, ROLE_REQUIRED | `access.py:125-127` |
+| Sign-in: key set unavailable | 503 AUTH_UNAVAILABLE | `access.py:220` |
+| No store for a synthetic dataset | 503 STORE_NOT_CONFIGURED | `server.py:365` |
+| Hosted match killed after 2 s | 503 MATCH_TIME_LIMIT | `match_worker.py:409-439`; the 2 s at `server.py:101` |
+| No free slot | 503 BUSY | `server.py:482-494` |
+
+Two request shapes reach no named refusal today and are answered 500 INTERNAL_ERROR (`server.py:522-523`): a query with no
+`relations` key (F6) and a cost spelled with a non-ASCII digit such as `"²"` (F7). Both are in §5.
+
+## 3. Routing by profile
+
+| Id | Column | What answers | Entry |
+|---|---|---|---|
+| B | base: no conditions, or profiles 1.0 and 1.1 | `store_conditions_relative.match` hands it to `execution_store.match` unchanged | `store_conditions.py:42-43`; `store_conditions_relative.py:833-834`; `execution_store.py:3132` |
+| RF | rises and falls, profile 1.2 | `store_conditions_relative` | `store_conditions_relative.py:827ff` |
+| C | coded only, profile 1.3 | `store_conditions_coded`, which compiles as 1.2 without `exclude_kinds` | `store_conditions.py:39-41`; `store_conditions_coded.py:83-108` |
+| G | gene steps, `…-gene-1.0` | `store_conditions_gene`, whose other steps compile as 1.2 | `store_conditions.py:36-38`; `store_conditions_gene.py:292-383` |
+| GC | gene steps under coded only, `…-gene-coded-1.0` | `store_conditions_gene` with D39's hooks | `store_conditions_gene.py:303-315` |
+| CNT | the counts post-pass | `store_conditions_counts.post_pass`, after any route, when a step has a count | `store_conditions.py:52-67`; `store_conditions_counts.py:93-97, 599ff` |
+| PT | partial matches | `store_partial.parts` on the served path | `store_trajectory.py:442-473`; `store_partial.py:152ff` |
+| IX | the index-window rewrite | `index_hull.narrow` and `index_simplify` | `store_trajectory.py:406-419`; `index_hull.py:269-317`; `index_simplify.py:141-251` |
+| BR | the page's own matcher | `trajectory/app.js` `matchPatient` and `search`, with `shared/core.js`, on the page's definition | `app.js:349-391, 299-327, 177-222` |
+
+## 4. The composition table
+
+### 4.1 Grid
+
+| Token | Meaning |
+|---|---|
+| `A` | answered, and the answer depends on the feature: removing it changes the answer for some patient (checked in B to GC and IX for rows Q2, Q6 and Q8 to Q17, and wherever the test has the request without the feature) |
+| `A↑` | answered exactly as the routed module answers: the column reads the feature only through that module |
+| `R:CODE` | refused by name |
+| `S` | stands aside: the routed module's answer is returned unchanged |
+| `D` | dropped by rule: a part carries no relaxation |
+| `NC` | not computed, and the page says so |
+| `NO` | not offered by the page's editor |
+| `—` | the column never reads the feature |
+| `F1` to `F7` | answered wrongly today (§5) |
+
+`X@case` names a sub-case, and ` · ` separates the verdicts of one cell. The grid between the markers is parsed by the
+tests; edit it only together with the evidence and the tests.
+
+<!-- composition:start -->
+| # | Feature | B | RF | C | G | GC | CNT | PT | IX | BR |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Q1 | step, occurrence `any` | A | A | A | A | A | A↑ | A | A | A |
+| Q2 | occurrence `first`/`last` | A · R:OCCURRENCE_ON_DERIVED_STEP@with-count | A · R:OCCURRENCE_ON_DERIVED_STEP@with-count | A · R:OCCURRENCE_ON_DERIVED_STEP@with-count | A · R:OCCURRENCE_ON_DERIVED_STEP@with-count · R:OCCURRENCE_ON_GENE_STEP@gene-step | A · R:OCCURRENCE_ON_DERIVED_STEP@with-count · R:OCCURRENCE_ON_GENE_STEP@gene-step | A↑ | A | A | A |
+| Q3 | relation `after` (min, max, START/END) | A | A | A | A | A | A↑ | A | A | A |
+| Q4 | relation `during` (grace) | A · R:NTH_STEP_HAS_NO_END@from-nth | A · R:NTH_STEP_HAS_NO_END@from-nth | A · R:NTH_STEP_HAS_NO_END@from-nth | A · R:NTH_STEP_HAS_NO_END@from-nth | A · R:NTH_STEP_HAS_NO_END@from-nth | A↑ | A | A | A · NO@from-non-medicine |
+| Q5 | scope (`from_start`, `within`, `after`) | A | A | A | A | A | A↑ | A | A | A |
+| Q6 | query relaxations (`widen_concept`, `extend_max`, `extend_grace`) and `budget` | A · F5@negative-cost | A · F5@negative-cost | A · F5@negative-cost | A · R:GENE_STEP_RELAXATION_UNSUPPORTED@gene-step · F5@negative-cost | A · R:GENE_STEP_RELAXATION_UNSUPPORTED@gene-step · F5@negative-cost | A↑ | D | A · F3@hidden-step-merged · F4@hidden-step-widened · F5@negative-cost | A |
+| Q7 | `search_budget` | A | A | A | A | A | A↑ | A | A | — |
+| Q8 | value condition (`unit` with `eq`/`gt`/`ge`/`lt`/`le`) | A | A · R:RELATIVE_WITH_ABSOLUTE@with-relative | A | A · R:GENE_WITH_OTHER_CONDITION@gene-step | A · R:GENE_WITH_OTHER_CONDITION@gene-step | A↑ | A | A · F1@hidden-step | A · NO@eq-gt-lt |
+| Q9 | `widen_value` | A | A | A | A | A | A↑ | D | A | A |
+| Q10 | Nth / Nth-from-last occurrence (derived) | A · R:INVALID_CONDITION@profile-1.0 | A | A | A | A | A↑ | A | A | A |
+| Q11 | count within a span | A · R:INVALID_CONDITION@profile-1.0 | A | A | A | A | A | A | A · R:INDEX_OCCURRENCE_UNSUPPORTED@hidden-any · R:OCCURRENCE_ON_DERIVED_STEP@hidden-first | A |
+| Q12 | count within the window | A · R:INVALID_CONDITION@profile-1.0 | A | A | A | A | A | A | F2 | A |
+| Q13 | `widen_count` (optionally to a wider concept) | A · R:INVALID_VALUE_RELAXATION@profile-1.0 | A | A | A | A | A | D | A | A |
+| Q14 | rise or fall (relative condition) | R:INVALID_CONDITION | A | A | A | A | S | A | A · R:INDEX_OCCURRENCE_UNSUPPORTED@hidden-any · R:OCCURRENCE_ON_DERIVED_STEP@hidden-first | A |
+| Q15 | `widen_factor` | R:INVALID_CONDITION · R:INVALID_VALUE_RELAXATION@no-relative-step | A · R:FACTOR_RELAXATION_MUST_WIDEN@larger-factor | A | A | A | S | D | A | A |
+| Q16 | gene step | R:INVALID_CONDITION | R:INVALID_CONDITION | R:INVALID_CONDITION | A | A · R:GENE_STEP_REQUIRED@no-gene-step | A | A | A · R:INDEX_OCCURRENCE_UNSUPPORTED@hidden-any · R:OCCURRENCE_ON_GENE_STEP@hidden-first | A |
+| Q17 | `exclude_kinds: ["mention"]` | R:INVALID_CONDITIONS | R:INVALID_CONDITIONS | A · R:EXCLUDE_KIND_UNSUPPORTED@other-kind | R:INVALID_CONDITIONS | A | A | A | A | A |
+| Q18 | windows (per patient `{start, end}` or null) | A | A | A | A | A | A↑ | A | A | — |
+| Q19 | `index` block (hidden steps, `index_anchor_v1`) | A | A | A | A | A | A | A | A · R:INDEX_CONCEPT_UNKNOWN@unknown-concept · R:INDEX_OCCURRENCE_UNSUPPORTED@any-hidden | — |
+| Q20 | `index_anchor` (point-window marker) | — | — | — | — | — | — | — | — | — |
+| Q21 | `partial: true` | A | A | A | A | A | A↑ | A | A | NC |
+<!-- composition:end -->
+
+<!-- composition-counts:start -->
+Parsed by `test_query_surface.py`: 21 rows, 189 cells, 233 verdicts (44 sub-cases beyond each cell's first): 149 `A`, 12 `A↑`, 41 `R:CODE`, 2 `S`, 4 `D`, 1 `NC`, 2 `NO`, 12 `—`, 10 findings.
+<!-- composition-counts:end -->
+
+**How the cells are run** (`test_query_surface.py`, item 4). Every triple in columns B to IX has a request, run in process
+through `TrajectoryStore.match` on the page cohort:
+- the routed columns (B to GC) use the column's profile; G and GC add the gene step SCN1A; RF carries a height condition
+  that every patient meets when it has no other condition, since the profile refuses an empty `steps`;
+- CNT adds a counted step (at least two Dravet diagnoses within the window) to a request without a count of its own, and
+  checks that switching the post-pass off changes some patient;
+- PT asks with `partial: true` and checks that some sub-request was asked;
+- IX adds an `index` block whose hidden step (the first seizure, unless the cell says otherwise) places the period's start.
+
+An `A` cell of rows Q2, Q6 and Q8 to Q17 in B to GC and IX differs on some patient from the same request with the feature
+removed; so does every other `A` cell in those columns except rows Q1, Q19 and Q21, whose feature cannot be removed without
+making another row's request (a step, the index block, the partial). No cell needed an exception for a cohort that cannot
+show the difference.
+
+### 4.2 Evidence, per cell
+
+Paths: `es` = `patterns/execution_store.py`, `tg` = `patterns/trajectory_graph.py`, `rc` =
+`patterns/store_conditions_relative.py`, `cc` = `patterns/store_conditions_coded.py`, `gc` =
+`patterns/store_conditions_gene.py`, `cnt` = `patterns/store_conditions_counts.py`, `sp` = `patterns/store_partial.py`, `st` =
+`demos/mockups/store_trajectory.py`, `hull` = `demos/mockups/index_hull.py`, `simp` = `demos/mockups/index_simplify.py`, `sr` =
+`demos/mockups/trajectory/store_request.js`, `app` = `demos/mockups/trajectory/app.js`, `core` = `demos/mockups/shared/core.js`,
+`par` = `demos/mockups/test_store_parity.cjs`. Each row's bullets name the columns they cover; the test checks that every
+column of every row is named.
+
+<!-- evidence:start -->
+**Q1, steps.**
+- B to GC: `tg:89-97` (step shape), `es:1469-1476` (each step's concepts), compiled by `rc:116`, `cc:83-99` and `gc:292-383`.
+- CNT: A↑. The post-pass runs only when some step has a count (`cnt:93-97`); for each result `unresolved` with
+  STEP_CONDITION_UNCERTAIN (`cnt:611-612`) it reruns the narrowed pass over the whole query, so every other step is read
+  through it, as Q3's `after` is.
+- PT: a part is a set of counted steps (`sp:79-82, 85-128`).
+- IX: user steps are untouched; the translator writes the scope per step (`sr:329-345`).
+- BR: `app:177-222` (candidates), `app:299-327` (search).
+
+**Q2, first and last.**
+- B to GC: `tg:68, 95` (OCCURRENCES); with a count on the same step, OCCURRENCE_ON_DERIVED_STEP (`es:1760-1764`).
+- G and GC: a gene step's occurrence is refused, OCCURRENCE_ON_GENE_STEP (`gc:340-341`).
+- CNT: A↑, as Q1: a `first` step beside a counted one.
+- PT: a user step identical to a hidden first or last step is fixed and not counted (`sp:56-72`).
+- IX: hidden first and last ranges (`hull:108-111`), and rewrites c1, c2 and c3 (`simp:156-251`).
+- BR: `core:526` (pickOccurrence), `app:221-222`; declared difference "order-uncertain" (`par:240-242`).
+
+**Q3, after.**
+- B to GC: `tg:100-114`.
+- CNT: A↑; pass two runs the same query (`cnt:9-28`, `refine` at `cnt:353ff`).
+- PT: a relation is kept exactly when both its ends are kept (`sp:92-94`).
+- IX: START and END relations are rewritten onto the hidden steps by the translator (`sr:318-325`); c1 drops implied order
+  (`simp:156-174`).
+- BR: `app:250-265` (compile).
+
+**Q4, during.**
+- B to GC: `tg:101-103, 115-116`; from an Nth step, NTH_STEP_HAS_NO_END (`es:1772-1773`).
+- CNT: A↑, as Q3.
+- PT: as for Q3.
+- IX: c3 does not fire when a non-`after` relation touches the hidden step (`simp:212-213`).
+- BR: `app:265`; NO for a non-medicine first step: an `analyse` error (`app:98`), so the page does not run (`app:556`).
+
+**Q5, scope.**
+- B to GC: `tg:67, 87`.
+- CNT: A↑, as Q1.
+- PT: the sub-request keeps the query's scope (`sp:101`, `{**query, …}`).
+- IX: the translator sets scope `any` and writes per-step relations (`sr:329-345`); c3 requires `any` (`simp:204-205`).
+- BR: `app:253-255`.
+
+**Q6, query relaxations.**
+- B to GC: `tg:118-138` (each relaxation's shape) and `tg:1796-1809` (sets in cost order within the budget, at most one per
+  step or relation). A negative integer cost is accepted (`tg:73-75`): F5.
+- G and GC: a relaxation on the gene step is refused, GENE_STEP_RELAXATION_UNSUPPORTED (`gc:346-348`).
+- CNT: A↑; pass two is run with the tried sets (`cnt:20-28`).
+- PT: D, budget `'0'` and no relaxations (`sp:101-102`).
+- IX: `extend_max` is shifted with its relation (`sr:353`); F3, F4 and F5 in §5.
+- BR: singles and pairs at a cost up to 1 only (`app:333-347, 365-369`); sets of three or four are not tried
+  (`docs/trajectory-graph-profile.md:11`).
+
+**Q7, search_budget.**
+- B to GC: `tg:137-138`; hosted, clamped to 1,000 (`server.py:616-633`).
+- CNT: A↑, as Q1.
+- PT: the sub-request keeps it (`sp:101`, `{**query, …}`).
+- IX: the rewritten query is a copy of the request's, `search_budget` with it (`simp:149`).
+- BR: —, the page uses its own fixed search budget, 40,000 attempts (`app:39-40, 302-325`), and reports "search stopped" (`app:381-384`).
+
+**Q8, value condition.**
+- B: `es:1532-1552` (1.0), `es:1631-1641` (1.1); with no series, NO_SERIES_IN_SNAPSHOT (`es:2323-2328`).
+- RF: `rc:132-144`; with a relative condition on the same step, RELATIVE_WITH_ABSOLUTE (`rc:321-322`).
+- C: compiled as 1.2 (`cc:99`).
+- G and GC: on the gene step, GENE_WITH_OTHER_CONDITION (`gc:336-337`).
+- CNT: A↑, as Q1.
+- PT: kept whole (`sp:111`; the planted defect `drop_value_condition` at `sp:112-114`).
+- IX: on a user step, c1 accepts value keys (`simp:167-168`); on a hidden step, **F1** (`hull:87-123` reads only the occurrence).
+- BR: `core:600-619`; the page writes only `ge`/`le` (`sr:144`).
+
+**Q9, widen_value.**
+- B: `es:1679-1692`.
+- RF to GC: `rc:208-221`.
+- CNT: A↑, as Q1.
+- PT: D (`sp:101-102`). The relaxation's cost is read as Q6's (F5).
+- IX: the conditions and their relaxations reach the store unchanged (`st:417`).
+- BR: the relaxed threshold (`app:340`, `sr:162-164`).
+
+**Q10, Nth occurrence.**
+- B: `es:1765-1774` (1.1); under profile 1.0, INVALID_CONDITION (`es:1532-1537`).
+- RF to GC: `rc:145-146`.
+- CNT: A↑, as Q1 (Nth points stay as pass 1's, `cnt:150-151`, inside a request the post-pass re-runs).
+- PT: a counted step with its condition (`sp:111`).
+- IX: on a user step, c1 leaves Nth targets alone (`simp:167`); a hidden Nth step (`hull:112-120`) ranks coded records only
+  (`hull:159-166`).
+- BR: `core:526` over reconciled happenings; declared difference "occurrence-envelope" (`par:243-245`). The translator refuses
+  it under stated findings (FREE_TEXT_COUNT_UNSUPPORTED, `sr:105-106`), and then the page answers.
+
+**Q11, count within a span.**
+- B: `es:1775-1786`; under profile 1.0, INVALID_CONDITION (`es:1532-1537`).
+- RF to GC: `rc:145-146`, as 1.1's derived count.
+- CNT: decides STEP_CONDITION_UNCERTAIN where `count_narrowed_v1` can (`cnt:1-48, 599ff`).
+- PT: a counted step with its condition (`sp:111`).
+- IX: A on a user step. On a hidden step, the sub-case depends on its occurrence: with `any`, INDEX_OCCURRENCE_UNSUPPORTED
+  (`hull:112-116`); with `first`, the hull accepts it and the store refuses OCCURRENCE_ON_DERIVED_STEP (`es:1763-1764`).
+- BR: runs of N happenings (`app:187-199`); declared difference "count-timing" (`par:246-248`).
+
+**Q12, count within the window.**
+- B: `es:1775-1786`; under profile 1.0, INVALID_CONDITION (`es:1532-1537`).
+- RF to GC: `rc:145-146`, as 1.1's derived count.
+- CNT: narrows inside the window (`cnt:13-15`).
+- PT: a counted step with its condition (`sp:111`).
+- IX: **F2** (`hull:269-317` narrows; `st:409-417` matches on the narrowed windows). The page never sends this shape: it keeps
+  D49's point window (INDEX_PERIOD_COUNT_UNSUPPORTED, `sr:259`).
+- BR: counts inside the page's period (`app:190-191`).
+
+**Q13, widen_count.**
+- B: `es:1663-1678`; under 1.0 the check falls through to the value check, INVALID_VALUE_RELAXATION (`es:1663, 1679-1681`).
+- RF to GC: `rc:193-207`.
+- CNT: the widened count is a count tag the post-pass decides (`cnt:9-28`).
+- PT: D. The relaxation's cost is read as Q6's (F5).
+- IX: the conditions and their relaxations reach the store unchanged (`st:417`).
+- BR: `app:338, 189`; the translator writes the parent-and-one-fewer pair as one `widen_count` (`sr:165-171`).
+
+**Q14, rise or fall.**
+- B: INVALID_CONDITION (`es:1635-1636`).
+- RF: `rc:317-345`.
+- C: as 1.2 (`cc:99, 171`).
+- G and GC: the other steps compile as 1.2 (`gc:349-352`).
+- CNT: S, D32's answer stands when a tried tag is a rise or fall (`cnt:150-153`).
+- PT: the part keeps 1.2 while a relative step remains (`sp:117-119`).
+- IX: c1 skips relative targets (`simp:167`). On a hidden step with `any`, INDEX_OCCURRENCE_UNSUPPORTED (`hull:112-116`); with
+  `first`, OCCURRENCE_ON_DERIVED_STEP (`rc:324-325`).
+- BR: `core:603-619`; declared differences "relative-baseline" and "measurement-observability" (`par:249-255`, `app:316-319`).
+
+**Q15, widen_factor.**
+- B: the relative step is refused first (INVALID_CONDITION); without one, INVALID_VALUE_RELAXATION (`es:1679-1681`).
+- RF: `rc:176-191`; a factor that does not widen, FACTOR_RELAXATION_MUST_WIDEN (`rc:189-190`).
+- C, G and GC: compiled as 1.2 (`cc:99`, `gc:349-352`).
+- CNT: S, as Q14.
+- PT: D. The relaxation's cost is read as Q6's (F5).
+- IX: the conditions and their relaxations reach the store unchanged (`st:417`).
+- BR: `sr:159-161`, `app:340`.
+
+**Q16, gene step.**
+- B, RF and C: INVALID_CONDITION (`es:1635-1636`, `rc:137-138`).
+- G: `gc:325-342`.
+- GC: with no gene step, GENE_STEP_REQUIRED (`gc:310-311`).
+- CNT: gene points stay, and coverage goes by gene sources (`cnt:425-446`).
+- PT: a part with no gene step left falls to 1.3, 1.2 or 1.1 (`sp:117-119`).
+- IX: on a user step, A. On a hidden step with `any`, INDEX_OCCURRENCE_UNSUPPORTED (`hull:112-116`); with `first`,
+  OCCURRENCE_ON_GENE_STEP (`gc:340-341`). The page keeps D49's point window there (INDEX_ANCHOR_GENE_UNSUPPORTED, `sr:256`).
+- BR: `app:209-214`. A gene step's points are expected to equal the store's: a difference has no declared cause and fails the parity test (`par:316-318`, the closed list at `par:922-924`).
+
+**Q17, exclude_kinds.**
+- B: INVALID_CONDITIONS (`es:1618-1620`).
+- RF: INVALID_CONDITIONS (`rc:118-120`).
+- G: INVALID_CONDITIONS (`gc:322-323`).
+- C: `cc:70-80, 90-99`; any kind but `mention` is EXCLUDE_KIND_UNSUPPORTED (`cc:78-79`, `cc:54`).
+- GC: `gc:305-315`.
+- CNT: `cnt:421-448`.
+- PT: kept (`sp:111-128`).
+- IX: the hull's candidates leave the kinds out (`hull:152-166, 172-173`).
+- BR: "Coded records only" (`core:202-204`, `app:178-180`).
+
+**Q18, windows.**
+- B to GC: `es:3106` (`_check_window`); a null window gives `excluded` NO_INDEX_WINDOW (`tg:1826-1827`); whole minutes and known
+  patients (`st:195-201`).
+- CNT: `cnt:629`.
+- PT: only windowed patients are examined (`sp:185-188`, `st:450`).
+- IX: narrowed (`hull:269-317`).
+- BR: —, the page places its own windows (`core:556-579`).
+
+**Q19, index block.**
+- B to GC: once narrowed, the matched request is routed like any other (`st:406-417`).
+- CNT: runs on the narrowed windows (see F2).
+- PT: the hidden steps are fixed in every part, and each sub-request is simplified (`sp:170-172`, `st:449-463`).
+- IX: refusals by name: INDEX_MUST_NAME_ITS_RULE_AND_SIDES and INDEX_SIDE_MUST_NAME_A_STEP (`st:179-189`), INDEX_STEP_MALFORMED
+  and INDEX_OCCURRENCE_UNSUPPORTED (`hull:87-123`), INDEX_CONCEPT_UNKNOWN and INDEX_EXCLUDE_KINDS_UNKNOWN (`hull:135-149`).
+- BR: —, the page places the period with `windowFor` (`core:556-579`).
+
+**Q20, index_anchor.**
+- Every column: `—`. In B to IX, the server only echoes `index_anchor` (`st:190-194, 436-437`); no route reads it. Sent with
+  an `index` block it is refused, INDEX_ANCHOR_AND_INDEX_TOGETHER (`st:194`), in the server checks (§2). In BR, the in-browser
+  matcher never reads it; the page only shows the reason the store echoes (`app:610-617, 1185`).
+
+**Q21, partial.**
+- B to GC: on the served path; a sub-request's refusal is PARTIAL_<code> (`st:465-471`).
+- CNT: sub-requests go through `sc.match` with the post-pass (`st:460`).
+- PT: needs at least two counted steps (`sp:184-188`); MAX_REQUESTS 31 and DEADLINE_S 1.5 give `partial_stopped`
+  (`sp:40-42, 206-214`, `st:489-491`).
+- IX: the hidden steps are fixed in every part, and each sub-request is simplified (`sp:170-172`, `st:449-463`).
+- BR: NC, the rows read "part not computed" (`app:767-769`); the page asks only with two counted steps (`app:727-736`).
+<!-- evidence:end -->
+
+## 5. Findings: answered wrongly today
+
+Each finding is pinned by a test that asserts today's behaviour; its failure message reads "Fn fixed? Update
+docs/query-surface.md §5 and the grid." All seven are deferred to roadmap W4, as a separable commit, with the owner's OK. F1 to
+F5 return wrong statuses; F6 and F7 are answered 500 INTERNAL_ERROR instead of a named refusal.
+
+All seven can only be reached by shapes the page's translator never writes. F1 to F4 need an `index` block shaped in a way
+`store_request.js` never writes: across every census and template case, the only conditions on a hidden step carry the key
+`occurrence`, no relaxation names a hidden step, and no count within the window comes with an `index` block. F5 needs a
+negative cost, F6 a query without `relations` and F7 a cost with a non-ASCII digit, none of which the page sends. The hosted
+`/api/trajectory-store/match` is anonymous and public, so any caller can send them; the data are synthetic, so the impact is
+low.
+
+- **F1. A value condition on a hidden index step is ignored by the narrowing.**
+  - `index_hull.hidden_steps` (`hull:87-123`) reads only the hidden step's occurrence, so the range of a `first`, `last` or Nth
+    step is taken over every event of its concept, not only over the events that meet the condition. The narrowed side can
+    then exclude every world in which the conditioned event places the period.
+  - Unsound on the END side for every occurrence, and on the START side for `last`. Sound for `first` or Nth on the START
+    side, because the hull's earliest candidate is no later than the conditioned one.
+  - `index_simplify` does not simplify a conditioned hidden step (`simp:155`), so the narrowing is the only cause.
+  - Pinned (Q8 × IX @hidden-step): the period's end at the first weight of at least 15 kg, a seizure before it. Patients go
+    `exact` without the block to `none` with it. A second pin: an Nth-2 hidden END step with a value condition.
+  - The hull's docstring says the request then "matches exactly what it matches over the base window" (`hull:17-19`).
+- **F2. A count "within the window" reads the narrowed hull.**
+  - With an `index` block, the store gets the narrowed window (`st:409-417`), so the count runs from the hull's start.
+  - Pinned (Q12 × IX): at least three seizures within the window, the start at the first Dravet diagnosis, coded only.
+    Patients go `exact` without the block to `none` or `possible` with it.
+  - The page writes D49's point window instead (INDEX_PERIOD_COUNT_UNSUPPORTED, `sr:259`).
+- **F3. A relaxation on a hidden step that c2 merges is refused INVALID_RELAXATION_FIELDS.**
+  - c2 (`simp:176-199`) checks that the user step is not named by a relaxation, but not the hidden step. After the merge, the
+    relaxation names a step that no longer exists, and the engine refuses the rewritten request (`tg:125`).
+  - Pinned (Q6 × IX @hidden-step-merged): refused, `by: store`; without `index`, the same request is answered.
+  - F3 is the mildest: the request is still refused by name, under the wrong code.
+- **F4. A `widen_concept` on a hidden step is ignored by the narrowing.**
+  - The hull's range key (`hull:156-172`) uses the step's own concept only; c3 (`simp:201-251`) checks relaxations on relations,
+    not on steps. With F1: the hull reads neither a widened concept nor the step's conditions.
+  - Pinned (Q6 × IX @hidden-step-widened): the hidden first Dravet diagnosis widened to DEE (cost 0.5, budget 1), a seizure
+    after it. Patients go `relaxed` without the block to `excluded` (INDEX_ANCHOR_NOT_RECORDED) with it.
+- **F5. A negative integer cost is accepted, and buys relaxations above the budget.**
+  - `trajectory_graph._cost` accepts any `int` (`tg:73-75`), for `budget` and for every relaxation's cost, the condition
+    relaxations' included (they reach the engine as relaxations, `es:1690, 1726`). Sets are kept when their total is within
+    the budget (`tg:1806-1807`), so a relaxation of cost −1 pays for one of cost 1.
+  - Pinned (Q6 × B, RF, C, G, GC and IX @negative-cost): an `extend_max` of cost 1 at budget `'0'` is not tried alone; with a
+    `widen_concept` of cost −1 beside it, patients go `none` to `relaxed`, reported at cost `"0"`. The agreement test pins a
+    `widen_value` of cost −1 and a budget of −1 as answered.
+  - The same arithmetic gets past the hosted budget cap: the server checks only `budget` against 1 (`server.py:616-633`), so a
+    relaxation above the cap can be bought with a negative one.
+- **F6. A query without `relations` is answered 500 INTERNAL_ERROR.**
+  - `store_parity.to_micros` reads `query['relations']` (`store_parity.py:97`); the engine and `check_request` allow the key
+    to be absent. The KeyError is not a refusal, and the server answers 500 INTERNAL_ERROR (`server.py:522-523`).
+  - The schema requires the key. Pinned by the agreement test (the in-process KeyError).
+- **F7. A cost with a non-ASCII digit.**
+  - `trajectory_graph._cost` tests `str.isdigit()` (`tg:73-75`), which admits non-ASCII digits: `"²"` then fails in `Fraction`
+    with a ValueError that carries no code, answered 500 INTERNAL_ERROR, and `"١"` (Arabic-Indic one) is read as 1.
+  - The schema rejects both. Pinned by the agreement test.
+
+**Where the fixes belong** (roadmap W4, with the owner's OK, as a separable commit): refuse each shape by name in
+`store_trajectory.check_request`, or make `index_hull` and `index_simplify` honour F1, F2 and F4, and make the engine refuse
+F5 and F7 and the converter refuse or default F6. Either way, the bound reports the W4 plan names are regenerated.
+
+## 6. The in-browser matcher's role
+
+The page matches in the browser (`app.js` `matchPatient` and `search`, with `core.js`) when the store is not chosen, and it
+uses the same definitions the translator turns into served requests (`trajectory/store_request.js`). Column BR records what
+that matcher does with each feature. It is not a route of the store: where it answers differently from the store, the cause
+is named in `test_store_parity.cjs` (`EXPECTED`), and `test_query_surface.cjs` checks the column against the page's code. The
+matcher tries relaxation sets of one or two at a total cost up to 1, with a fixed search budget, so a served request can
+reach answers the page alone does not.
+
+## 7. Other profiles, side by side
+
+| Profile | Relaxation semantics |
+|---|---|
+| The surface | Named relaxations (`widen_concept`, `extend_max`, `extend_grace`, `widen_value`, `widen_count`, `widen_factor`), each with a non-negative cost. Sets are tried in order of total cost, then size, then id, with at most one relaxation per step or relation, up to `budget`. The first set admitting a binding is reported with its certainty (`docs/trajectory-graph-profile.md:64, 69`) |
+| The point-anchor oracle (`reference_oracle.py`, specification 2.4) | A relaxation-count budget (0 to 2) and a total-cost budget (`reference_oracle.py:35-39`). Temporal relaxation is priced continuously (`reference_oracle.py:60-72`). Reviewed concept alternatives carry a semantic cost (`addenda/specification-2.4.md:85-92`) |
+| Robust relaxation (`robust-temporal-relaxation-1.0`) | Catalogue options that are complete modifications, not combined, up to 16, with a cost budget and a changed-target budget. Only certain bindings qualify: there exist an option and a binding that hold for all feasible timelines (`docs/robust-temporal-relaxation.md:22-55`) |
+
+The two older profiles keep their semantics; bridging them to the surface is roadmap W10.
+
+## 8. Known lenience
+
+**The server answers what the schema rejects** in two places. The agreement test pins each as "the schema rejects, the
+server answers", and checks that the server reads each spelling exactly:
+1. the cost spelling `"1."` (a trailing point), in `budget` and in any relaxation's `cost` (`tg:73-75`);
+2. decimal spellings in value conditions beyond the schema's plain form, such as `".5"`, `"1e3"` and `"+1"`, which the
+   measurement decimal rule admits (`patterns/series_values.py:21`).
+
+A negative integer cost is not a lenience but a defect (F5), and so is a non-ASCII digit in a cost (F7).
+
+**The schema accepts what the server refuses by name.** This is the allowed direction, since the schema is structural. The
+agreement test pins each:
+- a JSON number with a zero fraction, such as `1.0`, for a time, an offset or `search_budget` (JSON Schema counts it as an
+  integer; the server refuses TIME_MUST_BE_WHOLE_MINUTES or INVALID_SEARCH_BUDGET);
+- `eq` with another bound, or two lower bounds, and a unit with surrounding spaces (INVALID_CONDITION);
+- a decimal longer than 64 characters (INVALID_CONDITION_VALUE);
+- the semantic checks: a condition or a relaxation on an unknown step (UNKNOWN_CONDITION_STEP, INVALID_RELAXATION_FIELDS), a
+  hidden step with occurrence `any` (INDEX_OCCURRENCE_UNSUPPORTED), a relative factor of 0 (INVALID_FACTOR), and the other
+  named refusals of §4.2.
+
+The agreement test also holds 17 malformed bodies, each rejected by the schema and refused by name with its code and `by`.
+
+## 9. How the table is kept true
+
+- `demos/mockups/test_query_surface.py` (CI: the mockups workflow, through `unittest discover`):
+  1. the schema is valid 2020-12, with its `$id`, its `x-api-version` and its line in the wheel's file list;
+  2. every request the page sends (`e3d_requests.cjs`, the census and the templates) fits the schema, with and without
+     `partial`, and the census holds every feature the schema describes;
+  3. the agreement test (§8) and the pins of F5, F6 and F7;
+  4. every triple of the grid in columns B to IX has a request and gives its verdict; the triples are exactly the requests
+     plus the ones not run (`—`); every row's evidence names every column; the counts line above is the parser's.
+- `demos/mockups/test_query_surface.cjs` (CI: the mockups workflow) reads column BR from the grid and checks it against the
+  page's code.
+- A change to a route, to the schema or to the page's translator that moves a verdict fails one of them. Change the grid, the
+  evidence and the test together.
+
+## 10. The decision
+
+Decision (the coordinator's, 2026-12-19; roadmap decision 1, revisable by the owner): the served request form is the
+project's one query surface. Language features are added to it, as minor versions of the API (W4 to W7). Two other request
+forms are served today and are older forms, not extended: the store-query page's form (`POST /api/store/match`, hosted) and
+the local engine route (`POST /api/trajectory-graph/match`, `{query, patients}`, not hosted). They, and the older profiles, are
+bridged to the surface or retired under W10, by translators that refuse by name what they cannot express.

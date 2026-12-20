@@ -29,6 +29,7 @@ The engine in `patterns/`, one profile per page.
 | [Extended interval queries](extended-interval-query.md) | Operators beyond before, meets, overlaps and bounded gap |
 | [Bounded temporal uncertainty](bounded-temporal-uncertainty.md) | `bounded-interval-1.0`: possible and certain matches over bounded times |
 | [Trajectory-graph profile](trajectory-graph-profile.md) | `trajectory-graph-1.0`: sequence, tree and graph trajectories over uncertain times, with an exhaustive reference |
+| [Query surface](query-surface.md) | The served request form, the project's one query surface: its schema, server checks, routing by profile, the composition table of features against routes, and known findings |
 | [Trajectory-graph SULO adapter](trajectory-graph-sulo-adapter.md) | `trajectory-graph-sulo-1.0`: bounded, patient-local and claim snapshots into the trajectory-graph engine, with evidence carried back |
 | [Execution store](execution-store.md) | `execution-store-3.1`: streamed ingest into immutable Parquet snapshots on DuckDB, concept postings, coverage, measurement series and a relaxation-sound candidate filter, on the synthetic cohort and the MIMIC-IV demo (inputevents and chartevents) |
 | [Bounded RDF ingestion](bounded-rdf-ingestion.md) | `bounded-rdf-1.0`: validated graph input for the bounded matcher |

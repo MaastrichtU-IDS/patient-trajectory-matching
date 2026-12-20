@@ -73,8 +73,8 @@ Ids: W1 to W16 are this roadmap's items. D, E and C numbers are entries in the e
 | Id | Bench time | Reports staled | Checked by |
 |---|---|---:|---|
 | W1 | none | 0 | review |
-| W2a, W2b | none | 0 | tests (the test-count report and status are updated) |
-| W3 | none | 0 | tests |
+| W2a, W2b | none | 0 | tests |
+| W3 | none | 0 | tests (the test-count report and status are updated) |
 | W4 to W7 | 1–1.5 h ruled job plus 3–5 h regeneration, each | 44 | ruled measurement on fresh seeds |
 | W8 | 0–1 h | 0 to 44 (see W8) | tests and page parity; ruled only if served answers change |
 | W9 | 1–2 h | 0, if kept out of the served store | an analysis plan fixed and reviewed before it runs |
@@ -108,7 +108,7 @@ The 44 are the reports bound by the store, engine, served route and page files: 
 - **Scope:**
   - `docs/query-surface.md` with a table: each request feature against the store's four route modules (base, rises and falls, coded only, gene steps with and without coded only), the counts pass, partial matches, the index-window rewrite, and the page's in-browser matcher;
   - each cell marked answered or refused by name;
-  - a JSON schema for the request `{query, conditions, windows, index}`;
+  - a JSON schema for the request `{query, conditions, windows, index, index_anchor, partial}`;
   - a test that the schema accepts every page template and census request, and that every cell is exercised.
 - **If the schema goes under `schemas/`,** it is added to the wheel's contract files and to `.github/scripts/expected-wheel-files.json`.
 - **Not in scope:** changing any route.

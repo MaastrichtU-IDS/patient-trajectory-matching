@@ -71,6 +71,8 @@ The discrete bounded-interval profile now adds shared-variable uncertainty, also
 
 Whether these converge into one matcher, or stay deliberately separate with a documented bridge, is unresolved.
 
+**Decided 2026-12-19 (roadmap W2b):** the served request form is the one query surface ([query-surface.md](query-surface.md)); the point-anchor oracle and robust relaxation keep their own priced semantics, described there side by side. T1 closes when the bridges from the interval profiles land (roadmap W10).
+
 ### T2. Allen catalogue partially implemented **[gap]**
 *Source: [2.1 §6](../addenda/specification-2.1.md), [exact-interval-profile.md](exact-interval-profile.md)*
 
