@@ -10,6 +10,7 @@ import subprocess
 import sys
 import types
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'tools'), str(ROOT / 'demos/mockups')]
@@ -613,6 +614,31 @@ class Served(unittest.TestCase):
             tampered = copy.deepcopy(part)
             next(r for r in tampered['results'] if r['patient_id'] == hit['patient_id'])['partial'][field] = value
             self.assertTrue(m.check_structure(spec, main, tampered, ask)[0], field)
+
+    def test_w4_the_captured_context_belongs_to_the_requests_main_match(self):
+        # W4 (plan 2.7): the context `pair` captures for the plain answer is the main match's, of the index-simplified query
+        import index_simplify
+        from patterns import execution_store as es
+        simplified, real = [], index_simplify.simplify
+
+        def recording(*args, **kwargs):
+            out = real(*args, **kwargs)
+            simplified.append(out)
+            return out
+        for case in (self.graph('stated'), self.graph('coded only')):
+            simplified.clear()
+            spec = m.spec_of(case)
+            with patch.object(index_simplify, 'simplify', recording):
+                plain, flagged, failure, _ = self.served.pair(spec)
+            seen = self.served.plain_seen
+            self.assertIsNone(failure)
+            self.assertGreater(len(simplified), 2, 'the flagged answer asked sub-requests after the plain one')
+            self.assertIs(seen['query'], simplified[0]['query'])
+            self.assertEqual(seen['context']['query_digest'], es._digest(simplified[0]['query']), case['name'])
+            self.assertEqual(seen['context']['snapshot_id'], plain['snapshot_id'])
+            self.assertEqual(es._digest(seen['context']), plain['context_id'])
+            self.assertEqual(seen['identity'], m.builder_free_identity(self.served.store._store.manifest))
+            self.assertEqual(m.check_unchanged(spec, plain, flagged, m.captured_sha256(plain, seen), seen), [])
 
     def test_the_flag_is_a_boolean(self):
         import store_trajectory
@@ -1671,6 +1697,201 @@ class D61c(unittest.TestCase):
         self.assertIn('Graph answered with no partial_stopped in %d of %d repeats', code)      # 3a: printed
         asserts = [line for line in code.splitlines() if line.strip().startswith('assert')]
         self.assertFalse([a for a in asserts if 'complete' in a or 'short' in a], asserts)     # 3a and the singles rate: never asserted
+
+class W4Amendment(unittest.TestCase):
+    """W4's amendment (a) of rule 1 (plan 2.7): the digest takes the captured context without `artifacts` and `snapshot_id`, and
+    the snapshot's builder-free identity; `ruled_w4` and `scope_w4` (group B and G1). Nothing here spends a ruled seed."""
+
+    MANIFEST = {'profile': 'execution-store-1.0', 'input_digest': 'i' * 64, 'closure_version': 'c1',
+                'builder': {'artifacts': {'patterns/execution_store.py': 'a' * 64, 'schemas/execution-store-manifest.schema.json': 'b' * 64}},
+                'tables': {'events': {'rows': 10, 'content_digest': 'e' * 64, 'buckets': {}},
+                           'patients': {'rows': 2, 'content_digest': 'p' * 64, 'buckets': {}}}}
+    CONTEXT = {'snapshot_id': 's' * 64, 'query_digest': 'q' * 64, 'windows_digest': 'w' * 64,
+               'artifacts': {'patterns/trajectory_graph.py': '1' * 64, 'patterns/execution_store.py': '2' * 64},
+               'coverage_rule': 'r', 'exclusion_rule': 'x', 'verified': 'full', 'files_digest': 'f' * 64, 'labels': None}
+    ANSWER = {'results': [{'patient_id': 'p1', 'status': 'exact'}], 'counts': {'exact': 1}, 'context_id': 'c' * 64,
+              'snapshot_id': 's' * 64, 'index': None, 'elapsed_ms': 4}
+
+    def test_the_one_argument_form_is_results_counts_and_index(self):
+        a = m.result_sha256(self.ANSWER)
+        self.assertEqual(a, m.result_sha256({**self.ANSWER, 'context_id': 'd' * 64, 'snapshot_id': 't' * 64, 'elapsed_ms': 9}))
+        self.assertNotEqual(a, m.result_sha256({**self.ANSWER, 'index': {'windows': {}}}))
+        self.assertNotEqual(a, m.result_sha256(self.ANSWER, self.CONTEXT), 'a captured digest is never the one-argument one')
+        self.assertEqual(m.CONTEXT_EXCLUDE, ('artifacts', 'snapshot_id'))
+
+    def test_answers_differing_only_in_artifact_digests_and_builder_digest_equal(self):
+        moved_manifest = copy.deepcopy(self.MANIFEST)
+        moved_manifest['builder']['artifacts']['patterns/execution_store.py'] = 'z' * 64
+        moved_context = {**self.CONTEXT, 'snapshot_id': 'n' * 64,
+                         'artifacts': {'patterns/trajectory_graph.py': '3' * 64, 'patterns/execution_store.py': '4' * 64}}
+        moved_answer = {**self.ANSWER, 'context_id': 'k' * 64, 'snapshot_id': 'n' * 64}
+        one = m.result_sha256(self.ANSWER, self.CONTEXT, m.builder_free_identity(self.MANIFEST))
+        two = m.result_sha256(moved_answer, moved_context, m.builder_free_identity(moved_manifest))
+        self.assertEqual(one, two)
+        # the identity is `snapshot_identity`'s inputs bar the builder's artifacts
+        from patterns import execution_store as es
+        self.assertNotEqual(es.snapshot_identity(self.MANIFEST), es.snapshot_identity(moved_manifest))
+        self.assertEqual(set(m.builder_free_identity(self.MANIFEST)), {'profile', 'input_digest', 'closure_version', 'tables'})
+
+    def test_a_table_content_or_any_other_context_key_moves_the_digest(self):
+        one = m.result_sha256(self.ANSWER, self.CONTEXT, m.builder_free_identity(self.MANIFEST))
+        for table, key, value in (('events', 'content_digest', 'E' * 64), ('patients', 'rows', 3)):
+            moved = copy.deepcopy(self.MANIFEST)
+            moved['tables'][table][key] = value
+            self.assertNotEqual(one, m.result_sha256(self.ANSWER, self.CONTEXT, m.builder_free_identity(moved)), (table, key))
+        for key in ('input_digest', 'closure_version', 'profile'):
+            self.assertNotEqual(one, m.result_sha256(self.ANSWER, self.CONTEXT, m.builder_free_identity({**self.MANIFEST, key: 'other'})))
+        for key in ('query_digest', 'windows_digest', 'files_digest', 'verified', 'labels', 'coverage_rule'):
+            self.assertNotEqual(one, m.result_sha256(self.ANSWER, {**self.CONTEXT, key: 'other'}, m.builder_free_identity(self.MANIFEST)), key)
+        self.assertNotEqual(one, m.result_sha256(self.ANSWER, {**self.CONTEXT, 'conditions_digest': 'd'}, m.builder_free_identity(self.MANIFEST)))
+
+    FLAGGED = {**ANSWER, 'partial_counts': {'part': 0, 'nothing': 0, 'nothing_not_comparable': 0, 'undecided': 0}, 'partial_steps': []}
+
+    def fake(self, context, manifest):
+        """A served stand-in whose `pair` records what `capture_main` would (the real wrap is tested on the page cohort)."""
+        answer, flagged = self.ANSWER, self.FLAGGED
+
+        class Fake:
+            def pair(self, spec):
+                self.plain_seen = {'context': context, 'identity': m.builder_free_identity(manifest), 'query': spec['query']}
+                return copy.deepcopy(answer), copy.deepcopy(flagged), None, None
+        return Fake()
+
+    def test_rule_1_compares_the_merge_base_by_the_captured_digest(self):
+        case = {'name': 'x', 'query': {'steps': [], 'relations': []}, 'windows': {}}
+        moved_manifest = copy.deepcopy(self.MANIFEST)
+        moved_manifest['builder']['artifacts']['patterns/execution_store.py'] = 'z' * 64
+        base = {'page|x': {'sha': m.result_sha256(self.ANSWER, {**self.CONTEXT, 'snapshot_id': 'o' * 64, 'artifacts': {}},
+                                                  m.builder_free_identity(moved_manifest))}}
+        with patch.object(m, 'check_unchanged', wraps=m.check_unchanged) as check:
+            out = m.unchanged_of([('page', self.fake(self.CONTEXT, self.MANIFEST), [case])], base)
+        self.assertEqual(out['failure_total'], 0, out)
+        self.assertEqual(check.call_args.args[4]['context'], self.CONTEXT)
+        moved = copy.deepcopy(self.MANIFEST)
+        moved['tables']['events']['content_digest'] = 'E' * 64
+        out = m.unchanged_of([('page', self.fake(self.CONTEXT, moved), [case])], base)
+        self.assertEqual(out['failures'], {"the answer differs from the merge base's": 1})
+        # a served side that captured nothing is digested by the one-argument form, which never equals a captured digest
+        class Bare:
+            def pair(self, spec):
+                return copy.deepcopy(W4Amendment.ANSWER), copy.deepcopy(W4Amendment.FLAGGED), None, None
+        self.assertEqual(m.unchanged_of([('page', Bare(), [case])], base)['failures'], {"the answer differs from the merge base's": 1})
+
+    def test_the_merge_base_child_wraps_the_merge_bases_own_entry(self):
+        import tempfile
+        entry = ("def match(store, query, windows, *args, **kwargs):\n"
+                 "    return {'context': {'snapshot_id': 'base', 'artifacts': {}, 'query_digest': repr(query)}, 'results': []}\n")
+        stub = ("class RequestError(ValueError):\n    pass\n\n\n"
+                "class TrajectoryStore:\n"
+                "    manifest = %r\n\n"
+                "    def __init__(self, cohort=None, root=None):\n        pass\n\n"
+                "    def start(self):\n        return self\n\n"
+                "    def status(self):\n        return {'available': True}\n\n"
+                "    def match(self, spec):\n"
+                "        from patterns import store_conditions as sc\n"
+                "        sc.match(self, spec['query'], {})\n"
+                "        sc.match(self, 'a sub-request', {})\n"
+                "        return {'results': [], 'counts': {}, 'context_id': 'c'}\n\n"
+                "    def close(self):\n        pass\n") % (self.MANIFEST,)
+        with tempfile.TemporaryDirectory(prefix='w4-stub-') as tmp:
+            (Path(tmp) / 'demos/mockups').mkdir(parents=True)
+            (Path(tmp) / 'patterns').mkdir()
+            (Path(tmp) / 'patterns/__init__.py').write_text('')
+            (Path(tmp) / 'patterns/store_conditions.py').write_text(entry)
+            (Path(tmp) / 'demos/mockups/store_trajectory.py').write_text(stub)
+            cases = {'page': [{'name': 'g', 'query': {'search_budget': 5}, 'windows': {}}]}
+            got = m.base_digests(Path(tmp), cases, {'page': '/nowhere.json'})
+        context = {'snapshot_id': 'base', 'artifacts': {}, 'query_digest': repr({'search_budget': 5})}
+        want = m.result_sha256({'results': [], 'counts': {}}, context, m.builder_free_identity(self.MANIFEST))
+        self.assertEqual(got['page|g'], {'sha': want})      # the main call's context, not the sub-request's
+
+    def test_the_capture_unwraps_and_keeps_the_first_call(self):
+        from patterns import store_conditions as sc
+        original = sc.match
+        store = types.SimpleNamespace(manifest=self.MANIFEST)
+        calls = []
+        with patch.object(sc, 'match', lambda store, query, windows, *a, **k: calls.append(query) or {'context': {'q': query}}):
+            replaced = sc.match
+            with m.capture_main() as seen:
+                sc.match(store, 'main', {})
+                sc.match(store, 'sub', {}, conditions=None)
+            self.assertIs(sc.match, replaced)
+        self.assertIs(sc.match, original)
+        self.assertEqual(calls, ['main', 'sub'])
+        self.assertEqual((seen['context'], seen['query'], seen['identity']), ({'q': 'main'}, 'main', m.builder_free_identity(self.MANIFEST)))
+
+    def test_w4s_scope_names_every_path_and_needs_the_engine_and_the_store(self):
+        ok = [*m.ALLOWED_CHANGES_W4, *m.PATTERNS_W4, *m.W4_REPORTS, *m.RERUN_W4, *m.REPORTS.values(),
+              *(v[2] for v in m.REGENERATED.values()), 'patterns/test_store_alternatives.py', 'tools/test_w4_measure.py',
+              'demos/mockups/test_query_surface.cjs']
+        self.assertEqual(m.scope_w4_of(ok)['failure_total'], 0, m.scope_w4_of(ok))
+        self.assertEqual(len(m.RERUN_W4) + len(m.REGENERATED) + len(m.REPORTS), 41)      # plan 3.1: 27 + 5 + 9
+        bad = m.scope_w4_of(['patterns/trajectory_graph.py', 'patterns/execution_store.py', 'patterns/trajectory_times.py',
+                             'patterns/store_partial.py', 'patterns/a_new_module.py', 'demos/mockups/synthetic/generate.py',
+                             'demos/mockups/e3d_requests.cjs', 'demos/mockups/option_sweep.js', 'tools/e3d_measure.py',
+                             'verification/e1d-challenge-report.json', 'verification/d61c-compare-report.json',
+                             'patterns/sub/test_x.py'])
+        self.assertEqual(sorted(bad['untouched_changed']), ['demos/mockups/e3d_requests.cjs', 'demos/mockups/option_sweep.js',
+                                                          'demos/mockups/synthetic/generate.py', 'patterns/a_new_module.py',
+                                                          'patterns/store_partial.py', 'patterns/sub/test_x.py',
+                                                          'patterns/trajectory_times.py'])
+        self.assertEqual(bad['not_allowed'], ['tools/e3d_measure.py', 'verification/e1d-challenge-report.json',
+                                              'verification/d61c-compare-report.json'])
+        self.assertEqual(bad['failure_total'], 10)
+        vacuous = m.scope_w4_of(['tools/d61_measure.py', 'patterns/trajectory_graph.py'])
+        self.assertEqual((vacuous['served_changes_missing'], vacuous['failure_total']), (['patterns/execution_store.py'], 1))
+
+    def test_ruled_w4_reruns_with_its_scope_and_the_hosted_pass_compares_and_runs_no_gate(self):
+        committed, current = D61c.complete(self)
+        written, seen = {}, {}
+
+        def fake_ruled(args, commands=None, hosted_budget=False):
+            seen['scope'], seen['hosted_budget'] = commands['scope'], hosted_budget
+            m.MEMORY_TABLES_SEEN.extend([10, 10])
+            for name, report in current.items():
+                written[str(m.ROOT / m.REPORTS[name])] = report
+            return seen.get('code', 0)
+
+        def no_gate(*a, **k):
+            raise AssertionError(f'ruled_w4 ran a subprocess: {a}')
+
+        def run(code=0, memory_tables=10):
+            seen['code'] = code
+            from patterns import execution_store as es
+            with patch.object(m, 'merge_base', return_value=('abc', None)), patch.object(m, 'committed_reports', return_value=committed), \
+                    patch.object(m, 'ruled', fake_ruled), patch.object(m.subprocess, 'run', no_gate), \
+                    patch.object(es, 'TABLES', tuple(range(memory_tables))), \
+                    patch.object(m, 'write', lambda output, report: written.__setitem__(output, report)), \
+                    patch.object(Path, 'read_text', lambda self, *a, **k: json.dumps(written[str(self)])):
+                return m.ruled_w4(types.SimpleNamespace(node='node', output='/tmp/w4-d61.json'))
+        import contextlib
+        import io
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(run(), 0)
+            report = written['/tmp/w4-d61.json']
+            self.assertIs(seen['scope'], m.scope_w4)
+            self.assertTrue(seen['hosted_budget'])
+            self.assertEqual((report['profile'], report['failure_total'], report['base'], report['ruled_exit_code']),
+                             ('w4-d61-compare-1.0', 0, 'abc', 0))
+            self.assertNotIn('artifacts', report)          # not a bound report
+            self.assertEqual(set(report['rule_1_d61c']), {'rule_1_unchanged', 'rule_1_unchanged_hosted_budget',
+                                                          'rule_1_unchanged_on_ruled_templates'})
+            self.assertEqual(run(code=1), 1)
+            self.assertEqual(written['/tmp/w4-d61.json']['ruled_exit_code'], 1)
+            self.assertEqual(run(memory_tables=11), 1)     # the copy into memory not in force: a miss, recorded
+            self.assertTrue(written['/tmp/w4-d61.json']['memory_tables_seen']['problems'])
+            current['census'] = m.bind({**current['census'], 'requests': current['census'].get('requests', 0) + 1}, 'census')
+            self.assertEqual(run(), 1)
+            self.assertTrue(written['/tmp/w4-d61.json']['reports']['census']['differences'])
+
+    def test_ruled_w4_and_scope_w4_are_not_run_by_accident(self):
+        for argv in (['ruled_w4'], ['ruled_w4', '--ruled'], ['ruled_w4', '--ruled', '--output', str(m.ROOT / 'verification/x.json')],
+                     ['scope_w4']):
+            with self.assertRaises(SystemExit):
+                m.main(argv)
+        self.assertIs(m.COMMANDS['ruled_w4'], m.ruled_w4)
+        self.assertIs(m.COMMANDS['scope_w4'], m.scope_w4)
+
 
 class RegenerateTable(unittest.TestCase):
     """Every command of `regenerate`'s table parses against its own tool, without running a measurement."""

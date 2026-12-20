@@ -84,11 +84,16 @@ PRODUCERS = {
     'verification/d54-generator-census-report.json': {'entries': ['tools/d54_census.py'], 'how': 'profile'},
     'verification/d54-generator-timing-report.json': {'entries': ['tools/d54_census.py'], 'how': 'profile'},
     'verification/d60-stop-grouping-census-report.json': {'entries': ['demos/mockups/d60_stop_grouping.cjs'], 'how': 'profile'},
-    'verification/d61-arms-report.json': {'entries': ['tools/d61_measure.py::ruled_c'], 'how': 'table, per subcommand (D62 plan, finding 6)'},
-    'verification/d61-census-report.json': {'entries': ['tools/d61_measure.py::ruled_c'], 'how': 'table, per subcommand (D62 plan, finding 6)'},
-    'verification/d61-defects-report.json': {'entries': ['tools/d61_measure.py::ruled_c'], 'how': 'table, per subcommand (D62 plan, finding 6)'},
-    'verification/d61-latency-report.json': {'entries': ['tools/d61_measure.py::ruled_c'], 'how': 'table, per subcommand (D62 plan, finding 6)'},
-    'verification/d61-worlds-report.json': {'entries': ['tools/d61_measure.py::ruled_c'], 'how': 'table, per subcommand (D62 plan, finding 6)'},
+    'verification/d61-arms-report.json': {'entries': ['tools/d61_measure.py::ruled_c', 'tools/d61_measure.py::ruled_w4'],
+                                          'how': 'table, per subcommand (D62 plan, finding 6); W4 reruns it by ruled_w4'},
+    'verification/d61-census-report.json': {'entries': ['tools/d61_measure.py::ruled_c', 'tools/d61_measure.py::ruled_w4'],
+                                          'how': 'table, per subcommand (D62 plan, finding 6); W4 reruns it by ruled_w4'},
+    'verification/d61-defects-report.json': {'entries': ['tools/d61_measure.py::ruled_c', 'tools/d61_measure.py::ruled_w4'],
+                                          'how': 'table, per subcommand (D62 plan, finding 6); W4 reruns it by ruled_w4'},
+    'verification/d61-latency-report.json': {'entries': ['tools/d61_measure.py::ruled_c', 'tools/d61_measure.py::ruled_w4'],
+                                          'how': 'table, per subcommand (D62 plan, finding 6); W4 reruns it by ruled_w4'},
+    'verification/d61-worlds-report.json': {'entries': ['tools/d61_measure.py::ruled_c', 'tools/d61_measure.py::ruled_w4'],
+                                          'how': 'table, per subcommand (D62 plan, finding 6); W4 reruns it by ruled_w4'},
     'verification/d61c-compare-report.json': {'entries': ['tools/d61_measure.py::ruled_c'], 'how': 'table, per subcommand (D62 plan, finding 6)'},
     'verification/e0b-mention-time-arms-report.json': {'entries': ['tools/e0_measure.py'], 'how': 'table'},
     'verification/e0b-mention-time-defects-report.json': {'entries': ['tools/e0_measure.py'], 'how': 'table'},
@@ -191,6 +196,13 @@ _E0C_TREE_STATE = (
     "`evidence.stale_reports` in the frozen verdict. W4's change is to `fidelity_case` (with `record_fidelity`), which "
     'neither calls nor reads the gate. The edge is still a tree-state observation, and no rerun report\'s figure depends on '
     "the gate's code.")
+_D61_TREE_STATE = (
+    '`ruled_c` (`d61_measure.py:2309`, the gate call at `:2317`) and `rule_5_after` (`:2282`, the gate call at `:2289`, and the '
+    'gate module loaded for `tracked_reports`, `HISTORICAL` and `UNBOUND` at `:2290-2293`) run the gate, and `rule_5_before` and '
+    '`rule_5_after_of` read its output as pass/fail scope checks. `ruled_w4` runs no gate: its scope is `scope_w4` (in this '
+    'file), which reads `git diff` and `git ls-files` only. W4\'s changes (`result_sha256`, `capture_main`, `scope_w4` and '
+    "`ruled_w4`) touch no gate call. The gate's output enters only `d61c-compare-report`'s `rule_5_before_regeneration` (frozen in "
+    "W4) and `rule_5_after`'s own output, which is no committed report. The edge is still a tree-state observation.")
 EXEMPT = [
     {'producer': 'tools/e1_evaluate.py', 'from': 'tools/e0_measure.py', 'to': 'demos/mockups/e0_requests.cjs',
      'from_blob': 'da5570725cb3af066838bf54b58cd1fb4bce99a4', 'kind': 'run', 'reason': _E0_REQUESTS},
@@ -203,7 +215,7 @@ EXEMPT = [
     {'producer': 'tools/e0c_measure.py', 'from': 'tools/e0c_measure.py', 'to': 'tools/check_report_provenance.py',
      'from_blob': 'feff596f639c6b391c9ce717e051ad2a34e6fe59', 'kind': 'run', 'reason': _E0C_TREE_STATE},
     {'producer': 'tools/d61_measure.py', 'from': 'tools/d61_measure.py', 'to': 'tools/check_report_provenance.py',
-     'from_blob': 'b966564ae7b46607bdc9176da1b6f82a4ca9214f', 'kind': 'function', 'reason': _TREE_STATE},
+     'from_blob': 'ca222d27c4fe5f9640b064d296d53085075aac71', 'kind': 'function', 'reason': _D61_TREE_STATE},
 ]
 EXEMPT_EXACTLY = frozenset({
     ('tools/e1_evaluate.py', 'tools/e0_measure.py', 'demos/mockups/e0_requests.cjs'),
