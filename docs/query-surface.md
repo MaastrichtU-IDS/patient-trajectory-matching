@@ -63,6 +63,7 @@ sub-request refusal is prefixed `PARTIAL_` (`store_trajectory.py:467-471`).
 | Relaxations above 40 (6 hosted) | TOO_MANY_RELAXATIONS | `server.py:585-586` |
 | Hosted only: cost budget above 1 (and `search_budget` clamped to 1,000); a negative cost no longer buys past it, the engine refuses it (INVALID_COST, F5) | RELAXATION_BUDGET_ABOVE_HOSTED_MAX | `server.py:616-633` |
 | Query without a `relations` key | RELATIONS_REQUIRED | `store_trajectory.py:152` |
+| `count.within: "window"` in a request with an `index` block | INDEX_WINDOW_COUNT_UNSUPPORTED | `store_trajectory.py:191-193` |
 | `index_anchor` with a non-null `index` | INDEX_ANCHOR_AND_INDEX_TOGETHER | `store_trajectory.py:194` |
 | Request shape: keys, times in whole minutes within ±10⁹, `partial` a boolean, the index block's sides | REQUEST_FIELDS, TIME_MUST_BE_WHOLE_MINUTES, TIME_OUT_OF_RANGE, PARTIAL_MUST_BE_BOOLEAN, INDEX_MUST_NAME_ITS_RULE_AND_SIDES, INDEX_SIDE_MUST_NAME_A_STEP and others | `store_trajectory.py:146-202` |
 | Body too big, wrong type, bad JSON | BODY_TOO_LARGE, JSON_REQUIRED, LENGTH_REQUIRED, MALFORMED_REQUEST | `server.py:417-430` |
@@ -124,7 +125,7 @@ tests; edit it only together with the evidence and the tests.
 | Q9 | `widen_value` | A | A | A | A | A | A↑ | D | A | A |
 | Q10 | Nth / Nth-from-last occurrence (derived) | A · R:INVALID_CONDITION@profile-1.0 | A | A | A | A | A↑ | A | A | A |
 | Q11 | count within a span | A · R:INVALID_CONDITION@profile-1.0 | A | A | A | A | A | A | A · R:INDEX_OCCURRENCE_UNSUPPORTED@hidden-any · R:OCCURRENCE_ON_DERIVED_STEP@hidden-first | A |
-| Q12 | count within the window | A · R:INVALID_CONDITION@profile-1.0 | A | A | A | A | A | A | F2 | A |
+| Q12 | count within the window | A · R:INVALID_CONDITION@profile-1.0 | A | A | A | A | A | A | R:INDEX_WINDOW_COUNT_UNSUPPORTED | A |
 | Q13 | `widen_count` (optionally to a wider concept) | A · R:INVALID_VALUE_RELAXATION@profile-1.0 | A | A | A | A | A | D | A | A |
 | Q14 | rise or fall (relative condition) | R:INVALID_CONDITION | A | A | A | A | S | A | A · R:INDEX_OCCURRENCE_UNSUPPORTED@hidden-any · R:OCCURRENCE_ON_DERIVED_STEP@hidden-first | A |
 | Q15 | `widen_factor` | R:INVALID_CONDITION · R:INVALID_VALUE_RELAXATION@no-relative-step | A · R:FACTOR_RELAXATION_MUST_WIDEN@larger-factor | A | A | A | S | D | A | A |
@@ -137,7 +138,7 @@ tests; edit it only together with the evidence and the tests.
 <!-- composition:end -->
 
 <!-- composition-counts:start -->
-Parsed by `test_query_surface.py`: 21 rows, 189 cells, 233 verdicts (44 sub-cases beyond each cell's first): 149 `A`, 12 `A↑`, 47 `R:CODE`, 2 `S`, 4 `D`, 1 `NC`, 2 `NO`, 12 `—`, 4 findings.
+Parsed by `test_query_surface.py`: 21 rows, 189 cells, 233 verdicts (44 sub-cases beyond each cell's first): 149 `A`, 12 `A↑`, 48 `R:CODE`, 2 `S`, 4 `D`, 1 `NC`, 2 `NO`, 12 `—`, 3 findings.
 <!-- composition-counts:end -->
 
 **How the cells are run** (`test_query_surface.py`, item 4). Every triple in columns B to IX has a request, run in process
@@ -263,7 +264,8 @@ column of every row is named.
 - RF to GC: `rc:145-146`, as 1.1's derived count.
 - CNT: narrows inside the window (`cnt:13-15`).
 - PT: a counted step with its condition (`sp:111`).
-- IX: **F2** (`hull:269-317` narrows; `st:409-417` matches on the narrowed windows). The page never sends this shape: it keeps
+- IX: R:INDEX_WINDOW_COUNT_UNSUPPORTED (F2, fixed: `check_request` refuses it; the store would have counted on the hull's
+  narrowed window, `hull:269-317`, `st:409-417`). The page never sends this shape: it keeps
   D49's point window (INDEX_PERIOD_COUNT_UNSUPPORTED, `sr:259`).
 - BR: counts inside the page's period (`app:190-191`).
 
@@ -326,7 +328,7 @@ column of every row is named.
 
 **Q19, index block.**
 - B to GC: once narrowed, the matched request is routed like any other (`st:406-417`).
-- CNT: runs on the narrowed windows (see F2).
+- CNT: runs on the narrowed windows (a count within the window is refused with an index block, F2).
 - PT: the hidden steps are fixed in every part, and each sub-request is simplified (`sp:170-172`, `st:449-463`).
 - IX: refusals by name: INDEX_MUST_NAME_ITS_RULE_AND_SIDES and INDEX_SIDE_MUST_NAME_A_STEP (`st:179-189`), INDEX_STEP_MALFORMED
   and INDEX_OCCURRENCE_UNSUPPORTED (`hull:87-123`), INDEX_CONCEPT_UNKNOWN and INDEX_EXCLUDE_KINDS_UNKNOWN (`hull:135-149`).
@@ -370,11 +372,14 @@ low.
   - Pinned (Q8 × IX @hidden-step): the period's end at the first weight of at least 15 kg, a seizure before it. Patients go
     `exact` without the block to `none` with it. A second pin: an Nth-2 hidden END step with a value condition.
   - The hull's docstring says the request then "matches exactly what it matches over the base window" (`hull:17-19`).
-- **F2. A count "within the window" reads the narrowed hull.**
+- **F2. A count "within the window" reads the narrowed hull. Fixed in W4: refused INDEX_WINDOW_COUNT_UNSUPPORTED.**
   - With an `index` block, the store gets the narrowed window (`st:409-417`), so the count runs from the hull's start.
-  - Pinned (Q12 × IX): at least three seizures within the window, the start at the first Dravet diagnosis, coded only.
-    Patients go `exact` without the block to `none` or `possible` with it.
-  - The page writes D49's point window instead (INDEX_PERIOD_COUNT_UNSUPPORTED, `sr:259`).
+  - The right reading counts within each world's period, which is W6-sized; so `check_request` refuses a request with an
+    `index` block and any `count.within: "window"`, INDEX_WINDOW_COUNT_UNSUPPORTED, `by: server` (not the page's
+    INDEX_PERIOD_COUNT_UNSUPPORTED, `sr:259`, which names a different shape).
+  - Pinned (Q12 × IX): at least three seizures within the window, the start at the first Dravet diagnosis, coded only, is
+    refused; it was `exact` without the block and `none` or `possible` with it. Without the block it is answered, and a count
+    within a span beside the block is unchanged.
 - **F3. A relaxation on a hidden step that c2 merges is refused INVALID_RELAXATION_FIELDS.**
   - c2 (`simp:176-199`) checks that the user step is not named by a relaxation, but not the hidden step. After the merge, the
     relaxation names a step that no longer exists, and the engine refuses the rewritten request (`tg:125`).
@@ -406,7 +411,7 @@ low.
     unchanged. The schema rejects both. Pinned by the agreement test.
 
 **Where the fixes belong** (roadmap W4, with the owner's OK, as a separable commit): refuse each shape by name in
-`store_trajectory.check_request`, or make `index_hull` and `index_simplify` honour F1, F2 and F4, and make the engine refuse
+`store_trajectory.check_request`, or make `index_hull` and `index_simplify` honour F1 and F4, and make the engine refuse
 F5 and F7 and the converter refuse or default F6. Either way, the bound reports the W4 plan names are regenerated.
 
 ## 6. The in-browser matcher's role

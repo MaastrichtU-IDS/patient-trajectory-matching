@@ -12,7 +12,7 @@ store, the counts pass, partial matches, the index rewrite and the page's own ma
    it exactly) (F5 to F7 are fixed: each is refused by name), so a new disagreement shows up as a failure;
 4. every cell of the table in columns B to IX, through `TrajectoryStore.match` in process, with the verdict the table gives
    (the `A` verdicts of the condition and relaxation rows also differ from the same request with the feature removed). The
-   findings F1 to F4 are pinned as they are today (F5 to F7 are fixed); each failure message says what to update when one is fixed (roadmap W4).
+   findings F1, F3 and F4 are pinned as they are today (F2 and F5 to F7 are fixed); each failure message says what to update when one is fixed (roadmap W4).
 
 The BR column (the page's matcher) is `test_query_surface.cjs`. Synthetic data only; the store is built once, outside the
 repository, and removed at the end. Run after `synthetic/generate.py`, with DuckDB and jsonschema installed.
@@ -635,7 +635,9 @@ def q12(c, on=True):
 
 
 def q13(c, on=True):
-    return ask(c, [SEIZURE, SCB], [after('r', 'A', 'B')], conds={'A': {'count': {'at_least': 8, 'within': 'window'}}},
+    # IX: a count within the window beside an index block is refused (F2), so IX counts within a span as long as the window
+    within = {'span': 10 * YEAR} if c == 'IX' else 'window'
+    return ask(c, [SEIZURE, SCB], [after('r', 'A', 'B')], conds={'A': {'count': {'at_least': 8, 'within': within}}},
                crelax=[{'id': 'n', 'kind': 'widen_count', 'step': 'A', 'cost': '0.5', 'at_least': 4}] if on else None,
                budget='1' if on else '0')
 
@@ -690,6 +692,8 @@ def q19(c, on=True):
         q['steps'].append(s(HIDDEN, 'seizure', 'first'))
         q['relations'] += [after(f'index:scope-start:{u}', HIDDEN, u) for u in ('A', 'B')]
         spec['index'] = {'rule': 'index_anchor_v1', 'start': {'step': HIDDEN, 'offset': 0}, 'end': None}
+        if c == 'CNT':   # the companion count may not be within the window beside an index block (F2)
+            spec['conditions']['steps']['N'] = {'count': {**COMPANION[1]['count'], 'within': {'span': 10 * YEAR}}}
     return spec
 
 
@@ -819,8 +823,8 @@ def build_cells():
                                                'OCCURRENCE_ON_GENE_STEP')
     out['Q19', 'IX', 'unknown-concept'] = refused(hidden_request('no_such_concept', 'first'), 'INDEX_CONCEPT_UNKNOWN')
     out['Q19', 'IX', 'any-hidden'] = refused(hidden_request('seizure', 'any'), 'INDEX_OCCURRENCE_UNSUPPORTED')
-    # Q12 on IX: F2.
-    out['Q12', 'IX', ''] = cell(f2_request())
+    # Q12 on IX: a count within the window beside an index block (F2, fixed).
+    out['Q12', 'IX', ''] = refused(f2_request(), 'INDEX_WINDOW_COUNT_UNSUPPORTED', 'server')
     # Q14, Q15: B refuses the relative condition; Q15's other sub-cases.
     out['Q14', 'B', ''] = refused(q14('B'), 'INVALID_CONDITION')
     out['Q15', 'B', ''] = refused(q15('B'), 'INVALID_CONDITION')
@@ -1047,7 +1051,7 @@ class GridTests(unittest.TestCase):
     def test_the_findings_are_where_the_grid_says(self):
         found = {k: v for k, v in self.table.items() if kind(v) == 'F'}
         self.assertEqual(found, {('Q6', 'IX', 'hidden-step-merged'): 'F3', ('Q6', 'IX', 'hidden-step-widened'): 'F4',
-                                 ('Q8', 'IX', 'hidden-step'): 'F1', ('Q12', 'IX', ''): 'F2'})
+                                 ('Q8', 'IX', 'hidden-step'): 'F1'})
 
     # --- the findings, pinned as they are today (roadmap W4 fixes them)
 
@@ -1065,10 +1069,13 @@ class GridTests(unittest.TestCase):
         diff = changed(answer(without_index(spec)), answer(spec))
         self.assertTrue(any(a == 'exact' and b == 'none' for a, b in diff.values()), fixed('F1'))
 
-    def test_f2_a_count_within_the_window_reads_the_narrowed_hull(self):
+    def test_f2_a_count_within_the_window_beside_an_index_block_is_refused(self):
+        """F2 (doc §5), fixed: `check_request` refuses `count.within: "window"` with an `index` block,
+        INDEX_WINDOW_COUNT_UNSUPPORTED (`by: server`); without the block the same request is answered, and a count within a
+        span is still answered beside the block."""
         spec = cells()['Q12', 'IX', '']['spec']
-        diff = changed(answer(without_index(spec)), answer(spec))
-        self.assertTrue(any(a == 'exact' and b in ('none', 'possible') for a, b in diff.values()), fixed('F2'))
+        self.assertEqual(refusal(spec), ('INDEX_WINDOW_COUNT_UNSUPPORTED', 'server'))
+        self.assertIsNone(refusal(without_index(spec)))
 
     def test_f3_a_relaxation_on_a_merged_hidden_step_is_refused_under_another_code(self):
         spec = cells()['Q6', 'IX', 'hidden-step-merged']['spec']

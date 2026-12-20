@@ -188,6 +188,9 @@ def check_request(spec, patient_ids):
                 require(isinstance(x, dict) and set(x) == {'step', 'offset'} and x['step'] in steps, 'INDEX_SIDE_MUST_NAME_A_STEP')
                 _minutes(x['offset'], 'TIME_MUST_BE_WHOLE_MINUTES')
         require(index['start'] is not None or index['end'] is not None, 'INDEX_SIDE_MUST_NAME_A_STEP')
+        # F2: a count "within the window" would read the hull's narrowed window, not each world's period
+        require(not any(isinstance(raw.get('count'), dict) and raw['count'].get('within') == 'window'
+                        for raw in (conditions or {}).get('steps', {}).values()), 'INDEX_WINDOW_COUNT_UNSUPPORTED')
     point = spec.get('index_anchor')
     if point is not None:  # D52: a period kept as D49's point window, and why (echoed in the answer for the page)
         require(isinstance(point, dict) and set(point) == {'mode', 'reason'} and point['mode'] == 'point'
