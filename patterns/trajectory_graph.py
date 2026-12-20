@@ -974,13 +974,20 @@ def _tree_assign(step_ids, adjacency, domains, arcs, times):
     return {s: r[_EVENT] for s, r in binding.items()}
 
 
-def _backtrack(order, domains, accept, budget):
-    """First binding in candidate order that `accept` admits at every prefix; or None."""
+def _backtrack(order, domains, accept, budget, refutes_every=None):
+    """First binding in candidate order that `accept` admits at every prefix; or None. `refutes_every(binding, step,
+    candidates)`, if given, may say that `accept` admits none of the last step's candidates: they are then passed over
+    spending the same steps, so the search, its steps and its binding are unchanged."""
     binding = {}
     def walk(k):
         if k == len(order):
             return True
         step = order[k]
+        if refutes_every is not None and k == len(order) - 1 and refutes_every(binding, step, domains[step]):
+            for _ in domains[step]:
+                if not budget.spend() or budget.steps > budget.limit:
+                    return False
+            return False
         for event in domains[step]:
             if not budget.spend():
                 return False
@@ -1454,6 +1461,133 @@ def _refused(scopes, memo, tag, binding, facts, times):
     return False
 
 
+# W4 (L2): the exact phase with order facts refuses complete bindings by the bounds of one network over every candidate
+# at once (`_ModelBounds`), and skips a last step none of whose candidates survives them. A switch, for the test that
+# shows it changes no answer; a module global that worker processes never see changed.
+_MODEL = True
+
+
+class _ModelBounds:
+    """W4 (L2): bounds that every complete binding's certainty network obeys, for the exact phase with order facts.
+
+    The network has the time zero, the anchors and the variables of every candidate of every step; the times' own
+    distances between each pair (`Times.gap`: the times are a minimal network, so these are its shortest paths, and
+    its ranges are the distances to and from zero); and every fact over every pair of candidates it applies to. A
+    binding's certainty network (`_certain_jointly`: its variables' ranges and linked distances, and the facts it
+    meets) has a subset of its variables and of its edges, so each of its distances is at least the model's. Where
+    the model is feasible, a constraint whose bound in the model already exceeds the constraint's is certain in no
+    binding: the binding is refused, as `_certain_jointly` refuses it. Nothing is concluded where the model is not
+    feasible, and a binding the model does not refuse meets the whole test as before.
+
+    The facts' edges are added by head: every edge into one variable at once, then the paths through it, which is
+    the shortest paths of the network with them when the network before is closed (a shortest path enters the head
+    once). The model is built only after `late` complete bindings have been tested (at least `LATE`, more for more
+    variables: a build costs about as much as n * n / 128 tests, so that a search that ends early pays nothing for
+    it), and not at all when the facts have more than `HEADS` heads."""
+
+    HEADS = 4
+    LATE = 8
+
+    def __init__(self, times, step_ids, domains, constraints, facts):
+        self.times, self.step_ids, self.domains, self.facts = times, step_ids, domains, facts
+        self.constraints = [c for c in constraints if c.hi != INF or c.lo != -INF]
+        self.index, self.distance, self.tested, self.passing = None, None, 0, {}
+        nodes = {v for s in step_ids for e in domains[s] for v in (e.sv, e.fv)}
+        self.late = max(self.LATE, len(nodes) ** 2 // 128)
+
+    def _build(self):
+        times = self.times
+        nodes = sorted({v for s in self.step_ids for e in self.domains[s] for v in (e.sv, e.fv)})
+        nodes += [('anchor', a) for a in ANCHORS]
+        index = {v: k + 1 for k, v in enumerate(nodes)}  # 0 is the time zero
+        n = len(nodes) + 1
+        # d[i][j] bounds value(j) - value(i): `Times.gap`, the latest of j less the earliest of i unless the two are
+        # linked; 0 on the diagonal; row and column 0 the ranges.
+        his = [0] + [times.dom[v][1] for v in nodes]
+        los = [0] + [times.dom[v][0] for v in nodes]
+        d = [[h - lo for h in his] for lo in los]
+        components = {}
+        for v, k in index.items():
+            if times.component[v] in times.distance:  # linked to the others of its component (`Times.linked`)
+                components.setdefault(times.component[v], []).append((v, k))
+        for members in components.values():
+            for u, i in members:
+                for v, j in members:
+                    d[i][j] = times.gap(u, v)
+        for k in range(n):
+            d[k][k] = 0
+        heads = {}
+        for c in self.facts:
+            for ex in self.domains[c.x[0]]:
+                x = index[_var(c.x, {c.x[0]: ex})]
+                for ey in self.domains[c.y[0]]:
+                    if not c.applies_to(ey, times):
+                        continue
+                    y = index[_var(c.y, {c.y[0]: ey})]
+                    if c.hi != INF:
+                        heads.setdefault(y, []).append((x, c.hi))
+                    if c.lo != -INF:
+                        heads.setdefault(x, []).append((y, -c.lo))
+        if len(heads) > self.HEADS:
+            return False
+        for h, arcs in heads.items():
+            column = [min([row[h]] + [row[t] + w for t, w in arcs]) for row in d]
+            for i in range(n):
+                d[i][h] = column[i]
+            if d[h][h] < 0:
+                return False
+            dh = d[h]
+            for i in range(n):
+                dih = d[i][h]
+                if dih != INF:
+                    d[i] = [a if a <= dih + b else dih + b for a, b in zip(d[i], dh)]
+        if any(d[k][k] < 0 for k in range(n)):
+            return False
+        self.index, self.distance = index, d
+        return True
+
+    def _ready(self):
+        if self.distance is None and self.index is None:
+            self.tested += 1
+            if self.tested < self.late:
+                return False
+            if not self._build():
+                self.index = False
+                return False
+        return self.distance is not None
+
+    def _exceeds(self, c, binding):
+        i, j = self.index[_var(c.x, binding)], self.index[_var(c.y, binding)]
+        return (c.hi != INF and self.distance[i][j] > c.hi) or (c.lo != -INF and self.distance[j][i] > -c.lo)
+
+    def refutes(self, binding):
+        """Whether the model shows the complete binding certain in no choice of its times (`_certain_jointly` False)."""
+        return self._ready() and any(self._exceeds(c, binding) for c in self.constraints)
+
+    def survivors(self, binding, step, candidates):
+        """The positions of the `candidates` of `step` (the search's last step; `binding` binds every other step) that
+        `refutes` leaves, or None before the model is built. The constraints not naming `step` are read once; those
+        naming it give the candidates they leave, memoised by the event of the other step they name."""
+        if self.distance is None:
+            return None
+        if any(self._exceeds(c, binding) for c in self.constraints if step not in (c.x[0], c.y[0])):
+            return frozenset()
+        alive = frozenset(range(len(candidates)))
+        for k, c in enumerate(self.constraints):
+            if step not in (c.x[0], c.y[0]):
+                continue
+            other = c.y[0] if c.x[0] == step else c.x[0]
+            key = (k, id(binding[other]) if other in binding else None)
+            left = self.passing.get(key)
+            if left is None:
+                left = self.passing[key] = frozenset(
+                    i for i, e in enumerate(candidates) if not self._exceeds(c, {**binding, step: e}))
+            alive &= left
+            if not alive:
+                break
+        return alive
+
+
 def _exact_with_facts(times, plan, base, facts, budget, step_ids):
     """The exact phase of the envelope search with order facts (D31, second attempt): the first binding of `base`
     (each covered unsafe step on its envelope point, safe ones on theirs) whose every constraint is certain over the
@@ -1469,16 +1603,24 @@ def _exact_with_facts(times, plan, base, facts, budget, step_ids):
         return {'found': False, 'complete': True, 'method': 'arc_consistency_with_order_facts'}
     domains = {s: [r[_EVENT] for r in domains[s]] for s in step_ids}
     n = len(step_ids)
-    scopes, memo = _scopes(constraints, facts, step_ids), {}  # W4 (L2): a complete binding first meets `_refused`
+    # W4 (L2): a complete binding first meets `_refused` and the model's bounds (`_ModelBounds`), then its certainty,
+    # then its feasibility with the constraints: each refusal is one the test as it stood gives (both must hold).
+    scopes, memo = _scopes(constraints, facts, step_ids), {}
+    model = _ModelBounds(times, step_ids, domains, constraints, facts) if _MODEL else None
     def accept(b):
-        if _SCOPED and len(b) == n and _refused(scopes, memo, None, b, facts, times):
+        if len(b) < n:
+            return feasible(b, constraints + _applying(facts, b, times), times).feasible
+        if _SCOPED and _refused(scopes, memo, None, b, facts, times):
             return False
-        if not feasible(b, constraints + _applying(facts, b, times), times).feasible:
+        if model is not None and model.refutes(b):
             return False
-        return len(b) < n or _certain_jointly(b, constraints, facts, times)
+        if not _certain_jointly(b, constraints, facts, times):
+            return False
+        return feasible(b, constraints + _applying(facts, b, times), times).feasible
     meter = _meter(budget, lambda: _hull_refutes(step_ids, domains, constraints, facts, times))
     order = sorted(step_ids, key=lambda s: len(domains[s]))
-    found = _backtrack(order, domains, accept, meter)
+    found = _backtrack(order, domains, accept, meter,
+                       None if model is None else lambda b, step, cands: model.survivors(b, step, cands) == frozenset())
     out = {'found': found is not None, 'complete': found is not None or meter.steps <= meter.limit,
            'method': 'bounded_backtracking_with_order_facts', 'search_steps': meter.steps}
     if getattr(meter, 'refuted', False):
@@ -1779,18 +1921,34 @@ def _split_exact(times, plan, budget, step_ids, split, safe, targets, scenarios)
     domains = {s: [r[_EVENT] for r in domains[s]] for s in rest}
     n = len(rest)
 
-    scopes = [_scopes(constraints, facts, step_ids) for _, _, _, facts in scenarios]  # W4 (L2): `_refused`, per scenario
+    # W4 (L2): per scenario, `_refused` and the model's bounds (`_ModelBounds`, each split step on its target) first.
+    scopes = [_scopes(constraints, facts, step_ids) for _, _, _, facts in scenarios]
     memo = {}
+    points = [{s: override[s][0][_EVENT] for s in split} for _, _, override, _ in scenarios]
+    models = [_ModelBounds(view, step_ids, {**domains, **{s: [e] for s, e in points[k].items()}}, constraints, facts)
+              for k, (_, view, _, facts) in enumerate(scenarios)] if _MODEL else []
 
     def every(b):
         for k, (chosen, view, override, facts) in enumerate(scenarios):
-            full = dict(b)
-            full.update({s: override[s][0][_EVENT] for s in split})
+            full = {**b, **points[k]}
             if _SCOPED and _refused(scopes[k], memo, k, full, facts, view):
+                return False
+            if models and models[k].refutes(full):
                 return False
             if not _certain_jointly(full, constraints, facts, view):
                 return False
         return True
+
+    def refutes_every(b, step, candidates):
+        """Whether some scenario's model refutes each candidate of the last step: `every` then refuses each."""
+        alive = frozenset(range(len(candidates)))
+        for k, model in enumerate(models):
+            left = model.survivors({**b, **points[k]}, step, candidates)
+            if left is not None:
+                alive &= left
+            if not alive:
+                return True
+        return False
 
     def accept(b):
         if not all(certain(c, b, times) for c in constraints if all(t[0] in ANCHORS or t[0] in b for t in (c.x, c.y))):
@@ -1798,7 +1956,8 @@ def _split_exact(times, plan, budget, step_ids, split, safe, targets, scenarios)
         return len(b) < n or every(b)
     meter = Budget(budget)
     if n:
-        found = _backtrack(sorted(rest, key=lambda s: len(domains[s])), domains, accept, meter)
+        found = _backtrack(sorted(rest, key=lambda s: len(domains[s])), domains, accept, meter,
+                           refutes_every if models else None)
     else:
         found = {} if every({}) else None
     out = {'found': found is not None, 'complete': found is not None or meter.steps <= meter.limit,

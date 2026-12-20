@@ -2404,5 +2404,97 @@ class ScopedCertaintyTests(unittest.TestCase):
         self.assertTrue(tg._refused(narrow, {}, None, binding, facts, times))
 
 
+class ModelBoundsTests(unittest.TestCase):
+    """W4 (L2): the exact phases with facts refuse a complete binding by the bounds of one network over every candidate
+    (`_ModelBounds`), and pass over a last step none of whose candidates survives them. Every refusal and every
+    candidate passed over is one `_certain_jointly` refuses, in both phases (D31's `_exact_with_facts`, D35's
+    `_split_exact`); no answer changes (the switch `_MODEL`, with `_SCOPED`); and a model without the facts, or with
+    them reversed, is caught. The model is built at the first complete binding here (`LATE`), so that the small cases
+    use it."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = envelope_cases() + split_cases()
+
+    def setUp(self):
+        self.late, tg._ModelBounds.LATE = tg._ModelBounds.LATE, 1
+
+    def tearDown(self):
+        tg._ModelBounds.LATE = self.late
+
+    def check(self, build=None):
+        """{(phase, what): count}, and the refusals `_certain_jointly` does not make, over every case."""
+        seen, wrong, phase = Counter(), [], ['envelope']
+        refutes, survivors, inner_build, split = (tg._ModelBounds.refutes, tg._ModelBounds.survivors,
+                                                  tg._ModelBounds._build, tg._split_exact)
+        def spy_refutes(model, b):
+            out = refutes(model, b)
+            seen[(phase[-1], 'refuted' if out else 'tested')] += 1
+            if out and tg._certain_jointly(b, model.constraints, model.facts, model.times):
+                wrong.append(('refutes', phase[-1], sorted(b)))
+            return out
+        def spy_survivors(model, b, step, candidates):
+            out = survivors(model, b, step, candidates)
+            if out is not None:
+                for i, e in enumerate(candidates):
+                    if i not in out:
+                        seen[(phase[-1], 'passed over')] += 1
+                        if tg._certain_jointly({**b, step: e}, model.constraints, model.facts, model.times):
+                            wrong.append(('survivors', phase[-1], sorted(b)))
+            return out
+        def spy_split(*a):
+            phase.append('split')
+            try:
+                return split(*a)
+            finally:
+                phase.pop()
+        tg._ModelBounds.refutes, tg._ModelBounds.survivors, tg._split_exact = spy_refutes, spy_survivors, spy_split
+        if build is not None:
+            tg._ModelBounds._build = lambda model: build(model, inner_build)
+        try:
+            for q, p in self.cases:
+                tg.match(q, p)
+        finally:
+            tg._ModelBounds.refutes, tg._ModelBounds.survivors, tg._split_exact = refutes, survivors, split
+            tg._ModelBounds._build = inner_build
+        return seen, wrong
+
+    def test_every_refusal_is_certaintys_and_both_phases_refuse(self):
+        seen, wrong = self.check()
+        self.assertEqual(wrong, [])
+        for key in (('envelope', 'refuted'), ('split', 'refuted'), ('envelope', 'passed over'), ('split', 'passed over')):
+            self.assertGreater(seen[key], 20, (key, seen))
+
+    def test_no_answer_changes(self):
+        for i, (q, p) in enumerate(self.cases):
+            new = tg.match(q, p)
+            tg._MODEL = tg._SCOPED = False
+            try:
+                old = tg.match(q, p)
+            finally:
+                tg._MODEL = tg._SCOPED = True
+            with self.subTest(case=i):
+                self.assertEqual(new, old, (q, p))
+
+    def test_planted_defects_in_the_model(self):
+        def without_facts(model, build):
+            facts, model.facts = model.facts, []
+            try:
+                return build(model)
+            finally:
+                model.facts = facts
+        def reversed_facts(model, build):
+            facts = model.facts
+            model.facts = [replace(c, x=c.y, y=c.x) for c in facts]
+            try:
+                return build(model)
+            finally:
+                model.facts = facts
+        for name, planted in (('the model without the facts', without_facts),
+                              ('the model with the facts reversed', reversed_facts)):
+            with self.subTest(defect=name):
+                self.assertGreater(len(self.check(planted)[1]), 0)
+
+
 if __name__ == '__main__':
     unittest.main()
