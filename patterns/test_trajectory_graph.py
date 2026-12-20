@@ -2320,5 +2320,89 @@ class HullCheckTests(unittest.TestCase):
                 self.assertGreater(caught + wrong, 0)
 
 
+class ScopedCertaintyTests(unittest.TestCase):
+    """W4 (L2): `_refused`, a complete binding's joint certainty tested on each constraint group's scope (its steps and
+    every step a fact names) and memoised, refuses exactly where `_certain_jointly` over the whole binding refuses some
+    group, in both exact phases with facts (D31's `_exact_with_facts`, D35's `_split_exact`), and so changes no answer
+    (the switch `_SCOPED`). Each part of the argument is needed: facts left out of a scope's network, a memo keyed
+    without the scope's events, or a scope without the steps the facts name, each refuses a binding the whole test
+    accepts."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = envelope_cases() + split_cases()
+
+    def refusals(self, refused=None):
+        """{(phase, refused): calls}, and the calls where `refused` (default `_refused`) and the whole binding's test
+        disagree, over every case."""
+        seen, disagree, inner = Counter(), [], tg._refused
+        planted = refused or inner
+        def spy(scopes, memo, tag, binding, facts, times):
+            out = planted(scopes, memo, tag, binding, facts, times)
+            whole = any(not tg._certain_jointly(binding, group, facts, times) for _, group in scopes)
+            seen[('split' if tag is not None else 'envelope', out)] += 1
+            if out != whole:
+                disagree.append((tag, sorted(binding)))
+            return out
+        tg._refused = spy
+        try:
+            for q, p in self.cases:
+                tg.match(q, p)
+        finally:
+            tg._refused = inner
+        return seen, disagree
+
+    def test_a_refusal_is_the_whole_bindings_and_both_phases_refuse(self):
+        seen, disagree = self.refusals()
+        self.assertEqual(disagree, [])
+        self.assertGreater(seen[('envelope', True)], 40, seen)
+        self.assertGreater(seen[('split', True)], 80, seen)
+
+    def test_no_answer_changes(self):
+        for i, (q, p) in enumerate(self.cases):
+            new = tg.match(q, p)
+            tg._SCOPED = False
+            try:
+                old = tg.match(q, p)
+            finally:
+                tg._SCOPED = True
+            with self.subTest(case=i):
+                self.assertEqual(new, old, (q, p))
+
+    def test_planted_defects_in_the_scoped_test(self):
+        inner = tg._refused
+        without_facts = lambda scopes, memo, tag, binding, facts, times: inner(scopes, {}, tag, binding, [], times)
+        unkeyed = {}
+        def keyed_without_events(scopes, memo, tag, binding, facts, times):
+            for scope, group in scopes:
+                if (tag, scope) not in unkeyed:
+                    unkeyed[(tag, scope)] = tg._certain_jointly({s: binding[s] for s in scope}, group, facts, times)
+                if not unkeyed[(tag, scope)]:
+                    return True
+            return False
+        for name, planted in (('facts left out of a scope', without_facts),
+                              ('a memo keyed without the events', keyed_without_events)):
+            unkeyed.clear()
+            with self.subTest(defect=name):
+                self.assertGreater(len(self.refusals(planted)[1]), 0)
+
+    def test_a_fact_through_a_step_the_constraint_does_not_name(self):
+        """B - A >= 0 is certain only through the facts A <= H <= B; X is named by nothing. The scope of the constraint
+        is A, H and B (not every step, so `_refused` tests it), and it is certain there; without H it is not."""
+        times = tg.patient_times(patient([event('a', 'K', (0, 10)), event('h', 'K', (0, 10)), event('b', 'K', (0, 10)),
+                                          event('x', 'K', (0, 10))], (0, 10)))
+        binding = {s: e for s, e in zip('AHBX', times.events)}
+        facts = [tg.OrderFact(('A', 's'), ('H', 's'), 0, math.inf, 'order'),
+                 tg.OrderFact(('H', 's'), ('B', 's'), 0, math.inf, 'order')]
+        constraint = tg.Constraint(('A', 's'), ('B', 's'), 0, math.inf, 'r')
+        scopes = tg._scopes([constraint], facts, list('AHBX'))
+        self.assertEqual(scopes, [(('A', 'H', 'B'), [constraint])])
+        self.assertTrue(tg._certain_jointly(binding, [constraint], facts, times))
+        self.assertFalse(tg._refused(scopes, {}, None, binding, facts, times))
+        narrow = tg._scopes([constraint], [], list('AHBX'))
+        self.assertEqual(narrow, [(('A', 'B'), [constraint])])
+        self.assertTrue(tg._refused(narrow, {}, None, binding, facts, times))
+
+
 if __name__ == '__main__':
     unittest.main()

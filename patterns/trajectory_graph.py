@@ -1417,6 +1417,43 @@ def _certain_jointly(binding, constraints, facts, times):
     return True
 
 
+# W4 (L2): complete bindings of the exact phases with facts (`_exact_with_facts`, `_split_exact`) first meet `_refused`. A
+# switch, for the test that shows it changes no answer; a module global that worker processes never see changed.
+_SCOPED = True
+
+
+def _scopes(constraints, facts, step_ids):
+    """W4 (L2): the constraints grouped by scope, smallest first: a constraint's scope is the steps it names and every
+    step a fact names, in `step_ids` order. A group whose scope is every step is left out (`_refused` would only repeat
+    `_certain_jointly`)."""
+    named = {t[0] for c in facts for t in (c.x, c.y) if t[0] not in ANCHORS}
+    groups = {}
+    for c in constraints:
+        scope = tuple(s for s in step_ids if s in named or s in (c.x[0], c.y[0]))
+        if len(scope) < len(step_ids):
+            groups.setdefault(scope, []).append(c)
+    return sorted(groups.items(), key=lambda g: len(g[0]))
+
+
+def _refused(scopes, memo, tag, binding, facts, times):
+    """W4 (L2): whether some group of `_scopes` is not certain jointly (`_certain_jointly`) over its scope's part of a
+    complete binding; each answer memoised by `tag` (what else the network depends on), the scope and its steps' events.
+    Exactly when that holds, `_certain_jointly` over the whole binding is False for the group: beyond the scope's
+    network, the whole one adds only variables tied by the times' own ranges and distances, a minimal network (the
+    facts name the scope's steps alone, and the constraints are not in it), so a path through them is never shorter
+    than the times' own distance between its ends, which the scope's network already gives (an edge if linked, else
+    through zero), and its feasibility and every bound inside the scope are the same. A refusal therefore refuses no
+    binding the whole test accepts, and a binding no group refuses goes on to that test unchanged."""
+    for scope, group in scopes:
+        key = (tag, scope, tuple(id(binding[s]) for s in scope))
+        ok = memo.get(key)
+        if ok is None:
+            ok = memo[key] = _certain_jointly({s: binding[s] for s in scope}, group, facts, times)
+        if not ok:
+            return True
+    return False
+
+
 def _exact_with_facts(times, plan, base, facts, budget, step_ids):
     """The exact phase of the envelope search with order facts (D31, second attempt): the first binding of `base`
     (each covered unsafe step on its envelope point, safe ones on theirs) whose every constraint is certain over the
@@ -1432,7 +1469,10 @@ def _exact_with_facts(times, plan, base, facts, budget, step_ids):
         return {'found': False, 'complete': True, 'method': 'arc_consistency_with_order_facts'}
     domains = {s: [r[_EVENT] for r in domains[s]] for s in step_ids}
     n = len(step_ids)
+    scopes, memo = _scopes(constraints, facts, step_ids), {}  # W4 (L2): a complete binding first meets `_refused`
     def accept(b):
+        if _SCOPED and len(b) == n and _refused(scopes, memo, None, b, facts, times):
+            return False
         if not feasible(b, constraints + _applying(facts, b, times), times).feasible:
             return False
         return len(b) < n or _certain_jointly(b, constraints, facts, times)
@@ -1739,10 +1779,15 @@ def _split_exact(times, plan, budget, step_ids, split, safe, targets, scenarios)
     domains = {s: [r[_EVENT] for r in domains[s]] for s in rest}
     n = len(rest)
 
+    scopes = [_scopes(constraints, facts, step_ids) for _, _, _, facts in scenarios]  # W4 (L2): `_refused`, per scenario
+    memo = {}
+
     def every(b):
-        for chosen, view, override, facts in scenarios:
+        for k, (chosen, view, override, facts) in enumerate(scenarios):
             full = dict(b)
             full.update({s: override[s][0][_EVENT] for s in split})
+            if _SCOPED and _refused(scopes[k], memo, k, full, facts, view):
+                return False
             if not _certain_jointly(full, constraints, facts, view):
                 return False
         return True
