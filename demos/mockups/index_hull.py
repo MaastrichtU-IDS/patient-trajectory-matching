@@ -86,7 +86,7 @@ ORDER_STATISTIC = {(1, False): ('min(f.start_lo)', 'min(f.start_hi)'), (1, True)
 
 def hidden_steps(query, conditions, index):
     """{step id: (concept, k, from the end)} for the steps the index block names, each checked for its form (D52b review,
-    M1): a step of the query with a concept string; occurrence `first` or `last`, or `any` with an occurrence condition
+    M1): a step of the query with a concept string (a list of alternatives: INDEX_ALTERNATIVES_UNSUPPORTED, W4); occurrence `first` or `last`, or `any` with an occurrence condition
     {nth | nth_last: k}, k an integer from 2 to MAX_K. Anything else is refused by name, before any SQL."""
     if not (isinstance(query, dict) and isinstance(query.get('steps'), list) and isinstance(index, dict)):
         raise IndexRefused('INDEX_STEP_MALFORMED')
@@ -103,6 +103,8 @@ def hidden_steps(query, conditions, index):
             raise IndexRefused('INDEX_STEP_MALFORMED', side)
         sid = x['step']
         c, occ = steps[sid].get('concept'), steps[sid].get('occurrence', 'any')
+        if type(c) is list:  # W4: an index anchor is one event of one concept
+            raise IndexRefused('INDEX_ALTERNATIVES_UNSUPPORTED', sid)
         if not (isinstance(c, str) and 0 < len(c) <= MAX_CONCEPT_CHARS):
             raise IndexRefused('INDEX_STEP_MALFORMED', 'concept')
         if occ == 'first':

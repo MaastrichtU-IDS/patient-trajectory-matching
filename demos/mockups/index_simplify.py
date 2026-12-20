@@ -121,8 +121,10 @@ def _hidden(index):
 
 
 def _concepts_of(query, conditions, sid):
-    """A step's concept and every concept a relaxation widens it to (query and conditions relaxations)."""
-    out = [s['concept'] for s in query['steps'] if s['id'] == sid]
+    """A step's concept and every concept a relaxation widens it to (query and conditions relaxations). A step listing
+    alternatives (W4) gives each of them: c1 then drops an implied order only when every alternative is below the hidden
+    concept, and c3 marks a patient weak when any alternative meets its family."""
+    out = [c for s in query['steps'] if s['id'] == sid for c in (s['concept'] if type(s['concept']) is list else [s['concept']])]
     out += [x['concept'] for x in query.get('relaxations', []) if x.get('kind') == 'widen_concept' and x.get('step') == sid]
     out += [x['concept'] for x in (conditions or {}).get('relaxations', []) if x.get('step') == sid and 'concept' in x]
     return out
@@ -178,7 +180,8 @@ def simplify(store, query, conditions, index, windows, found):
         hs = steps[h]
         if hs.get('occurrence') not in ('first', 'last') or not plain(h):
             continue
-        x = next((u for u in users if steps[u]['concept'] == hs['concept'] and steps[u].get('occurrence') == hs['occurrence']
+        x = next((u for u in users if type(steps[u]['concept']) is str  # W4: a list is never merged
+                  and steps[u]['concept'] == hs['concept'] and steps[u].get('occurrence') == hs['occurrence']
                   and plain(u) and not _named(q, conditions, sid=u)), None)
         if x is None:
             continue

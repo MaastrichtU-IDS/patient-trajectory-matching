@@ -457,6 +457,30 @@ class SimplifyTests(unittest.TestCase):
         s, _, _ = self.simplify([A, self.H], [self.scope_start('A'), self.FOLLOWED, self.BORN], scope='from_start')
         self.assertIsNone(s['record']['existential'])
 
+    def test_a_user_step_listing_alternatives(self):
+        """W4: a user step's alternatives are each read (`_concepts_of` flattens): c1 drops the implied order only when every
+        alternative is below the anchor's concept, c2 never merges a list, and c3 reads them without failing. A hidden step
+        may not list alternatives (INDEX_ALTERNATIVES_UNSUPPORTED, before any SQL)."""
+        import index_hull as hull
+        z = {**self.H, 'concept': 'z'}  # x and y are below z; z is not below x
+        s, _, _ = self.simplify([{'id': 'A', 'concept': ['x', 'y'], 'occurrence': 'any'}, z],
+                                [self.scope_start('A'), self.FOLLOWED, self.BORN])
+        self.assertEqual(s['record']['dropped'], ['index:scope-start:A'])
+        s, _, _ = self.simplify([{'id': 'A', 'concept': ['x', 'z'], 'occurrence': 'any'}, self.H],
+                                [self.scope_start('A'), self.FOLLOWED, self.BORN])
+        self.assertEqual(s['record']['dropped'], [])
+        s, _, _ = self.simplify([{'id': 'A', 'concept': ['x', 'y'], 'occurrence': 'first'}, self.H],
+                                [self.scope_start('A'), self.FOLLOWED, self.BORN])
+        self.assertEqual(s['record']['merged'], {})
+        s, _, _ = self.simplify([{'id': 'A', 'concept': ['x', 'y'], 'occurrence': 'any'},
+                                 {'id': 'B', 'concept': 'y', 'occurrence': 'first'}, self.H],
+                                [self.scope_start('A'), self.scope_start('B'), self.FOLLOWED, self.BORN])
+        self.assertEqual(s['record']['existential'], '@index_start')
+        with self.assertRaises(hull.IndexRefused) as refused:
+            self.simplify([{'id': 'A', 'concept': 'y', 'occurrence': 'any'}, {**self.H, 'concept': ['x', 'y']}],
+                          [self.scope_start('A'), self.FOLLOWED, self.BORN])
+        self.assertEqual(str(refused.exception).split(':')[0], 'INDEX_ALTERNATIVES_UNSUPPORTED')
+
     def test_the_answer_is_mapped_back(self):
         import index_simplify as simp
         merged = {'rule': simp.RULE, 'dropped': [], 'merged': {'@index_start': 'A'}, 'existential': None, 'implied': []}
