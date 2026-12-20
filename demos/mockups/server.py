@@ -72,7 +72,8 @@ from urllib.parse import urlsplit
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
 sys.path.insert(0, str(HERE))
-from patterns import trajectory_graph as engine  # noqa: E402
+from patterns import api  # noqa: E402
+from patterns.trajectory_graph import TrajectoryError  # noqa: E402   (the route's own raises and its `except`)
 import access  # noqa: E402
 import datasets  # noqa: E402
 import match_worker  # noqa: E402
@@ -298,7 +299,7 @@ class Handler(SimpleHTTPRequestHandler):
         found = DATASET_ROUTE.fullmatch(path)
         self.begin('/api/datasets/{id}/' + found.group(2) if found else path if path in GET_ROUTES else 'unknown')
         if path == '/api/health':
-            return self.send_json(200, {'profile': engine.PROFILE_ID})
+            return self.send_json(200, {'profile': api.engine_profile()})
         if path == '/api/ready':
             return self.ready()
         if path == '/api/auth-config':
@@ -461,18 +462,18 @@ class Handler(SimpleHTTPRequestHandler):
         """The engine on the patients the page sent: no stored data, so no dataset and no policy."""
         try:
             if not isinstance(data, dict) or set(data) != {'query', 'patients'} or not isinstance(data['patients'], list):
-                raise engine.TrajectoryError('REQUEST_FIELDS_MUST_BE_QUERY_AND_PATIENTS')
+                raise TrajectoryError('REQUEST_FIELDS_MUST_BE_QUERY_AND_PATIENTS')
             check_size(data)
             patients = data['patients']
             if len(patients) > MAX_PATIENTS:
-                raise engine.TrajectoryError('TOO_MANY_PATIENTS')
+                raise TrajectoryError('TOO_MANY_PATIENTS')
             events = sum(len(p['events']) for p in patients if isinstance(p, dict) and isinstance(p.get('events'), list))
             if events > MAX_EVENTS:
-                raise engine.TrajectoryError('TOO_MANY_EVENTS')
-            return self.send_json(200, engine.run(data['query'], patients))
+                raise TrajectoryError('TOO_MANY_EVENTS')
+            return self.send_json(200, api.match_events(data['query'], patients))
         except (ValueError, TypeError, KeyError) as error:
             # TrajectoryError is a ValueError.
-            code = str(error) if isinstance(error, (engine.TrajectoryError, SizeError)) else 'MALFORMED_REQUEST'
+            code = str(error) if isinstance(error, (TrajectoryError, SizeError)) else 'MALFORMED_REQUEST'
             return self.send_json(400, {'error': code})
 
     def queue_left(self):
@@ -888,7 +889,7 @@ def main():
     auth = server.auth
     realm = (auth.verifier.issuer if auth.verifier else
              'none (loopback: the operator is the owner)' if auth.local_owner else 'none (public datasets only)')
-    print(f'mockups and {engine.PROFILE_ID} on http://{args.host}:{server.server_port}/', flush=True)
+    print(f'mockups and {api.engine_profile()} on http://{args.host}:{server.server_port}/', flush=True)
     print(f'realm: {realm}; datasets: ' + (', '.join(f'{d.id} ({d.policy.access})' for d in server.registry.datasets)
                                            or 'none'), flush=True)
 

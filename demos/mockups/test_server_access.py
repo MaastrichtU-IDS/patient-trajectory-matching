@@ -38,6 +38,7 @@ from test_access import AUDIENCE, ISSUER, Realm  # noqa: E402
 from test_store_query import FIXTURE, query as mimic_query  # noqa: E402
 from patterns import execution_store as es  # noqa: E402
 from patterns import mimic_store_ingest as msi  # noqa: E402
+from patterns import trajectory_graph as tg  # noqa: E402
 
 ROLE = 'dataset:test:read'
 
@@ -344,7 +345,7 @@ class WithoutRealmTests(unittest.TestCase):
         try:
             self.assertEqual(client.call('/api/trajectory-graph/match', body=b'{"query": "' + b'x' * 200 + b'"}')[:2],
                              (413, {'error': 'BODY_TOO_LARGE'}))
-            with mock.patch.object(server.engine, 'run', blocked), mock.patch.object(server, 'GATE_WAIT', 0.2):
+            with mock.patch.object(tg, 'run', blocked), mock.patch.object(server, 'GATE_WAIT', 0.2):
                 first = threading.Thread(target=client.call, args=('/api/trajectory-graph/match',),
                                          kwargs={'body': {'query': {}, 'patients': []}})
                 first.start()
@@ -406,7 +407,7 @@ class HardeningTests(unittest.TestCase):
                 codes.append('dropped')
         try:
             with mock.patch.object(server.Handler, 'read_json', counting_read), \
-                    mock.patch.object(server.engine, 'run', blocked), mock.patch.object(server, 'GATE_WAIT', 0.5):
+                    mock.patch.object(tg, 'run', blocked), mock.patch.object(server, 'GATE_WAIT', 0.5):
                 threads = [threading.Thread(target=post) for _ in range(14)]
                 for t in threads:
                     t.start()
@@ -786,6 +787,96 @@ class IndexRelationCapTests(unittest.TestCase):
         with self.assertRaises(server.SizeError) as caught:
             server.check_size(sized(server.HOSTED_MAX_STEPS + 2, 0, 0), hosted=True)
         self.assertEqual(str(caught.exception), 'TOO_MANY_STEPS')
+
+
+# W4: `server.py` reads the engine through the public facade (`api.engine_profile`, `api.match_events`). The local engine
+# route's refusal bodies must not move. These are the answers 835e975 (W3) gave to each request below, run at that commit.
+ENGINE_ROUTE_BODIES = {
+    'bad search budget': (400, {"error": "INVALID_SEARCH_BUDGET"}),
+    'body a list': (400, {"error": "REQUEST_FIELDS_MUST_BE_QUERY_AND_PATIENTS"}),
+    'body a string': (400, {"error": "REQUEST_FIELDS_MUST_BE_QUERY_AND_PATIENTS"}),
+    'duplicate event': (400, {"error": "DUPLICATE_EVENT"}),
+    'extra field': (400, {"error": "REQUEST_FIELDS_MUST_BE_QUERY_AND_PATIENTS"}),
+    'invalid cost': (400, {"error": "INVALID_COST"}),
+    'invalid cost, relaxation': (400, {"error": "INVALID_COST"}),
+    'invalid event start': (400, {"error": "INVALID_EVENT_START"}),
+    'invalid patient': (400, {"error": "INVALID_EVENT"}),
+    'invalid window': (400, {"error": "INVALID_WINDOW"}),
+    'missing patients': (400, {"error": "REQUEST_FIELDS_MUST_BE_QUERY_AND_PATIENTS"}),
+    'no steps': (400, {"error": "NO_STEPS"}),
+    'patient not an object': (400, {"error": "INVALID_PATIENT"}),
+    'patients not a list': (400, {"error": "REQUEST_FIELDS_MUST_BE_QUERY_AND_PATIENTS"}),
+    'query not an object': (400, {"error": "UNSUPPORTED_PROFILE"}),
+    'too many events': (400, {"error": "TOO_MANY_EVENTS"}),
+    'too many patients': (400, {"error": "TOO_MANY_PATIENTS"}),
+    'too many relations': (400, {"error": "TOO_MANY_RELATIONS"}),
+    'too many relaxations': (400, {"error": "TOO_MANY_RELAXATIONS"}),
+    'too many steps': (400, {"error": "TOO_MANY_STEPS"}),
+    'unknown relation step': (400, {"error": "UNKNOWN_RELATION_STEP"}),
+    'unsupported profile': (400, {"error": "UNSUPPORTED_PROFILE"}),
+}
+
+
+def engine_route_cases():
+    query = json.loads((ROOT / 'examples/trajectory-graph/query.json').read_text())
+    patients = json.loads((ROOT / 'examples/trajectory-graph/patients.json').read_text())
+
+    def body(query_change=lambda q: None, patients_change=lambda p: None):
+        q, p = json.loads(json.dumps(query)), json.loads(json.dumps(patients))
+        query_change(q)
+        patients_change(p)
+        return {'query': q, 'patients': p}
+    first = query['relations'][0]['id']
+    return {
+        'extra field': {**body(), 'x': 1},
+        'missing patients': {'query': query},
+        'patients not a list': {'query': query, 'patients': {}},
+        'body a list': [],
+        'body a string': 'x',
+        'too many patients': {'query': query, 'patients': [patients[0]] * (server.MAX_PATIENTS + 1)},
+        'too many events': {'query': query, 'patients': [{**patients[0], 'events': [{'id': f'e{i}'} for i in range(server.MAX_EVENTS + 1)]}]},
+        'too many steps': {'query': {**query, 'steps': [query['steps'][0]] * (server.MAX_STEPS + 1)}, 'patients': []},
+        'too many relations': {'query': {**query, 'relations': [{}] * (server.MAX_RELATIONS + 1)}, 'patients': []},
+        'too many relaxations': {'query': {**query, 'relaxations': [{}] * (server.MAX_RELATIONS + 1)}, 'patients': []},
+        'invalid cost': body(lambda q: q.update(budget='x')),
+        'invalid cost, relaxation': body(lambda q: q.update(relaxations=[
+            {'id': 'x', 'kind': 'extend_max', 'cost': 'y', 'relation': first, 'max': 99999}])),
+        'unsupported profile': body(lambda q: q.update(profile='other')),
+        'query not an object': {'query': 3, 'patients': []},
+        'invalid patient': body(patients_change=lambda p: p[0].update(events=[{'id': 'a', 'concept': 'x', 'start': [5, 1]}])),
+        'patient not an object': {'query': query, 'patients': [3]},
+        'invalid event start': body(patients_change=lambda p: p[0]['events'][0].update(start=[5, 1])),
+        'duplicate event': body(patients_change=lambda p: p[0]['events'].append(dict(p[0]['events'][0]))),
+        'invalid window': body(patients_change=lambda p: p[0].update(window={'start': 5, 'end': 1})),
+        'no steps': body(lambda q: q.update(steps=[])),
+        'unknown relation step': body(lambda q: q['relations'][0].update(to='Z')),
+        'bad search budget': body(lambda q: q.update(search_budget=0)),
+    }
+
+
+class EngineRouteRefusalTests(unittest.TestCase):
+    def test_every_refusal_body_equals_its_835e975_value(self):
+        cases = engine_route_cases()
+        self.assertEqual(set(cases), set(ENGINE_ROUTE_BODIES))
+        client = Client(server.serve('127.0.0.1', 0))
+        try:
+            wait_ready(client)
+            for name, request in cases.items():
+                with self.subTest(name):
+                    status, body, _ = client.call('/api/trajectory-graph/match', body=request)
+                    self.assertEqual((status, body), ENGINE_ROUTE_BODIES[name])
+            # a body that is not JSON, and the answer to a valid request
+            self.assertEqual(client.call('/api/trajectory-graph/match', body=b'{not json')[:2], (400, {'error': 'MALFORMED_REQUEST'}))
+            status, body, _ = client.call('/api/trajectory-graph/match', body=cases_ok())
+            self.assertEqual((status, len(body['results'])), (200, 5))
+            self.assertEqual(client.call('/api/health')[:2], (200, {'profile': 'trajectory-graph-1.0'}))
+        finally:
+            client.close()
+
+
+def cases_ok():
+    return {'query': json.loads((ROOT / 'examples/trajectory-graph/query.json').read_text()),
+            'patients': json.loads((ROOT / 'examples/trajectory-graph/patients.json').read_text())}
 
 
 def with_hidden_steps(body, user, hidden=2):
