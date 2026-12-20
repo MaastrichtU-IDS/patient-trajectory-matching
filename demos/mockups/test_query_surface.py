@@ -9,10 +9,10 @@ store, the counts pass, partial matches, the index rewrite and the page's own ma
    without `partial`, and that the census holds every feature the schema describes (skipped without node);
 3. that the schema and the server agree on malformed bodies: each is rejected by the schema and refused by name by
    `TrajectoryStore.match`, with its code and `by`; the known leniences (the server answers what the schema rejects, and reads
-   it exactly) and the finding F6 is pinned (F5 and F7 are fixed: their costs are refused), so a new disagreement shows up as a failure;
+   it exactly) (F5 to F7 are fixed: each is refused by name), so a new disagreement shows up as a failure;
 4. every cell of the table in columns B to IX, through `TrajectoryStore.match` in process, with the verdict the table gives
    (the `A` verdicts of the condition and relaxation rows also differ from the same request with the feature removed). The
-   findings F1 to F4 are pinned as they are today (F5 is fixed and its cells are refusals; F7 is fixed); each failure message says what to update when one is fixed (roadmap W4).
+   findings F1 to F4 are pinned as they are today (F5 to F7 are fixed); each failure message says what to update when one is fixed (roadmap W4).
 
 The BR column (the page's matcher) is `test_query_surface.cjs`. Synthetic data only; the store is built once, outside the
 repository, and removed at the end. Run after `synthetic/generate.py`, with DuckDB and jsonschema installed.
@@ -432,15 +432,17 @@ class AgreementTests(unittest.TestCase):
             self.assertFalse(self.v.is_valid(r))
             self.assertEqual(refusal(r), ('INVALID_COST', 'store'))
 
-    def test_f6_a_query_without_relations_fails_uncoded(self):
-        """F6 (doc §5): `store_parity.to_micros` reads `query['relations']`, so a query without the key fails with a KeyError,
-        which the server answers 500 INTERNAL_ERROR. The schema requires the key."""
+    def test_f6_a_query_without_relations_is_refused_by_name(self):
+        """F6 (doc §5), fixed: `check_request` refuses a query without `relations`, `RELATIONS_REQUIRED` (`by: server`); it
+        was a KeyError in `store_parity.to_micros`, answered 500 INTERNAL_ERROR. The schema requires the key."""
         r = base_request()
         del r['query']['relations']
         r['conditions'] = None
         self.assertFalse(self.v.is_valid(r))
-        with self.assertRaises(KeyError, msg=fixed('F6')):
+        self.assertEqual(refusal(r), ('RELATIONS_REQUIRED', 'server'))
+        with self.assertRaises(st.RequestError) as caught:
             match(r)
+        self.assertEqual(st.refusal_code(caught.exception), 'RELATIONS_REQUIRED')
 
     def test_f7_non_ascii_digits_in_a_cost_are_refused(self):
         """F7 (doc §5), fixed: `trajectory_graph._cost` refuses a cost with a non-ASCII digit, `INVALID_COST` (`"²"` was a

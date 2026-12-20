@@ -149,9 +149,10 @@ def check_request(spec, patient_ids):
     require(isinstance(spec, dict) and REQUEST_KEYS >= set(spec) and {'query', 'windows'} <= set(spec), 'REQUEST_FIELDS')
     query, conditions, windows = spec['query'], spec.get('conditions'), spec['windows']
     require(isinstance(query, dict), 'QUERY_MUST_BE_AN_OBJECT')
-    require(isinstance(query.get('relations', []), list), 'RELATIONS_MUST_BE_A_LIST')
+    require('relations' in query, 'RELATIONS_REQUIRED')   # the schema requires the key; the conversion reads it (F6)
+    require(isinstance(query['relations'], list), 'RELATIONS_MUST_BE_A_LIST')
     require(isinstance(query.get('relaxations', []), list), 'RELAXATIONS_MUST_BE_A_LIST')
-    for r in query.get('relations', []):
+    for r in query['relations']:
         require(isinstance(r, dict), 'RELATION_MUST_BE_AN_OBJECT')
         for k in ('min', 'max', 'grace'):
             if k in r:
