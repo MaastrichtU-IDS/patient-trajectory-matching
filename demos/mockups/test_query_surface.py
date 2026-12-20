@@ -12,7 +12,7 @@ store, the counts pass, partial matches, the index rewrite and the page's own ma
    it exactly) (F5 to F7 are fixed: each is refused by name), so a new disagreement shows up as a failure;
 4. every cell of the table in columns B to IX, through `TrajectoryStore.match` in process, with the verdict the table gives
    (the `A` verdicts of the condition and relaxation rows also differ from the same request with the feature removed). The
-   findings F1, F3 and F4 are pinned as they are today (F2 and F5 to F7 are fixed); each failure message says what to update when one is fixed (roadmap W4).
+   findings F3 and F4 are pinned as they are today (F1, F2 and F5 to F7 are fixed); each failure message says what to update when one is fixed (roadmap W4).
 
 The BR column (the page's matcher) is `test_query_surface.cjs`. Synthetic data only; the store is built once, outside the
 repository, and removed at the end. Run after `synthetic/generate.py`, with DuckDB and jsonschema installed.
@@ -791,14 +791,14 @@ def build_cells():
         out['Q6', c, 'negative-cost'] = refused(f5_request(c), 'INVALID_COST')
     out['Q6', 'IX', 'hidden-step-merged'] = cell(f3_request())
     out['Q6', 'IX', 'hidden-step-widened'] = cell(f4_request())
-    # Q8: a value condition with a relative one; on a gene step; on a hidden step (F1).
+    # Q8: a value condition with a relative one; on a gene step; on a hidden step (F1, fixed).
     out['Q8', 'RF', 'with-relative'] = refused(ask('RF', [SCB, FREQ], [after('r', 'B', 'M')], conds={'M': {'unit': '/month', 'ge': '4', **RISE}}),
                                                'RELATIVE_WITH_ABSOLUTE')
     for c in ('G', 'GC'):
         spec = ask(c, [SEIZURE], [after('r', 'A', 'G')])
         spec['conditions']['steps']['G'] = {**GENE_COND, 'unit': 'kg', 'ge': '1'}
         out['Q8', c, 'gene-step'] = refused(spec, 'GENE_WITH_OTHER_CONDITION')
-    out['Q8', 'IX', 'hidden-step'] = cell(f1_request())
+    out['Q8', 'IX', 'hidden-step'] = refused(f1_request(), 'INDEX_STEP_VALUE_CONDITION_UNSUPPORTED', 'server')
     # Profile 1.0 on B: Nth, counts and widen_count.
     out['Q10', 'B', 'profile-1.0'] = refused(ask('B', [SEIZURE], conds={'A': {'occurrence': {'nth': 3}}},
                                                  profile='execution-store-conditions-1.0'), 'INVALID_CONDITION')
@@ -1050,15 +1050,24 @@ class GridTests(unittest.TestCase):
 
     def test_the_findings_are_where_the_grid_says(self):
         found = {k: v for k, v in self.table.items() if kind(v) == 'F'}
-        self.assertEqual(found, {('Q6', 'IX', 'hidden-step-merged'): 'F3', ('Q6', 'IX', 'hidden-step-widened'): 'F4',
-                                 ('Q8', 'IX', 'hidden-step'): 'F1'})
+        self.assertEqual(found, {('Q6', 'IX', 'hidden-step-merged'): 'F3', ('Q6', 'IX', 'hidden-step-widened'): 'F4'})
 
     # --- the findings, pinned as they are today (roadmap W4 fixes them)
 
-    def test_f1_a_value_condition_on_a_hidden_step_is_ignored_by_the_narrowing(self):
+    def test_f1_a_value_condition_on_a_hidden_step_is_refused(self):
+        """F1 (doc §5), fixed: `check_request` refuses a value condition on a step the index block names,
+        INDEX_STEP_VALUE_CONDITION_UNSUPPORTED (`by: server`); the narrowing read only the step's occurrence. Without the
+        block the same request is answered, and a condition that carries only `occurrence` on the hidden step is unchanged."""
         spec = cells()['Q8', 'IX', 'hidden-step']['spec']
-        diff = changed(answer(without_index(spec)), answer(spec))
-        self.assertTrue(any(a == 'exact' and b == 'none' for a, b in diff.values()), fixed('F1'))
+        self.assertEqual(refusal(spec), ('INDEX_STEP_VALUE_CONDITION_UNSUPPORTED', 'server'))
+        self.assertIsNone(refusal(without_index(spec)))
+        for key, value in (('eq', '15'), ('gt', '15'), ('lt', '15'), ('le', '15'), ('unit', 'kg')):
+            other = copy.deepcopy(spec)
+            other['conditions']['steps']['@index_end'] = {'unit': 'kg', key: value}
+            self.assertEqual(refusal(other), ('INDEX_STEP_VALUE_CONDITION_UNSUPPORTED', 'server'), key)
+        plain = copy.deepcopy(spec)
+        plain['conditions']['steps']['@index_end'] = {'occurrence': {'nth': 1}}
+        self.assertNotEqual((refusal(plain) or ('',))[0], 'INDEX_STEP_VALUE_CONDITION_UNSUPPORTED')
 
     def test_f1_also_with_an_nth_hidden_end_step(self):
         """Review probe f1b: an Nth-2 hidden END step with a value condition."""
@@ -1066,8 +1075,8 @@ class GridTests(unittest.TestCase):
                    [after('r', 'A', '@index_end'), after('index:followed', '@index_end', 'END')],
                    conds={'@index_end': {'occurrence': {'nth': 2}, 'unit': '/month', 'ge': '6'}})
         spec['index'] = {'rule': 'index_anchor_v1', 'start': None, 'end': {'step': '@index_end', 'offset': 0}}
-        diff = changed(answer(without_index(spec)), answer(spec))
-        self.assertTrue(any(a == 'exact' and b == 'none' for a, b in diff.values()), fixed('F1'))
+        self.assertEqual(refusal(spec), ('INDEX_STEP_VALUE_CONDITION_UNSUPPORTED', 'server'))
+        self.assertIsNone(refusal(without_index(spec)))
 
     def test_f2_a_count_within_the_window_beside_an_index_block_is_refused(self):
         """F2 (doc §5), fixed: `check_request` refuses `count.within: "window"` with an `index` block,

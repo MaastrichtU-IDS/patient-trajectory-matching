@@ -143,6 +143,9 @@ def inside_repository(path):
     return False
 
 
+VALUE_KEYS = ('unit', 'eq', 'gt', 'ge', 'lt', 'le')   # a step's value condition (execution-store-conditions-1.1)
+
+
 def check_request(spec, patient_ids):
     """The request's shape, before anything is converted: (query, conditions, windows). Only the fields the conversion
     to the store's clock reads are checked here; the store and the engine refuse everything else by name."""
@@ -188,6 +191,10 @@ def check_request(spec, patient_ids):
                 require(isinstance(x, dict) and set(x) == {'step', 'offset'} and x['step'] in steps, 'INDEX_SIDE_MUST_NAME_A_STEP')
                 _minutes(x['offset'], 'TIME_MUST_BE_WHOLE_MINUTES')
         require(index['start'] is not None or index['end'] is not None, 'INDEX_SIDE_MUST_NAME_A_STEP')
+        # F1: the hull reads only a hidden step's occurrence, so a value condition on it would be ignored by the narrowing
+        named = {x['step'] for x in (index['start'], index['end']) if x is not None}
+        require(not any(any(k in raw for k in VALUE_KEYS) for step, raw in (conditions or {}).get('steps', {}).items()
+                        if step in named), 'INDEX_STEP_VALUE_CONDITION_UNSUPPORTED')
         # F2: a count "within the window" would read the hull's narrowed window, not each world's period
         require(not any(isinstance(raw.get('count'), dict) and raw['count'].get('within') == 'window'
                         for raw in (conditions or {}).get('steps', {}).values()), 'INDEX_WINDOW_COUNT_UNSUPPORTED')

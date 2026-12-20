@@ -63,7 +63,8 @@ sub-request refusal is prefixed `PARTIAL_` (`store_trajectory.py:467-471`).
 | Relaxations above 40 (6 hosted) | TOO_MANY_RELAXATIONS | `server.py:585-586` |
 | Hosted only: cost budget above 1 (and `search_budget` clamped to 1,000); a negative cost no longer buys past it, the engine refuses it (INVALID_COST, F5) | RELAXATION_BUDGET_ABOVE_HOSTED_MAX | `server.py:616-633` |
 | Query without a `relations` key | RELATIONS_REQUIRED | `store_trajectory.py:152` |
-| `count.within: "window"` in a request with an `index` block | INDEX_WINDOW_COUNT_UNSUPPORTED | `store_trajectory.py:191-193` |
+| A value key (`unit`, `eq`, `gt`, `ge`, `lt`, `le`) on a step the `index` block names | INDEX_STEP_VALUE_CONDITION_UNSUPPORTED | `store_trajectory.py:194-197` |
+| `count.within: "window"` in a request with an `index` block | INDEX_WINDOW_COUNT_UNSUPPORTED | `store_trajectory.py:198-200` |
 | `index_anchor` with a non-null `index` | INDEX_ANCHOR_AND_INDEX_TOGETHER | `store_trajectory.py:194` |
 | Request shape: keys, times in whole minutes within ±10⁹, `partial` a boolean, the index block's sides | REQUEST_FIELDS, TIME_MUST_BE_WHOLE_MINUTES, TIME_OUT_OF_RANGE, PARTIAL_MUST_BE_BOOLEAN, INDEX_MUST_NAME_ITS_RULE_AND_SIDES, INDEX_SIDE_MUST_NAME_A_STEP and others | `store_trajectory.py:146-202` |
 | Body too big, wrong type, bad JSON | BODY_TOO_LARGE, JSON_REQUIRED, LENGTH_REQUIRED, MALFORMED_REQUEST | `server.py:417-430` |
@@ -121,7 +122,7 @@ tests; edit it only together with the evidence and the tests.
 | Q5 | scope (`from_start`, `within`, `after`) | A | A | A | A | A | A↑ | A | A | A |
 | Q6 | query relaxations (`widen_concept`, `extend_max`, `extend_grace`) and `budget` | A · R:INVALID_COST@negative-cost | A · R:INVALID_COST@negative-cost | A · R:INVALID_COST@negative-cost | A · R:GENE_STEP_RELAXATION_UNSUPPORTED@gene-step · R:INVALID_COST@negative-cost | A · R:GENE_STEP_RELAXATION_UNSUPPORTED@gene-step · R:INVALID_COST@negative-cost | A↑ | D | A · F3@hidden-step-merged · F4@hidden-step-widened · R:INVALID_COST@negative-cost | A |
 | Q7 | `search_budget` | A | A | A | A | A | A↑ | A | A | — |
-| Q8 | value condition (`unit` with `eq`/`gt`/`ge`/`lt`/`le`) | A | A · R:RELATIVE_WITH_ABSOLUTE@with-relative | A | A · R:GENE_WITH_OTHER_CONDITION@gene-step | A · R:GENE_WITH_OTHER_CONDITION@gene-step | A↑ | A | A · F1@hidden-step | A · NO@eq-gt-lt |
+| Q8 | value condition (`unit` with `eq`/`gt`/`ge`/`lt`/`le`) | A | A · R:RELATIVE_WITH_ABSOLUTE@with-relative | A | A · R:GENE_WITH_OTHER_CONDITION@gene-step | A · R:GENE_WITH_OTHER_CONDITION@gene-step | A↑ | A | A · R:INDEX_STEP_VALUE_CONDITION_UNSUPPORTED@hidden-step | A · NO@eq-gt-lt |
 | Q9 | `widen_value` | A | A | A | A | A | A↑ | D | A | A |
 | Q10 | Nth / Nth-from-last occurrence (derived) | A · R:INVALID_CONDITION@profile-1.0 | A | A | A | A | A↑ | A | A | A |
 | Q11 | count within a span | A · R:INVALID_CONDITION@profile-1.0 | A | A | A | A | A | A | A · R:INDEX_OCCURRENCE_UNSUPPORTED@hidden-any · R:OCCURRENCE_ON_DERIVED_STEP@hidden-first | A |
@@ -138,7 +139,7 @@ tests; edit it only together with the evidence and the tests.
 <!-- composition:end -->
 
 <!-- composition-counts:start -->
-Parsed by `test_query_surface.py`: 21 rows, 189 cells, 233 verdicts (44 sub-cases beyond each cell's first): 149 `A`, 12 `A↑`, 48 `R:CODE`, 2 `S`, 4 `D`, 1 `NC`, 2 `NO`, 12 `—`, 3 findings.
+Parsed by `test_query_surface.py`: 21 rows, 189 cells, 233 verdicts (44 sub-cases beyond each cell's first): 149 `A`, 12 `A↑`, 49 `R:CODE`, 2 `S`, 4 `D`, 1 `NC`, 2 `NO`, 12 `—`, 2 findings.
 <!-- composition-counts:end -->
 
 **How the cells are run** (`test_query_surface.py`, item 4). Every triple in columns B to IX has a request, run in process
@@ -229,7 +230,7 @@ column of every row is named.
 - G and GC: on the gene step, GENE_WITH_OTHER_CONDITION (`gc:336-337`).
 - CNT: A↑, as Q1.
 - PT: kept whole (`sp:111`; the planted defect `drop_value_condition` at `sp:112-114`).
-- IX: on a user step, c1 accepts value keys (`simp:167-168`); on a hidden step, **F1** (`hull:87-123` reads only the occurrence).
+- IX: on a user step, c1 accepts value keys (`simp:167-168`); on a hidden step, R:INDEX_STEP_VALUE_CONDITION_UNSUPPORTED (F1, fixed: `hull:87-123` reads only the occurrence).
 - BR: `core:600-619`; the page writes only `ge`/`le` (`sr:144`).
 
 **Q9, widen_value.**
@@ -362,15 +363,19 @@ negative cost, F6 a query without `relations` and F7 a cost with a non-ASCII dig
 `/api/trajectory-store/match` is anonymous and public, so any caller can send them; the data are synthetic, so the impact is
 low.
 
-- **F1. A value condition on a hidden index step is ignored by the narrowing.**
+- **F1. A value condition on a hidden index step is ignored by the narrowing. Fixed in W4: refused INDEX_STEP_VALUE_CONDITION_UNSUPPORTED.**
   - `index_hull.hidden_steps` (`hull:87-123`) reads only the hidden step's occurrence, so the range of a `first`, `last` or Nth
     step is taken over every event of its concept, not only over the events that meet the condition. The narrowed side can
     then exclude every world in which the conditioned event places the period.
   - Unsound on the END side for every occurrence, and on the START side for `last`. Sound for `first` or Nth on the START
     side, because the hull's earliest candidate is no later than the conditioned one.
   - `index_simplify` does not simplify a conditioned hidden step (`simp:155`), so the narrowing is the only cause.
-  - Pinned (Q8 × IX @hidden-step): the period's end at the first weight of at least 15 kg, a seizure before it. Patients go
-    `exact` without the block to `none` with it. A second pin: an Nth-2 hidden END step with a value condition.
+  - Honouring it needs narrowing over the conditioned events only, per Nth rank, and the page never sends it. So
+    `check_request` refuses a request whose `conditions.steps` gives a step the `index` block names any value key (`unit`,
+    `eq`, `gt`, `ge`, `lt`, `le`), Nth hidden steps included: INDEX_STEP_VALUE_CONDITION_UNSUPPORTED, `by: server`. A hidden
+    step's `occurrence` alone is unchanged, and a count, relative or gene condition on one keeps its own refusal.
+  - Pinned (Q8 × IX @hidden-step): the period's end at the first weight of at least 15 kg, a seizure before it, is refused (it
+    went `exact` without the block to `none` with it). A second pin: an Nth-2 hidden END step with a value condition.
   - The hull's docstring says the request then "matches exactly what it matches over the base window" (`hull:17-19`).
 - **F2. A count "within the window" reads the narrowed hull. Fixed in W4: refused INDEX_WINDOW_COUNT_UNSUPPORTED.**
   - With an `index` block, the store gets the narrowed window (`st:409-417`), so the count runs from the hull's start.
