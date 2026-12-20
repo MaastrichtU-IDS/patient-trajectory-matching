@@ -629,6 +629,38 @@ No store or engine file changes, and no file a build loads: the kept builds stay
 - *The served store holds its snapshot in memory (D61c).* The served store (`demos/mockups/store_trajectory.py`, `STORE_MEMORY`) copies each of its snapshot's ten views over the Parquet files into an in-memory table of the same name, once at the start: after the snapshot's checks (the rule labels, the dataset id, the patients) and before the description of the events and the pre-fill, so every statement after them reads the copy and none rescans the files (each of Graph's sub-requests made about 26 statements, each a fixed cost over the Parquet files). A snapshot of more than `MEMORY_MAX_ROWS` (120,000) rows in total is not copied and is served from its views (`status.memory_skipped`: `STORE_TOO_LARGE`; the page cohort holds 29,685 rows), which keeps a larger cohort within a hosted worker's address-space limit. `status.memory_tables` is the number of tables copied (10, or 0 when the copy is off or skipped) and `memory_s` the copy's time. Each hosted worker makes its own copy in its own start (about 8 MiB of DuckDB memory on the page cohort); the MIMIC store never goes through this start. The answers do not depend on the copy's row order: a test answers the page's nine templates with `partial: true` from the views, from the copy and from a copy made in shuffled order, identically (`result_sha256` and `partial_digest`), and a copy that loses one row of `events` answers otherwise. A copy that fails closes the store's connection and fails the start (`STORE_BUILD_FAILED`).
 - *A removed snapshot still fails closed (D61c).* Before D61c every statement read the snapshot's files, so a hosted worker whose snapshot was removed under it could not answer: it answers `internal`, is killed, and no new worker starts (`STORE_CLOSED`, D50c). A copied store would keep answering from memory, so each match first reads the snapshot's `manifest.json` (a `stat`, inside the store's lock, before the first statement). A removed snapshot raises an uncoded `FileNotFoundError` there, in process as in a worker, and D50c's behaviour holds unchanged (`test_server_access.WorkerOpensTheServersSnapshotTests.test_a_removed_snapshot_fails_closed`). *Correction:* `demos/mockups/match_worker.py`'s docstring (lines 28-33) still says that the store "reads the snapshot through views over its Parquet files". Since D61c it reads the in-memory copy, and the fail-closed behaviour that docstring describes comes from the `stat` guard. The docstring is left as it is, since editing the file would stale 25 bound reports.
 
+## Step alternatives (W4, Option W)
+
+*A step's concept may be a list of 2 to 64 alternatives* (API 1.1.0; `docs/trajectory-graph-profile.md` for the engine):
+an event carrying any of them, through the closure, is a candidate for the step, and `first` and `last` are taken over the
+union. The store never sends the engine a list. It tags at load time:
+
+- *Compiled in every request.* Each `Request` constructor (`execution_store`, `store_conditions_relative`, the coded
+  module's branch without conditioned steps and the gene module's gene-only branch) copies the query through
+  `compiled_copy`, which replaces each list by one synthetic name (`trajectory_graph.alternatives_name`, `any-of:` and a
+  digest of the sorted list) and sets `request.alternatives` ({name: sorted alternatives}, empty without lists). A request
+  without conditions builds no `Request`: `engine_query` compiles it in place. `_step_concepts` reads a name as its
+  alternatives, so `load`, `base`, the candidate filter, coverage and the excluded-records rule take the union unchanged.
+- *Loaded with the name.* `_load_events` loads the alternatives and, at the end of both its branches (after the value
+  tags' filter), adds the name to every event that carries one. Every derived pass (Nth, counts, rises, gene steps, the
+  coupling checks and the counts post-pass) reads the loaded events' concept lists, so each sees the name.
+- *Pruned by the union.* A name has no posting. Both `_prune`s (the store's and the gene module's) give it, per patient,
+  the least earliest start, the greatest latest start and the greatest latest end of its alternatives' summaries (none
+  when any is unbounded), which bounds every event carrying the name (`union_summaries`).
+- *Refused by name.* `ALTERNATIVES_WITH_CONDITION`: the step has a condition entry (a value, an Nth occurrence, a count, a
+  rise or fall, or a gene), or an alternative is a gene concept. `RESERVED_CONCEPT_PREFIX`: in a request with a list, a
+  concept beginning `any-of:`, checked by `store_conditions.match` on the request as sent, before routing, so every route
+  refuses it. The served path adds `INDEX_ALTERNATIVES_UNSUPPORTED` for a hidden step (`index_hull.hidden_steps`) and,
+  hosted, `TOO_MANY_ALTERNATIVES` (8 per step, 16 per request).
+- *Unchanged without lists.* Every branch is gated on the request having a list: `compiled_copy` is then exactly the deep
+  copy it replaced, the map is empty and the loader and both prunes return what they did. The names are in no table, so a
+  snapshot's identity does not depend on them. `context_id` digests the request as sent, so the order of a list changes
+  `context_id` and nothing else.
+- *Tested:* `patterns/test_store_alternatives.py`, on the cohort built by the gene wrapper: an AST scan pins every load,
+  prune and concept-listing call and checks each passes the map; every route's `Request`; no prepared query holds a list;
+  1 and 2 workers, and pruning on and off, answer alike on every route; a list of a concept and one below it answers as
+  the concept alone; order changes no result; the refusals.
+
 ## Match output
 
 `match(store, query, windows)` returns, beside the per-patient results, the counts and the filter plan:

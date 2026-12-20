@@ -1466,9 +1466,16 @@ def open_store(path, threads=1, verify='files', memory_limit=None, fetch_rows=FE
 
 # Matching path.
 
-def _step_concepts(query):
-    """{step: concepts the engine may bind it by}: its own and every widening in a tried relaxation set."""
-    out = {s['id']: [s['concept']] for s in query['steps']}
+def _step_concepts(query, alternatives=None):
+    """{step: concepts the engine may bind it by}: its own and every widening in a tried relaxation set.
+
+    W4: a step whose concept is a name in `alternatives` ({name: alternatives}, `compiled_copy`) stands for its
+    alternatives, sorted, and a list given directly is flattened, sorted; so loading, candidates, coverage and the
+    excluded-records rule take the union. Every caller passes its request's map (`{}` or None without alternatives,
+    when the result is as before W4)."""
+    alternatives = alternatives or {}
+    out = {s['id']: (list(alternatives[s['concept']]) if type(s['concept']) is str and s['concept'] in alternatives
+                     else sorted(s['concept']) if type(s['concept']) is list else [s['concept']]) for s in query['steps']}
     for _, chosen in tg.relaxation_sets(query):
         for x in chosen:
             if x['kind'] == 'widen_concept' and x['concept'] not in out[x['step']]:
@@ -1593,6 +1600,100 @@ def contains(outer, inner):
     return lower_ok and upper_ok
 
 
+# W4: "A or B" within a step. The store compiles a step listing alternatives to the engine's name for them
+# (`trajectory_graph.alternatives_name`) inside every `Request` constructor (`compiled_copy`), or, for a request with no
+# conditions, in `engine_query`; `request.alternatives` maps each name to its sorted alternatives. The loader adds the name
+# to every event carrying an alternative (`_load_events`), and both `_prune`s merge the alternatives' posting summaries,
+# so the engine receives a plain string and the store never sends it a list: one mechanism per path. A request without
+# alternatives goes through every edited path as before, byte for byte.
+GENE_CONCEPT_PREFIX = 'gene:'
+
+
+def has_alternatives(query):
+    """Whether some step of `query` (as sent, not yet validated) lists alternatives."""
+    return (isinstance(query, dict) and isinstance(query.get('steps'), list)
+            and any(isinstance(s, dict) and type(s.get('concept')) is list for s in query['steps']))
+
+
+def refuse_alternatives(query, given):
+    """A step listing alternatives may carry no condition (`given`: the request's condition entries by step: a value, an
+    Nth occurrence, a count, a rise or fall, or a gene), and no alternative may be a gene concept:
+    `ALTERNATIVES_WITH_CONDITION`. Run on the validated request as sent, before anything is compiled."""
+    for s in query['steps']:
+        if type(s['concept']) is list and (s['id'] in given or any(c.startswith(GENE_CONCEPT_PREFIX) for c in s['concept'])):
+            raise StoreError('ALTERNATIVES_WITH_CONDITION', s['id'])
+
+
+def compile_alternatives(query):
+    """(a copy of the validated `query` with each list concept replaced by its name, {name: the sorted alternatives});
+    `(query, {})` itself without alternatives."""
+    if not has_alternatives(query):
+        return query, {}
+    compiled, alternatives = copy.deepcopy(query), {}
+    for step in compiled['steps']:
+        if type(step['concept']) is list:
+            name = tg.alternatives_name(step['concept'])
+            alternatives[name] = tuple(sorted(step['concept']))
+            step['concept'] = name
+    return compiled, alternatives
+
+
+def compiled_copy(request, query):
+    """What every `Request` constructor compiles from (W4): a deep copy of the validated `query` with each list concept
+    replaced by its name, setting `request.alternatives` ({name: sorted alternatives}, `{}` without lists). Without lists
+    it is exactly `copy.deepcopy(query)`."""
+    if not has_alternatives(query):
+        request.alternatives = {}
+        return copy.deepcopy(query)
+    compiled, request.alternatives = compile_alternatives(query)
+    return compiled
+
+
+def engine_query(query, request):
+    """(the query the engine is prepared with, the alternatives map): the request's own when there is one, else, for a
+    request without conditions (no `Request` is built for it), the query validated, refused as `refuse_alternatives`
+    refuses, and compiled (`compile_alternatives`); `(query, {})` itself for a request without alternatives."""
+    if request is not None:
+        return request.query, request.alternatives
+    if not has_alternatives(query):
+        return query, {}
+    tg.validate_query(query)
+    refuse_alternatives(query, {})
+    return compile_alternatives(query)
+
+
+def with_alternative_names(loaded, alternatives):
+    """`_load_events`' output with each event that lists an alternative of a name also listing the name, its concepts
+    kept sorted; unchanged (the same object) without alternatives."""
+    if not alternatives:
+        return loaded
+    names = sorted(alternatives.items())
+    for events in loaded.values():
+        for event in events:
+            extra = [name for name, alts in names if any(a in event['concepts'] for a in alts)]
+            if extra:
+                event['concepts'] = sorted([*event['concepts'], *extra])
+    return loaded
+
+
+def union_summaries(rows, ends):
+    """The per-patient posting summary of a step's alternatives (W4, both `_prune`s): over `rows` (one {patient_idx:
+    (min_start_lo, max_start_hi[, max_end_hi])} per alternative), the least earliest start, the greatest latest start
+    and, with `ends`, the greatest latest end, None when any alternative's is None. A patient holding none of them has
+    none. Every event carrying the name carries an alternative, so each bound holds for it and `_impossible`'s argument
+    holds unchanged."""
+    out = {}
+    for mine in rows:
+        for idx, row in mine.items():
+            have = out.get(idx)
+            if have is None:
+                out[idx] = tuple(row)
+            else:
+                end = (None if have[2] is None or row[2] is None else max(have[2], row[2]),) if ends else ()
+                out[idx] = (min(have[0], row[0]), max(have[1], row[1]), *end)
+    return out
+
+
 def tag_name(concept, condition):
     """A tag's concept name: a digest of the concept and the condition's normal form, so equal conditions share one."""
     return _TAG_PREFIX + _sha256(_json([concept, condition_form(condition)]))
@@ -1627,6 +1728,7 @@ class Request:
         unknown = sorted(str(k) for k in set(given) - set(steps))
         if unknown:
             raise StoreError('UNKNOWN_CONDITION_STEP', ', '.join(unknown))
+        refuse_alternatives(query, given)  # W4
         own, derived_of = {}, {}
         for sid, raw in given.items():
             if not later:
@@ -1645,7 +1747,7 @@ class Request:
             name = tag_name(concept, condition)
             self.tags[name] = (concept, condition)
             return name
-        compiled = copy.deepcopy(query)
+        compiled = compiled_copy(self, query)
         for step in compiled['steps']:
             if step['id'] in own:
                 step['concept'] = tag(steps[step['id']]['concept'], own[step['id']])
@@ -1729,7 +1831,7 @@ class Request:
             compiled['relaxations'] = relaxations
         self.query = tg.validate_query(compiled)
         self.conditions = conditions
-        per_step = _step_concepts(self.query)
+        per_step = _step_concepts(self.query, alternatives=self.alternatives)
         # What each engine concept is loaded by: a derived tag by the concept or value tag it counts.
         self.load = {sid: list(dict.fromkeys(self.derived[c]['concept'] if c in self.derived else c for c in cs))
                      for sid, cs in per_step.items()}
@@ -2317,7 +2419,8 @@ def candidates(store, query, conditions=None):
     """
     request = None if conditions is None else Request(query, conditions)
     _require_series(store, request)
-    return _candidates(store, tg.PreparedQuery(query if request is None else request.query), request)
+    compiled, alternatives = engine_query(query, request)
+    return _candidates(store, tg.PreparedQuery(compiled), request, alternatives=alternatives)
 
 
 def _require_series(store, request):
@@ -2328,9 +2431,9 @@ def _require_series(store, request):
         raise StoreError('NO_SERIES_IN_SNAPSHOT', ', '.join(sorted({c for c, _ in request.tags.values()})))
 
 
-def _candidates(store, pq, request=None):
+def _candidates(store, pq, request=None, alternatives=None):
     query = pq.query
-    per_step = _step_concepts(query)
+    per_step = _step_concepts(query, alternatives=request.alternatives if request is not None else alternatives)
     base = per_step if request is None else request.base
     _known(store, sorted({c for cs in base.values() for c in cs}))
     _visible_to_exclusions(store, sorted({c for cs in base.values() for c in cs}))
@@ -2458,7 +2561,7 @@ def _impossible(spec, idx, window):
     return False
 
 
-def _prune(store, pq, live, windows_by_idx, slice_size=None, tags=None, derived=None):
+def _prune(store, pq, live, windows_by_idx, slice_size=None, tags=None, derived=None, alternatives=None):
     """The candidates in `live` (sorted, strictly increasing: the summaries are read between the first and the last)
     whose result the posting summaries prove: every set the engine would try is impossible (`_impossible`), so its
     answer is `none` with `complete: true`, byte for byte, whatever the patient's events. The summaries are read for
@@ -2472,9 +2575,13 @@ def _prune(store, pq, live, windows_by_idx, slice_size=None, tags=None, derived=
     `derived` (D32) maps each derived tag to its spec. A count tag's events are events of its concept (or value tag),
     and an Nth tag's point starts inside the range of their starts, over `Times.dom`, which lies inside the recorded
     bounds, and ends when it starts; so the concept's summaries (with the latest start as the point's latest end) bound
-    every event the engine lists under the tag, and the argument holds unchanged."""
+    every event the engine lists under the tag, and the argument holds unchanged.
+
+    `alternatives` (W4) maps each alternatives name to its alternatives: a name has no posting, and its summaries are the
+    union of its alternatives' (`union_summaries`)."""
     tags = tags or {}
     derived = derived or {}
+    alternatives = alternatives or {}
     if not live:
         return set()
     if any(a >= b for a, b in zip(live, live[1:])):
@@ -2510,7 +2617,9 @@ def _prune(store, pq, live, windows_by_idx, slice_size=None, tags=None, derived=
                     mine.update({row[0]: row[1:] for row in rows})
                 return mine
             for concept in concepts:
-                if concept in derived:
+                if concept in alternatives:  # W4
+                    summaries[concept] = union_summaries([fetch(a) for a in alternatives[concept]], bool(ends))
+                elif concept in derived:
                     spec = derived[concept]
                     rows = fetch(spec['concept'])
                     if spec['kind'] == 'nth' and ends:  # a point ends when it starts
@@ -2548,7 +2657,7 @@ def _drop(store, *names):
         store.db.execute(f'DROP TABLE IF EXISTS {name}')
 
 
-def _load_events(store, idxs, per_step, linked=(), tags=None):
+def _load_events(store, idxs, per_step, linked=(), tags=None, alternatives=None):
     """{patient_idx: [events]} of these candidates' events that carry any step's concept or widening
     through the closure, as engine events listing only those concepts. `idxs` is sorted and meant to
     be one chunk: it goes into a temporary table that the events are joined to, and the query reads
@@ -2559,9 +2668,13 @@ def _load_events(store, idxs, per_step, linked=(), tags=None):
     patient gets every event, those carrying no step concept with no concepts (D24). Any other event
     links only its own two variables, so leaving it out changes no decision.
 
-    `tags` (D28) maps each tag of a value request to (concept, condition): see `_load_tagged`."""
+    `tags` (D28) maps each tag of a value request to (concept, condition): see `_load_tagged`.
+
+    `alternatives` (W4) maps each alternatives name to its alternatives (`per_step` lists the alternatives, not the
+    name): at the end, on both branches (after `_load_tagged`'s filter), each event listing an alternative also lists
+    the name (`with_alternative_names`). Without it the function is as before W4."""
     if tags:
-        return _load_tagged(store, idxs, per_step, linked, tags)
+        return with_alternative_names(_load_tagged(store, idxs, per_step, linked, tags), alternatives)
     concepts = sorted({c for cs in per_step.values() for c in cs})
     if not idxs:
         return {}
@@ -2606,7 +2719,7 @@ def _load_events(store, idxs, per_step, linked=(), tags=None):
         else:
             event = engine_event(eid, cs or [], [slo, shi], None if elo is None else [elo, ehi], sv, fv, proper)
         out.setdefault(idx, []).append(event)
-    return out
+    return with_alternative_names(out, alternatives)
 
 
 def _load_tagged(store, idxs, per_step, linked, tags):
@@ -2898,14 +3011,16 @@ def _worker_unit(unit):
             raise RuntimeError('injected failure')
         if _W['key'] != key:
             request = None if conditions is None else Request(query, conditions)
-            pq = tg.PreparedQuery(query if request is None else request.query)
-            _W.update(key=key, pq=pq, per_step=_step_concepts(pq.query), tags=None if request is None else request.used,
-                      request=request)
-        pq, per_step, store = _W['pq'], _W['per_step'], _W['store']
+            compiled, alternatives = engine_query(query, request)  # W4: with no conditions, compiled here too
+            pq = tg.PreparedQuery(compiled)
+            _W.update(key=key, pq=pq, per_step=_step_concepts(pq.query, alternatives=alternatives),
+                      tags=None if request is None else request.used, request=request, alternatives=alternatives)
+        pq, per_step, store, alternatives = _W['pq'], _W['per_step'], _W['store'], _W['alternatives']
         if _W['request'] is not None and _W['request'].derived:  # D32
             return ('ok', _match_derived_chunk(store, pq, _W['request'], idxs, pids, windows, linked), _peak_rss())
-        tags = _W['tags']  # only a value request passes tags, so a loader of the earlier signature still serves the rest
-        events = _load_events(store, idxs, per_step, linked, tags) if tags else _load_events(store, idxs, per_step, linked)
+        tags = _W['tags']  # only a value request passes tags
+        events = (_load_events(store, idxs, per_step, linked, tags, alternatives=alternatives) if tags
+                  else _load_events(store, idxs, per_step, linked, alternatives=alternatives))
         out = [(idx, tg.match_prepared(pq, {'patient_id': pid, 'window': w, 'events': events.get(idx, [])}, trusted=True))
                for idx, pid, w in zip(idxs, pids, windows)]
         return ('ok', out, _peak_rss())
@@ -3048,7 +3163,8 @@ def _derived_chunk(store, request, idxs, pids, windows, linked):
     """Each candidate's `Derived` (D32), from its loaded events: the request's plain concepts and value tags, the
     concepts and value tags its derived tags count included."""
     tags = request.used
-    events = _load_events(store, idxs, request.load, linked, tags) if tags else _load_events(store, idxs, request.load, linked)
+    events = (_load_events(store, idxs, request.load, linked, tags, alternatives=request.alternatives) if tags
+              else _load_events(store, idxs, request.load, linked, alternatives=request.alternatives))
     mentions = _mentions(store, idxs)
     return [(idx, derive_patient(request, pid, w, events.get(idx, []), mentions.get(idx, set())))
             for idx, pid, w in zip(idxs, pids, windows)]
@@ -3174,7 +3290,8 @@ def match(store, query, windows, detail='full', chunk=CHUNK_PATIENTS, workers=1,
     tags = None if request is None else request.used
     derived = request is not None and bool(request.derived)
     _require_series(store, request)
-    pq = tg.PreparedQuery(query if request is None else request.query)
+    compiled, alternatives = engine_query(query, request)  # W4: a request without conditions is compiled here, no Request
+    pq = tg.PreparedQuery(compiled)
     given, query = query, pq.query
     patients = store.query('SELECT patient_idx, patient_id FROM patients ORDER BY patient_idx')
     # Patients whose events share time variables: their events are loaded whole (`_load_events`).
@@ -3190,8 +3307,8 @@ def match(store, query, windows, detail='full', chunk=CHUNK_PATIENTS, workers=1,
             _check_window(pid, w)
         windows_by_idx[idx] = w
     pid_of = dict(patients)
-    found = _candidates(store, pq, request)
-    per_step = _step_concepts(query) if not derived else request.load  # D32: a derived tag by what it counts
+    found = _candidates(store, pq, request, alternatives=alternatives)
+    per_step = _step_concepts(query, alternatives=alternatives) if not derived else request.load  # D32: a derived tag by what it counts
     # The concepts each step's engine concepts stand for (a tag by its concept): what excluded records are matched by.
     base = per_step if request is None else request.base
     live = [i for i in found['patient_idx'] if windows_by_idx[i] is not None]
@@ -3203,9 +3320,10 @@ def match(store, query, windows, detail='full', chunk=CHUNK_PATIENTS, workers=1,
         # than without it; chunks of survivors cut afterwards would be sparse, and one load of 200 survivors
         # spread over 1,000,000 patients held 1.5 GiB.
         if derived:
-            pruned = _prune(store, pq, live, windows_by_idx, tags=tags, derived=request.derived_used)
+            pruned = _prune(store, pq, live, windows_by_idx, tags=tags, derived=request.derived_used, alternatives=alternatives)
         else:
-            pruned = _prune(store, pq, live, windows_by_idx, tags=tags) if tags else _prune(store, pq, live, windows_by_idx)
+            pruned = (_prune(store, pq, live, windows_by_idx, tags=tags, alternatives=alternatives) if tags
+                      else _prune(store, pq, live, windows_by_idx, alternatives=alternatives))
         for idx in pruned:
             results[idx] = _NONE(pid_of[idx])
         parts = [kept for part in parts if (kept := [i for i in part if i not in pruned])]
@@ -3222,7 +3340,8 @@ def match(store, query, windows, detail='full', chunk=CHUNK_PATIENTS, workers=1,
     else:
         for part in parts:
             mine = [i for i in part if i in linked]
-            events = _load_events(store, part, per_step, mine, tags) if tags else _load_events(store, part, per_step, mine)
+            events = (_load_events(store, part, per_step, mine, tags, alternatives=alternatives) if tags
+                      else _load_events(store, part, per_step, mine, alternatives=alternatives))
             for idx in part:
                 results[idx] = tg.match_prepared(
                     pq, {'patient_id': pid_of[idx], 'window': windows_by_idx[idx], 'events': events.get(idx, [])}, trusted=True)

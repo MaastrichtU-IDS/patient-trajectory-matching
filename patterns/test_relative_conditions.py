@@ -770,20 +770,20 @@ class ModuleBoundaryTests(unittest.TestCase):
     # The store's originals the module carries a copy of (with D33's relative branches): if one changes, the copy must
     # be brought in line (D36 review). Each is pinned by the sha256 of its source.
     COPIED = {
-        'Request.__init__': 'f829a7eaf3edecd8403c77ba23f8b5aabaf18fa8d899e781884d68b3cc4b70b9',
+        'Request.__init__': '6384c6bd88a13201235a678b35701df6f280926e80e8da67a955f6842453e261',
         'Request.describe_derived': '01c6fc50aa200b8401fee62c11852d97c235e9c890285e1301df8cc41158c9c8',
         'derive_patient': '74d2ea8be91cecc51b3fcc4773d334f592ab39c4ec9e95587cd2d635742c6e68',
         'match_derived': '2e59d41b761cb05b69c03683b31d92a31347a903453ed5fc1a7646fddbcacb01',
         '_derived_patients': 'f444d69aa9d174f998bb001615eccfcfdb2992bdbb3551e60257cfc7764501b9',
-        '_candidates': '8fff73c9e8063842426821a24e3c855e81adf8d9fd113b8682db243662ff8172',
-        'candidates': '18941e853ef1e2b71584933b71b514284c6387576ef61d0f5cb814d589b49f33',
-        '_derived_chunk': '1c0b6463369240bbac9c262d87bbc1d0f43b8e92916871143f02c7970b9aa20b',
+        '_candidates': '959387c8e7b86c7909274ec512a43af94860f78538ec0acf1b3e978e5172c72e',
+        'candidates': 'ed584a60b73bfd0ab138384a73169a0ea14aa47ec4ae9f20a18604359174b9e5',
+        '_derived_chunk': '1ab9ba853ad5d36ff41924daa39d29386b9248342364c7ce25c6ffa0d3b02e9d',
         '_match_derived_chunk': '589a7b43bdeb3d2c85d6eca4e6bb75882b907a7f6591b0d2c348efe2cc460524',
         '_derived_reach': '393169041aab5a3a4389124d01f5763356052f63a828807105083a26b766e92b',
         'match_context': '9ef743afbf24f16eab829590f728d36aba97129be625fb7591045c1f45340d79',
-        '_worker_unit': '2340885f8651d051a763f512d52d98204706c45f9657f3cd196d7a239a9cf809',
+        '_worker_unit': '52b5e4d15f28115e4309f93ed94b74bae75cef8e2c383a3592fbdde383e527a5',
         'MatchPool.run': '75e25468117adbb5a277ca40c723f53e0bff752647d130567b4ea47be5e01955',
-        'match': '574f4667f1c416aa3985e6dcc00d6cb7e8e7354e8c0c21270713f2ce761f04ed',
+        'match': '4cb5c8657099f7cb2f22af0583ce0c7d23d3a480a4892aebf3a33f479b8bf79c',
     }
 
     def test_the_copied_store_functions_have_not_changed(self):
