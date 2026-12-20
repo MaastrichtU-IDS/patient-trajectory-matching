@@ -2393,13 +2393,18 @@ def f_requests(windows):
     return {k: (v, *F_CODES[k]) for k, v in out.items()}
 
 
-def first_alternative(spec):
-    """A request's single-alternative form: each list replaced by its first alternative (L2's reported ratio)."""
+def first_alternative(spec, k=0):
+    """A request's single-alternative form: each list replaced by its first alternative (L2's reported ratio), or by its `k`th
+    (taken round the list)."""
     out = copy.deepcopy(spec)
     for s in out['query']['steps']:
         if type(s['concept']) is list:
-            s['concept'] = s['concept'][0]
+            s['concept'] = s['concept'][k % len(s['concept'])]
     return out
+
+
+def list_width(spec):
+    return max((len(s['concept']) for s in spec['query']['steps'] if type(s['concept']) is list), default=0)
 
 
 def _speed(inp, out):
@@ -2449,6 +2454,15 @@ def _speed(inp, out):
             for name, spec in specs.items():
                 answer = call(first_alternative(spec))
                 ratio.setdefault(name, []).append(None if answer is None else answer['elapsed_ms'])
+        each = {}        # a request over L2's bar: every single-alternative form timed (reported, so the bar can be read against them)
+        for name, spec in specs.items():
+            values = [v for v in l2[name] if v is not None]
+            if not values or d61.median(values) <= L2_BAR_MS:
+                continue
+            for k in range(list_width(spec)):
+                form = first_alternative(spec, k)
+                times = [answer['elapsed_ms'] for answer in (call(form) for _ in range(data['ratio_repeats'])) if answer is not None]
+                each.setdefault(name, []).append(d61.median(times) if times else None)
         graph = {**specs[data['graph_or']], 'partial': True}
         original, runs, wrapped = lattice.parts, [], []
 
@@ -2481,7 +2495,7 @@ def _speed(inp, out):
                                                     'main_digest': answer_digest(d61.strip_partial(flagged))}
         began = time.perf_counter()
         adversarial = call(adversarial_request(data['adversarial_windows']))
-        result.update(l2=l2, single_alternative=ratio, graph_or_partial=wrapped, hosted_digests=digests,
+        result.update(l2=l2, single_alternative=ratio, each_single_alternative=each, graph_or_partial=wrapped, hosted_digests=digests,
                       adversarial={'elapsed_ms': None if adversarial is None else adversarial['elapsed_ms'],
                                    'wall_ms': round(1000 * (time.perf_counter() - began), 1)})
     store.close()
@@ -2527,9 +2541,15 @@ def speed_of(sides, branch_extra):
         l2_rows[name] = {'median_ms': med, 'p95_ms': percentile(values, 0.95), 'single_alternative_median_ms': smed,
                          'ratio_to_single': round(med / smed, 3) if med is not None and smed else None}
         if med is not None and med > L2_BAR_MS:
+            forms = (branch_extra.get('each_single_alternative') or {}).get(name) or []
+            timed = [f for f in forms if f is not None]
+            l2_rows[name].update(each_single_alternative_median_ms=forms, slowest_single_ms=max(timed, default=None),
+                                 sum_of_singles_ms=sum(timed) if timed else None,
+                                 ratio_to_slowest_single=round(med / max(timed), 3) if timed and max(timed) else None)
             over.append([name, med])
     graph = branch_extra['graph_or_partial']
-    l2 = {'requests': len(l2_rows), 'bar_ms': L2_BAR_MS, 'over_bar': over, 'requests_above_the_hosted_caps': branch_extra.get('above_caps', []),
+    single_over = [name for name, _ in over if (l2_rows[name].get('slowest_single_ms') or 0) > L2_BAR_MS]
+    l2 = {'requests': len(l2_rows), 'bar_ms': L2_BAR_MS, 'over_bar': over, 'over_bar_with_a_single_form_over_bar': single_over, 'requests_above_the_hosted_caps': branch_extra.get('above_caps', []),
           'graph_or_partial': {'elapsed_ms_median': d61.median([g['elapsed_ms'] for g in graph]),
                                'partial_ms_median': d61.median([g['partial_ms'] or 0 for g in graph]),
                                'partial_requests': sorted({g['partial_requests'] for g in graph}, key=str),

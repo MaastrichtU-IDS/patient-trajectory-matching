@@ -434,6 +434,14 @@ class SpeedTests(unittest.TestCase):
         self.assertFalse(out['bars']['L2_every_request_median_at_most_190_ms'])
         self.assertEqual(out['l2']['over_bar'], [['x', 210]])
         self.assertEqual(out['l2']['rows']['x']['ratio_to_single'], 2.1)
+        self.assertEqual(out['l2']['over_bar_with_a_single_form_over_bar'], [])
+        extra2 = {**extra, 'each_single_alternative': {'x': [100, 195, None]}}
+        rows = wm.speed_of([('base', side(1)), ('branch', side(1)), ('branch', side(1)), ('base', side(1))], extra2)['l2']
+        self.assertEqual(rows['rows']['x']['slowest_single_ms'], 195)
+        self.assertEqual(rows['rows']['x']['sum_of_singles_ms'], 295)
+        self.assertEqual(rows['over_bar_with_a_single_form_over_bar'], ['x'])
+        self.assertEqual(wm.first_alternative({'query': {'steps': [{'concept': ['a', 'b']}, {'concept': ['c']}]}}, 1)['query']['steps'],
+                         [{'concept': 'b'}, {'concept': 'c'}])
         self.assertTrue(out['bars']['L3_i2_median_at_most_190_ms'])
         slow = wm.speed_of([('base', side(1)), ('branch', side(1.2)), ('branch', side(1.2)), ('base', side(1))], extra)
         self.assertFalse(slow['bars']['L1_elapsed_ratio_at_most_1.05'])
