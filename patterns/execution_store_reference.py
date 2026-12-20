@@ -431,7 +431,13 @@ def exhaustive_match(ingest, query, windows, conditions=None):
     """The engine on every patient's full, closure-expanded events; then the coverage rule on `none`,
     then the excluded-records rule on whatever the engine decided. With value `conditions` (D28) each event also
     lists the tags it carries (`ValueQuery`), the engine gets the tagged query, a tag's recorders are the sources
-    holding its concept in its unit, and excluded records are matched by the concepts the tags stand for."""
+    holding its concept in its unit, and excluded records are matched by the concepts the tags stand for.
+
+    W4: a step listing alternatives is refused (`ALTERNATIVES_UNSUPPORTED`). This reference reads `tg.applied`, which would
+    hand it the engine's synthetic name, and it is out of scope for W4's rules, whose references are
+    `trajectory_graph_reference` (native union) and the S′/U differential."""
+    if any(type(s.get('concept')) is not str for s in query.get('steps', []) if isinstance(s, dict)):
+        raise ValueError('ALTERNATIVES_UNSUPPORTED')
     if has_derived(conditions):
         return derived_exhaustive_match(ingest, query, windows, conditions)
     ancestors = ingest['closure']['ancestors']

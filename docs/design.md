@@ -32,7 +32,7 @@ These hold across every component and are enforced by tests rather than conventi
 
    So "regenerate only affected reports" now counts every file a producer loads as affecting its reports. PRs that carry ledger entries are merged with a merge commit, never squashed or rebased, so that each entry's P stays in main's history (a squash fails the check loudly).
 
-8. **One query surface.** The served request form (`docs/query-surface.md`, `schemas/served-request.schema.json`) is the project's one query surface. Every feature is answered by each route of the store, or refused there by name, as the composition table records; `demos/mockups/test_query_surface.py` checks the table and that every request the page sends fits the schema. The store-query page's form and the local engine route are older forms, not extended; they and the older profiles are bridged to the surface or retired (roadmap W10).
+8. **One query surface.** The served request form (`docs/query-surface.md`, `schemas/served-request.schema.json`) is the project's one query surface. Every feature is answered by each route of the store, or refused there by name, as the composition table records; `demos/mockups/test_query_surface.py` checks the table and that every request the page sends fits the schema. The store-query page's form and the local engine route are older forms, not extended; they and the older profiles are bridged to the surface or retired (roadmap W10). One exception follows from the engine itself: the local engine route accepts a step's list of alternatives (W4), because it is the same engine as the store's (no profile bump; `docs/trajectory-graph-profile.md`).
 
 ## 3. System overview
 

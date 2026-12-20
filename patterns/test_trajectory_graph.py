@@ -12,6 +12,7 @@ import random
 import sys
 import time
 import unittest
+from unittest import mock
 
 from . import trajectory_graph as tg
 from . import trajectory_graph_reference as ref
@@ -589,6 +590,181 @@ class DifferentialTests(unittest.TestCase):
     def test_proper_exposures_with_shared_variables(self):
         for shape in ('chain', 'tree', 'graph'):
             self.check(shape, True, range(300), make=proper_case)
+
+
+def alternatives_case(rng):
+    """W4's S1 draw (plan 10, S1): a differential case whose query lists alternatives on 1 to 3 steps, 2 to 4 each, over a small
+    closure. Events carry a leaf concept and its parent (x1, x2 under x; y1, y2 under y; z alone, under nothing), so an
+    alternative may be a descendant of another, two alternatives of one step may both be carried by one event (a parent and its
+    child, or an event coded with two leaves), and steps may share concepts. Occurrences any, first and last; `during` from an
+    alternatives step; shared variables; `widen_concept` on an alternatives step."""
+    closure = {'x1': ['x1', 'x'], 'x2': ['x2', 'x'], 'y1': ['y1', 'y'], 'y2': ['y2', 'y'], 'z': ['z']}
+    pool = ['x', 'x1', 'x2', 'y', 'y1', 'y2', 'z']
+    q, p = random_case(rng, rng.choice(['chain', 'tree', 'graph']), rng.random() < 0.6)
+    for e in p['events']:
+        leaves = rng.sample(sorted(closure), 2 if rng.random() < 0.25 else 1)
+        e['concepts'] = sorted({c for leaf in leaves for c in closure[leaf]}) + ['any']
+    steps = q['steps']
+    for s in steps:
+        s['concept'] = rng.choice(pool)
+    for s in rng.sample(steps, rng.randint(1, min(3, len(steps)))):
+        s['concept'] = rng.sample(pool, rng.randint(2, 4))
+    for x in q['relaxations']:
+        if x['kind'] == 'widen_concept':
+            listed = [s['id'] for s in steps if type(s['concept']) is list]
+            x['step'] = rng.choice(listed) if rng.random() < 0.7 else x['step']
+            x['concept'] = rng.choice(['any', 'x', 'y'])
+    tg.validate_query(q)
+    tg.validate_patient(p)
+    return q, p
+
+
+def alternatives_features(q, p):
+    """Which of S1's floors a case counts toward."""
+    listed = {s['id']: s['concept'] for s in q['steps'] if type(s['concept']) is list}
+    return {'ordered': any(s.get('occurrence', 'any') != 'any' for s in q['steps'] if s['id'] in listed),
+            'two_alternatives_on_one_event': any(len(set(alts) & set(e['concepts'])) >= 2 for alts in listed.values()
+                                                 for e in p['events']),
+            'shared_variables': any('start_var' in e or 'end_var' in e for e in p['events']),
+            'widen_on_alternatives': any(x['kind'] == 'widen_concept' and x['step'] in listed for x in q['relaxations']),
+            'during_from_alternatives': any(r['kind'] == 'during' and r['from'] in listed for r in q['relations'])}
+
+
+class AlternativesTests(unittest.TestCase):
+    """W4: a step's concept may list alternatives. The engine matches the union through one synthetic concept; the reference
+    (`trajectory_graph_reference.carries`) takes the union natively, with no name. S1 at development size, and its planted
+    misses; permutation; the bounds; the collision; the reserved prefix; patient validation."""
+
+    CASES = 2000
+
+    def disagreements(self, cases, first=False):
+        out = []
+        for q, p in cases:
+            if first and out:
+                break
+            engine, oracle = tg.match(q, p), ref.match(q, p)
+            if differential_view(engine) != differential_view(oracle, reference=True):
+                out.append((q, p))
+                continue
+            for certainty, relaxations, binding in reported_bindings(engine):
+                chosen = [x for x in q['relaxations'] if x['id'] in relaxations]
+                if not ref.binding_reaches(q, p, chosen, binding, certainty):
+                    out.append((q, p))
+                    break
+        return out
+
+    @classmethod
+    def setUpClass(cls):
+        rng = random.Random('w4-alternatives-s1')
+        cls.cases = [alternatives_case(rng) for _ in range(cls.CASES)]
+
+    def test_s1_the_engine_equals_the_reference_over_the_union(self):
+        self.assertEqual(self.disagreements(self.cases), [])
+        features = Counter(k for q, p in self.cases for k, v in alternatives_features(q, p).items() if v)
+        statuses = Counter(tg.match(q, p)['status'] for q, p in self.cases)
+        # S1's floors at a tenth of the ruled size (20,000 cases): the draws reach every shape the rule names.
+        self.assertGreaterEqual(features['ordered'], 200, features)
+        self.assertGreaterEqual(features['two_alternatives_on_one_event'], 100, features)
+        self.assertGreaterEqual(features['shared_variables'], 100, features)
+        self.assertGreaterEqual(features['widen_on_alternatives'], 30, features)
+        self.assertGreaterEqual(features['during_from_alternatives'], 30, features)
+        self.assertTrue({'exact', 'possible', 'relaxed', 'none'} <= set(statuses), statuses)
+
+    def test_s1_fails_with_the_first_alternative_only_and_with_all_alternatives(self):
+        with mock.patch.object(tg, 'concept_key', lambda c: c if type(c) is str else c[0]):
+            self.assertTrue(self.disagreements(self.cases, first=True), 'first_alternative_only')
+        real = tg.with_alternatives
+
+        def every(alternatives, patient):     # the name only on an event carrying every alternative
+            out = real(alternatives, patient)
+            return {**out, 'events': [{**e, 'concepts': [c for c in e['concepts']
+                                                         if c not in alternatives or alternatives[c] <= set(before['concepts'])]}
+                                      for e, before in zip(out['events'], patient['events'])]}
+        with mock.patch.object(tg, 'with_alternatives', every):
+            self.assertTrue(self.disagreements(self.cases, first=True), 'all_alternatives')
+
+    def test_the_order_of_the_alternatives_changes_nothing(self):
+        rng = random.Random('w4-permute')
+        for q, p in self.cases[:300]:
+            permuted = deepcopy(q)
+            for s in permuted['steps']:
+                if type(s['concept']) is list:
+                    rng.shuffle(s['concept'])
+            self.assertEqual(tg.match(permuted, p), tg.match(q, p))
+            names = {tg.concept_key(s['concept']) for s in q['steps']}
+            self.assertEqual(names, {tg.concept_key(s['concept']) for s in permuted['steps']})
+
+    def test_a_list_of_one_and_more_than_64_alternatives_are_refused(self):
+        base = query([{'id': 'a', 'concept': ['x', 'y']}])
+        tg.validate_query(base)
+        ok = query([{'id': 'a', 'concept': [f'c{i}' for i in range(tg.MAX_ALTERNATIVES)]}])
+        self.assertIs(tg.validate_query(ok), ok)
+        for bad in (['x'], [f'c{i}' for i in range(tg.MAX_ALTERNATIVES + 1)], [], ['x', 'x'], ['x', ''], ['x', 3], ('x', 'y'),
+                    ['x', ['y']]):
+            with self.subTest(bad=bad), self.assertRaisesRegex(tg.TrajectoryError, '^INVALID_CONCEPT$'):
+                tg.validate_query(query([{'id': 'a', 'concept': bad}]))
+        # a widening stays one concept
+        with self.assertRaisesRegex(tg.TrajectoryError, '^INVALID_CONCEPT$'):
+            tg.validate_query(query([{'id': 'a', 'concept': ['x', 'y']}],
+                                    relaxations=[{'id': 'w', 'kind': 'widen_concept', 'cost': 1, 'step': 'a', 'concept': ['z', 'w']}]))
+
+    def test_a_union_matches_any_alternative_first_and_last_over_the_union(self):
+        events = [event('e1', 'y', (5, 5)), event('e2', 'x', (9, 9)), event('e3', 'z', (20, 20)), event('e4', 'x', (30, 30), None, 'y')]
+        p = patient(events, (0, 100))
+        for which, want in (('first', 'e1'), ('last', 'e4'), ('any', 'e1')):
+            r = tg.match(query([{'id': 'a', 'concept': ['x', 'y'], 'occurrence': which}]), p)
+            self.assertEqual((r['status'], r['binding']), ('exact', {'a': want}), which)
+        r = tg.match(query([{'id': 'a', 'concept': ['q', 'w']}]), p)
+        self.assertEqual(r['status'], 'none')
+        # an event carrying two alternatives is one candidate: two steps listing the same alternatives bind two events
+        two = query([{'id': 'a', 'concept': ['x', 'y']}, {'id': 'b', 'concept': ['y', 'x']}],
+                    [{'id': 'r', 'kind': 'after', 'from': 'a', 'to': 'b', 'min': 1}])
+        self.assertEqual(tg.match(two, patient([event('e4', 'x', (30, 30), None, 'y')], (0, 100)))['status'], 'none')
+
+    def test_an_event_already_carrying_the_name_is_refused(self):
+        alts = ['x', 'y']
+        name = tg.alternatives_name(alts)
+        p = patient([event('e1', 'x', (5, 5), None, name)], (0, 100))
+        with self.assertRaisesRegex(tg.TrajectoryError, '^ALTERNATIVES_NAME_COLLISION$'):
+            tg.match(query([{'id': 'a', 'concept': alts}]), p)
+        self.assertEqual(tg.match(query([{'id': 'a', 'concept': 'x'}]), p)['status'], 'exact')     # without a list: untouched
+
+    def test_the_reserved_prefix_is_refused_in_a_query_with_alternatives_only(self):
+        name = tg.alternatives_name(['x', 'y'])
+        lists = {'id': 'a', 'concept': ['x', 'y']}
+        for q in (query([lists, {'id': 'b', 'concept': name}]),
+                  query([{'id': 'a', 'concept': ['x', name]}]),
+                  query([lists], relaxations=[{'id': 'w', 'kind': 'widen_concept', 'cost': 1, 'step': 'a', 'concept': 'any-of:z'}])):
+            with self.subTest(q=q), self.assertRaisesRegex(tg.TrajectoryError, '^RESERVED_CONCEPT_PREFIX$'):
+                tg.validate_query(q)
+        plain = query([{'id': 'b', 'concept': name}])
+        self.assertIs(tg.validate_query(plain), plain)      # without alternatives, byte-identical: any string concept
+
+    def test_a_malformed_patient_is_refused_by_the_same_code_with_and_without_alternatives(self):
+        good = event('e1', 'x', (5, 5))
+        bad_patients = ([], 'p', None, {}, {'patient_id': ''},
+                        {'patient_id': 'P', 'events': [{'id': 'e1'}]}, {'patient_id': 'P', 'events': ['e']},
+                        {'patient_id': 'P', 'events': [{**good, 'concepts': 'x'}]},
+                        {'patient_id': 'P', 'events': [{**good, 'concepts': []}]},
+                        {'patient_id': 'P', 'events': [{**good, 'start': [5]}]}, {'patient_id': 'P', 'window': {'start': 3}},
+                        {'patient_id': 'P', 'extra': 1}, patient([good, good]))
+        for p in bad_patients:
+            codes = []
+            for concept in ('x', ['x', 'y']):
+                try:
+                    tg.match(query([{'id': 'a', 'concept': concept}]), p)
+                    codes.append(None)
+                except tg.TrajectoryError as error:
+                    codes.append(str(error))
+            with self.subTest(p=p):
+                self.assertIsNotNone(codes[0])
+                self.assertEqual(codes[0], codes[1])
+
+    def test_a_query_without_a_list_prepares_no_alternatives_and_touches_no_event(self):
+        q, p = random_case(random.Random('w4-untouched'), 'tree', True)
+        self.assertEqual(tg.PreparedQuery(q).alternatives, {})
+        with mock.patch.object(tg, 'with_alternatives', side_effect=AssertionError('called')):
+            tg.match(q, p)
 
 
 class ProperIntervalTests(unittest.TestCase):

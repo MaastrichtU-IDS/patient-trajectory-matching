@@ -2585,5 +2585,16 @@ class SyntheticConverterTests(unittest.TestCase):
         self.assertEqual(ingest['closure']['ancestors']['dravet'], ['dee', 'epilepsy', 'generalized_epilepsy'])
 
 
+
+class ReferenceAlternativesTests(unittest.TestCase):
+    def test_the_store_reference_refuses_a_step_listing_alternatives(self):
+        # W4: out of scope for W4's rules; it would otherwise see the engine's synthetic name through `tg.applied`
+        from . import execution_store_reference as esr
+        q = {'profile': 'trajectory-graph-1.0', 'steps': [{'id': 'a', 'concept': ['x', 'y']}], 'relations': []}
+        for conditions in (None, {'profile': 'execution-store-conditions-1.1', 'steps': {'a': {'count': {'at_least': 2}}}}):
+            with self.assertRaisesRegex(ValueError, '^ALTERNATIVES_UNSUPPORTED$'):
+                esr.exhaustive_match({'patients': [], 'closure': {'ancestors': {}}}, q, {}, conditions)
+
+
 if __name__ == '__main__':
     unittest.main()

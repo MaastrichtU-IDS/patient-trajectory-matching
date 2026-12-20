@@ -68,10 +68,21 @@ def _satisfiable(edges):
     return False
 
 
+def carries(e, concept):
+    """W4: whether an event can bind a step by `concept`: it lists the concept, or, for a step's list of alternatives, any of
+    them. The union is taken here natively, with no synthetic name."""
+    return concept in e['concepts'] if isinstance(concept, str) else any(c in e['concepts'] for c in concept)
+
+
+def _same(concept):
+    """A concept as a key: a list of alternatives by its set, so two steps listing one set share a target."""
+    return concept if isinstance(concept, str) else ('any of', tuple(sorted(concept)))
+
+
 def _candidates(step, concept, events):
     """A step's candidates. `first` is the least by (start range, end range, id); `last` the greatest by
     (latest start, earliest start, end range, id) (D30)."""
-    found = [e for e in events if concept in e['concepts']]
+    found = [e for e in events if carries(e, concept)]
     occurrence = step.get('occurrence', 'any')
     if not found or occurrence == 'any':
         return sorted(found, key=lambda e: (e['s'], e['f'], e['id']))
@@ -140,7 +151,7 @@ def _ordered_pools(query, concept, constraints, events, facts):
         if which == 'any' or not pools[sid]:
             continue
         a = pools[sid][0]
-        family = [e for e in events if concept[sid] in e['concepts']]
+        family = [e for e in events if carries(e, concept[sid])]
         def settled(y, a=a, which=which):
             u, v = ('time', a['var']['s']), ('time', y['var']['s'])
             # first: y cannot start at or before a; last: at or after a; or the two always start together
@@ -169,9 +180,9 @@ def _ordered_pools(query, concept, constraints, events, facts):
             if tid == sid:
                 continue
             if occurrence[tid] == 'any':
-                coupled = coupled or any(concept[tid] in e['concepts'] for e in family)
+                coupled = coupled or any(carries(e, concept[tid]) for e in family)
             elif tid in info:
-                coupled = coupled or any(concept[sid] in e['concepts'] for e in info[tid]['possible'])
+                coupled = coupled or any(carries(e, concept[sid]) for e in info[tid]['possible'])
         reads_end = sid in during_from and not all(e['point'] for e in family)
         linked = any(e['id'] in shared for e in family)
         info[sid]['covered'] = not reads_end and not linked  # D31: the envelope search's argument covers it
@@ -282,7 +293,7 @@ def _envelope_models(query, concept, events, window, facts, pools, unsafe, info)
     exact_pools, possible_pools, points = dict(pools), dict(pools), []
     def point(sid, lo, hi, tag):
         # Two steps with one concept and one occurrence have one target in every choice of times, so one point.
-        name = ('envelope', tag, concept[sid], info[sid]['which'], lo, hi)
+        name = ('envelope', tag, _same(concept[sid]), info[sid]['which'], lo, hi)
         e = {'id': info[sid]['picked']['id'], 'concepts': set(), 's': (lo, hi), 'f': (lo, hi), 'point': True,
              'var': {'s': name, 'f': name}, 'proper': False}
         points.append(e)
@@ -300,7 +311,7 @@ def _envelope_models(query, concept, events, window, facts, pools, unsafe, info)
             if tid == sid:
                 continue
             if occurrence[tid] == 'any':
-                hits = {e['id'] for e in possible if concept[tid] in e['concepts']}
+                hits = {e['id'] for e in possible if carries(e, concept[tid])}
             elif tid not in info:
                 hits = set()
             elif info[tid]['certain']:
@@ -334,7 +345,7 @@ def _envelope_models(query, concept, events, window, facts, pools, unsafe, info)
         for sid in unsafe:
             first = info[sid]['which'] == 'first'
             for tid in steps:
-                if tid != sid and concept[sid] in binding[tid]['concepts']:  # a point carries no concept
+                if tid != sid and carries(binding[tid], concept[sid]):  # a point carries no concept
                     out.append((node(tid), node(sid), 0) if first else (node(sid), node(tid), 0))
         for sid in info:
             for uid in info:

@@ -48,6 +48,7 @@ from bisect import bisect_left
 from dataclasses import dataclass
 from decimal import Decimal
 from fractions import Fraction
+import hashlib
 from itertools import combinations
 from operator import attrgetter
 import json
@@ -75,6 +76,36 @@ def _cost(value):
     return Fraction(value)
 
 
+# W4: a step's concept may be a list of 2 to MAX_ALTERNATIVES distinct concepts, its alternatives. A patient matches the
+# step when any alternative occurs: an event is a candidate when it carries any of them (through the closure its concept list
+# holds), and `first` and `last` range over the union. The engine matches the list as one concept, `alternatives_name`, which
+# `match_prepared` adds to every event carrying an alternative (`with_alternatives`); every helper reads event concepts
+# directly, so it needs no other change. A query without a list is untouched. In a query with a list, a string concept with
+# the name's prefix is refused (`RESERVED_CONCEPT_PREFIX`), so no step, widening or alternative can stand for a union by name.
+MAX_ALTERNATIVES = 64
+ALTERNATIVES_PREFIX = 'any-of:'
+
+
+def alternatives_name(concepts):
+    """The concept a list of alternatives is matched as: the prefix and the sha256 of the sorted list, so the order of the
+    alternatives does not change it."""
+    return ALTERNATIVES_PREFIX + hashlib.sha256(json.dumps(sorted(concepts)).encode()).hexdigest()
+
+
+def concept_key(concept):
+    """The concept the engine matches a step by: its concept, or the name of its alternatives."""
+    return concept if type(concept) is str else alternatives_name(concept)
+
+
+def _valid_concept(concept):
+    """A non-empty string, or a list of 2 to MAX_ALTERNATIVES distinct non-empty strings (a one-element list is refused, so a
+    step without alternatives has one spelling)."""
+    if type(concept) is str:
+        return bool(concept)
+    return (type(concept) is list and 2 <= len(concept) <= MAX_ALTERNATIVES and all(type(c) is str and c for c in concept)
+            and len(set(concept)) == len(concept))
+
+
 def decimal_text(value):
     """A cost as a plain decimal string: '0.75', '1'."""
     d = Decimal(value.numerator) / Decimal(value.denominator)
@@ -91,7 +122,7 @@ def validate_query(query):
     for step in steps:
         require(isinstance(step, dict) and set(step) <= {'id', 'concept', 'occurrence'} and {'id', 'concept'} <= set(step), 'INVALID_STEP')
         require(type(step['id']) is str and step['id'] and step['id'] not in ANCHORS, 'INVALID_STEP_ID')
-        require(type(step['concept']) is str and step['concept'], 'INVALID_CONCEPT')
+        require(_valid_concept(step['concept']), 'INVALID_CONCEPT')
         require(step.get('occurrence', 'any') in OCCURRENCES, 'UNSUPPORTED_OCCURRENCE')
         ids.append(step['id'])
     require(len(ids) == len(set(ids)), 'DUPLICATE_STEP')
@@ -133,6 +164,10 @@ def validate_query(query):
             require(type(x[field]) is int and original is not None and x[field] >= original, 'RELAXATION_MUST_WIDEN')
         relaxation_ids.append(x['id'])
     require(len(relaxation_ids) == len(set(relaxation_ids)), 'DUPLICATE_RELAXATION')
+    if any(type(s['concept']) is list for s in steps):  # W4: no string concept may stand for a union by name
+        named = [c for s in steps for c in ([s['concept']] if type(s['concept']) is str else s['concept'])]
+        named += [x['concept'] for x in query.get('relaxations', []) if x['kind'] == 'widen_concept']
+        require(not any(c.startswith(ALTERNATIVES_PREFIX) for c in named), 'RESERVED_CONCEPT_PREFIX')
     _cost(query.get('budget', 0))
     budget = query.get('search_budget', 40_000)
     require(type(budget) is int and 1 <= budget <= MAX_SEARCH_BUDGET, 'INVALID_SEARCH_BUDGET')
@@ -141,7 +176,7 @@ def validate_query(query):
 
 def applied(query, relaxations):
     """The query with a relaxation set applied: wider concepts, wider bounds."""
-    concepts = {s['id']: s['concept'] for s in query['steps']}
+    concepts = {s['id']: concept_key(s['concept']) for s in query['steps']}
     relations = {r['id']: dict(r) for r in query.get('relations', [])}
     for x in relaxations:
         if x['kind'] == 'widen_concept':
@@ -1097,6 +1132,9 @@ class PreparedQuery:
         self.budget = query.get('search_budget', 40_000)
         self.sets = relaxation_sets(query)
         self._plans = {}
+        # W4: {name: the alternatives} for each step listing alternatives; empty for a query without a list.
+        self.alternatives = {alternatives_name(s['concept']): frozenset(s['concept'])
+                             for s in query['steps'] if type(s['concept']) is list}
 
     def plan(self, relaxations=()):
         key = tuple(x['id'] for x in relaxations)
@@ -1819,8 +1857,15 @@ def match(query, patient):
 
 
 def match_prepared(pq, patient, trusted=False):
-    """`match` for a `PreparedQuery`; `trusted` skips the patient record's checks (see `patient_times`)."""
+    """`match` for a `PreparedQuery`; `trusted` skips the patient record's checks (see `patient_times`).
+
+    W4: with alternatives, an untrusted record is checked first (a malformed patient is refused by the same code with and
+    without them), and the record is matched with each event carrying an alternative also carrying its name."""
     query = pq.query
+    if pq.alternatives:
+        if not trusted:
+            validate_patient(patient)
+        patient, trusted = with_alternatives(pq.alternatives, patient), True
     times = patient_times(patient, trusted)
     pid, window = patient['patient_id'], patient.get('window')
     if window is None:
@@ -1883,6 +1928,20 @@ def match_prepared(pq, patient, trusted=False):
     elif order_skipped:
         out['note'] = 'RELAXATION_ORDER_UNCERTAIN'
     return out
+
+
+def with_alternatives(alternatives, patient):
+    """The patient with each event that carries any alternative of a name ({name: alternatives}) also carrying the name, the
+    names in sorted order; events without one are the same objects. An event already carrying a name is refused
+    (`ALTERNATIVES_NAME_COLLISION`): a name would then stand for something other than its alternatives."""
+    names = sorted(alternatives.items())
+    events = []
+    for e in patient.get('events', []):
+        cs = e['concepts']
+        require(not any(name in cs for name, _ in names), 'ALTERNATIVES_NAME_COLLISION')
+        extra = [name for name, alts in names if not alts.isdisjoint(cs)]
+        events.append({**e, 'concepts': [*cs, *extra]} if extra else e)
+    return {**patient, 'events': events}
 
 
 def run(query, patients):
