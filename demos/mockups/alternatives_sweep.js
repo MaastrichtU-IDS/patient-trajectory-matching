@@ -1,7 +1,9 @@
 /* W4: the grid of page definitions that use "or" within a step (alternatives), the census of what the page can send with it.
    A sibling of option_sweep.js (which stays untouched, so the 994 census requests do not move): plain script text evaluated in a
    page context (shared/core.js, trajectory/app.js and the translator, with the cohort in `state`):
-   - alternativesSweepDefinitions() lists {name, def, freeText} for every definition `analyse` accepts: alternative sets (findings
+   - alternativesSweepDefinitions() lists {name, def} for every definition `analyse` accepts (the evidence setting is not part of a
+     definition: alternativesSweepCases runs each under "stated findings" and "coded only", and w4_requests.cjs under all three, so
+     no request is sent twice): alternative sets (findings
      and diagnoses; medicines, drug classes and both) as the first, the second or both steps of a sequence, with any, first or last,
      each relation, each evidence setting, and the page's templates with an "or" on one step;
    - alternativesRejectedDefinitions() lists {name, def, errors} for the shapes `analyse` refuses (mixed kinds, a duplicate, an unset
@@ -33,19 +35,17 @@ function alternativesSweepDefinitions() {
     'after the first blocker, within 60 days': () => ({nodes: [{id: 'B', concept: 'sodium_channel_blocker', occ: 'first'}], edges: [{from: 'B', to: 'A', rel: 'after', min: 0, max: 60, unit: 'day'}]}),
   };
   const out = [];
-  const add = (name, def, freeText) => { if (!analyse(def).errors.length) out.push({name, def, freeText}); };
+  const add = (name, def) => { if (!analyse(def).errors.length) out.push({name, def}); };
   for (const name of [...occurrence, ...medicine]) for (const occ of ['any', 'first', 'last']) for (const [r, rel] of Object.entries(relations)) {
-    for (const freeText of ['present', 'off']) {
-      const extra = rel();
-      // "while taking" needs a medicine first, and an "or" medicine first is the shape worth sending
-      add([name, occ, r, freeText].join(' / '), {...defaultDef(), nodes: [{id: 'A', ...alternativesOf(sets[name], occ)}, ...extra.nodes], edges: extra.edges}, freeText);
-    }
+    const extra = rel();
+    // "while taking" needs a medicine first, and an "or" medicine first is the shape worth sending
+    add([name, occ, r].join(' / '), {...defaultDef(), nodes: [{id: 'A', ...alternativesOf(sets[name], occ)}, ...extra.nodes], edges: extra.edges});
   }
   // Two "or" steps, in a sequence, either way round
   for (const [x, y] of [['Dravet or febrile seizure', 'valproate or levetiracetam'], ['seizure or febrile seizure', 'blocker class or stiripentol']])
-    for (const occ of ['first', 'last']) for (const freeText of ['present', 'off'])
-      add(['two "or" steps', x, y, occ, freeText].join(' / '), {...defaultDef(), nodes: [{id: 'A', ...alternativesOf(sets[x], occ)}, {id: 'B', ...alternativesOf(sets[y], occ)}],
-          edges: [{from: 'A', to: 'B', rel: 'after', min: -12, max: 36, unit: 'month'}]}, freeText);
+    for (const occ of ['first', 'last'])
+      add(['two "or" steps', x, y, occ].join(' / '), {...defaultDef(), nodes: [{id: 'A', ...alternativesOf(sets[x], occ)}, {id: 'B', ...alternativesOf(sets[y], occ)}],
+          edges: [{from: 'A', to: 'B', rel: 'after', min: -12, max: 36, unit: 'month'}]});
   // The page's templates with an "or" on one step (the four that have one to give)
   const onStep = (template, id, set) => {
     const t = clone(TEMPLATES[template]);
@@ -56,8 +56,7 @@ function alternativesSweepDefinitions() {
                      ['tree', 'A', 'seizure or febrile seizure'], ['tree', 'C', 'valproate or levetiracetam'],
                      ['graph', 'B', 'blocker class or stiripentol'], ['graph', 'D', 'valproate or levetiracetam'],
                      ['frequency', 'B', 'blocker class or stiripentol']];
-  for (const [t, id, set] of templates) for (const freeText of ['present', 'off'])
-    add([`${t} template with ${id} as ${set}`, freeText].join(' / '), onStep(t, id, set), freeText);
+  for (const [t, id, set] of templates) add(`${t} template with ${id} as ${set}`, onStep(t, id, set));
   return out;
 }
 
@@ -81,7 +80,9 @@ function alternativesRejectedDefinitions() {
 
 function alternativesSweepCases(options) {
   const pids = [...state.patients.keys()];
-  return alternativesSweepDefinitions().map(({name, def, freeText}) => {
+  const runs = [];
+  for (const {name, def} of alternativesSweepDefinitions()) for (const freeText of ['present', 'off']) runs.push({name: `${name} / ${freeText}`, def, freeText});
+  return runs.map(({name, def, freeText}) => {
     const before = state.freeText;
     state.freeText = freeText;
     try {

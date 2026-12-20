@@ -6,7 +6,8 @@
      node demos/mockups/w4_requests.cjs --cohort FILE
 
    Prints {definitions, cases: [{name, setting, query, conditions, windows, index, index_anchor, anchor_mode}], refusals: {name: code},
-   rejected: {name: [analyse errors]}}. Synthetic data only. */
+   rejected: {name: [analyse errors]}}. Each definition is translated once per evidence setting, so no request appears twice. Synthetic
+   data only. */
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');

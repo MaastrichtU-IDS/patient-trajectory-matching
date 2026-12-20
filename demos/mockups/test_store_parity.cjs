@@ -1286,8 +1286,10 @@ console.log(`Alternatives sweep: ${ALT_CASES.length} page definitions; ${altTall
 // an index-anchored request; the only refusals are the translator's existing ones; nothing analyse refuses is translated.
 {
   const census = require('./w4_requests.cjs').census(fs.readFileSync(cohort, 'utf8'));
-  assert.equal(census.definitions, ALT_CASES.length);
-  assert.equal(census.cases.length + Object.keys(census.refusals).length, ALT_CASES.length * 3, 'three evidence settings each');
+  assert.equal(census.definitions * 2, ALT_CASES.length, 'the sweep runs each definition under two evidence settings');
+  assert.equal(census.cases.length + Object.keys(census.refusals).length, census.definitions * 3, 'three evidence settings each');
+  const bodies = new Set(census.cases.map(c => JSON.stringify([c.setting, c.query, c.conditions, c.windows, c.index, c.index_anchor])));
+  assert.equal(bodies.size, census.cases.length, 'a request was sent twice');
   for (const c of census.cases) {
     const lists = c.query.steps.filter(st => Array.isArray(st.concept));
     assert.ok(lists.length, `${c.name}: no list sent`);
@@ -1297,7 +1299,7 @@ console.log(`Alternatives sweep: ${ALT_CASES.length} page definitions; ${altTall
   assert.deepEqual([...new Set(Object.values(census.refusals))].sort(), ['FREE_TEXT_COUNT_UNSUPPORTED', 'FREE_TEXT_HEDGED_UNSUPPORTED']);
   assert.equal(Object.keys(census.rejected).length, 9);
   for (const [name, errors] of Object.entries(census.rejected)) assert.ok(errors.length, name);
-  console.log(`Alternatives census (w4_requests.cjs): ${census.definitions} definitions, ${census.cases.length} requests that send a list, ${Object.keys(census.refusals).length} refused by the translator by name; ${Object.keys(census.rejected).length} shapes analyse refuses.`);
+  console.log(`Alternatives census (w4_requests.cjs): ${census.definitions} definitions, ${census.cases.length} distinct requests that send a list, ${Object.keys(census.refusals).length} refused by the translator by name; ${Object.keys(census.rejected).length} shapes analyse refuses.`);
 }
 /* D38, no change without the new fields: every parity and sweep request without a gene step gives, on the snapshot
    store_parity.py builds now (the converter wrapper of store_conditions_gene), the same output as on main's build
