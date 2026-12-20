@@ -773,6 +773,34 @@ group_of = e3d.group_of
 STARTS_SQL = 'SELECT p.patient_id, e.event_id, e.start_lo, e.start_hi FROM events e JOIN patients p USING (patient_idx)'
 
 
+# W4, option (b′) of F3 (plan 3.2): E3d's builder artifacts, `execution_store.builder_artifacts()` as E3d's snapshots were built.
+# These are the merge base 835e975's (W3): `patterns/execution_store.py` last changed in bd337c9 (2026-11-18) and the manifest
+# schema in dcbcceb (2026-11-10), and E3d was measured on 2026-12-03, so no builder edit lies between E3d and W4, which is the first
+# builder edit since. A builder edit renames every snapshot with the same tables (`snapshot_identity` digests the builder's
+# artifacts), so F3 compares E3d's recorded K with the fresh K's identity recomputed with these in place of its own.
+E3D_BUILDER = {'patterns/execution_store.py': 'f0d4f571a84c813f2bcbec93252c2120d791bcf8da5fecae1f076a078cb1abff',
+               'schemas/execution-store-manifest.schema.json': '70c85f458538863fb1ffe4601ee866c28b362a393e8d01b0351ff2f9a0299f12'}
+
+
+def with_builder(snapshot, builder):
+    """The snapshot's identity (`snapshot_identity`) recomputed from its manifest with `builder` as its builder's artifacts."""
+    m = json.loads((Path(snapshot) / 'manifest.json').read_text(encoding='utf-8'))
+    return es.snapshot_identity({**m, 'builder': {**m['builder'], 'artifacts': builder}})
+
+
+def f3_of(k, gk, p, parity_id, recorded, builder=None):
+    """F3, the off switches: the fresh K (`store_served.build` with `STORE_LINK`, no time rule) and E3d's GK build with its label,
+    each recomputed with E3d's builder artifacts (`builder`, `E3D_BUILDER` when None), equal E3d's recorded K; and the build with
+    no link equals `store_parity`'s (both fresh, on one side). `k`, `gk` and `p` are snapshot paths."""
+    builder = E3D_BUILDER if builder is None else builder
+    f3 = {'store_served_linked_v1': Path(k).name, 'e3d_recorded_K': recorded, 'e3d_gk_build_with_its_label': Path(gk).name,
+          'store_served_none': Path(p).name, 'store_parity_build': parity_id, 'e3d_builder_artifacts': builder,
+          'store_served_linked_v1_with_e3d_builder': with_builder(k, builder)}
+    f3['met'] = (recorded is not None and f3['store_served_linked_v1_with_e3d_builder'] == recorded == with_builder(gk, builder)
+                 and Path(p).name == parity_id)
+    return f3
+
+
 def e3d_recorded_k():
     """E3d's recorded K snapshot id (its fidelity report, F1), or None."""
     path = ROOT / 'verification/e3d-fidelity-report.json'
@@ -805,7 +833,7 @@ def fidelity(args):
         gtk2 = store_served.build(em1.ml.with_layer(cohort, em1.gl.gold_layer(cohort)), tmp / 'gtk2', LINK, time=TIME)
         gk, provenance, _ = e3.linked_patients(cohort, None, e3.D30)     # E3d's GK build with its label (E3d's F1)
         provenance = {**provenance, 'labels': {**provenance['labels'], store_served.LABEL: LINK}}
-        gk_id = Path(e3.build_from(cohort, tmp / 'gk', gk, provenance)).name
+        gk_path = e3.build_from(cohort, tmp / 'gk', gk, provenance)
         parity_id = Path(store_parity.build(cohort, tmp / 'parity')).name
         # F1: the started store as shipped.
         service = served(tmp, 'served', store_trajectory.STORE_TIME)
@@ -831,11 +859,8 @@ def fidelity(args):
               'results_differ': sum(v['results_differ'] for v in comparison['cases'].values()),
               'windows_differ': sum(v['windows_differ'] for v in comparison['cases'].values()),
               'identical': comparison['identical'], 'met': comparison['identical']}
-        # F3: the off switches.
-        recorded = e3d_recorded_k()
-        f3 = {'store_served_linked_v1': Path(k).name, 'e3d_recorded_K': recorded, 'e3d_gk_build_with_its_label': gk_id,
-              'store_served_none': Path(p).name, 'store_parity_build': parity_id}
-        f3['met'] = Path(k).name == recorded == gk_id and Path(p).name == parity_id
+        # F3: the off switches, by the identity with E3d's builder artifacts (W4, option (b′)).
+        f3 = f3_of(k, gk_path, p, parity_id, e3d_recorded_k())
         # F4: shown able to fail.
         off = served(tmp, 'served-off', None)
         try:
