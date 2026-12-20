@@ -155,8 +155,9 @@ vm.runInContext(fs.readFileSync(path.join(here, 'shared/core.js'), 'utf8') + '\n
     'a medicine or its class, while taking it': {scope: 'any', window,
       nodes: [{id: 'A', concept: 'valproate', or: ['sodium_channel_blocker'], occ: 'first'}, {id: 'B', concept: 'seizure', occ: 'any'}],
       edges: [{from: 'A', to: 'B', rel: 'during', grace: 30, unit: 'day'}]},
-    'a rise template step beside an "or" step': {scope: 'from_start', window, freeText: 'off',
-      nodes: [{id: 'A', concept: 'seizure', or: ['status_epilepticus'], occ: 'first'}, {id: 'B', concept: 'seizure_frequency', cond: 'above', param: 8}],
+    // Dravet syndrome or a febrile seizure, beside a value condition: the "or" changes four patients' results against Dravet alone.
+    'a value-conditioned step beside an "or" step': {scope: 'from_start', window, freeText: 'off',
+      nodes: [{id: 'A', concept: 'dravet', or: ['febrile_seizure'], occ: 'first'}, {id: 'B', concept: 'seizure_frequency', cond: 'above', param: 8}],
       edges: [{from: 'A', to: 'B', rel: 'after', min: 0, max: 60, unit: 'day'}]},
   };
   // Each case's free-text setting: the page's own default (stated findings) unless the case says otherwise.
@@ -1002,18 +1003,25 @@ const EXPECTED = {
     C045: "index-anchor+letter-mentions+medication-records: page exact, store possible",
     C047: "index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
   },
-  "a rise template step beside an \"or\" step": {
+  "a value-conditioned step beside an \"or\" step": {
     C001: "index-anchor+measurement-observability+record-reconciliation: page not_comparable, store none",
+    C005: "coverage+index-anchor: page none, store not_comparable",
+    C008: "coverage+index-anchor: page none, store not_comparable",
+    C010: "coverage+index-anchor: page none, store not_comparable",
     C014: "index-anchor: page excluded, store not_comparable",
     C015: "index-anchor+measurement-observability: page not_comparable, store none",
     C016: "index-anchor: page excluded, store not_comparable",
-    C022: "measurement-observability: page not_comparable, store none",
     C023: "index-anchor+record-reconciliation: page exact, store possible",
     C024: "index-anchor: page excluded, store not_comparable",
-    C032: "measurement-observability: page not_comparable, store none",
+    C026: "coverage: page none, store not_comparable",
+    C030: "coverage: page none, store not_comparable",
+    C033: "coverage: page none, store not_comparable",
+    C035: "coverage+index-anchor: page none, store not_comparable",
     C037: "index-anchor: page excluded, store not_comparable",
-    C039: "index-anchor+measurement-observability+record-reconciliation: page not_comparable, store none",
+    C041: "coverage+index-anchor: page none, store not_comparable",
+    C043: "coverage+index-anchor: page none, store not_comparable",
     C047: "index-anchor+measurement-observability+record-reconciliation: page not_comparable, store none",
+    C048: "coverage: page none, store not_comparable",
   },
 };
 
