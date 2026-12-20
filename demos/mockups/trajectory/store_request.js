@@ -98,6 +98,9 @@ function storeRefusals(def, freeText, options = {}) {
   const genes = options.genes === undefined ? STORE_GENES : options.genes;
   for (const n of def.nodes) {
     const kind = stepKind(n);
+    // W4: an "or" step is a plain list of concepts. The page's `analyse` refuses these shapes first; the store refuses them too.
+    if (hasOr(n) && (kind === 'gene' || kind === 'measure' || n.occ === 'count' || derivedOcc(n)))
+      throw new StoreRefusal('ALTERNATIVES_WITH_CONDITION', n.id);
     if (kind === 'gene' && !genes) throw new StoreRefusal('GENE_CLASSIFICATION_UNSUPPORTED', n.id);
     if (kind === 'gene' && n.occ && n.occ !== 'any') throw new StoreRefusal('OCCURRENCE_ON_GENE_STEP', n.id);
     if (kind === 'gene' && freeText === 'off' && !jointGenes(options)) throw new StoreRefusal('GENE_WITH_CODED_ONLY_UNSUPPORTED', n.id);
@@ -134,7 +137,8 @@ function baseRequest(def, freeText, pids, options) {
     const kind = stepKind(n);
     let occurrence = kind === 'measure' || n.occ === 'count' ? 'any' : (n.occ || 'any');
     if (occurrence === 'nth' || occurrence === 'nth_last') occurrence = derivedOcc(n) ? 'any' : (occurrence === 'nth' ? 'first' : 'last');
-    return {id: n.id, concept: n.concept, occurrence};
+    // W4: only here is the array written: the sorted distinct alternatives (the store reads a list as a set).
+    return {id: n.id, concept: hasOr(n) ? [...new Set(stepConcepts(n))].sort() : n.concept, occurrence};
   });
   const steps11 = {}, relax11 = [], relaxations = [], valueRelax = [];
   for (const n of def.nodes) {

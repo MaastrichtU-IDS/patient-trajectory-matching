@@ -9,7 +9,7 @@
      with a reason). The page's relaxations are not written by the user: relaxOptions offers them from the definition, so a
      relaxation row's definition without the feature is the same definition with those options withheld;
    - `NO`: the editor does not offer it (CONDITIONS holds exactly rise, fall, above and below; analyse refuses a "while taking"
-     from a step that is not a medicine; no step lists alternatives yet, W4);
+     from a step that is not a medicine, and an "or" step (W4) that is a gene or a measurement, a count or an Nth beyond the first);
    - `NC`: a two-step definition answered by the page's own search says "part not computed" on its non-matching rows;
    - `—`: in NOT_RUN, with the reason the doc gives in that row's evidence.
 
@@ -114,6 +114,9 @@ const CELLS = {
   'Q14|': {on: def([asm, freq('rise', 2)], [after('B', 'M')]), off: {d: def([asm, freq('above', 0)], [after('B', 'M')])}},
   'Q15|': {on: def([asm, freq('rise', 3)], [after('B', 'M')]), off: {d: def([asm, freq('rise', 3)], [after('B', 'M')]), drop: ['node:M']}},
   'Q16|': {on: def([seizure('first'), {id: 'G', concept: 'gene:SCN1A'}], [after('A', 'G', 5, 'year')]), off: {d: def([seizure('first')])}},
+  // W4: a step that lists alternatives (the first Dravet diagnosis or febrile seizure), against its first alternative alone.
+  'Q22|': {on: def([{id: 'A', concept: 'dravet', or: ['febrile_seizure'], occ: 'first'}, scb], [after('A', 'B', 36)]),
+           off: {d: def([{id: 'A', concept: 'dravet', occ: 'first'}, scb], [after('A', 'B', 36)])}},
   'Q17|': {on: def([{id: 'A', concept: 'dravet', occ: 'first'}, {id: 'B', concept: 'seizure', occ: 'any'}], [after('A', 'B')]), freeText: 'off',
            off: {d: def([{id: 'A', concept: 'dravet', occ: 'first'}, {id: 'B', concept: 'seizure', occ: 'any'}], [after('A', 'B')])}},
 };
@@ -136,7 +139,7 @@ test('the BR triples are the cells, the editor checks, NC and the ones not run',
   const by = v => Object.keys(column).filter(k => column[k] === v).sort();
   assert.deepEqual(by('A'), Object.keys(CELLS).sort());
   assert.deepEqual(by('—'), Object.keys(NOT_RUN).sort());
-  assert.deepEqual(by('NO'), ['Q22|', 'Q4|from-non-medicine', 'Q8|eq-gt-lt']);
+  assert.deepEqual(by('NO'), ['Q22|count-or-nth', 'Q22|gene-or-measure', 'Q4|from-non-medicine', 'Q8|eq-gt-lt']);
   assert.deepEqual(by('NC'), ['Q21|']);
   assert.deepEqual(Object.keys(column).filter(k => !['A', '—', 'NO', 'NC'].includes(column[k])), [], 'a BR verdict this test does not run');
   for (const [k, reason] of [...Object.entries(NOT_RUN), ...Object.entries(NO_EFFECT_ON_COHORT)]) {
@@ -169,9 +172,47 @@ test('Q8|eq-gt-lt NO: the editor offers rise, fall, above and below only (above 
   assert.deepEqual(page.run('Object.keys(CONDITIONS)'), ['rise', 'fall', 'above', 'below']);
 });
 
-test('Q22| NO: the editor offers no step alternatives yet (roadmap W4 adds the "or" control in P6)', () => {
-  assert.equal(page.run('typeof stepConcepts'), 'undefined');
-  assert.ok(!/\bn\.or\b/.test(fs.readFileSync(path.join(here, 'trajectory/app.js'), 'utf8')));
+const orErrors = (...nodes) => { page.context.__def = def(nodes); return page.run('analyse(__def).errors'); };
+
+test('Q22|gene-or-measure NO: the editor offers "or" for findings, diagnoses and medicines only', () => {
+  assert.deepEqual(orErrors({id: 'A', concept: 'gene:SCN1A', or: ['gene:SCN1A']}).filter(e => e.includes('"or" is not offered for a gene')).length, 1);
+  assert.ok(orErrors({id: 'A', concept: 'weight', or: ['height'], cond: 'above', param: 10}).some(e => e.includes('"or" is not offered for a measurement')));
+  // the control itself: no "or" button for a gene or a measurement step, one for an occurrence and a medicine
+  for (const [concept, group] of [['gene:SCN1A', undefined], ['weight', undefined], ['seizure', 'occurrence'], ['valproate', 'medicine']])
+    page.run(`(() => { const n = {id: 'A', concept: ${JSON.stringify(concept)}}; globalThis.__group = KIND_GROUP_KINDS[stepKind(n)] ? stepKind(n) : undefined; })()`),
+    assert.equal(page.run('__group'), group, concept);
+});
+
+test('Q22|count-or-nth NO: an "or" step takes any, first or last, never a count or an Nth beyond the first', () => {
+  const alt = (more) => ({id: 'A', concept: 'dravet', or: ['febrile_seizure'], occ: 'first', ...more});
+  assert.deepEqual(orErrors(alt()), []);
+  for (const occ of ['any', 'last']) assert.deepEqual(orErrors(alt({occ})), [], occ);
+  const refused = e => e.includes('"or" cannot be combined with a count or an Nth occurrence');
+  assert.ok(orErrors(alt({occ: 'count', n: 3, within: {amount: 6, unit: 'month'}})).some(refused));
+  assert.ok(orErrors(alt({occ: 'nth', n: 2})).some(refused));
+  assert.ok(orErrors(alt({occ: 'nth_last', n: 3})).some(refused));
+  // the same checks on the rest of the shape: one kind group, distinct, every alternative set
+  assert.ok(orErrors({id: 'A', concept: 'seizure', or: ['valproate'], occ: 'first'}).some(e => e.includes('must be of one kind')));
+  assert.ok(orErrors({id: 'A', concept: 'seizure', or: ['seizure'], occ: 'first'}).some(e => e.includes('the same event twice')));
+  assert.ok(orErrors({id: 'A', concept: 'seizure', or: [null], occ: 'first'}).some(e => e.includes('no event yet')));
+  // medication and drug class may mix; findings and diagnoses may mix
+  assert.deepEqual(orErrors({id: 'A', concept: 'valproate', or: ['sodium_channel_blocker'], occ: 'first'}), []);
+  assert.deepEqual(orErrors({id: 'A', concept: 'seizure', or: ['dravet'], occ: 'first'}), []);
+});
+
+test('Q22| the readers that need a string keep reading n.concept, and the label names every alternative', () => {
+  page.context.__def = def([{id: 'A', concept: 'valproate', or: ['levetiracetam'], occ: 'first'}, {id: 'B', concept: 'dravet', or: ['febrile_seizure'], occ: 'any'}]);
+  assert.deepEqual(page.run('__def.nodes.map(n => [stepKind(n), typeof n.concept, stepConcepts(n).length])'), [['medicine', 'string', 2], ['occurrence', 'string', 2]]);
+  assert.deepEqual(page.run('__def.nodes.map(nodeText)'), ['first start of valproic acid or levetiracetam', 'dravet syndrome or febrile seizure']);
+  // no node: relaxation is offered on an "or" step, and the step's own kind is unchanged by it
+  assert.deepEqual(page.run('relaxOptions(__def).filter(o => o.key.startsWith("node:"))'), []);
+  assert.ok(page.run('relaxOptions({...__def, nodes: [{id: "A", concept: "carbamazepine", occ: "first"}], edges: []}).some(o => o.key === "node:A")'));
+  assert.deepEqual(page.run('relaxOptions({...__def, nodes: [{id: "A", concept: "carbamazepine", or: ["stiripentol"], occ: "first"}, {id: "B", concept: "febrile_seizure", or: ["dravet"]}], edges: []}).filter(o => o.key.startsWith("node:"))'), []);
+  assert.ok(page.run('relaxOptions({...__def, nodes: [{id: "B", concept: "febrile_seizure", occ: "first"}], edges: []}).some(o => o.key === "node:B")'));
+  // the translator writes the sorted list, and only it does
+  const sent = page.run(`(() => { const r = storeRequest({...defaultDef(), ...__def, edges: []}, 'off', [...state.patients.keys()]); return r.query.steps.map(s => s.concept); })()`);
+  assert.deepEqual(sent, [['levetiracetam', 'valproate'], ['dravet', 'febrile_seizure']]);
+  assert.ok(page.run('__def.nodes.every(n => typeof n.concept === "string")'));
 });
 
 test('Q21| NC: a two-step definition answered by the page itself says "part not computed" on its non-matching rows', () => {
@@ -187,6 +228,55 @@ test('Q21| NC: a two-step definition answered by the page itself says "part not 
   page.context.__def = def([seizure('first')]);
   page.run('state.def = __def; state.results = [...state.patients.keys()].map(pid => matchPatient(pid, __def, analyse(__def)));');
   assert.ok(page.run("state.results.filter(r => r.status === 'none').every(r => noPartNote(r) === '')"));
+});
+
+test('Q22| the editor: the "or" control, its combos and its caps (what the step editor does, without a browser)', () => {
+  page.run(`var __run = run, __render = render; run = () => {}; render = () => {};
+    state.def = {window: defaultDef().window, scope: 'any', edges: [], nodes: [{id: 'A', concept: 'dravet', occ: 'nth', n: 3}, {id: 'B', concept: 'weight', cond: 'above', param: 10}, {id: 'C', concept: 'gene:SCN1A'}]};
+    var __act = (action, i, extra = {}) => handle(action, {dataset: {i: String(i), ...extra}, value: extra.value});`);
+  try {
+    const html = i => page.run(`alternativesEditor(state.def, state.def.nodes[${i}], ${i})`);
+    // a gene or a measurement step has no "or" control; an occurrence step has one
+    assert.equal(html(1), ''); assert.equal(html(2), '');
+    assert.ok(html(0).includes('data-action="add-or"') && !html(0).includes('disabled'));
+    // adding one resets an Nth/count to "first", adds an empty alternative combo restricted to the first one's kind group
+    page.run(`__act('add-or', 0)`);
+    assert.deepEqual(page.run('state.def.nodes[0].or'), [null]);
+    assert.equal(page.run('state.def.nodes[0].occ'), 'first');
+    assert.ok(page.run('analyse(state.def).errors').some(e => e.includes('no event yet')), 'an unset alternative is refused');
+    const withCombo = html(0);
+    assert.ok(withCombo.includes('data-combo-action="node-or"') && withCombo.includes('data-kinds="phenotype,diagnosis"') && withCombo.includes('data-k="0"'));
+    // no Nth or count option is offered on an "or" step
+    const editor = page.run('conditionEditor(state.def.nodes[0], 0)');
+    assert.ok(!/value="nth"|value="count"|value="nth_last"/.test(editor), editor);
+    page.run(`__act('node-or', 0, {k: '0', value: 'febrile_seizure'})`);
+    assert.deepEqual(page.run('state.def.nodes[0].or'), ['febrile_seizure']);
+    assert.deepEqual(page.run('analyse(state.def).errors.filter(e => e.startsWith("Step A"))'), []);
+    // the first concept keeps the "or" while its kind group stays, and loses it when the kind changes
+    page.run(`__act('node-concept', 0, {value: 'seizure'})`);
+    assert.deepEqual(page.run('state.def.nodes[0].or'), ['febrile_seizure']);
+    page.run(`__act('node-concept', 0, {value: 'valproate'})`);
+    assert.equal(page.run('state.def.nodes[0].or'), undefined);
+    // a medicine step takes medicines and classes
+    page.run(`__act('add-or', 0)`);
+    assert.ok(html(0).includes('data-kinds="medication,drug_class"'));
+    // removing the last alternative leaves a plain step
+    page.run(`__act('remove-or', 0, {k: '0'})`);
+    assert.equal(page.run('state.def.nodes[0].or'), undefined);
+    assert.equal(page.run('hasOr(state.def.nodes[0])'), false);
+    // the caps: the engine's 64 locally, and what /api/limits says hosted (8 a step, 16 in a request)
+    assert.equal(page.run('alternativesLimit().perStep'), 64);
+    assert.equal(page.run('alternativesLimit().total === Infinity'), true);
+    page.run(`state.limits = {hosted: true, max_alternatives_per_step: 3, max_alternatives: 5}`);
+    page.run(`state.def.nodes[0].or = ['levetiracetam']`);
+    assert.ok(!html(0).includes('disabled'), 'two of three');
+    page.run(`state.def.nodes[0].or = ['levetiracetam', 'carbamazepine']`);
+    assert.ok(html(0).includes('disabled'), 'three of three');
+    page.run(`state.def.nodes[0].or = ['levetiracetam']; state.def.nodes.push({id: 'D', concept: 'seizure', or: ['dravet', 'febrile_seizure'], occ: 'first'})`);
+    assert.ok(html(0).includes('disabled'), 'five in the request is the cap');
+  } finally {
+    page.run('state.limits = null; run = __run; render = __render;');
+  }
 });
 
 console.log(`test_query_surface.cjs: ${passed} checks passed (column BR of docs/query-surface.md)`);

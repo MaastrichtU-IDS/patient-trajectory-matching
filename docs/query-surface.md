@@ -138,11 +138,11 @@ tests; edit it only together with the evidence and the tests.
 | Q19 | `index` block (hidden steps, `index_anchor_v1`) | A | A | A | A | A | A | A | A · R:INDEX_CONCEPT_UNKNOWN@unknown-concept · R:INDEX_OCCURRENCE_UNSUPPORTED@any-hidden | — |
 | Q20 | `index_anchor` (point-window marker) | — | — | — | — | — | — | — | — | — |
 | Q21 | `partial: true` | A | A | A | A | A | A↑ | A | A | NC |
-| Q22 | step alternatives (`concept` a list) | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A | A · R:INDEX_ALTERNATIVES_UNSUPPORTED@hidden-step | NO |
+| Q22 | step alternatives (`concept` a list) | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A | A · R:INDEX_ALTERNATIVES_UNSUPPORTED@hidden-step | A · NO@gene-or-measure · NO@count-or-nth |
 <!-- composition:end -->
 
 <!-- composition-counts:start -->
-Parsed by `test_query_surface.py`: 22 rows, 198 cells, 249 verdicts (51 sub-cases beyond each cell's first): 157 `A`, 12 `A↑`, 58 `R:CODE`, 2 `S`, 4 `D`, 1 `NC`, 3 `NO`, 12 `—`, 0 findings.
+Parsed by `test_query_surface.py`: 22 rows, 198 cells, 251 verdicts (53 sub-cases beyond each cell's first): 158 `A`, 12 `A↑`, 58 `R:CODE`, 2 `S`, 4 `D`, 1 `NC`, 4 `NO`, 12 `—`, 0 findings.
 <!-- composition-counts:end -->
 
 **How the cells are run** (`test_query_surface.py`, item 4). Every triple in columns B to IX has a request, run in process
@@ -364,7 +364,11 @@ column of every row is named.
   list and the store answers them.
 - IX: a hidden step's concept may not be a list, INDEX_ALTERNATIVES_UNSUPPORTED (`hull:106-107`); user steps are read
   through `_concepts_of`, which flattens a list (`simp:123-129`), and c2 never merges one (`simp:183`).
-- BR: NO, the page's editor offers no alternatives yet (roadmap W4, P6).
+- BR: A. The editor's "or" control adds alternatives to a finding, diagnosis or medicine step (`n.or` beside `n.concept`;
+  up to 64, or the hosted caps from `/api/limits`), the page's own search takes the union (`app:candidates`), and only the
+  translator writes the sorted list. NO for a gene or a measurement step, and for a count or an Nth beyond the first on an
+  "or" step: `analyse` refuses them, as the store does (ALTERNATIVES_WITH_CONDITION). There is no `node:` relaxation on an
+  "or" step.
 <!-- evidence:end -->
 
 ## 5. Findings: answered wrongly today
