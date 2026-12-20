@@ -213,6 +213,9 @@ test('Q22| the readers that need a string keep reading n.concept, and the label 
   const sent = page.run(`(() => { const r = storeRequest({...defaultDef(), ...__def, edges: []}, 'off', [...state.patients.keys()]); return r.query.steps.map(s => s.concept); })()`);
   assert.deepEqual(sent, [['levetiracetam', 'valproate'], ['dravet', 'febrile_seizure']]);
   assert.ok(page.run('__def.nodes.every(n => typeof n.concept === "string")'));
+  // the translator itself keeps a step with fewer than two distinct alternatives a string, whatever it is handed
+  const guarded = page.run(`(() => { const r = storeRequest({...defaultDef(), nodes: [{id: 'A', concept: 'dravet', or: ['dravet'], occ: 'first'}, {id: 'B', concept: 'valproate', or: ['valproate'], occ: 'first'}, {id: 'C', concept: 'seizure', or: ['dravet', 'dravet'], occ: 'first'}], edges: []}, 'off', [...state.patients.keys()]); return r.query.steps.filter(s => !s.id.startsWith('@')).map(s => s.concept); })()`);
+  assert.deepEqual(guarded, ['dravet', 'valproate', ['dravet', 'seizure']]);
 });
 
 test('Q21| NC: a two-step definition answered by the page itself says "part not computed" on its non-matching rows', () => {

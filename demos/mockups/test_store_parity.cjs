@@ -1083,7 +1083,7 @@ const REFUSALS = vm.runInContext(`(() => {
     'a count alone, coded only, the store option refused on request (D49)': refusalOf({...defaultDef(), nodes: [{id: 'A', concept: 'febrile_seizure', occ: 'count', n: 2, within: 'period'}], edges: []}, 'off', {codedOnly: null}),
     // W4: "or" within a step. The page's analyse refuses these shapes first (the editor offers none of them); the translator
     // and the store refuse them by name too, so a caller that skips analyse meets ALTERNATIVES_WITH_CONDITION.
-    'an "or" on a gene step': refusalOf({...defaultDef(), nodes: [{id: 'A', concept: 'gene:SCN1A', or: ['gene:SCN1A']}], edges: []}, 'off'),
+    'an "or" on a gene step': refusalOf({...defaultDef(), nodes: [{id: 'A', concept: 'gene:SCN1A', or: ['gene:MECP2']}], edges: []}, 'off'),
     'an "or" on a measurement': refusalOf({...defaultDef(), nodes: [{id: 'A', concept: 'weight', or: ['height'], cond: 'above', param: 10}], edges: []}, 'off'),
     'an "or" on a count': refusalOf({...defaultDef(), nodes: [{id: 'A', concept: 'seizure', or: ['dravet'], occ: 'count', n: 2, within: 'period'}], edges: []}, 'off'),
     'an "or" on a 2nd occurrence': refusalOf({...defaultDef(), nodes: [{id: 'A', concept: 'seizure', or: ['dravet'], occ: 'nth', n: 2}], edges: []}, 'off'),

@@ -138,7 +138,9 @@ function baseRequest(def, freeText, pids, options) {
     let occurrence = kind === 'measure' || n.occ === 'count' ? 'any' : (n.occ || 'any');
     if (occurrence === 'nth' || occurrence === 'nth_last') occurrence = derivedOcc(n) ? 'any' : (occurrence === 'nth' ? 'first' : 'last');
     // W4: only here is the array written: the sorted distinct alternatives (the store reads a list as a set).
-    return {id: n.id, concept: hasOr(n) ? [...new Set(stepConcepts(n))].sort() : n.concept, occurrence};
+    // A list only when at least two distinct alternatives remain; otherwise the step's own concept, as a string.
+    const alts = [...new Set(stepConcepts(n).filter(Boolean))].sort();
+    return {id: n.id, concept: alts.length >= 2 ? alts : n.concept, occurrence};
   });
   const steps11 = {}, relax11 = [], relaxations = [], valueRelax = [];
   for (const n of def.nodes) {
