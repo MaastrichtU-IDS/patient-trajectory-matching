@@ -1282,6 +1282,23 @@ else assert.deepEqual(altTally, ALT_TALLY, 'the alternatives sweep changed');
 console.log(`Alternatives sweep: ${ALT_CASES.length} page definitions; ${altTally.answered} answered by the store; refused by the translator `
   + `${Object.entries(altTally.translator).sort().map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}; refused by the store `
   + `${Object.entries(altTally.store).sort().map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}; none without a code.`);
+// W4: the C1 census of alternatives (w4_requests.cjs, over alternatives_sweep.js): every case sends a list, in sorted distinct order, on
+// an index-anchored request; the only refusals are the translator's existing ones; nothing analyse refuses is translated.
+{
+  const census = require('./w4_requests.cjs').census(fs.readFileSync(cohort, 'utf8'));
+  assert.equal(census.definitions, ALT_CASES.length);
+  assert.equal(census.cases.length + Object.keys(census.refusals).length, ALT_CASES.length * 3, 'three evidence settings each');
+  for (const c of census.cases) {
+    const lists = c.query.steps.filter(st => Array.isArray(st.concept));
+    assert.ok(lists.length, `${c.name}: no list sent`);
+    for (const st of lists) assert.deepEqual(st.concept, [...new Set(st.concept)].sort(), `${c.name}: not sorted and distinct`);
+    assert.equal(c.anchor_mode, 'index', c.name);
+  }
+  assert.deepEqual([...new Set(Object.values(census.refusals))].sort(), ['FREE_TEXT_COUNT_UNSUPPORTED', 'FREE_TEXT_HEDGED_UNSUPPORTED']);
+  assert.equal(Object.keys(census.rejected).length, 9);
+  for (const [name, errors] of Object.entries(census.rejected)) assert.ok(errors.length, name);
+  console.log(`Alternatives census (w4_requests.cjs): ${census.definitions} definitions, ${census.cases.length} requests that send a list, ${Object.keys(census.refusals).length} refused by the translator by name; ${Object.keys(census.rejected).length} shapes analyse refuses.`);
+}
 /* D38, no change without the new fields: every parity and sweep request without a gene step gives, on the snapshot
    store_parity.py builds now (the converter wrapper of store_conditions_gene), the same output as on main's build
    (no gene reports), every field equal except the snapshot's and the context's identifiers and the labels' copy. */
