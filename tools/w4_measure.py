@@ -41,6 +41,7 @@ import math
 import os
 from pathlib import Path
 import random
+import re
 import subprocess
 import sys
 import tempfile
@@ -142,7 +143,7 @@ def write(output, report):
 # module a small run loads is listed.
 W4_FILES = (
     'tools/w4_measure.py', 'tools/d61_measure.py', 'tools/d52_measure.py', 'tools/e3d_measure.py', 'tools/e0_measure.py',
-    'demos/mockups/w4_requests.cjs', 'demos/mockups/alternatives_sweep.js', 'demos/mockups/option_sweep.js',
+    'demos/mockups/w4_requests.cjs', 'demos/mockups/w4_rule_requests.cjs', 'demos/mockups/alternatives_sweep.js', 'demos/mockups/option_sweep.js',
     'demos/mockups/e3d_requests.cjs', 'demos/mockups/trajectory/app.js', 'demos/mockups/trajectory/store_request.js',
     'demos/mockups/shared/core.js', 'demos/mockups/store_trajectory.py', 'demos/mockups/store_served.py',
     'demos/mockups/store_parity.py', 'demos/mockups/index_hull.py', 'demos/mockups/index_simplify.py',
@@ -588,18 +589,20 @@ def page_cohort():
 
 
 def alternatives_requests(path, node, which):
-    """The alternatives census of a cohort, as the page sends it (`w4_requests.cjs`): `census` (the default set), `c1` (the rest of
-    C1: census variants, the templates with 2, 4 and 8 alternatives, the chains, and every shape with no index block), `point`
-    (only the shapes with no index block) or `hosted` (L2, L3 and M1's shapes). Each case but I2's Graph is checked to send a list."""
-    args = [node, str(ROOT / 'demos/mockups/w4_requests.cjs'), '--cohort', str(path)] + ([] if which == 'census' else ['--set', which])
+    """The alternatives requests of a cohort, as the page sends them: `census` (C1's census, `w4_requests.cjs`: the alternative
+    sets, the templates with an "or" step and with 2, 4 and 8 alternatives, the 1-6-step Blank chains and the sibling variants of
+    the census definitions), or from `w4_rule_requests.cjs`: `point` (the census's sweep definitions under a window from birth to
+    18 years, so with no index block) or `hosted` (L2, L3 and M1's shapes). Each case but I2's Graph is checked to send a list."""
+    script = 'w4_requests.cjs' if which == 'census' else 'w4_rule_requests.cjs'
+    args = [node, str(ROOT / 'demos/mockups' / script), '--cohort', str(path)] + ([] if which == 'census' else ['--set', which])
     out = json.loads(subprocess.run(args, check=True, cwd=ROOT, capture_output=True, text=True).stdout)
     for c in out['cases']:
         if not has_list(c['query']) and which != 'hosted':      # the hosted set holds I2's Graph, which lists nothing
-            raise SystemExit(f'w4_requests.cjs: {c["name"]} sends no list')
+            raise SystemExit(f'{script}: {c["name"]} sends no list')
     return out
 
 
-REQUEST_SETS = {'page': ('census', 'c1'), 'seed': ('census', 'point')}
+REQUEST_SETS = {'page': ('census',), 'seed': ('census', 'point')}
 
 
 class Cohort:
@@ -637,7 +640,9 @@ class Cohort:
 
 
 def load_cohorts(names, node, tmp, sets=None):
-    """[Cohort]: the page cohort with its full alternatives census (`census` + `c1`), each generated seed with `census` + `point`."""
+    """[Cohort]: the page cohort with C1's census (`census`), each generated seed with `census` + `point`. A request whose body
+    (query, conditions, windows, index, index anchor) another case already sends is asked once (`Cohort.duplicates`), so every
+    rule counts distinct requests."""
     e0 = code('e0_measure')
     out = []
     for name in names:
@@ -646,13 +651,20 @@ def load_cohorts(names, node, tmp, sets=None):
         else:
             path = Path(tmp) / f'cohort-{name}.json'
             e0.generate(int(name), path)
-        cases, refusals, rejected = [], {}, {}
+        cases, refusals, rejected, bodies, duplicates = [], {}, {}, set(), 0
         for which in (sets or REQUEST_SETS['page' if name == 'page' else 'seed']):
             got = alternatives_requests(path, node, which)
-            cases += got['cases']
+            for case in got['cases']:
+                body = json.dumps([case.get(k) for k in ('query', 'conditions', 'windows', 'index', 'index_anchor')], sort_keys=True)
+                if body in bodies:
+                    duplicates += 1
+                    continue
+                bodies.add(body)
+                cases.append(case)
             refusals.update(got['refusals'])
             rejected.update(got.get('rejected') or {})
         out.append(Cohort(name, path, Path(tmp) / f'root-{name}', cases, refusals, rejected))
+        out[-1].duplicates = duplicates
     return out
 
 
@@ -2046,7 +2058,7 @@ def unchanged(args):
 
 REFUSAL_BY = {'ALTERNATIVES_WITH_CONDITION': 'store', 'INDEX_ALTERNATIVES_UNSUPPORTED': 'store', 'RESERVED_CONCEPT_PREFIX': 'store',
               'TOO_MANY_ALTERNATIVES': 'server'}
-TEMPLATE_NAMES = ('sequence', 'tree', 'graph', 'event frequency')
+TEMPLATE_NAMES = ('sequence', 'tree', 'graph', 'frequency')    # as the census names them: '<t> template with <step> as <k> alternatives'
 Q22_CELLS = {'B': ('A', 'R:ALTERNATIVES_WITH_CONDITION@condition-on-step'), 'RF': ('A', 'R:ALTERNATIVES_WITH_CONDITION@condition-on-step'),
              'C': ('A', 'R:ALTERNATIVES_WITH_CONDITION@condition-on-step'), 'G': ('A', 'R:ALTERNATIVES_WITH_CONDITION@condition-on-step'),
              'GC': ('A', 'R:ALTERNATIVES_WITH_CONDITION@condition-on-step'),
@@ -2179,9 +2191,12 @@ fs.readFileSync = function (file, ...rest) {
 def census_cohort(cohort, tally, fails, examples, cells, templates, partials):
     import d61_measure as d61
     validator = code('jsonschema').Draft202012Validator(json.loads((ROOT / 'schemas/served-request.schema.json').read_text()))
+    tally['requests sent twice, asked once'] += getattr(cohort, 'duplicates', 0)
+    for code_ in cohort.refusals.values():
+        tally[f'refused by the page translator, by name ({code_})'] += 1
     for case in cohort.cases:
         spec = d61.spec_of(case)
-        tally['requests'] += 1
+        tally['requests (distinct)'] += 1
         for body in (spec, {**spec, 'partial': True}):
             if next(iter(validator.iter_errors(body)), None) is not None:
                 fails['a body does not fit the 1.1.0 schema'] += 1
@@ -2227,7 +2242,7 @@ def census_cohort(cohort, tally, fails, examples, cells, templates, partials):
         if cohort.name == 'page':
             cells[('BR', 'A')] += 1
             for t in TEMPLATE_NAMES:
-                if case['name'].startswith(f'template: {t} with ') and ' alternatives' in case['name']:
+                if re.match(rf'{t} template with [A-Z] as \d+ alternatives \|', case['name']):
                     templates[t].append(case['name'])
         steps = (spec.get('conditions') or {}).get('steps') or {}
         for s in spec['query']['steps']:
@@ -2237,7 +2252,7 @@ def census_cohort(cohort, tally, fails, examples, cells, templates, partials):
                     tally['page-sent lists on a gene or measurement step (BR NO, 0 expected)'] += 1
                 if 'count' in raw or 'occurrence' in raw:
                     tally['page-sent lists on a count or Nth step (BR NO, 0 expected)'] += 1
-        partial_wanted = cohort.name == 'page' and case['name'].startswith(('template: ', 'chain: '))
+        partial_wanted = cohort.name == 'page' and (' template with ' in case['name'] or case['name'].startswith('blank chain of '))
         if partial_wanted:
             flagged, refused = cohort.served({**spec, 'partial': True})
             if refused:
@@ -2582,7 +2597,7 @@ def speed(args, child=None, load=None):
     node = node_of(args)
     census_cases = e3d.requests_of(e3d.SERVED, node, 'census')['cases']
     alternatives = []
-    for which in ('census', 'c1', 'hosted'):
+    for which in ('census', 'hosted'):
         alternatives += alternatives_requests(page_cohort(), node, which)['cases']
     above = [c['name'] for c in alternatives if hosted_refusal(d61.spec_of(c))]
     inside = [c for c in alternatives if not hosted_refusal(d61.spec_of(c)) and predicted(d61.spec_of(c)) is None]

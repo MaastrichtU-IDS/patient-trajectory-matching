@@ -370,6 +370,23 @@ class CensusTests(unittest.TestCase):
         self.assertNotEqual(i2['index']['start']['step'], i2['index']['end']['step'])
 
     @unittest.skipUnless(have_node(), 'needs node')
+    def test_the_point_set_has_no_index_block_and_every_case_lists(self):
+        out = wm.alternatives_requests(wm.page_cohort(), NODE, 'point')
+        self.assertGreater(len(out['cases']), 100)
+        self.assertEqual({c['anchor_mode'] for c in out['cases']}, {'none'})
+        self.assertTrue(all(c['name'].startswith('from birth to 18 years: ') for c in out['cases']))
+
+    def test_a_body_sent_twice_is_asked_once(self):
+        case = {'name': 'x | coded only', 'query': {'steps': [{'id': 'A', 'concept': ['a', 'b']}]}, 'conditions': None,
+                'windows': {}, 'index': None, 'index_anchor': None}
+        twice = {'cases': [case, {**case, 'name': 'y | coded only'}], 'refusals': {'z': 'FREE_TEXT_HEDGED_UNSUPPORTED'}}
+        with mock.patch.object(wm, 'alternatives_requests', lambda *a: twice), mock.patch.object(wm, 'Cohort') as made:
+            made.side_effect = lambda *a: mock.Mock(cases=a[3], refusals=a[4])
+            got = wm.load_cohorts(['page'], NODE, '/nonexistent')
+        self.assertEqual([c['name'] for c in got[0].cases], ['x | coded only'])
+        self.assertEqual(got[0].duplicates, 1)
+
+    @unittest.skipUnless(have_node(), 'needs node')
     def test_the_f_shapes_are_not_in_the_census(self):
         import d61_measure as d61
         import e3d_measure as e3d
@@ -389,7 +406,7 @@ class ImageCheckTests(unittest.TestCase):
         compile(code, 'mockups-image.yml (M1)', 'exec')
         for check in ('M1 (1)', 'M1 (2)', 'M1 (3)', 'M1 (4)', 'M1 (5)', 'M1 (6)', 'M1 (7)'):
             self.assertIn(check, code)
-        self.assertIn('w4_requests.cjs --cohort cohort.json --set hosted', block[:block.index("python3 - <<'PY'")])
+        self.assertIn('w4_rule_requests.cjs --cohort cohort.json --set hosted', block[:block.index("python3 - <<'PY'")])
 
     def test_each_f_request_is_refused_with_its_code_and_by(self):
         import server

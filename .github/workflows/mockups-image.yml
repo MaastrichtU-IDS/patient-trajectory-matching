@@ -208,7 +208,7 @@ jobs:
           # W4 M1 (plan 10), after D61's checks above (its kill below changes the worker PIDs that (c) compares): (1) every match
           # worker opens the server's snapshot pinned by id (its command line names the status snapshot id); (2) the server copied
           # every table into memory (`memory_tables` = len(execution_store.TABLES), read in the image); (3) the four stated templates
-          # and the four alternatives shapes (`w4_requests.cjs --set hosted`: Sequence, Tree and Graph with an "or" medicine step,
+          # and the four alternatives shapes (`w4_rule_requests.cjs --set hosted`: Sequence, Tree and Graph with an "or" medicine step,
           # and Graph with "or" and `partial: true`) are posted in two rounds, the active worker rotated between them by a
           # MATCH_TIME_LIMIT kill, then every worker is at or under 360 MiB VmPeak; (4) each alternatives shape answers 200 and its
           # digest (`w4_measure.answer_digest`: results and counts, no context) equals the in-process one in
@@ -217,7 +217,7 @@ jobs:
           # stopped; (5) I2's Graph with a sixth step answers 200; (6) one request per F shape (`w4_measure.f_requests`) answers 400
           # with its code and `by`; (7) the kill answers 503 MATCH_TIME_LIMIT and the next request 200. Until the ruled run writes
           # the speed report, (4) fails by name.
-          node demos/mockups/w4_requests.cjs --cohort cohort.json --set hosted > hosted.json
+          node demos/mockups/w4_rule_requests.cjs --cohort cohort.json --set hosted > hosted.json
           docker exec "$name" python -c "from patterns import execution_store as es; print(len(es.TABLES))" > tables.txt
           NAME="$name" python3 - <<'PY'
           import json, os, subprocess, sys, time, urllib.error, urllib.request

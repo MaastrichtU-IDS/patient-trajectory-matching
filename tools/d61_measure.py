@@ -2810,7 +2810,8 @@ ALLOWED_CHANGES_W4 = (
     'demos/mockups/trajectory/store_request.js', 'demos/mockups/trajectory/index.html', 'demos/mockups/shared/core.js',
     'demos/mockups/shared/limits.js', 'schemas/served-request.schema.json', 'schemas/mockup-server.openapi.json',
     # W4's tool, its request sets and the tools W4 amends
-    'tools/w4_measure.py', 'demos/mockups/w4_requests.cjs', 'demos/mockups/alternatives_sweep.js', 'tools/d61_measure.py',
+    'tools/w4_measure.py', 'demos/mockups/w4_requests.cjs', 'demos/mockups/w4_rule_requests.cjs', 'demos/mockups/alternatives_sweep.js',
+    'tools/d61_measure.py',
     'tools/e0c_measure.py', 'tools/e0d_measure.py', 'tools/check_report_closure.py', 'tools/check_report_provenance.py',
     'tools/check_test_counts.py',
     'demos/mockups/shared/style.css',
