@@ -1,0 +1,449 @@
+{
+ "label": "w4-defects-rule",
+ "cohorts": [
+  "page"
+ ],
+ "plants": {
+  "first_alternative_only": "the name stands for its first alternative only (engine and store)",
+  "all_alternatives": "the name is added only to events carrying every alternative (engine and store)",
+  "prune_union_dropped": "execution_store._prune gives a name no posting summary (every candidate pruned)",
+  "gene_prune_union_dropped": "the gene module's own _prune gives a name no posting summary",
+  "simplify_any_below": "index_simplify c1 drops an implied order when any alternative is below the hidden concept",
+  "simplify_unflattened": "index_simplify._concepts_of keeps the list (c1 and c3 raise TypeError)",
+  "coded_union_unrefined": "coded _refine reads each step's first alternative only",
+  "no_conditions_untagged": "a request with no conditions is not compiled (the engine is left to augment)",
+  "alternatives_as_tag": "the alternatives map is put in Request.tags",
+  "coverage_first_only": "coverage reads each step's first alternative only",
+  "exclusions_first_only": "the excluded-records rule reads each step's first alternative only",
+  "tagged_load_drops_name": "the name is added before _load_tagged's filter, so a value request loses it",
+  "coupling_without_name": "derive_patient sees the events before the name is added (coupling under-detected)",
+  "colon_concepts_refused": "_valid_concept refuses a concept with a colon (so gene steps)",
+  "context_key_always": "the match context gains a key on every answer",
+  "order_dependent_name": "the compiled map takes the first alternative as sent (order-dependent)",
+  "alternatives_without_closure": "the name only on events whose own concept is an alternative (no descendants)",
+  "page_first_only": "the page's own search reads each step's first alternative only",
+  "union_path_slowed": "a request with alternatives runs its match once more per alternative, twice over (a duplicate scan on the union path only)"
+ },
+ "table": {
+  "first_alternative_only": {
+   "reference": {
+    "failure_total": 624,
+    "caught": true,
+    "failures": null
+   },
+   "served": {
+    "failure_total": 8965,
+    "caught": true,
+    "failures": {
+     "served differs from the engine over the reduction": 8814,
+     "a served binding under a simplified index block is no match of the request as sent": 151
+    }
+   },
+   "worlds": {
+    "failure_total": 24,
+    "caught": true,
+    "failures": 24
+   }
+  },
+  "all_alternatives": {
+   "reference": {
+    "failure_total": 1061,
+    "caught": true,
+    "failures": null
+   },
+   "metamorphic": {
+    "failure_total": 1251,
+    "caught": true,
+    "failures": {
+     "(iii) [X, descendant of X] differs from X": 1251
+    }
+   }
+  },
+  "prune_union_dropped": {
+   "served": {
+    "failure_total": 16571,
+    "caught": true,
+    "failures": {
+     "served differs from the engine over the reduction": 16571
+    }
+   },
+   "worlds": {
+    "failure_total": 120,
+    "caught": true,
+    "failures": 120
+   }
+  },
+  "gene_prune_union_dropped": {
+   "differential": {
+    "failure_total": 133,
+    "caught": true,
+    "failures": {
+     "the alternatives request on S differs from its U request on S'": 133
+    }
+   }
+  },
+  "simplify_any_below": {
+   "served": {
+    "failure_total": 21,
+    "caught": true,
+    "failures": {
+     "a served binding under a simplified index block is no match of the request as sent": 4,
+     "served differs from the engine over the reduction": 17
+    }
+   }
+  },
+  "simplify_unflattened": {
+   "census": {
+    "failure_total": 539,
+    "caught": true,
+    "failures": {
+     "internal error": 533,
+     "the sequence template is not answered with alternatives on its medicine step": 1,
+     "the tree template is not answered with alternatives on its medicine step": 1,
+     "the graph template is not answered with alternatives on its medicine step": 1,
+     "the frequency template is not answered with alternatives on its medicine step": 1
+    }
+   }
+  },
+  "coded_union_unrefined": {
+   "served": {
+    "failure_total": 3692,
+    "caught": true,
+    "failures": {
+     "served differs from the engine over the reduction": 3692
+    }
+   },
+   "worlds": {
+    "failure_total": 2,
+    "caught": true,
+    "failures": 2
+   }
+  },
+  "no_conditions_untagged": {
+   "served": {
+    "failure_total": 7973,
+    "caught": true,
+    "failures": {
+     "served differs from the engine over the reduction": 7973
+    }
+   },
+   "worlds": {
+    "failure_total": 27,
+    "caught": true,
+    "failures": 27
+   }
+  },
+  "alternatives_as_tag": {
+   "census": {
+    "failure_total": 453,
+    "caught": true,
+    "failures": {
+     "answered or refused other than predicted": 231,
+     "internal error": 213,
+     "the sequence template is not answered with alternatives on its medicine step": 1,
+     "the tree template is not answered with alternatives on its medicine step": 1,
+     "the graph template is not answered with alternatives on its medicine step": 1,
+     "the frequency template is not answered with alternatives on its medicine step": 1
+    }
+   },
+   "served": {
+    "failure_total": 112,
+    "caught": true,
+    "failures": {
+     "internal error": 112
+    }
+   },
+   "worlds": {
+    "failure_total": 71,
+    "caught": true,
+    "failures": 71
+   }
+  },
+  "coverage_first_only": {
+   "coverage": {
+    "failure_total": 3842,
+    "caught": true,
+    "failures": {
+     "served coverage or exclusion differs from the evaluator": 3842
+    }
+   }
+  },
+  "exclusions_first_only": {
+   "coverage": {
+    "failure_total": 32,
+    "caught": true,
+    "failures": {
+     "served coverage or exclusion differs from the evaluator": 32
+    }
+   }
+  },
+  "tagged_load_drops_name": {
+   "differential": {
+    "failure_total": 453,
+    "caught": true,
+    "failures": {
+     "the alternatives request on S differs from its U request on S'": 453
+    }
+   }
+  },
+  "coupling_without_name": {
+   "differential": {
+    "failure_total": 27,
+    "caught": true,
+    "failures": {
+     "the alternatives request on S differs from its U request on S'": 27
+    }
+   }
+  },
+  "colon_concepts_refused": {
+   "unchanged": {
+    "failure_total": 1082,
+    "caught": true,
+    "failures": {
+     "own_budget": {
+      "refused here, not at the merge base": 541
+     },
+     "hosted_budget": {
+      "refused here, not at the merge base": 541
+     }
+    }
+   }
+  },
+  "context_key_always": {
+   "unchanged": {
+    "failure_total": 1886,
+    "caught": true,
+    "failures": {
+     "own_budget": {
+      "the answer differs from the merge base's": 943
+     },
+     "hosted_budget": {
+      "the answer differs from the merge base's": 943
+     }
+    }
+   }
+  },
+  "order_dependent_name": {
+   "metamorphic": {
+    "failure_total": 1340,
+    "caught": true,
+    "failures": {
+     "(ii) a permutation changes the answer": 1340
+    }
+   }
+  },
+  "alternatives_without_closure": {
+   "metamorphic": {
+    "failure_total": 1268,
+    "caught": true,
+    "failures": {
+     "(iii) [X, descendant of X] differs from X": 1268
+    }
+   }
+  },
+  "page_first_only": {
+   "census": {
+    "failure_total": 1,
+    "caught": true,
+    "failures": {
+     "C2: test_store_parity.cjs fails": 1
+    }
+   }
+  },
+  "union_path_slowed": {
+   "speed": {
+    "failure_total": 1,
+    "caught": true,
+    "failures": {
+     "bar": {
+      "requests": 679,
+      "passing_unplanted": 679,
+      "status": "caught",
+      "passing_unplanted_failing_planted": [
+       [
+        "seizure or febrile seizure / last / then a febrile seizure within 12 months | stated findings",
+        68.5,
+        345.5,
+        190
+       ],
+       [
+        "Dravet or febrile seizure / first / then a febrile seizure within 12 months | stated findings",
+        39.0,
+        197.0,
+        190
+       ],
+       [
+        "status epilepticus, febrile seizure or Dravet / first / then a febrile seizure within 12 months | stated findings",
+        39.5,
+        276.5,
+        190
+       ],
+       [
+        "status epilepticus, febrile seizure or Dravet / last / then a febrile seizure within 12 months | stated findings",
+        43.0,
+        231.5,
+        190
+       ],
+       [
+        "valproate or levetiracetam / first / and a seizure while taking it, or 30 days after | stated findings",
+        39.0,
+        202.5,
+        190
+       ],
+       [
+        "valproate, carbamazepine or the blocker class / first / and a seizure while taking it, or 30 days after | stated findings",
+        29.0,
+        213.5,
+        190
+       ],
+       [
+        "two \"or\" steps / Dravet or febrile seizure / valproate or levetiracetam / first | stated findings",
+        22.0,
+        209.5,
+        190
+       ],
+       [
+        "graph template with B as blocker class or stiripentol | stated findings",
+        42.0,
+        220.0,
+        190
+       ],
+       [
+        "sequence template with B as 4 alternatives | coded only",
+        35.5,
+        331.0,
+        190
+       ],
+       [
+        "sequence template with B as 4 alternatives | stated findings",
+        48.5,
+        362.5,
+        190
+       ],
+       [
+        "sequence template with B as 8 alternatives | coded only",
+        44.0,
+        812.0,
+        190
+       ],
+       [
+        "sequence template with B as 8 alternatives | stated findings",
+        50.0,
+        917.0,
+        190
+       ],
+       [
+        "tree template with C as 4 alternatives | coded only",
+        29.5,
+        275.0,
+        190
+       ],
+       [
+        "tree template with C as 4 alternatives | stated findings",
+        28.0,
+        263.5,
+        190
+       ],
+       [
+        "tree template with C as 8 alternatives | coded only",
+        34.0,
+        599.5,
+        190
+       ],
+       [
+        "tree template with C as 8 alternatives | stated findings",
+        33.0,
+        610.0,
+        190
+       ],
+       [
+        "graph template with B as 2 alternatives | coded only",
+        48.0,
+        199.0,
+        190
+       ],
+       [
+        "graph template with B as 2 alternatives | stated findings",
+        76.0,
+        358.5,
+        190
+       ],
+       [
+        "graph template with B as 4 alternatives | coded only",
+        50.0,
+        368.0,
+        190
+       ],
+       [
+        "graph template with B as 4 alternatives | stated findings",
+        77.0,
+        663.0,
+        190
+       ]
+      ],
+      "count": 112
+     },
+     "single form over the bar": {
+      "requests": 0,
+      "passing_unplanted": 0,
+      "status": "empty",
+      "passing_unplanted_failing_planted": [],
+      "count": 0
+     }
+    }
+   }
+  }
+ },
+ "missed": [],
+ "failure_total": 0,
+ "profile": "w4-defects-1.0",
+ "plant": null,
+ "seconds": 3699,
+ "met": true,
+ "artifacts": {
+  "tools/w4_measure.py": "08440f2032212f5289627f7c92508037b3ca2fbab8553c1436db3ba42f76952c",
+  "tools/d61_measure.py": "a50cc37814bba67c3024fd3baf68ad15aeaacbb8b98df5e0648e4210e6fe5ace",
+  "tools/d52_measure.py": "b7db89596b66fb97a504804d5f3749a7bfad970a9a378905ca5bb7f62fbd7dbb",
+  "tools/e3d_measure.py": "d43c156d1c8e0800b66fc6f44fbb0648173f3ebbaa5995c7663d61771a033362",
+  "tools/e0_measure.py": "9986b0f31d78a605dd45bc5eba7cf198e874fb7bbf302c440fa3820ed6f67300",
+  "demos/mockups/w4_requests.cjs": "0ba2009d1d22ec6ae911eaeb51305457e04087116c97ed8fa994901c9b15b0fc",
+  "demos/mockups/w4_rule_requests.cjs": "df53ed267d78a6a8f173f04c806a652303d0c077bf214c28ba64b10419c51de0",
+  "demos/mockups/alternatives_sweep.js": "6226aaefd7e07148827d4ddcd1300c64a3c9f21875ff37e367f59e89df179be9",
+  "demos/mockups/option_sweep.js": "b4b66e9e323b17fb4909cdc6e47d5832e497e639d6c23b9aa871814d3be6616c",
+  "demos/mockups/e3d_requests.cjs": "661af01445c831160de0fa05a55ae4aef6bece673b0fa48eb62518f112917285",
+  "demos/mockups/trajectory/app.js": "fcb592d355404afd6dfb95b6f849a52f20ad611fcb10f44e14e43f91e61d059a",
+  "demos/mockups/trajectory/store_request.js": "a8f6a3214ff1efbb4fa400b159c459eff8076e577f6078427b01c7a14b114d50",
+  "demos/mockups/shared/core.js": "fdb71a31b6dfd43282ee607587d583a418b45042f0310d27d513430308b809cc",
+  "demos/mockups/store_trajectory.py": "36bdfe1bf566ac3c7aadc5bbe12865062dd32a5b16255ab942e3bd7ebf350ec6",
+  "demos/mockups/store_served.py": "930ced9e7ec31336b4ccc88198e272cd796bd4d92f725dabbae255db0db052f9",
+  "demos/mockups/store_parity.py": "63198bb3488f799b51848b1884f097f95ad957557b5717ca05fb0ce977756808",
+  "demos/mockups/index_hull.py": "05fb3352be203e1a479e5b47e7f542237b3cc3c63e8d4feaf2eeb62c64027577",
+  "demos/mockups/index_simplify.py": "d8c6c3f415eaa772c80641d9b2266694a05dae839d7142edd4439f9dc887ce1d",
+  "demos/mockups/index_anchor_reference.py": "2be2df4c11654b0f0a375fa0f614ddbeba7608c47b9ffc8f9598b726e9e60991",
+  "demos/mockups/server.py": "504044e8e7223b1a0c21a57fda527718249a6f348512e06a4d3726d42d95ff8b",
+  "demos/mockups/match_worker.py": "81de7fbf0b00f71a8f30adbc11d32180bb60fefa02467dd36f133a1f651ffbe3",
+  "demos/mockups/synthetic/generate.py": "4a26cfa1f3f7fc17a1c58f8d1ea527a3e306ef11d26b4f1239da4cb11b8d3804",
+  "patterns/trajectory_graph.py": "50adafa16f23fdc287adf27ef1a6632caf5f0b36cd9208c9f4771829d2054813",
+  "patterns/trajectory_graph_reference.py": "71f4a0927981d94eeb0d2adabee43a704a6514795435766352f2c966c45cd994",
+  "patterns/trajectory_graph_worlds.py": "9293895e4fbd96e3f7de01c6c6ac881c90d264c13aece2a0e78769e2f15bc6be",
+  "patterns/trajectory_times.py": "07e01e290f48839a89bb15b0fad041c9021c1cec709d8dd128b15ecee375233b",
+  "patterns/temporal_stn.py": "e0daa63c5c10fab8bcc089e0fa615c2d48f177bdc38b8057e27a2f480ddafe9e",
+  "patterns/execution_store.py": "e6fbb62092e8d656445a24d05ad067cfea3652020f7bd5e11cada7b65fe69b8d",
+  "patterns/store_conditions.py": "6439f01afad03be8b0ab2b50d54f2fa326a1ff4d8bcb52ce78647be8ff38ac42",
+  "patterns/store_conditions_relative.py": "dc36f6047e296389c986a70a5cbb4c93ba0efebf7a9d448ea8d3593d0951959f",
+  "patterns/store_conditions_coded.py": "d59c6f15e9a7516e3ab76f33bd985998336d729e6e90f9ac3a810448079fbd2c",
+  "patterns/store_conditions_gene.py": "804f5a7143a397616b67ca16e644fb29fb328e1f6dca7593ca27bd1e0364c4e3",
+  "patterns/store_conditions_counts.py": "db08318aeb4050f71bb372356b05b8eb433c62a0fcd50938c8ba1df3dcbb9fcf",
+  "patterns/store_partial.py": "9550614c5acdb8573f22e6a5e50b5d3c2c4d772306dbdf16d9cbfd5cfb31bdaf",
+  "patterns/series_values.py": "6c0ed200c4271b29d1601fedd188391e0442b9ed739d0e68a1893db2b5baf2ab",
+  "patterns/api.py": "5cf8438720d487a7276eed997c25491e28adac70b951470f8401a6e1037d44a7",
+  "patterns/_resources.py": "67a4d20bd213c4dfd624c94e4a34c3bc6740917342d66b532f28d442dd06faf5",
+  "patterns/__init__.py": "4dca8a0a2001bcdbd2a0d0134815985beb9eb03d21148141cf4a6ebdcd3d960f",
+  "patterns/synthetic_ingest.py": "d378756c60efcac713b3ad7283511f7f7bdb63c797e225aa1b364279dc015108",
+  "patterns/test_trajectory_graph.py": "911e71d99bdc5a04787f273c25defda0f0567dfac037a99f0d8164a605fb76ee",
+  "patterns/test_gene_steps.py": "c24b4f54ae6bae6e8622e06174cb5d8a2a932043927a58605d51056f5c916dc0",
+  "schemas/served-request.schema.json": "0cf373e6baa42845aaad173e6b99eaa8009ec91d0e838ea06b4c9456f5da573d",
+  "schemas/execution-store-manifest.schema.json": "70c85f458538863fb1ffe4601ee866c28b362a393e8d01b0351ff2f9a0299f12"
+ },
+ "result_sha256": "7e8da4f6f7c097ffad4b0f5e756dd8d6aac1e81120385be2f79d35e5065084c5"
+}

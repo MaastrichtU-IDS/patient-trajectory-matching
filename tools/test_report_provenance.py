@@ -246,8 +246,12 @@ class ReportProvenanceTests(unittest.TestCase):
                   'paired verdict against a reference commit (D48b era); D55 precedent; frozen by the coordinator as owner delegate, D62',
                   'verification/claim-projection-report.json': 'no producer in the tree',
                   'verification/local-claim-projection-report.json': 'no producer in the tree'}
+        # W4 (plan 3.4) froze three more, each with its reason in HISTORICAL's comments.
+        w4_frozen = {'verification/e1d-challenge-report.json', 'verification/e1d-fidelity-report.json',
+                     'verification/d61c-compare-report.json'}
+        self.assertTrue(w4_frozen <= set(gate.HISTORICAL))
         skipped = set(gate.HISTORICAL) | set(gate.UNBOUND)
-        self.assertEqual(skipped - at_a660444, set(frozen))
+        self.assertEqual(skipped - at_a660444, set(frozen) | w4_frozen)
         self.assertEqual(at_a660444 - skipped, set())
         comments = ' '.join(line.strip().lstrip('#').strip() for line in
                             (gate.ROOT / 'tools/check_report_provenance.py').read_text().splitlines() if line.strip().startswith('#'))
@@ -276,6 +280,21 @@ class ReportProvenanceTests(unittest.TestCase):
         self.assertEqual(found, [{real: digest}])
         self.assertEqual(gate.artifact_maps({'not_a_map': {'nope': digest}}, []), [],
                          'a key without a file suffix is not a path')
+
+    def test_only_a_pinned_reference_map_is_skipped(self):
+        """W4: e0d-fidelity records E3d's builder artifacts at 835e975 on purpose (F3 (b')). Only that exact map is skipped;
+        the same map with one digest changed, or with one more path, is an artifact map again."""
+        report = gate.loaded('verification/e0d-fidelity-report.json')
+        pinned = report['ruled']['F3_the_off_switches']['e3d_builder_artifacts']
+        self.assertIn(gate.canonical_digest(pinned), gate.REFERENCE_MAPS)
+        self.assertNotIn(pinned, gate.artifact_maps(report, []))
+        self.assertTrue(gate.artifact_maps(report, []), 'the report still binds its own files')
+        changed = dict(pinned)
+        changed['patterns/execution_store.py'] = 'b' * 64
+        self.assertEqual(gate.artifact_maps({'ruled': {'x': changed}}, []), [changed])
+        grown = {**pinned, 'patterns/other.py': 'c' * 64}
+        self.assertEqual(gate.artifact_maps({'x': grown}, []), [grown])
+        self.assertEqual(len(gate.REFERENCE_MAPS), 1, 'a new reference map needs its own reason and test')
 
     def test_a_map_binding_a_licence_file_is_still_a_map(self):
         # A suffixless LICENSE among the paths once made the whole map invisible to the gate.
