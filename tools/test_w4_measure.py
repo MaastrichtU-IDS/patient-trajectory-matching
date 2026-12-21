@@ -218,7 +218,8 @@ class VolatileTests(unittest.TestCase):
             args = wm.parser().parse_args(['regenerate', '--group', 'A', '--ruled', '--output', str(Path(tmp) / 'b2.json')])
             with mock.patch.object(wm, 'reruns', lambda groups: table), mock.patch.object(wm, 'run_command', stub), \
                     mock.patch.object(wm, 'committed_of', lambda base, path: committed if path == str(target) else None), \
-                    mock.patch.object(wm, 'ROOT', Path(tmp)), mock.patch('sys.stderr', io.StringIO()):
+                    mock.patch.object(wm, 'ROOT', Path(tmp)), mock.patch('sys.stderr', io.StringIO()), \
+                    mock.patch.object(wm._d61(), 'merge_base', lambda: ('0' * 40, None)):     # CI's checkout has no origin/main
                 report = wm.regenerate(args)
             row = report['reports']['d49-flip-usefulness']
             self.assertEqual((row['met'], row['differences']), (False, ['/status_mix/exact']))
