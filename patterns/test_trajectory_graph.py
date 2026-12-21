@@ -2326,11 +2326,18 @@ class ScopedCertaintyTests(unittest.TestCase):
     group, in both exact phases with facts (D31's `_exact_with_facts`, D35's `_split_exact`), and so changes no answer
     (the switch `_SCOPED`). Each part of the argument is needed: facts left out of a scope's network, a memo keyed
     without the scope's events, or a scope without the steps the facts name, each refuses a binding the whole test
-    accepts."""
+    accepts. These run with the model off and `_refused` asked at every complete binding (`LATE`), so that it sees
+    every binding."""
 
     @classmethod
     def setUpClass(cls):
         cls.cases = envelope_cases() + split_cases()
+
+    def setUp(self):
+        self.late, tg._ModelBounds.LATE, tg._MODEL = tg._ModelBounds.LATE, 1, False
+
+    def tearDown(self):
+        tg._ModelBounds.LATE, tg._MODEL = self.late, True
 
     def refusals(self, refused=None):
         """{(phase, refused): calls}, and the calls where `refused` (default `_refused`) and the whole binding's test
@@ -2494,6 +2501,220 @@ class ModelBoundsTests(unittest.TestCase):
                               ('the model with the facts reversed', reversed_facts)):
             with self.subTest(defect=name):
                 self.assertGreater(len(self.check(planted)[1]), 0)
+
+
+# W4 (L2) review F2: a case of fresh draws (`tiny`) whose last step's survivors depend on the other step's event: the model's
+# memo keyed without that event answers `possible` {e2, e2, e2}; the truth is `exact` on e1.
+SURVIVORS_CASE = (
+    query([{'id': 'A', 'concept': 'x', 'occurrence': 'last'}, {'id': 'B', 'concept': 'x', 'occurrence': 'any'},
+           {'id': 'C', 'concept': 'x', 'occurrence': 'any'}],
+          [{'id': 'r1', 'kind': 'after', 'from': 'A', 'to': 'B', 'min': -2, 'max': 2},
+           {'id': 'r2', 'kind': 'during', 'from': 'B', 'to': 'C', 'grace': 0},
+           {'id': 'anchor', 'kind': 'after', 'from': 'END', 'to': 'B', 'max': 0}],
+          scope='within', relaxations=[], budget=1, search_budget=10_000_000),
+    patient([event('e0', 'x', (1, 1), (1, 2), 'any'), event('e1', 'x', (3, 7), None, 'any'),
+             event('e2', 'x', (1, 4), (4, 6), 'any'), event('e3', 'x', (1, 5), None, 'any')], (1, 7)))
+# W4 (L2) review F3: a case of fresh draws (`tiny`) where the model refutes some of the last step's candidates and the
+# search accepts a later one: passing over the step when any candidate is refuted (not all) loses that binding, and the
+# set goes on to the target split.
+PARTLY_REFUTED_CASE = (
+    query([{'id': 'A', 'concept': 'y', 'occurrence': 'first'}, {'id': 'B', 'concept': 'x', 'occurrence': 'any'},
+           {'id': 'C', 'concept': 'x', 'occurrence': 'any'}],
+          [{'id': 'r1', 'kind': 'during', 'from': 'A', 'to': 'B', 'grace': 2},
+           {'id': 'r2', 'kind': 'after', 'from': 'B', 'to': 'C', 'min': 0}],
+          scope='any', relaxations=[], budget=1, search_budget=10_000_000),
+    patient([event('e0', 'x', (2, 3), None, 'y', 'any'), event('e1', 'x', (1, 4), None, 'any'),
+             event('e2', 'x', (2, 3), None, 'y', 'any')], (4, 5)))
+
+
+class ExactPhaseOracleTests(unittest.TestCase):
+    """W4 (L2) review F1-F4: the refusals of `_refused` and `_ModelBounds` checked against oracles that do not share
+    their code. Each exact phase with facts gives the same answer, binding, completion and step count with the switches
+    on and off, also at small search budgets (so a passover must spend a step per candidate); each built model's matrix
+    is an independent Floyd-Warshall over the same nodes and edges; `survivors` is `refutes` candidate by candidate;
+    `_refused` is its memo-free self; two fixed cases and a memo case each part of the code is needed for; and the
+    model's size is capped. The model is built at the first complete binding (`LATE`), so that the small cases use it."""
+
+    BUDGETS = (1, 2, 3, 4, 6, 9, 13, 20, 30, 45, 70, 100)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = envelope_cases() + split_cases()
+
+    def setUp(self):
+        self.late, tg._ModelBounds.LATE = tg._ModelBounds.LATE, 1
+
+    def tearDown(self):
+        tg._ModelBounds.LATE = self.late
+        tg._MODEL = tg._SCOPED = True
+
+    def runs(self, q, p, on):
+        """The answer, and each exact phase's (phase, found, complete, search_steps), with both switches on or off."""
+        log, inner_e, inner_s = [], tg._exact_with_facts, tg._split_exact
+        def spy(name, inner):
+            def run(*a):
+                out = inner(*a)
+                log.append((name, out.get('found'), out.get('complete'), out.get('search_steps')))
+                return out
+            return run
+        tg._exact_with_facts, tg._split_exact = spy('envelope', inner_e), spy('split', inner_s)
+        tg._MODEL = tg._SCOPED = on
+        try:
+            return tg.match(q, p), log
+        finally:
+            tg._exact_with_facts, tg._split_exact = inner_e, inner_s
+            tg._MODEL = tg._SCOPED = True
+
+    def test_every_exact_phase_is_the_same_search_at_every_budget(self):
+        ran = []
+        for i, (q, p) in enumerate(self.cases):
+            on, off = self.runs(q, p, True), self.runs(q, p, False)
+            with self.subTest(case=i):
+                self.assertEqual(on, off, (q, p))
+            if on[1]:
+                ran.append((q, p))
+        self.assertGreater(len(ran), 300)
+        for i, (q, p) in enumerate(ran[:400]):
+            for budget in self.BUDGETS:
+                small = {**q, 'search_budget': budget}
+                with self.subTest(case=i, budget=budget):
+                    self.assertEqual(self.runs(small, p, True), self.runs(small, p, False), (small, p))
+
+    @staticmethod
+    def closure(model):
+        """An independent Floyd-Warshall over the model's nodes: ranges, `Times.gap` on linked pairs, every applying
+        fact pair. (index, distances, feasible)."""
+        t, inf = model.times, math.inf
+        nodes = sorted({v for s in model.step_ids for e in model.domains[s] for v in (e.sv, e.fv)})
+        nodes += [('anchor', a) for a in tg.ANCHORS]
+        ix = {v: k + 1 for k, v in enumerate(nodes)}
+        n = len(nodes) + 1
+        d = [[0 if i == j else inf for j in range(n)] for i in range(n)]
+        for v, k in ix.items():
+            lo, hi = t.dom[v]
+            d[0][k], d[k][0] = min(d[0][k], hi), min(d[k][0], -lo)
+        for u in nodes:
+            for v in nodes:
+                if u != v and t.linked(u, v):
+                    d[ix[u]][ix[v]] = min(d[ix[u]][ix[v]], t.gap(u, v))
+        for c in model.facts:
+            for ex in model.domains[c.x[0]]:
+                for ey in model.domains[c.y[0]]:
+                    if c.applies_to(ey, t):
+                        x, y = ix[tg._var(c.x, {c.x[0]: ex})], ix[tg._var(c.y, {c.y[0]: ey})]
+                        if c.hi != inf:
+                            d[x][y] = min(d[x][y], c.hi)
+                        if c.lo != -inf:
+                            d[y][x] = min(d[y][x], -c.lo)
+        for k in range(n):
+            for i in range(n):
+                if d[i][k] != inf:
+                    for j in range(n):
+                        if d[i][k] + d[k][j] < d[i][j]:
+                            d[i][j] = d[i][k] + d[k][j]
+        return ix, d, all(d[i][i] >= 0 for i in range(n))
+
+    def test_each_model_is_its_closure_and_survivors_are_refutes_and_the_memo_is_its_own(self):
+        seen, bad = Counter(), Counter()
+        build, survivors, refused = tg._ModelBounds._build, tg._ModelBounds.survivors, tg._refused
+        def spy_build(model):
+            ok = build(model)
+            if ok:
+                seen['matrix'] += 1
+                ix, d, feasible = self.closure(model)
+                if not feasible or any(model.distance[model.index[u]][model.index[v]] != d[ix[u]][ix[v]]
+                                       for u in ix for v in ix):
+                    bad['matrix'] += 1
+            return ok
+        def spy_survivors(model, b, step, candidates):
+            out = survivors(model, b, step, candidates)
+            if out is not None:
+                seen['survivors'] += 1
+                direct = frozenset(i for i, e in enumerate(candidates) if not model.refutes({**b, step: e}))
+                bad['survivors'] += out != direct
+            return out
+        def spy_refused(scopes, memo, tag, binding, facts, times):
+            out = refused(scopes, memo, tag, binding, facts, times)
+            seen['refused'] += 1
+            bad['refused'] += out != refused(scopes, {}, tag, binding, facts, times)
+            return out
+        tg._ModelBounds._build, tg._ModelBounds.survivors, tg._refused = spy_build, spy_survivors, spy_refused
+        try:
+            for model in (True, False):  # with the model off, `_refused` sees every complete binding
+                tg._MODEL = model
+                for q, p in self.cases + [SURVIVORS_CASE, PARTLY_REFUTED_CASE]:
+                    tg.match(q, p)
+        finally:
+            tg._ModelBounds._build, tg._ModelBounds.survivors, tg._refused = build, survivors, refused
+            tg._MODEL = True
+        self.assertEqual(+bad, Counter(), seen)
+        self.assertGreater(seen['matrix'], 1000, seen)
+        self.assertGreater(seen['survivors'], 50, seen)
+        self.assertGreater(seen['refused'], 1000, seen)
+
+    def test_the_survivors_case(self):
+        q, p = SURVIVORS_CASE
+        r = tg.match(q, p)
+        self.assertEqual((r['status'], r['binding']), ('exact', {'A': 'e1', 'B': 'e1', 'C': 'e1'}))
+        self.assertEqual(r, self.runs(q, p, False)[0])
+
+    def test_a_last_step_partly_refuted(self):
+        q, p = PARTLY_REFUTED_CASE
+        alive = []
+        survivors = tg._ModelBounds.survivors
+        def spy(model, b, step, candidates):
+            out = survivors(model, b, step, candidates)
+            alive.append((out, len(candidates)))
+            return out
+        tg._ModelBounds.survivors = spy
+        try:
+            r = tg.match(q, p)
+        finally:
+            tg._ModelBounds.survivors = survivors
+        self.assertTrue(any(out is not None and 0 < len(out) < n and min(out) > min(set(range(n)) - out)
+                            for out, n in alive), alive)
+        self.assertEqual((r['status'], r['method']), ('exact', 'bounded_backtracking_with_order_facts'))
+        self.assertEqual(r, self.runs(q, p, False)[0])
+
+    def test_the_scope_memo_keeps_scenarios_apart(self):
+        """Two scenarios whose views narrow one split target differently, with the same events: the scope's certainty
+        differs, so the memo must not answer one scenario from the other (`tag`). Built at `_refused`: in `_split_exact`
+        every edge between targets comes with a fact naming both steps, so two scenarios sharing a scope and its events
+        have not yet been seen to differ."""
+        times = tg.patient_times(patient([event('t', 'K', (0, 10)), event('x', 'J', (3, 3)), event('y', 'J', (0, 10))],
+                                         (0, 10)))
+        t, x, y = sorted(times.events, key=lambda e: e.id)
+        views = [tg._scenario_view(times, {t: (0, 2)}), tg._scenario_view(times, {t: (5, 8)})]
+        constraint = tg.Constraint(('S', 's'), ('X', 's'), 0, math.inf, 'r')
+        scopes = tg._scopes([constraint], [], ['S', 'X', 'Y'])
+        self.assertEqual(scopes, [(('S', 'X'), [constraint])])
+        binding, memo = {'S': t, 'X': x, 'Y': y}, {}
+        self.assertFalse(tg._refused(scopes, memo, 0, binding, [], views[0]))
+        self.assertTrue(tg._refused(scopes, memo, 1, binding, [], views[1]))
+        self.assertFalse(tg._refused(scopes, memo, 0, binding, [], views[0]))
+
+    def test_the_model_is_capped(self):
+        """No model over `MAX_VARIABLES` variables (a large-candidate search builds none), and one search's models share
+        `CELLS`."""
+        times = tg.patient_times(patient([event(f'e{i:03}', 'K', (i, i + 1)) for i in range(600)], (0, 1000)))
+        events = sorted(times.events, key=lambda e: e.id)
+        constraint = tg.Constraint(('A', 's'), ('B', 's'), 0, math.inf, 'r')
+        binding = {'A': events[0], 'B': events[1]}
+        def model(domains, cells=None):
+            m = tg._ModelBounds(times, ['A', 'B'], domains, [constraint], [], cells)
+            m.late = 1
+            m.refutes(binding)
+            return m
+        large = {'A': events[:1], 'B': events}
+        self.assertEqual(model(large).size, 600)
+        self.assertIsNone(model(large).distance)
+        with mock.patch.object(tg._ModelBounds, 'MAX_VARIABLES', 1000):
+            self.assertIsNotNone(model(large).distance)
+        small = {'A': events[:1], 'B': events[:10]}  # 10 variables, the anchors and zero: 13 * 13 cells
+        cells = [200]
+        self.assertIsNotNone(model(small, cells).distance)
+        self.assertEqual(cells, [200 - 169])
+        self.assertIsNone(model(small, cells).distance)
 
 
 if __name__ == '__main__':
