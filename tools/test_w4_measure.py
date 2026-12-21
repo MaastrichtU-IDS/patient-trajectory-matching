@@ -485,7 +485,8 @@ class SpeedTests(unittest.TestCase):
         extra = self.extra({'y': [580, 590, 600], 'z': [1100] * 3, 'v': [250] * 3, 'c': [150] * 3, 'w': [150] * 3},
                            {'y': [[300] * 3, [100] * 3], 'z': [[900] * 3, [200] * 3], 'v': [[400] * 3, [30] * 3],
                             'c': [[250] * 3, [10] * 3], 'w': [[20] * 3, [30] * 3]})
-        yard = {'y': [300, 100], 'z': [700, None], 'v': [20, 30]}
+        yard = {'y': {'base': [300, 100], 'branch': [310, 120]}, 'z': {'base': [700, None], 'branch': [800, None]},
+                'v': {'base': [20, 30], 'branch': None}}
         l2 = wm.l2_of(extra, yard)
         self.assertEqual(l2['over_bar'], [['v', 250]])
         self.assertEqual(l2['over_bar_with_a_single_form_over_bar'], ['y', 'z'])
@@ -494,6 +495,7 @@ class SpeedTests(unittest.TestCase):
         self.assertEqual(l2['rows']['c']['group'], 'bar')
         self.assertTrue(l2['rows']['c']['passes'])
         self.assertEqual(l2['rows']['y']['limit_ms'], 600.0)
+        self.assertEqual(l2['rows']['y']['min_single_median_ms'], [300, 100])
         self.assertEqual(l2['rows']['z']['sum_of_singles_ms'], 1100)
         self.assertEqual(l2['single_form_over_the_hosted_budget'], {'count': 2, 'requests': ['y', 'z']})
         self.assertEqual(wm.l2_bars(l2), {'L2_median_at_most_190_ms_where_every_single_form_is': False,
@@ -507,11 +509,12 @@ class SpeedTests(unittest.TestCase):
         abba = [(label, {**self.side(1), **r}) for label, r in sides] + [('branch', {**self.side(1), 'slow_forms': {'s': [[900, 900], [9, 9]]}})]
         out = wm.speed_of(abba, self.extra({'s': [1000] * 3}, {'s': [[900] * 3, [9] * 3]}))
         self.assertEqual(out['l2']['slow_set_single_forms_abba']['s']['branch_over_base'], [7.826, 1.636])
+        self.assertEqual(out['l2']['slow_set_single_forms_abba']['s']['min_median_ms'], [115.0, 5.5])
         self.assertEqual(out['l2']['rows']['s']['group'], 'bar')     # the base's 115 ms decides, not the branch's 900
         self.assertFalse(out['bars']['L2_median_at_most_190_ms_where_every_single_form_is'])
 
     def test_the_plant_is_shown_only_by_a_request_passing_unplanted_and_failing_planted(self):
-        yard = {'s': [300, 4]}
+        yard = {'s': {'base': [300, 4], 'branch': [320, 5]}}
         each = {'f': [[20] * 3], 's': [[300] * 3, [4] * 3], 'g': [[30] * 3]}
         plain = wm.l2_of(self.extra({'f': [100] * 3, 's': [400] * 3, 'g': [250] * 3}, each), yard)
         slowed = wm.l2_of(self.extra({'f': [500] * 3, 's': [2000] * 3, 'g': [900] * 3}, each), yard)
@@ -524,6 +527,35 @@ class SpeedTests(unittest.TestCase):
         self.assertEqual(wm.plant_demonstration(plain2, slowed)['bar']['status'], 'not demonstrable')
         # a plant that slows nothing is not caught
         self.assertEqual(wm.plant_demonstration(plain, plain)['bar']['status'], 'not caught')
+        self.assertTrue(wm.plant_caught(shown))
+        self.assertFalse(wm.plant_caught(wm.plant_demonstration(plain2, slowed)))
+
+    def test_min_of_the_two_sides_fixes_the_group_so_a_w4_speed_up_tightens_the_bar(self):
+        self.assertEqual(wm.form_minimum({'base': [600, 4, None], 'branch': [80, None, None]}), [80, 4, None])
+        self.assertEqual(wm.form_minimum({'base': [600, 4], 'branch': None}), [600, 4])
+        # the merge base's single form is slow (600) but W4 made it fast (80): the 190 ms bar applies, so 300 fails it
+        each = {'s': [[80] * 3, [4] * 3]}
+        l2 = wm.l2_of(self.extra({'s': [300] * 3}, each), {'s': {'base': [600, 4], 'branch': [80, 5]}})
+        self.assertEqual(l2['rows']['s']['group'], 'bar')
+        self.assertEqual(l2['over_bar'], [['s', 300]])
+        self.assertEqual(l2['over_bar_with_a_single_form_over_bar'], [])
+        # a branch slowdown cannot raise the bar: base 100, branch 900, the minimum (100) keeps it in the 190 ms group
+        l2 = wm.l2_of(self.extra({'s': [300] * 3}, each), {'s': {'base': [100, 4], 'branch': [900, 4]}})
+        self.assertEqual(l2['rows']['s']['group'], 'bar')
+
+    def test_an_empty_group_is_neither_a_catch_nor_a_miss(self):
+        each = {'f': [[20] * 3], 'g': [[30] * 3]}
+        plain = wm.l2_of(self.extra({'f': [100] * 3, 'g': [120] * 3}, each), {})
+        slowed = wm.l2_of(self.extra({'f': [500] * 3, 'g': [120] * 3}, each), {})
+        shown = wm.plant_demonstration(plain, slowed)
+        self.assertEqual(shown['single form over the bar'], {'requests': 0, 'passing_unplanted': 0, 'status': 'empty',
+                                                             'passing_unplanted_failing_planted': [], 'count': 0})
+        self.assertEqual(shown['bar']['status'], 'caught')
+        self.assertTrue(wm.plant_caught(shown))
+        # every group empty, or the only member group not caught: the plant is not caught
+        self.assertFalse(wm.plant_caught({'bar': {'status': 'empty'}, 'single form over the bar': {'status': 'empty'}}))
+        self.assertFalse(wm.plant_caught({'bar': {'status': 'not caught'}, 'single form over the bar': {'status': 'empty'}}))
+        self.assertFalse(wm.plant_caught({'bar': {'status': 'caught'}, 'single form over the bar': {'status': 'not demonstrable'}}))
 
     def test_the_union_plant_runs_the_match_again_per_alternative_and_only_with_alternatives(self):
         import importlib
@@ -544,6 +576,8 @@ class SpeedTests(unittest.TestCase):
             seen.append((label, payload.get('plant'), bool(payload.get('l2')), [c['name'] for c in payload.get('slow') or []]))
             if label.endswith('base-slow'):
                 return {'l1': {}, 'slow_forms': {'l2 slow: s': [[600] * 3, [4] * 3]}}
+            if label.endswith('branch-slow'):
+                return {'l1': {}, 'slow_forms': {'l2 slow: s': [[650] * 3, [3] * 3]}}
             scale = 5 if payload.get('plant') else 1
             return {**self.extra({'fast': [100 * scale] * 3, 'l2 slow: s': [600 * scale] * 3},
                                  {'fast': [[20] * 3], 'l2 slow: s': [[600] * 3, [4] * 3]}), 'hosted_digests': {}}
@@ -555,13 +589,14 @@ class SpeedTests(unittest.TestCase):
                     mock.patch('e3d_measure.requests_of', lambda *a: {'cases': []}), mock.patch.object(wm, 'code'), \
                     mock.patch.object(wm, 'hosted_refusal', lambda spec: None), mock.patch.object(wm, 'predicted', lambda spec: None):
                 report = wm.speed(args, child=child, load=lambda: 1.0)
-        self.assertEqual([x[:3] for x in seen], [('1-base-slow', None, False), ('2-branch-l2', None, True),
-                                                 ('3-branch-l2-planted', 'union_path_slowed', True)])
+        self.assertEqual([x[:3] for x in seen], [('1-base-slow', None, False), ('2-branch-slow', None, False),
+                                                 ('3-branch-l2', None, True), ('4-branch-l2-planted', 'union_path_slowed', True)])
         self.assertEqual(seen[0][3], ['l2 slow: s'])
-        self.assertEqual(report['yardstick'], {'l2 slow: s': [600, 4]})
+        self.assertEqual(report['yardstick'], {'l2 slow: s': {'base': [600, 4], 'branch': [650, 3]}})
+        self.assertEqual(report['medians']['l2 slow: s']['limit_ms'], 1.5 * (600 + 3))
         self.assertEqual(report['demonstration']['bar']['status'], 'caught')
         self.assertEqual(report['demonstration']['single form over the bar']['status'], 'caught')
-        self.assertTrue(report['caught_on_both_groups'])
+        self.assertTrue(report['caught_on_every_group_with_members'])
         self.assertNotIn('l1', report)
 
 class IndependenceTests(unittest.TestCase):

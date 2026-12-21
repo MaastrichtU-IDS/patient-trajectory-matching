@@ -2576,19 +2576,30 @@ def _median_of(values):
     return d61.median(timed) if timed else None
 
 
+def form_minimum(abba):
+    """Per single form, min(merge-base median, branch median) from the ABBA processes (review B1); None when neither timed it."""
+    base, branch = abba.get('base') or [], abba.get('branch') or []
+    out = []
+    for k in range(max(len(base), len(branch))):
+        timed = [v for v in (base[k] if k < len(base) else None, branch[k] if k < len(branch) else None) if v is not None]
+        out.append(min(timed) if timed else None)
+    return out
+
+
 def l2_of(extra, yardstick=None):
-    """L2 (plan 10, amended at STOP 7 and after its review) from the branch's L2 process. `yardstick`: {slow-set request: [the
-    merge base's median per single-alternative form]}, from L1's ABBA processes.
-    - A slow-set request's group and limit come from the merge base's single forms, so a W4 slowdown on the non-alternatives
-      path cannot raise its own bar: slowest base form at or under 190 ms, its median must be at most 190 ms (`over_bar`);
-      over 190 ms (`over_bar_with_a_single_form_over_bar`), at most 1.5x the sum of the base forms' medians
-      (`over_1.5x_the_sum_of_single_forms`).
+    """L2 (plan 10, amended at STOP 7, revised after its reviews A2, A3 and B1) from the branch's L2 process. `yardstick`:
+    {slow-set request: {'base': [the merge base's median per single-alternative form], 'branch': [the branch's]}}, both from
+    L1's ABBA processes.
+    - A slow-set request's group and limit come from min(merge base, branch) per single form (`form_minimum`): a W4 slowdown on
+      the non-alternatives path cannot raise its own bar, and a W4 speed-up tightens it. Slowest such form at or under 190 ms,
+      the request's median must be at most 190 ms (`over_bar`); over 190 ms (`over_bar_with_a_single_form_over_bar`), at most
+      1.5x the sum of those forms (`over_1.5x_the_sum_of_single_forms`).
     - Every other request (the census's and the hosted shapes) is held to 190 ms. One whose single form takes more than 190 ms
       on the branch (same process, same repeats) would have been in the second group: that is a slower single form, a finding,
       so it fails L2 (`census_requests_with_a_single_form_over_the_bar`), never an exemption.
     - Graph with "or" and `partial` is held to its request's bar. Reported: each request's ratios to its first and slowest
       single forms (the branch's, same process), p95, the requests above the caps, and how many of the second group exceed
-      the hosted 2 s / x7 budget on a base single form alone (pre-existing engine cost)."""
+      the hosted 2 s / x7 budget on a single form alone (min of the two sides; pre-existing engine cost)."""
     import d61_measure as d61
     yardstick = yardstick or {}
     rows, over, over_sum, single_over, census_over = {}, [], [], [], []
@@ -2603,9 +2614,11 @@ def l2_of(extra, yardstick=None):
                'each_single_alternative_median_ms': forms, 'slowest_single_ms': slowest, 'sum_of_singles_ms': sum(timed) if timed else None,
                'ratio_to_slowest_single': round(med / slowest, 3) if med is not None and slowest else None}
         if name in yardstick:
-            base = [f for f in yardstick[name] if f is not None]
-            row.update(base_single_median_ms=yardstick[name], base_slowest_single_ms=max(base, default=None),
-                       base_sum_of_singles_ms=sum(base) if base else None)
+            least = form_minimum(yardstick[name])
+            base = [f for f in least if f is not None]
+            row.update(abba_base_single_median_ms=yardstick[name].get('base'), abba_branch_single_median_ms=yardstick[name].get('branch'),
+                       min_single_median_ms=least, min_slowest_single_ms=max(base, default=None),
+                       min_sum_of_singles_ms=sum(base) if base else None)
             second = bool(base) and max(base) > L2_BAR_MS
         else:
             second = False
@@ -2613,7 +2626,7 @@ def l2_of(extra, yardstick=None):
                 census_over.append([name, slowest])
         if second:
             single_over.append(name)
-            row.update(group='single form over the bar', limit_ms=round(L2_SUM_FACTOR * row['base_sum_of_singles_ms'], 1))
+            row.update(group='single form over the bar', limit_ms=round(L2_SUM_FACTOR * row['min_sum_of_singles_ms'], 1))
         else:
             row.update(group='bar', limit_ms=L2_BAR_MS)
         row['passes'] = med is not None and med <= row['limit_ms']
@@ -2633,13 +2646,20 @@ def l2_of(extra, yardstick=None):
     if main is not None and main > limit:
         (over_sum.append([GRAPH_OR + ' | partial', main, limit]) if own.get('group') == 'single form over the bar'
          else over.append([GRAPH_OR + ' | partial', main]))
-    hosted = [n for n in single_over if (rows[n]['base_slowest_single_ms'] or 0) > HOSTED_BUDGET_MAC_MS]
-    return {'requests': len(rows), 'bar_ms': L2_BAR_MS, 'sum_factor': L2_SUM_FACTOR, 'groups_from': 'the merge base (slow set)',
+    hosted = [n for n in single_over if (rows[n]['min_slowest_single_ms'] or 0) > HOSTED_BUDGET_MAC_MS]
+    return {'requests': len(rows), 'bar_ms': L2_BAR_MS, 'sum_factor': L2_SUM_FACTOR,
+            'groups_from': 'min(merge base, branch) per single form, ABBA (slow set); 190 ms for the rest',
             'over_bar': over, 'over_bar_with_a_single_form_over_bar': single_over, 'over_1.5x_the_sum_of_single_forms': over_sum,
             'census_requests_with_a_single_form_over_the_bar': census_over,
             'hosted_budget_mac_ms': round(HOSTED_BUDGET_MAC_MS, 1),
             'single_form_over_the_hosted_budget': {'count': len(hosted), 'requests': hosted},
             'requests_above_the_hosted_caps': extra.get('above_caps', []), 'graph_or_partial': partial, 'rows': rows}
+
+
+def abba_yardstick(sides):
+    """{slow-set request: {'base': [...], 'branch': [...]}}: the ABBA processes' pooled single-form medians, each side."""
+    base, branch = yardstick_of(sides, 'base'), yardstick_of(sides, 'branch')
+    return {name: {'base': forms, 'branch': branch.get(name)} for name, forms in base.items()}
 
 
 def yardstick_of(sides, label='base'):
@@ -2656,8 +2676,9 @@ def yardstick_of(sides, label='base'):
 
 
 def plant_demonstration(plain, planted_):
-    """Review A2: a group is caught only if some request in it passes its bar unplanted and fails it planted (same process
-    family, same repeats); `not demonstrable` if no request in it passes unplanted."""
+    """Reviews A2 and B1: a group is caught only if some request in it passes its bar unplanted and fails it planted (same
+    process family, same repeats); `not demonstrable` if none passes unplanted; `empty` if it has no request (neither a catch
+    nor a miss)."""
     out = {}
     for group in ('bar', 'single form over the bar'):
         names = [n for n, r in plain['rows'].items() if r['group'] == group]
@@ -2665,9 +2686,15 @@ def plant_demonstration(plain, planted_):
         shown = [[n, plain['rows'][n]['median_ms'], planted_['rows'][n]['median_ms'], plain['rows'][n]['limit_ms']]
                  for n in passing if n in planted_['rows'] and not planted_['rows'][n]['passes']]
         out[group] = {'requests': len(names), 'passing_unplanted': len(passing),
-                      'status': 'not demonstrable' if not passing else 'caught' if shown else 'not caught',
+                      'status': 'empty' if not names else 'not demonstrable' if not passing else 'caught' if shown else 'not caught',
                       'passing_unplanted_failing_planted': shown[:20], 'count': len(shown)}
     return out
+
+
+def plant_caught(shown):
+    """Review B1: the plant is caught iff every group with members is caught, and at least one is."""
+    statuses = [g['status'] for g in shown.values() if g['status'] != 'empty']
+    return bool(statuses) and all(st == 'caught' for st in statuses)
 
 
 def l2_bars(l2):
@@ -2690,14 +2717,13 @@ def speed_of(sides, branch_extra):
           'elapsed_ratio': round(sums['branch']['elapsed_ms'] / sums['base']['elapsed_ms'], 4) if sums['base']['elapsed_ms'] else None,
           'partial_ratio': round(sums['branch']['partial_ms'] / sums['base']['partial_ms'], 4) if sums['base']['partial_ms'] else None,
           'only_one_side': sorted(set.union(*[set(r['l1']) for _, r in sides]) - keys)[:20]}
-    yardstick = yardstick_of(sides, 'base')
+    yardstick = abba_yardstick(sides)
     l2 = l2_of(branch_extra, yardstick)
     l2_rows = l2['rows']
-    branch_forms = yardstick_of(sides, 'branch')
     l2['slow_set_single_forms_abba'] = {
-        name: {'base_median_ms': base, 'branch_median_ms': branch_forms.get(name),
-               'branch_over_base': [round(b / a, 3) if a and b is not None else None for a, b in zip(base, branch_forms.get(name) or [])]}
-        for name, base in yardstick.items()}
+        name: {'base_median_ms': y['base'], 'branch_median_ms': y['branch'], 'min_median_ms': form_minimum(y),
+               'branch_over_base': [round(b / a, 3) if a and b is not None else None for a, b in zip(y['base'], y['branch'] or [])]}
+        for name, y in yardstick.items()}
     i2 = l2_rows.get(I2_GRAPH, {}).get('median_ms')
     l3 = {'i2_graph_sixth_step_median_ms': i2, 'bar_ms': L2_BAR_MS, 'adversarial_8_step': branch_extra['adversarial']}
     bars = {'L1_elapsed_ratio_at_most_1.05': l1['elapsed_ratio'] is not None and l1['elapsed_ratio'] <= L1_BAR,
@@ -2711,9 +2737,9 @@ def speed(args, child=None, load=None):
     """L1 (ABBA by process: merge base, branch, branch, merge base, over the page census's answered requests), then L2, L3 and M1's
     in-process digests in a fifth process on the branch. Under the bench lock (the caller's). Refused (exit 3, SPEED_LOAD_TOO_HIGH,
     no report) when the one-minute load is above 3.0 before any process. With `--plant` (`union_path_slowed`): the merge base's
-    slow-set single forms (the yardstick), then the L2 process twice on the branch, unplanted and planted; the plant is caught on
-    a group only if a request in it passes its bar unplanted and fails it planted (`not demonstrable` if none passes unplanted),
-    and caught only when that holds on both groups.
+    and the branch's slow-set single forms (the yardstick, min per form), then the L2 process twice on the branch, unplanted and
+    planted; a group is caught only if a request in it passes its bar unplanted and fails it planted (`not demonstrable` if none
+    passes unplanted, `empty` with no request), and the plant is caught iff every group with members is, and one is.
     `child` and `load` are for tests."""
     import d61_measure as d61
     import e3d_measure as e3d
@@ -2734,7 +2760,7 @@ def speed(args, child=None, load=None):
     slow = [c for c in inside if c['name'].startswith('l2 slow: ')]
     payload = {'cohort': str(page_cohort()), 'l1': census_cases, 'warmup': SPEED_WARMUP, 'repeats': args.repeats, 'slow': slow}
     l2_payload = {**payload, 'l1': [], 'slow': [], 'l2': inside, 'graph_or': GRAPH_OR, 'hosted': hosted, 'adversarial_windows': windows}
-    order = ['base-slow', 'branch-l2', 'branch-l2-planted'] if plant else [*SPEED_ORDER, 'branch-l2']
+    order = ['base-slow', 'branch-slow', 'branch-l2', 'branch-l2-planted'] if plant else [*SPEED_ORDER, 'branch-l2']
     loads, sides, extras = [], [], {}
     with contextlib.ExitStack() as stack:
         tmp = stack.enter_context(tempfile.TemporaryDirectory(prefix='w4-speed-'))
@@ -2756,15 +2782,16 @@ def speed(args, child=None, load=None):
                 extras[label] = child(ROOT, {**l2_payload, 'plant': plant if label.endswith('-planted') else None}, tmp,
                                       f'{i + 1}-{label}')
                 extras[label]['above_caps'] = above
-            elif label == 'base-slow':          # the plant run's yardstick: the merge base's slow-set single forms alone
-                sides.append(('base', child(base_root, {**payload, 'l1': []}, tmp, f'{i + 1}-{label}')))
+            elif label.endswith('-slow'):       # the plant run's yardstick: each side's slow-set single forms alone
+                side = label.split('-')[0]
+                sides.append((side, child(base_root if side == 'base' else ROOT, {**payload, 'l1': []}, tmp, f'{i + 1}-{label}')))
             else:
                 sides.append((label, child(base_root if label == 'base' else ROOT, payload, tmp, f'{i + 1}-{label}')))
     extra = extras['branch-l2']
     if plant:
         # Review A2: the plant is shown on a group only by a request that passes its bar unplanted and fails it planted, both
         # runs on the branch in this session with the same repeats and the merge base's yardstick.
-        yardstick = yardstick_of(sides, 'base')
+        yardstick = abba_yardstick(sides)
         plain, slowed = l2_of(extra, yardstick), l2_of(extras['branch-l2-planted'], yardstick)
         shown = plant_demonstration(plain, slowed)
         report = {'base': base, 'loads_1min': loads, 'load_max': LOAD_MAX, 'repeats': args.repeats, 'yardstick': yardstick,
@@ -2775,7 +2802,7 @@ def speed(args, child=None, load=None):
                   'demonstration': shown,
                   'medians': {n: {'unplanted': r['median_ms'], 'planted': slowed['rows'].get(n, {}).get('median_ms'),
                                   'limit_ms': r['limit_ms'], 'group': r['group']} for n, r in plain['rows'].items()}}
-        report['caught_on_both_groups'] = all(g['status'] == 'caught' for g in shown.values())
+        report['caught_on_every_group_with_members'] = plant_caught(shown)
         report['failure_total'] = sum(1 for g in shown.values() if g['status'] == 'caught')   # the misses the plant made
         return finish(args, 'speed', report, started)
     report = {'base': base, 'order': list(SPEED_ORDER), 'loads_1min': loads, 'load_max': LOAD_MAX, 'repeats': args.repeats,
@@ -3193,7 +3220,7 @@ def defects(args):
                 if isinstance(report, int):         # speed refused above load 3.0: not run, so not caught
                     raise RuntimeError(f'{rule} exited {report} (SPEED_LOAD_TOO_HIGH) and wrote nothing')
                 failures = report.get('failure_total', 0)
-                caught = report['caught_on_both_groups'] if rule == 'speed' else failures > 0
+                caught = report['caught_on_every_group_with_members'] if rule == 'speed' else failures > 0
                 table[plant][rule] = {'failure_total': failures, 'caught': caught,
                                       'failures': report.get('failures') or report.get('failing_cases') or report.get('demonstration')}
             except Exception as error:      # a plant that crashes its rule is caught only if the rule reports it; record the crash
