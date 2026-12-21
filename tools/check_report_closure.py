@@ -147,17 +147,17 @@ PRODUCERS = {
     'verification/source-record-catalogue-demo-report.json': {'entries': ['patterns/source_record_catalogue.py'], 'how': 'writes'},
     'verification/source-record-catalogue-synthetic-report.json': {'entries': ['patterns/verify_source_record_catalogue.py'], 'how': 'profile'},
     'verification/unique-claim-review-demo-report.json': {'entries': ['patterns/verify_unique_claim_review.py'], 'how': 'profile'},
-    'verification/w4-census-report.json': {'entries': ['tools/w4_measure.py'], 'how': 'table (W4: REPORTS, one per subcommand)', 'path_template': 'verification/w4-{k}-report.json'},
-    'verification/w4-coverage-report.json': {'entries': ['tools/w4_measure.py'], 'how': 'table (W4: REPORTS, one per subcommand)', 'path_template': 'verification/w4-{k}-report.json'},
-    'verification/w4-defects-report.json': {'entries': ['tools/w4_measure.py'], 'how': 'table (W4: REPORTS, one per subcommand)', 'path_template': 'verification/w4-{k}-report.json'},
-    'verification/w4-differential-report.json': {'entries': ['tools/w4_measure.py'], 'how': 'table (W4: REPORTS, one per subcommand)', 'path_template': 'verification/w4-{k}-report.json'},
-    'verification/w4-metamorphic-report.json': {'entries': ['tools/w4_measure.py'], 'how': 'table (W4: REPORTS, one per subcommand)', 'path_template': 'verification/w4-{k}-report.json'},
-    'verification/w4-reference-report.json': {'entries': ['tools/w4_measure.py'], 'how': 'table (W4: REPORTS, one per subcommand)', 'path_template': 'verification/w4-{k}-report.json'},
-    'verification/w4-regeneration-report.json': {'entries': ['tools/w4_measure.py'], 'how': 'table (W4: REPORTS, one per subcommand)', 'path_template': 'verification/w4-{k}-report.json'},
-    'verification/w4-served-report.json': {'entries': ['tools/w4_measure.py'], 'how': 'table (W4: REPORTS, one per subcommand)', 'path_template': 'verification/w4-{k}-report.json'},
-    'verification/w4-speed-report.json': {'entries': ['tools/w4_measure.py'], 'how': 'table (W4: REPORTS, one per subcommand)', 'path_template': 'verification/w4-{k}-report.json'},
-    'verification/w4-unchanged-report.json': {'entries': ['tools/w4_measure.py'], 'how': 'table (W4: REPORTS, one per subcommand)', 'path_template': 'verification/w4-{k}-report.json'},
-    'verification/w4-worlds-report.json': {'entries': ['tools/w4_measure.py'], 'how': 'table (W4: REPORTS, one per subcommand)', 'path_template': 'verification/w4-{k}-report.json'},
+    'verification/w4-census-report.json': {'entries': ['tools/w4_measure.py'], 'how': 'table (W4: REPORTS, one per subcommand)', 'path_template': 'verification/w4-{k}-report.json', 'profile_template': 'w4-{k}-1.0'},
+    'verification/w4-coverage-report.json': {'entries': ['tools/w4_measure.py'], 'how': 'table (W4: REPORTS, one per subcommand)', 'path_template': 'verification/w4-{k}-report.json', 'profile_template': 'w4-{k}-1.0'},
+    'verification/w4-defects-report.json': {'entries': ['tools/w4_measure.py'], 'how': 'table (W4: REPORTS, one per subcommand)', 'path_template': 'verification/w4-{k}-report.json', 'profile_template': 'w4-{k}-1.0'},
+    'verification/w4-differential-report.json': {'entries': ['tools/w4_measure.py'], 'how': 'table (W4: REPORTS, one per subcommand)', 'path_template': 'verification/w4-{k}-report.json', 'profile_template': 'w4-{k}-1.0'},
+    'verification/w4-metamorphic-report.json': {'entries': ['tools/w4_measure.py'], 'how': 'table (W4: REPORTS, one per subcommand)', 'path_template': 'verification/w4-{k}-report.json', 'profile_template': 'w4-{k}-1.0'},
+    'verification/w4-reference-report.json': {'entries': ['tools/w4_measure.py'], 'how': 'table (W4: REPORTS, one per subcommand)', 'path_template': 'verification/w4-{k}-report.json', 'profile_template': 'w4-{k}-1.0'},
+    'verification/w4-regeneration-report.json': {'entries': ['tools/w4_measure.py'], 'how': 'table (W4: REPORTS, one per subcommand)', 'path_template': 'verification/w4-{k}-report.json', 'profile_template': 'w4-{k}-1.0'},
+    'verification/w4-served-report.json': {'entries': ['tools/w4_measure.py'], 'how': 'table (W4: REPORTS, one per subcommand)', 'path_template': 'verification/w4-{k}-report.json', 'profile_template': 'w4-{k}-1.0'},
+    'verification/w4-speed-report.json': {'entries': ['tools/w4_measure.py'], 'how': 'table (W4: REPORTS, one per subcommand)', 'path_template': 'verification/w4-{k}-report.json', 'profile_template': 'w4-{k}-1.0'},
+    'verification/w4-unchanged-report.json': {'entries': ['tools/w4_measure.py'], 'how': 'table (W4: REPORTS, one per subcommand)', 'path_template': 'verification/w4-{k}-report.json', 'profile_template': 'w4-{k}-1.0'},
+    'verification/w4-worlds-report.json': {'entries': ['tools/w4_measure.py'], 'how': 'table (W4: REPORTS, one per subcommand)', 'path_template': 'verification/w4-{k}-report.json', 'profile_template': 'w4-{k}-1.0'},
 }
 
 # Rule 2: the bound reports with no producer in the tree, exactly these two.
@@ -656,10 +656,11 @@ def producer_problems(st=None):
         report = st.report(name) or {}
         needles = [v for v in (report.get('profile'), report.get('schema')) if isinstance(v, str) and v]
         needles.append(pathlib.PurePosixPath(name).stem)
-        template = entry.get('path_template')
-        if template:   # W4: the entry builds its report paths as f'<template>' over a tuple of quoted names
+        template, profile_template = entry.get('path_template'), entry.get('profile_template')
+        if template and profile_template:   # W4: paths and profiles built as f-strings over a tuple of quoted names
             m = re.fullmatch(re.escape(template).replace(re.escape('{k}'), '([a-z0-9_]+)'), name)
-            if m and any(f"f'{template}'" in t and f"'{m.group(1)}'" in t for t in texts):
+            if (m and report.get('profile') == profile_template.format(k=m.group(1))
+                    and any(f"f'{template}'" in t and f"f'{profile_template}'" in t and f"'{m.group(1)}'" in t for t in texts)):
                 needles.append(name)
                 texts.append(name)
         if not any(n in t for n in needles for t in texts):
