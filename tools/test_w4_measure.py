@@ -376,6 +376,16 @@ class CensusTests(unittest.TestCase):
         self.assertEqual({c['anchor_mode'] for c in out['cases']}, {'none'})
         self.assertTrue(all(c['name'].startswith('from birth to 18 years: ') for c in out['cases']))
 
+    @unittest.skipUnless(have_node(), 'needs node')
+    def test_the_slow_set_is_inside_the_caps_and_predicted_answered(self):
+        import d61_measure as d61
+        cases = wm.alternatives_requests(wm.page_cohort(), NODE, 'slow')['cases']
+        self.assertEqual(len(cases), 2)
+        for c in cases:
+            self.assertIsNone(wm.hosted_refusal(d61.spec_of(c)), c['name'])
+            self.assertIsNone(wm.predicted(d61.spec_of(c)), c['name'])
+            self.assertEqual(wm.list_width(d61.spec_of(c)), 2)
+
     def test_a_body_sent_twice_is_asked_once(self):
         case = {'name': 'x | coded only', 'query': {'steps': [{'id': 'A', 'concept': ['a', 'b']}]}, 'conditions': None,
                 'windows': {}, 'index': None, 'index_anchor': None}
@@ -438,30 +448,77 @@ class SpeedTests(unittest.TestCase):
                 self.assertEqual(wm.speed(args, child=never, load=lambda: 3.5), wm.SPEED_REFUSED)
             self.assertFalse(out.exists())
 
+    GRAPH = [{'elapsed_ms': 50, 'partial_ms': 400, 'partial_requests': 10, 'partial_stopped': False, 'subs_s': [0.01] * 10,
+              'outside_s': 0.05}]
+
+    @staticmethod
+    def side(scale):
+        return {'l1': {'a @ own': [[10 * scale, 20 * scale]] * 2, 'a @ 1000': [[10 * scale, 0]] * 2}, 'status_memory_tables': 9}
+
+    def extra(self, l2, each):
+        return {'l2': l2, 'each_single_alternative': each, 'single_alternative': {n: t[0] for n, t in each.items() if t},
+                'graph_or_partial': self.GRAPH, 'adversarial': {'elapsed_ms': 1}, 'above_caps': []}
+
     def test_the_bars(self):
-        def side(scale):
-            return {'l1': {'a @ own': [[10 * scale, 20 * scale]] * 2, 'a @ 1000': [[10 * scale, 0]] * 2}, 'status_memory_tables': 9}
-        extra = {'l2': {wm.I2_GRAPH: [100, 120, 110], 'x': [200, 210, 220]}, 'single_alternative': {'x': [100]},
-                 'graph_or_partial': [{'elapsed_ms': 50, 'partial_ms': 400, 'partial_requests': 10, 'partial_stopped': False,
-                                       'subs_s': [0.01] * 10, 'outside_s': 0.05}],
-                 'adversarial': {'elapsed_ms': 1}, 'above_caps': []}
+        side = self.side
+        extra = self.extra({wm.I2_GRAPH: [100, 120, 110], 'x': [200, 210, 220]}, {'x': [[100] * 3, [90] * 3]})
         out = wm.speed_of([('base', side(1)), ('branch', side(1.04)), ('branch', side(1.04)), ('base', side(1))], extra)
         self.assertEqual(out['l1']['elapsed_ratio'], 1.04)
         self.assertTrue(out['bars']['L1_elapsed_ratio_at_most_1.05'])
-        self.assertFalse(out['bars']['L2_every_request_median_at_most_190_ms'])
+        self.assertFalse(out['bars']['L2_median_at_most_190_ms_where_every_single_form_is'])
+        self.assertTrue(out['bars']['L2_median_at_most_1.5x_the_single_forms_sum_where_one_is_over_190_ms'])
         self.assertEqual(out['l2']['over_bar'], [['x', 210]])
         self.assertEqual(out['l2']['rows']['x']['ratio_to_single'], 2.1)
+        self.assertEqual(out['l2']['rows']['x']['ratio_to_slowest_single'], 2.1)
         self.assertEqual(out['l2']['over_bar_with_a_single_form_over_bar'], [])
-        extra2 = {**extra, 'each_single_alternative': {'x': [100, 195, None]}}
-        rows = wm.speed_of([('base', side(1)), ('branch', side(1)), ('branch', side(1)), ('base', side(1))], extra2)['l2']
-        self.assertEqual(rows['rows']['x']['slowest_single_ms'], 195)
-        self.assertEqual(rows['rows']['x']['sum_of_singles_ms'], 295)
-        self.assertEqual(rows['over_bar_with_a_single_form_over_bar'], ['x'])
+        self.assertTrue(out['bars']['L3_i2_median_at_most_190_ms'])
         self.assertEqual(wm.first_alternative({'query': {'steps': [{'concept': ['a', 'b']}, {'concept': ['c']}]}}, 1)['query']['steps'],
                          [{'concept': 'b'}, {'concept': 'c'}])
-        self.assertTrue(out['bars']['L3_i2_median_at_most_190_ms'])
         slow = wm.speed_of([('base', side(1)), ('branch', side(1.2)), ('branch', side(1.2)), ('base', side(1))], extra)
         self.assertFalse(slow['bars']['L1_elapsed_ratio_at_most_1.05'])
+
+    def test_l2_holds_a_request_with_a_slow_single_form_to_its_singles_sum(self):
+        # y: singles 300 and 100 (sum 400, limit 600), median 590: inside. z: singles 700 and None, median 1100 > 1050: over.
+        extra = self.extra({'y': [580, 590, 600], 'z': [1100] * 3, 'w': [150] * 3},
+                           {'y': [[300] * 3, [100] * 3], 'z': [[700] * 3, [None] * 3], 'w': [[20] * 3, [30] * 3]})
+        l2 = wm.l2_of(extra)
+        self.assertEqual(l2['over_bar'], [])
+        self.assertEqual(l2['over_bar_with_a_single_form_over_bar'], ['y', 'z'])
+        self.assertEqual(l2['over_1.5x_the_sum_of_single_forms'], [['z', 1100, 1050.0]])
+        self.assertEqual(l2['rows']['y']['limit_ms'], 600.0)
+        self.assertEqual(l2['rows']['z']['sum_of_singles_ms'], 700)
+        self.assertEqual(l2['single_form_over_the_hosted_budget'], {'count': 2, 'requests': ['y', 'z']})
+        self.assertEqual(wm.l2_bars(l2), {'L2_median_at_most_190_ms_where_every_single_form_is': True,
+                                          'L2_median_at_most_1.5x_the_single_forms_sum_where_one_is_over_190_ms': False})
+
+    def test_the_union_plant_runs_the_match_again_per_alternative_and_only_with_alternatives(self):
+        import importlib
+        sc = importlib.import_module('patterns.store_conditions')
+        calls = []
+        with mock.patch.object(sc, 'match', lambda store, query, *a, **k: calls.append(1) or 'answer'):
+            with wm.planted('union_path_slowed'):
+                self.assertEqual(sc.match(None, {'steps': [{'concept': ['a', 'b']}, {'concept': ['c', 'd', 'e']}]}), 'answer')
+                self.assertEqual(len(calls), 1 + 2 * 5)
+                calls.clear()
+                sc.match(None, {'steps': [{'concept': 'a'}]})
+                self.assertEqual(len(calls), 1)
+
+    def test_speed_under_the_plant_runs_l2_alone_and_is_caught_on_both_groups(self):
+        seen = []
+
+        def child(root, payload, tmp, label):
+            seen.append((label, payload.get('plant')))
+            return {**self.extra({'fast': [400] * 3, 'slow': [2000] * 3}, {'fast': [[20] * 3], 'slow': [[800] * 3]}),
+                    'hosted_digests': {}}
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / 'speed.json'
+            args = wm.parser().parse_args(['speed', '--plant', 'union_path_slowed', '--output', str(out), '--base', tmp])
+            with mock.patch.object(wm, 'alternatives_requests', lambda *a: {'cases': []}), \
+                    mock.patch('e3d_measure.requests_of', lambda *a: {'cases': []}), mock.patch.object(wm, 'code'):
+                report = wm.speed(args, child=child, load=lambda: 1.0)
+        self.assertEqual(seen, [('1-branch-l2', 'union_path_slowed')])
+        self.assertTrue(report['caught_on_both_groups'])
+        self.assertNotIn('l1', report)
 
     def test_answer_digest_ignores_context(self):
         a = {'results': [{'patient_id': 'P', 'status': 'none'}], 'counts': {'none': 1}, 'context_id': 'x', 'elapsed_ms': 3}

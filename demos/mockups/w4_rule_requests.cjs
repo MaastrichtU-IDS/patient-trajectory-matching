@@ -2,7 +2,7 @@
    builds its page context (shared/core.js, trajectory/app.js without main(), store_request.js, option_sweep.js and
    alternatives_sweep.js, all read only):
 
-     node demos/mockups/w4_rule_requests.cjs --cohort FILE --set point|hosted
+     node demos/mockups/w4_rule_requests.cjs --cohort FILE --set point|hosted|slow
 
    - `point`: every definition of the census's `alternativesSweepDefinitions()` (alternative sets, the templates with an "or" step,
      the templates with 2, 4 and 8 alternatives and the 1-6-step Blank chains) under a window from birth to 18 years of age, so
@@ -10,6 +10,10 @@
    - `hosted`: L2, L3 and M1's shapes, stated findings: Sequence (B), Tree (C) and Graph (B) with 2 alternatives on the medicine
      step (the census's own 2-alternative template definitions), and I2's Graph with a sixth user step (valproate, 0-12 months
      after D) and an end placed by an event (seizure first to seizure last; 6 user steps and 2 hidden).
+   - `slow`: L2's second group (amended at STOP 7), stated findings: 5-step Blank chains (seizure, valproate, febrile seizure,
+     sodium-channel blocker, Dravet, each after the one before within 24 months; A any or first, the others' occurrence in
+     turn) with A given its next sibling as a second alternative, shapes whose single-alternative forms are slow without any
+     "or", so that L2's bar relative to the single forms is exercised and its planted miss can be caught there.
 
    Prints {definitions, cases: [{name, setting, query, conditions, windows, index, index_anchor, anchor_mode}], refusals: {name: code},
    rejected: {}}, as `w4_requests.cjs` does. Each definition goes through `analyse`, and only those it accepts are translated.
@@ -55,6 +59,18 @@ const RULE_DEFINITIONS = `
     return alternativesSweepDefinitions().map(({name, def}) => ({name: 'from birth to 18 years: ' + name, def: {...clone(def), window: clone(w4Point)}}))
       .filter(({def}) => !analyse({...defaultDef(), ...def}).errors.length);
   }
+  function w4SlowDefinitions() {
+    const out = [], concepts = ['seizure', 'valproate', 'febrile_seizure', 'sodium_channel_blocker', 'dravet'], occs = ['any', 'first', 'last'];
+    for (const occ of ['any', 'first']) {
+      const nodes = concepts.map((concept, i) => ({id: 'ABCDE'[i], concept, occ: i === 0 ? occ : occs[(i + 5) % 3]}));
+      nodes[0].or = [alternativesSibling('seizure')];
+      const edges = nodes.slice(1).map((n, i) => ({from: nodes[i].id, to: n.id, rel: 'after', min: 0, max: 24, unit: 'month'}));
+      const def = {...defaultDef(), scope: 'from_start', nodes, edges};
+      if (analyse(def).errors.length) throw new Error('w4_rule_requests: a slow chain refused by analyse: ' + analyse(def).errors.join('; '));
+      out.push({name: 'l2 slow: chain of 5 steps, A ' + occ + ' or its sibling', def});
+    }
+    return out;
+  }
   function w4HostedDefinitions() {
     const want = {'sequence template with B as 2 alternatives': 'hosted: sequence with B as 2 alternatives',
                   'tree template with C as 2 alternatives': 'hosted: tree with C as 2 alternatives',
@@ -75,8 +91,8 @@ const RULE_DEFINITIONS = `
 
 function ruleRequests(cohortText, which) {
   const context = pageContext(cohortText);
-  const defs = inContext(context, which === 'hosted' ? 'w4HostedDefinitions()' : 'w4PointDefinitions()');
-  const settings = which === 'hosted' ? [['stated findings', 'present']]
+  const defs = inContext(context, {hosted: 'w4HostedDefinitions()', slow: 'w4SlowDefinitions()', point: 'w4PointDefinitions()'}[which]);
+  const settings = which !== 'point' ? [['stated findings', 'present']]
     : [['coded only', 'off'], ['stated findings', 'present'], ['uncertain findings', 'possible']];
   const cases = [], refusals = {};
   for (const {name, def} of defs) {
@@ -95,8 +111,8 @@ module.exports = {ruleRequests};
 if (require.main === module) {
   const i = process.argv.indexOf('--cohort'), j = process.argv.indexOf('--set');
   const which = j < 0 ? null : process.argv[j + 1];
-  if (i < 0 || !['point', 'hosted'].includes(which)) {
-    console.error('usage: node demos/mockups/w4_rule_requests.cjs --cohort FILE --set point|hosted');
+  if (i < 0 || !['point', 'hosted', 'slow'].includes(which)) {
+    console.error('usage: node demos/mockups/w4_rule_requests.cjs --cohort FILE --set point|hosted|slow');
     process.exit(2);
   }
   process.stdout.write(JSON.stringify(ruleRequests(fs.readFileSync(process.argv[i + 1], 'utf8'), which)) + '\n');

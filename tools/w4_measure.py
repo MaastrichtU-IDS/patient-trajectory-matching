@@ -66,6 +66,8 @@ DEV_COHORTS = 'page,4601,5201-5203'
 NODE_DEFAULT = str(Path.home() / 'ptm-local/bin/node')
 HOSTED_SEARCH_BUDGET = 1000
 HOSTED_PER_STEP, HOSTED_PER_REQUEST = 8, 16
+L2_SUM_FACTOR = 1.5               # L2 amended at STOP 7: a request whose slowest single form is over the bar, at most 1.5x their sum
+HOSTED_BUDGET_MAC_MS = 2000 / 7   # the hosted 2 s kill over ids3's x7, on the Mac (L2's pre-existing engine cost, reported)
 L2_BAR_MS = 190                  # the 2 s kill / x7 (ids3) / 1.5 margin (plan 10 L2), on each request's median main elapsed_ms
 L1_BAR = 1.05
 LOAD_MAX = 3.0
@@ -249,6 +251,8 @@ PLANTS = {
     'alternatives_without_closure': ('the name only on events whose own concept is an alternative (no descendants)',
                                      ('metamorphic',)),
     'page_first_only': ('the page\'s own search reads each step\'s first alternative only', ('census',)),
+    'union_path_slowed': ('a request with alternatives runs its match once more per alternative, twice over (a duplicate scan on '
+                          'the union path only)', ('speed',)),
 }
 _RECORDED = []         # the alternatives lists the plants that need them saw compiled (coverage and exclusions)
 
@@ -337,6 +341,16 @@ def planted(name):
     elif name == 'no_conditions_untagged':
         real = ES.engine_query
         patch(ES, 'engine_query', lambda query, request: (query, {}) if request is None else real(query, request))
+    elif name == 'union_path_slowed':
+        SC = importlib.import_module('patterns.store_conditions')
+        real_match = SC.match
+
+        def slowed(store, query, *rest, **kw):
+            lists = [s['concept'] for s in query.get('steps', []) if type(s['concept']) is list]
+            for _ in range(2 * sum(len(c) for c in lists)):
+                real_match(store, query, *rest, **kw)
+            return real_match(store, query, *rest, **kw)
+        patch(SC, 'match', slowed)
     elif name == 'alternatives_as_tag':
         real = ES.compiled_copy
 
@@ -592,7 +606,8 @@ def alternatives_requests(path, node, which):
     """The alternatives requests of a cohort, as the page sends them: `census` (C1's census, `w4_requests.cjs`: the alternative
     sets, the templates with an "or" step and with 2, 4 and 8 alternatives, the 1-6-step Blank chains and the sibling variants of
     the census definitions), or from `w4_rule_requests.cjs`: `point` (the census's sweep definitions under a window from birth to
-    18 years, so with no index block) or `hosted` (L2, L3 and M1's shapes). Each case but I2's Graph is checked to send a list."""
+    18 years, so with no index block), `hosted` (L2, L3 and M1's shapes) or `slow` (L2's second group: shapes whose single forms
+    are slow without any "or"). Each case but I2's Graph is checked to send a list."""
     script = 'w4_requests.cjs' if which == 'census' else 'w4_rule_requests.cjs'
     args = [node, str(ROOT / 'demos/mockups' / script), '--cohort', str(path)] + ([] if which == 'census' else ['--set', which])
     out = json.loads(subprocess.run(args, check=True, cwd=ROOT, capture_output=True, text=True).stdout)
@@ -2422,11 +2437,18 @@ def list_width(spec):
     return max((len(s['concept']) for s in spec['query']['steps'] if type(s['concept']) is list), default=0)
 
 
+def stack_plant(name):
+    """An ExitStack holding the planted miss `name` (None: nothing) until it is closed."""
+    stack = contextlib.ExitStack()
+    stack.enter_context(planted(name))
+    return stack
+
+
 def _speed(inp, out):
     """A child of `speed`: one fresh process over the page cohort, importing the code at `root` (its path first, asserted). `l1`: each
     census request, warm, at its own search budget and at the hosted 1,000, with `partial`, `repeats` times; with `l2` (the branch
-    only): each alternatives request at 1,000 without `partial`, `repeats` times, its single-alternative form `ratio_repeats` times,
-    Graph with "or" and `partial` with each sub-request timed (`store_partial.parts` wrapped in this process only), and the
+    only): each alternatives request at 1,000 without `partial` and each of its single-alternative forms, interleaved, `repeats`
+    times (with `plant` in force, if any), Graph with "or" and `partial` with each sub-request timed (`store_partial.parts` wrapped in this process only), and the
     adversarial shape once."""
     import d61_measure as d61
     data = json.loads(Path(inp).read_text())
@@ -2457,27 +2479,25 @@ def _speed(inp, out):
                 l1.setdefault(f'{name} @ {b or "own"}', []).append([answer['elapsed_ms'], answer.get('partial_ms')])
     result = {'root': str(root), 'status_memory_tables': status.get('memory_tables'), 'l1': l1}
     if data.get('l2'):
-        l2, ratio = {}, {}
+        # Each request and every one of its single-alternative forms (`first_alternative(spec, k)`), in this process and with the
+        # same repeats, interleaved (L2 as amended at STOP 7). A planted miss (`plant`, speed's only) is in force for the timings.
+        l2, each = {}, {}
         specs = {c['name']: d61.clamp_budget(d61.spec_of(c), HOSTED_SEARCH_BUDGET) for c in data['l2']}
-        for spec in specs.values():
+        forms = {name: [first_alternative(spec, k) for k in range(list_width(spec))] for name, spec in specs.items()}
+        slowed = stack_plant(data.get('plant'))
+        for name, spec in specs.items():
             call(spec)
+            for form in forms[name]:
+                call(form)
         for _ in range(data['repeats']):
             for name, spec in specs.items():
                 answer = call(spec)
                 l2.setdefault(name, []).append(None if answer is None else answer['elapsed_ms'])
-        for _ in range(data['ratio_repeats']):
-            for name, spec in specs.items():
-                answer = call(first_alternative(spec))
-                ratio.setdefault(name, []).append(None if answer is None else answer['elapsed_ms'])
-        each = {}        # a request over L2's bar: every single-alternative form timed (reported, so the bar can be read against them)
-        for name, spec in specs.items():
-            values = [v for v in l2[name] if v is not None]
-            if not values or d61.median(values) <= L2_BAR_MS:
-                continue
-            for k in range(list_width(spec)):
-                form = first_alternative(spec, k)
-                times = [answer['elapsed_ms'] for answer in (call(form) for _ in range(data['ratio_repeats'])) if answer is not None]
-                each.setdefault(name, []).append(d61.median(times) if times else None)
+                times = each.setdefault(name, [[] for _ in forms[name]])
+                for k, form in enumerate(forms[name]):
+                    answer = call(form)
+                    times[k].append(None if answer is None else answer['elapsed_ms'])
+        ratio = {name: times[0] for name, times in each.items() if times}
         graph = {**specs[data['graph_or']], 'partial': True}
         original, runs, wrapped = lattice.parts, [], []
 
@@ -2501,6 +2521,7 @@ def _speed(inp, out):
                                 'subs_s': [b - a for a, b in runs], 'outside_s': wall - sum(b - a for a, b in runs)})
         finally:
             lattice.parts = original
+        slowed.close()
         digests = {}
         for name in data['hosted']:
             answer = call(specs[name])
@@ -2534,6 +2555,70 @@ def percentile(values, q):
     return ordered[min(len(ordered) - 1, int(math.ceil(q * len(ordered))) - 1)]
 
 
+def _median_of(values):
+    import d61_measure as d61
+    timed = [v for v in values or [] if v is not None]
+    return d61.median(timed) if timed else None
+
+
+def l2_of(extra):
+    """L2 (plan 10, amended at STOP 7) from the branch's L2 process. Each request inside the hosted caps is in one of two groups by
+    its slowest single-alternative form's median: at or under 190 ms, its own median must be at most 190 ms (`over_bar` lists those
+    over); over 190 ms (`over_bar_with_a_single_form_over_bar`), its median must be at most 1.5x the sum of its single forms'
+    medians, measured in the same process with the same repeats (`over_1.5x_the_sum_of_single_forms` lists those over). Graph with
+    "or" and `partial` is held to its request's group. Reported: each request's ratios to its first and slowest single forms, p95,
+    the requests above the caps, and how many of the second group exceed the hosted 2 s / x7 budget on a single form alone
+    (pre-existing engine cost)."""
+    import d61_measure as d61
+    rows, over, over_sum, single_over = {}, [], [], []
+    for name, values in extra['l2'].items():
+        med = _median_of(values)
+        forms = [_median_of(times) for times in (extra.get('each_single_alternative') or {}).get(name) or []]
+        timed = [f for f in forms if f is not None]
+        first = _median_of((extra.get('single_alternative') or {}).get(name))
+        slowest = max(timed, default=None)
+        total = sum(timed) if timed else None
+        group = 'single form over the bar' if slowest is not None and slowest > L2_BAR_MS else 'bar'
+        row = {'median_ms': med, 'p95_ms': percentile(values, 0.95), 'group': group,
+               'single_alternative_median_ms': first, 'ratio_to_single': round(med / first, 3) if med is not None and first else None,
+               'each_single_alternative_median_ms': forms, 'slowest_single_ms': slowest, 'sum_of_singles_ms': total,
+               'ratio_to_slowest_single': round(med / slowest, 3) if med is not None and slowest else None}
+        if group == 'bar':
+            if med is not None and med > L2_BAR_MS:
+                over.append([name, med])
+        else:
+            single_over.append(name)
+            row['limit_ms'] = round(L2_SUM_FACTOR * total, 1)
+            if med is not None and med > row['limit_ms']:
+                over_sum.append([name, med, row['limit_ms']])
+        rows[name] = row
+    graph = extra['graph_or_partial']
+    partial = {'elapsed_ms_median': d61.median([g['elapsed_ms'] for g in graph]),
+               'partial_ms_median': d61.median([g['partial_ms'] or 0 for g in graph]),
+               'partial_requests': sorted({g['partial_requests'] for g in graph}, key=str),
+               'partial_stopped': sum(1 for g in graph if g['partial_stopped']),
+               'replay_x8_conservative': d61.replay(d61.median([g['outside_s'] for g in graph]),
+                                                    [d61.median([g['subs_s'][i] for g in graph if len(g['subs_s']) > i])
+                                                     for i in range(min(len(g['subs_s']) for g in graph))], 8)}
+    main, own = partial['elapsed_ms_median'], rows.get(GRAPH_OR, {})
+    if main is not None and own.get('group') == 'single form over the bar':
+        if main > own['limit_ms']:
+            over_sum.append([GRAPH_OR + ' | partial', main, own['limit_ms']])
+    elif main is not None and main > L2_BAR_MS:
+        over.append([GRAPH_OR + ' | partial', main])
+    hosted = [n for n in single_over if (rows[n]['slowest_single_ms'] or 0) > HOSTED_BUDGET_MAC_MS]
+    return {'requests': len(rows), 'bar_ms': L2_BAR_MS, 'sum_factor': L2_SUM_FACTOR, 'over_bar': over,
+            'over_bar_with_a_single_form_over_bar': single_over, 'over_1.5x_the_sum_of_single_forms': over_sum,
+            'hosted_budget_mac_ms': round(HOSTED_BUDGET_MAC_MS, 1),
+            'single_form_over_the_hosted_budget': {'count': len(hosted), 'requests': hosted},
+            'requests_above_the_hosted_caps': extra.get('above_caps', []), 'graph_or_partial': partial, 'rows': rows}
+
+
+def l2_bars(l2):
+    return {'L2_median_at_most_190_ms_where_every_single_form_is': not l2['over_bar'],
+            'L2_median_at_most_1.5x_the_single_forms_sum_where_one_is_over_190_ms': not l2['over_1.5x_the_sum_of_single_forms']}
+
+
 def speed_of(sides, branch_extra):
     """L1, L2 and L3 from the four ABBA processes (`sides`: [(label, result)]) and the branch's L2 process."""
     import d61_measure as d61
@@ -2548,39 +2633,13 @@ def speed_of(sides, branch_extra):
           'elapsed_ratio': round(sums['branch']['elapsed_ms'] / sums['base']['elapsed_ms'], 4) if sums['base']['elapsed_ms'] else None,
           'partial_ratio': round(sums['branch']['partial_ms'] / sums['base']['partial_ms'], 4) if sums['base']['partial_ms'] else None,
           'only_one_side': sorted(set.union(*[set(r['l1']) for _, r in sides]) - keys)[:20]}
-    l2_rows, over, above_caps = {}, [], []
-    for name, values in branch_extra['l2'].items():
-        med = d61.median([v for v in values if v is not None]) if any(v is not None for v in values) else None
-        single = branch_extra['single_alternative'].get(name) or []
-        smed = d61.median([v for v in single if v is not None]) if any(v is not None for v in single) else None
-        l2_rows[name] = {'median_ms': med, 'p95_ms': percentile(values, 0.95), 'single_alternative_median_ms': smed,
-                         'ratio_to_single': round(med / smed, 3) if med is not None and smed else None}
-        if med is not None and med > L2_BAR_MS:
-            forms = (branch_extra.get('each_single_alternative') or {}).get(name) or []
-            timed = [f for f in forms if f is not None]
-            l2_rows[name].update(each_single_alternative_median_ms=forms, slowest_single_ms=max(timed, default=None),
-                                 sum_of_singles_ms=sum(timed) if timed else None,
-                                 ratio_to_slowest_single=round(med / max(timed), 3) if timed and max(timed) else None)
-            over.append([name, med])
-    graph = branch_extra['graph_or_partial']
-    single_over = [name for name, _ in over if (l2_rows[name].get('slowest_single_ms') or 0) > L2_BAR_MS]
-    l2 = {'requests': len(l2_rows), 'bar_ms': L2_BAR_MS, 'over_bar': over, 'over_bar_with_a_single_form_over_bar': single_over, 'requests_above_the_hosted_caps': branch_extra.get('above_caps', []),
-          'graph_or_partial': {'elapsed_ms_median': d61.median([g['elapsed_ms'] for g in graph]),
-                               'partial_ms_median': d61.median([g['partial_ms'] or 0 for g in graph]),
-                               'partial_requests': sorted({g['partial_requests'] for g in graph}, key=str),
-                               'partial_stopped': sum(1 for g in graph if g['partial_stopped']),
-                               'replay_x8_conservative': d61.replay(d61.median([g['outside_s'] for g in graph]),
-                                                                    [d61.median([g['subs_s'][i] for g in graph if len(g['subs_s']) > i])
-                                                                     for i in range(min(len(g['subs_s']) for g in graph))], 8)},
-          'rows': l2_rows}
-    graph_main = l2['graph_or_partial']['elapsed_ms_median']
-    if graph_main is not None and graph_main > L2_BAR_MS:
-        over.append([GRAPH_OR + ' | partial', graph_main])
+    l2 = l2_of(branch_extra)
+    l2_rows = l2['rows']
     i2 = l2_rows.get(I2_GRAPH, {}).get('median_ms')
     l3 = {'i2_graph_sixth_step_median_ms': i2, 'bar_ms': L2_BAR_MS, 'adversarial_8_step': branch_extra['adversarial']}
     bars = {'L1_elapsed_ratio_at_most_1.05': l1['elapsed_ratio'] is not None and l1['elapsed_ratio'] <= L1_BAR,
             'L1_partial_ratio_at_most_1.05': l1['partial_ratio'] is None or l1['partial_ratio'] <= L1_BAR,
-            'L2_every_request_median_at_most_190_ms': not over,
+            **l2_bars(l2),
             'L3_i2_median_at_most_190_ms': i2 is not None and i2 <= L2_BAR_MS}
     return {'l1': l1, 'l2': l2, 'l3': l3, 'bars': bars}
 
@@ -2588,7 +2647,9 @@ def speed_of(sides, branch_extra):
 def speed(args, child=None, load=None):
     """L1 (ABBA by process: merge base, branch, branch, merge base, over the page census's answered requests), then L2, L3 and M1's
     in-process digests in a fifth process on the branch. Under the bench lock (the caller's). Refused (exit 3, SPEED_LOAD_TOO_HIGH,
-    no report) when the one-minute load is above 3.0 before any process. `child` and `load` are for tests."""
+    no report) when the one-minute load is above 3.0 before any process. With `--plant` (`union_path_slowed`), only the L2 process
+    runs, the plant in force for its timings, and the report holds L2 alone: the plant is caught when both of L2's bars fail.
+    `child` and `load` are for tests."""
     import d61_measure as d61
     import e3d_measure as e3d
     started = time.perf_counter()
@@ -2597,7 +2658,8 @@ def speed(args, child=None, load=None):
     node = node_of(args)
     census_cases = e3d.requests_of(e3d.SERVED, node, 'census')['cases']
     alternatives = []
-    for which in ('census', 'hosted'):
+    plant = plant_of(args, 'speed')
+    for which in ('census', 'hosted', 'slow'):
         alternatives += alternatives_requests(page_cohort(), node, which)['cases']
     above = [c['name'] for c in alternatives if hosted_refusal(d61.spec_of(c))]
     inside = [c for c in alternatives if not hosted_refusal(d61.spec_of(c)) and predicted(d61.spec_of(c)) is None]
@@ -2608,14 +2670,16 @@ def speed(args, child=None, load=None):
     loads, sides = [], []
     with contextlib.ExitStack() as stack:
         tmp = stack.enter_context(tempfile.TemporaryDirectory(prefix='w4-speed-'))
-        if args.base:
+        if plant:
+            base, base_root = None, None         # L2 alone: the branch only
+        elif args.base:
             base, base_root = 'given', Path(args.base)
         else:
             base, why = d61.merge_base()
             if base is None:
                 raise SystemExit(f'speed: {why}')
             base_root = stack.enter_context(d61.base_checkout(base))
-        for i, label in enumerate([*SPEED_ORDER, 'branch-l2']):
+        for i, label in enumerate(['branch-l2'] if plant else [*SPEED_ORDER, 'branch-l2']):
             now = load()
             loads.append(round(now, 2))
             if now > LOAD_MAX:
@@ -2623,11 +2687,17 @@ def speed(args, child=None, load=None):
                       f'{loads}; no report written', file=sys.stderr)
                 return SPEED_REFUSED
             if label == 'branch-l2':
-                extra = child(ROOT, {**payload, 'l1': [], 'l2': inside, 'ratio_repeats': max(1, args.repeats // 3), 'graph_or': GRAPH_OR,
+                extra = child(ROOT, {**payload, 'l1': [], 'l2': inside, 'graph_or': GRAPH_OR, 'plant': plant,
                                      'hosted': hosted, 'adversarial_windows': windows}, tmp, f'{i + 1}-{label}')
             else:
                 sides.append((label, child(base_root if label == 'base' else ROOT, payload, tmp, f'{i + 1}-{label}')))
     extra['above_caps'] = above
+    if plant:
+        l2 = l2_of(extra)
+        report = {'loads_1min': loads, 'load_max': LOAD_MAX, 'repeats': args.repeats, 'l2': l2, 'bars': l2_bars(l2)}
+        report['failure_total'] = sum(1 for ok in report['bars'].values() if not ok)
+        report['caught_on_both_groups'] = report['failure_total'] == len(report['bars'])
+        return finish(args, 'speed', report, started)
     report = {'base': base, 'order': list(SPEED_ORDER), 'loads_1min': loads, 'load_max': LOAD_MAX, 'repeats': args.repeats,
               'search_budgets': ['own', HOSTED_SEARCH_BUDGET],
               'memory_tables': {f'{i + 1}-{label}': r.get('status_memory_tables') for i, (label, r) in enumerate(sides)},
@@ -3035,14 +3105,17 @@ def defects(args):
             raise SystemExit(f'unknown plant {plant}')
         table[plant] = {}
         for rule in PLANTS[plant][1]:
-            sub = argparse.Namespace(**{**vars(args), 'plant': plant, 'any_rule': False, 'output': None, 'ruled': args.ruled,
+            sub = argparse.Namespace(**{'repeats': 8, **vars(args), 'plant': plant, 'any_rule': False, 'output': None, 'ruled': args.ruled,
                                         'label': label, 'cases': args.cases or 2000, 'cohorts': ','.join(map(str, names)),
                                         'extension': None, 'base': args.base, 'per_route': args.per_route, '_nowrite': True})
             try:
                 report = COMMANDS[rule](sub)
+                if isinstance(report, int):         # speed refused above load 3.0: not run, so not caught
+                    raise RuntimeError(f'{rule} exited {report} (SPEED_LOAD_TOO_HIGH) and wrote nothing')
                 failures = report.get('failure_total', 0)
-                table[plant][rule] = {'failure_total': failures, 'caught': failures > 0,
-                                      'failures': report.get('failures') or report.get('failing_cases')}
+                caught = report['caught_on_both_groups'] if rule == 'speed' else failures > 0
+                table[plant][rule] = {'failure_total': failures, 'caught': caught,
+                                      'failures': report.get('failures') or report.get('failing_cases') or report.get('bars')}
             except Exception as error:      # a plant that crashes its rule is caught only if the rule reports it; record the crash
                 table[plant][rule] = {'caught': False, 'error': f'{type(error).__name__}: {str(error)[:200]}'}
             if not table[plant][rule]['caught']:
@@ -3089,7 +3162,7 @@ def parser():
     c = common(sub.add_parser('unchanged'), cohorts=True)
     c.add_argument('--base', help='a checkout of the merge base (default: a temporary worktree of `git merge-base HEAD main`)')
     common(sub.add_parser('census'), cohorts=True)
-    c = common(sub.add_parser('speed'), plant=False)
+    c = common(sub.add_parser('speed'))
     c.add_argument('--repeats', type=int, default=8)
     c.add_argument('--base', help='a checkout of the merge base (default: a temporary worktree)')
     common(sub.add_parser('scope'), plant=False)
