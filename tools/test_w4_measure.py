@@ -169,7 +169,7 @@ class VolatileTests(unittest.TestCase):
         self.assertEqual(wm.classify('execution-store-scaling', '/sizes/0/database_bytes')[0], 'not in the table')
         self.assertEqual(wm.classify('execution-store-scaling', '/sizes/0/queries/status_mix/exact')[0], 'not in the table')
         self.assertEqual(wm.classify('execution-store-mimic-demo', '/resources/peak')[0], 'volatile')
-        self.assertEqual(wm.classify('e0c-arms', '/per_seed/7401/cases/1/elapsed_ms')[0], 'timing')
+        self.assertEqual(wm.classify('e0c-arms', '/per_seed/5201/cases/1/elapsed_ms')[0], 'timing')
 
     def test_one_changed_leaf_fails_and_volatile_leaves_do_not(self):
         old = {'per_seed': {'1': {'snapshots': {'K': 'a' * 64}, 'digest': 'x'}}, 'met': True, 'seconds': 3}

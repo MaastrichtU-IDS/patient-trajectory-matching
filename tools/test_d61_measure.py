@@ -1450,10 +1450,14 @@ class D61c(unittest.TestCase):
         self.assertTrue(any(a[:2] == ['git', 'show'] and a[2] == f'd0c38ac:{m.SERVED_CHANGE}' for a in ran))
         self.assertEqual(report['reports_counted'], 85)
         self.assertEqual(set(report['reports']), set(m.BOUND_AFTER_C))
-        self.assertEqual(report['failures'], [])
+        # W4 froze d61c-compare (HISTORICAL; plan 3.4): D61c's own rule now names it as skipped (and its historical digests
+        # as old), and no other report fails
+        self.assertIn(f'{compare}: skipped by the gate (HISTORICAL or UNBOUND)', report['failures'])
+        self.assertTrue(all(f.startswith(f'{compare}: ') for f in report['failures']), report['failures'])
         # d61c-compare not tracked (as before the reports' commit): the check fails by name, and on nothing else
         report, _ = self.run_rule_5_after(untracked={compare})
-        self.assertEqual(report['failures'], [f'{compare}: not tracked'])
+        self.assertIn(f'{compare}: not tracked', report['failures'])
+        self.assertTrue(all(f.startswith(f'{compare}: ') for f in report['failures']), report['failures'])
         self.assertEqual(m.exit_code(report), 1)
 
     def test_d61cs_scope_names_every_path_and_needs_the_served_change(self):
