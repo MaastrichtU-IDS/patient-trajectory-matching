@@ -118,7 +118,7 @@
       "get": {
         "operationId": "limits",
         "summary": "What bounds a search here",
-        "description": "`{hosted: false}` locally; hosted, the search budget, the match time limit and the step, relation and relaxation caps.",
+        "description": "`{hosted: false}` locally; hosted, the search budget, the match time limit, the step, relation and relaxation caps, and the step alternatives caps (`max_alternatives_per_step`, `max_alternatives`; a request above them is refused 400 TOO_MANY_ALTERNATIVES).",
         "tags": [
           "probes"
         ],
@@ -134,6 +134,14 @@
                   "properties": {
                     "hosted": {
                       "type": "boolean"
+                    },
+                    "max_alternatives_per_step": {
+                      "type": "integer",
+                      "description": "Hosted: the most alternatives one step may list (W4)."
+                    },
+                    "max_alternatives": {
+                      "type": "integer",
+                      "description": "Hosted: the most alternatives a request's steps may list in all (W4)."
                     }
                   }
                 }

@@ -562,6 +562,18 @@ def deletion(args):
 # --------------------------------------------------------------------------------------------------------------------
 # Fidelity of the substitution (rule 11).
 
+def record_fidelity(records, original_records, replaced):
+    """The two record checks of one patient: `records` is the substituted patient's, `original_records` the generated one's,
+    `replaced` the ids of the notes the letters replaced. The substitution drops every note that is not a visit's letter
+    (E1d's `substitute`), so the ids and dates equal the original's minus those notes, and the dropped records are exactly the
+    original's non-visit notes (none is a visit's note, a dated record or any other kind)."""
+    dropped_expected = {r['record_id'] for r in original_records if r['kind'] == 'note' and r['record_id'] not in replaced}
+    kept = [(r['record_id'], r['occurred']) for r in original_records if r['record_id'] not in dropped_expected]
+    dropped = {r['record_id'] for r in original_records} - {r['record_id'] for r in records}
+    return {'record_ids_and_dates_equal': [(r['record_id'], r['occurred']) for r in records] == kept,
+            'dropped_records_are_the_non_visit_notes': dropped == dropped_expected}
+
+
 def fidelity_case(case, generated):
     """E1d's checks on one `gpt-h` patient (birth date, visit dates, note ids, truth events, every non-note record byte for byte;
     the gold layer reproduces the own-annotations path under both v1 timings) and the same identity under `normalised_v2`."""
@@ -569,8 +581,7 @@ def fidelity_case(case, generated):
     patient = case.cohort['patients'][0]
     original = next(p for p in generated['patients'] if p['patient_id'] == patient['patient_id'])
     got['birth_date_equal'] = patient['birth_date'] == original['birth_date']
-    got['record_ids_and_dates_equal'] = ([(r['record_id'], r['occurred']) for r in patient['records']]
-                                         == [(r['record_id'], r['occurred']) for r in original['records']])
+    got.update(record_fidelity(patient['records'], original['records'], set(case.meta)))
     got['truth_events_equal'] = patient['truth'] == original['truth']
     gold = e1d.gold_layer(case.cohort)
     a = ml.synthetic_ingest(case.cohort, sm2.NORMALISED2, False, sm2.NormalisedBase(si, case.cohort['concepts']), gold)
@@ -581,7 +592,8 @@ def fidelity_case(case, generated):
 
 def fidelity_ok(row):
     return bool(row['other_records_unchanged'] and all(row['gold_layer_identity_by_timing'].values()) and row['birth_date_equal']
-                and row['record_ids_and_dates_equal'] and row['truth_events_equal'])
+                and row['record_ids_and_dates_equal'] and row['dropped_records_are_the_non_visit_notes']
+                and row['truth_events_equal'])
 
 
 def fidelity(args):

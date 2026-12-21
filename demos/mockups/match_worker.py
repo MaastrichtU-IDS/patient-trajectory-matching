@@ -25,7 +25,7 @@ Parquet file against the manifest's sha256). Every check `TrajectoryStore` runs 
 dataset id, the patients equal to the cohort's), its description of the events and its pre-fill therefore run in the
 child as in the server, so the child's answers, content check and refusals are the in-process store's; an open the
 store refuses is named in the start's error (`SNAPSHOT_ID_NOT_EXPECTED`, `SNAPSHOT_FILE_MISMATCH`, ...). The store
-reads the snapshot through views over its Parquet files in an in-memory DuckDB database and never writes to it; many
+copies the snapshot's views into in-memory tables once after open (D61c, `STORE_MEMORY`), and never writes to it; many
 children may read it at once. The child never removes it: its own scratch directory under the server's store root
 (the start's log, an empty build directory and, through TMPDIR, the store's DuckDB spill directory) is removed when
 the child is killed or the server closes, and the

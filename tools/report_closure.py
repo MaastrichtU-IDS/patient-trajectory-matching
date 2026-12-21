@@ -64,8 +64,16 @@ DYNAMIC = {
     'tools/d44_measure.py:74': [],
     # The build worker loads the synthetic generator by its path.
     'tools/scaling_build_worker.py:73': ['demos/mockups/synthetic/generate.py'],
+    # W4's rule tool loads the code under test by name at run time (`code(name)`, every call with a literal name).
+    'tools/w4_measure.py:199': ['demos/mockups/index_hull.py', 'demos/mockups/index_simplify.py', 'demos/mockups/server.py',
+                                'demos/mockups/store_parity.py', 'demos/mockups/store_trajectory.py', 'patterns/api.py',
+                                'patterns/execution_store.py', 'patterns/store_conditions.py', 'patterns/store_conditions_coded.py',
+                                'patterns/store_conditions_gene.py', 'patterns/store_conditions_relative.py',
+                                'patterns/test_gene_steps.py', 'patterns/test_trajectory_graph.py', 'patterns/trajectory_graph.py',
+                                'patterns/trajectory_graph_reference.py', 'patterns/trajectory_graph_worlds.py',
+                                'tools/e0_measure.py'],
     # The trajectory-graph test loads its pre-kernel fixture by its path.
-    'patterns/test_trajectory_graph.py:707': ['patterns/fixtures/trajectory_graph_before_kernel.py'],
+    'patterns/test_trajectory_graph.py:908': ['patterns/fixtures/trajectory_graph_before_kernel.py'],
 }
 
 

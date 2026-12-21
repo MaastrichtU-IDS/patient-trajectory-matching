@@ -326,6 +326,7 @@ class Request(rc.Request):
         given = conditions['steps']
         if not (isinstance(given, dict) and given):
             raise es.StoreError('INVALID_CONDITIONS', 'steps')
+        es.refuse_alternatives(query, {sid: raw for sid, raw in given.items() if sid in steps})  # W4
         genes, rest = {}, {}
         for sid, raw in given.items():
             if not (isinstance(raw, dict) and 'gene' in raw):
@@ -355,8 +356,8 @@ class Request(rc.Request):
                                                                          if isinstance(relaxations[0], dict) else ''))
         else:  # what `store_conditions_relative.Request` compiles for a request with no condition
             self.tags, self.derived, self.kinds, self.step_n = {}, {}, {}, {}
-            self.query = tg.validate_query(copy.deepcopy(query))
-            per_step = es._step_concepts(self.query)
+            self.query = tg.validate_query(es.compiled_copy(self, query))
+            per_step = es._step_concepts(self.query, alternatives=self.alternatives)
             self.load = {sid: list(dict.fromkeys(cs)) for sid, cs in per_step.items()}
             self.base = {sid: list(cs) for sid, cs in self.load.items()}
             self.used, self.derived_used = {}, {}
@@ -434,7 +435,7 @@ def _candidates(store, pq, request, findings=None):
     """`store_conditions_relative._candidates`, a gene tag's patients being those with a finding of its gene
     (`findings`: the all-patient findings, read here when not given)."""
     query = pq.query
-    per_step = es._step_concepts(query)
+    per_step = es._step_concepts(query, alternatives=request.alternatives)
     base = request.base
     es._known(store, sorted({c for cs in base.values() for c in cs}))
     es._visible_to_exclusions(store, sorted({c for cs in base.values() for c in cs}))
@@ -482,9 +483,11 @@ def candidates(store, query, conditions=None):
 def _prune(store, pq, live, windows_by_idx, request, slice_size=None, tags=None, derived=None, findings=None):
     """`execution_store._prune`, with a gene tag's summaries: the range of the patient's finding times, a point ending
     when it starts. A gene tag's events are exactly its points, so the argument of `execution_store._impossible` holds
-    for it unchanged; a patient with no finding has no summary, as a concept without a posting."""
+    for it unchanged; a patient with no finding has no summary, as a concept without a posting. An alternatives name's
+    summaries are the union of its alternatives' (W4, `execution_store.union_summaries`)."""
     tags = tags or {}
     derived = derived or {}
+    alternatives = getattr(request, 'alternatives', None) or {}
     if not live:
         return set()
     if any(a >= b for a, b in zip(live, live[1:])):
@@ -520,7 +523,9 @@ def _prune(store, pq, live, windows_by_idx, request, slice_size=None, tags=None,
                     mine.update({row[0]: row[1:] for row in rows})
                 return mine
             for concept in concepts:
-                if concept in derived and derived[concept]['kind'] == 'gene':  # D38
+                if concept in alternatives:  # W4
+                    summaries[concept] = es.union_summaries([fetch(a) for a in alternatives[concept]], bool(ends))
+                elif concept in derived and derived[concept]['kind'] == 'gene':  # D38
                     if gene is None:
                         gene = _gene_findings(store, request, part) if findings is None else _only(findings, part)
                     rows = {}

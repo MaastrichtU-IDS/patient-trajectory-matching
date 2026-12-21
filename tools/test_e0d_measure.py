@@ -824,9 +824,44 @@ class FidelityTests(unittest.TestCase):
         self.assertEqual(code, 0, json.dumps(r, indent=1)[:3000])
         self.assertEqual(r['F1_served_snapshot_is_K2']['served_snapshot_id'], report['k2_snapshot_id'])
         self.assertTrue(r['F1_served_snapshot_is_K2']['served_events_equal_GTK2'])
-        self.assertEqual(r['F3_the_off_switches']['store_served_linked_v1'], em.e3d_recorded_k())
+        # W4, option (b′): F3 holds by the fresh K's identity with E3d's builder artifacts, which a builder edit does not move
+        self.assertTrue(r['F3_the_off_switches']['met'])
+        self.assertEqual(r['F3_the_off_switches']['store_served_linked_v1_with_e3d_builder'], em.e3d_recorded_k())
+        self.assertEqual(r['F3_the_off_switches']['e3d_builder_artifacts'], em.E3D_BUILDER)
         self.assertTrue(all(v for k, v in r['F4_shown_able_to_fail'].items() if k != 'patients_differing_when_off'))
         self.assertEqual(report['result_sha256'], em.result_digest(report))
+
+
+
+@unittest.skipUnless(have_duckdb() and e3d.SERVED.is_file(), 'needs DuckDB and the generated page cohort')
+class FidelityF3BuilderTests(unittest.TestCase):
+    """W4, option (b′) of F3 (plan 3.2): on the page's cohort built by an edited builder (W4 edits `execution_store.py`, so every
+    snapshot id moves with the same tables), F3 recomputed with E3d's builder artifacts still finds E3d's recorded K; recomputed
+    with the branch's own artifacts (the planted miss) it does not."""
+
+    def test_f3_finds_e3ds_k_through_e3ds_builder_and_misses_it_through_the_branchs_own(self):
+        cohort = json.loads(em.SERVED.read_text(encoding='utf-8'))
+        recorded = em.e3d_recorded_k()
+        self.assertIsNotNone(recorded)
+        self.assertEqual(em.es.builder_artifacts().keys(), em.E3D_BUILDER.keys())
+        edited = {**em.E3D_BUILDER, 'patterns/execution_store.py': '0' * 64}      # the builder's source as an edit leaves it
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(em.es, 'builder_artifacts', lambda: dict(edited)):
+            tmp = Path(tmp)
+            k = em.store_served.build(cohort, tmp / 'k', em.LINK)
+            p = em.store_served.build(cohort, tmp / 'p', None)
+            gk, provenance, _ = em.e3.linked_patients(cohort, None, em.e3.D30)
+            provenance = {**provenance, 'labels': {**provenance['labels'], em.store_served.LABEL: em.LINK}}
+            gk_path = em.e3.build_from(cohort, tmp / 'gk', gk, provenance)
+            parity_id = Path(em.store_parity.build(cohort, tmp / 'parity')).name
+            self.assertNotEqual(Path(k).name, recorded, 'the edited builder renamed K')
+            f3 = em.f3_of(k, gk_path, p, parity_id, recorded)
+            self.assertTrue(f3['met'], f3)
+            self.assertEqual(f3['store_served_linked_v1_with_e3d_builder'], recorded)
+            planted = em.f3_of(k, gk_path, p, parity_id, recorded, builder=edited)      # the branch's own artifacts
+            self.assertFalse(planted['met'])
+            self.assertEqual(planted['store_served_linked_v1_with_e3d_builder'], Path(k).name)
+            self.assertFalse(em.f3_of(k, gk_path, p, parity_id, None)['met'])          # no E3d record: never met
+            self.assertFalse(em.f3_of(k, gk_path, k, parity_id, recorded)['met'])      # the no-link build is not store_parity's
 
 
 if __name__ == '__main__':

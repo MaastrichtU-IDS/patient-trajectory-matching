@@ -271,10 +271,33 @@ class ProducerTests(unittest.TestCase):
     def test_the_real_tables_hold(self):
         self.assertEqual(check.producer_problems(check.State()), [])
 
-    def test_the_audited_count_is_79(self):
+    def test_the_audited_count_is_87(self):
+        # 79 at D62b; W4 froze 3 (e1d-challenge, e1d-fidelity, d61c-compare) and added its 11 rule reports.
         st = check.State()
-        self.assertEqual(len(st.audited()), 79)
-        self.assertEqual(len(check.PRODUCERS), 79)
+        self.assertEqual(len(st.audited()), 87)
+        self.assertEqual(len(check.PRODUCERS), 87)
+
+    def test_a_path_template_is_plausible_only_with_its_quoted_name(self):
+        """W4: w4_measure builds its report paths as f'verification/w4-{k}-report.json' over NAMES, so neither profile nor
+        stem occurs literally. The template must occur as that f-string and the report's name as a quoted literal."""
+        victim = 'verification/w4-census-report.json'
+        self.assertFalse(any(p.startswith(victim) for p in check.producer_problems(check.State())))
+        wrong_producer = {**check.PRODUCERS[victim], 'entries': ['tools/d61_measure.py']}   # review C1: d61 has the path f-string too
+        for bad in ({**check.PRODUCERS[victim], 'path_template': 'verification/w4x-{k}-report.json'},
+                    {k: v for k, v in check.PRODUCERS[victim].items() if k != 'path_template'},
+                    {**check.PRODUCERS[victim], 'profile_template': 'w4-{k}-2.0'}, wrong_producer):
+            producers = {**check.PRODUCERS, victim: bad}
+            problems = check.producer_problems(check.State(producers=producers))
+            self.assertTrue(any(p.startswith(victim) and 'implausible' in p for p in problems), problems)
+
+    def test_w4_tool_calls_no_gate_running_d61_function(self):
+        """Review C2: `_W4_D61_GATE` cuts d61_measure -> the gate for W4's tool on the claim that it calls none of d61's
+        gate-running functions; the from_blob pins only d61, so pin the claim on W4's side."""
+        text = (check.ROOT / 'tools/w4_measure.py').read_text()
+        used = set(check.re.findall(r'\bd61\.([A-Za-z_][A-Za-z_0-9]*)', text))
+        self.assertTrue(used, 'W4 uses d61 helpers')
+        self.assertFalse(used & {'ruled_c', 'rule_5_after', 'rule_5_before', 'rule_5_after_of', 'scope_c', 'speed_c'}, used)
+        self.assertNotIn('getattr(d61', text)
 
     def test_dropping_an_entry_fails_naming_that_report(self):
         victim = 'verification/d46-window-census-report.json'

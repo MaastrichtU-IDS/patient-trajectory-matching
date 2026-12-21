@@ -568,11 +568,11 @@ class ModuleBoundaryTests(unittest.TestCase):
     # The originals this module carries a copy of (with D39's hooks): if one changes, the copy must follow. Each is
     # pinned by the sha256 of its source.
     COPIED = {
-        (rc, 'match'): '7090b8dbed6afc0f35784df33466367ab798486f04456573970d11e8c35864aa',
-        (rc, '_worker_unit'): 'f5c58944a229d1a9b91bd3b00ca70507c5e9b09883faa6592a77fc3f6f7cd55b',
+        (rc, 'match'): '3058a7c92ab235aeaca154b7a6361c18f8c9ced05d7f816c9ceaa9390af3cf30',
+        (rc, '_worker_unit'): '416415ac877feab8bfe09b22b0923f5cc57242e68a3eab83589aa9f9cb41554b',
         (rc, '_run'): '8cb4044758cf408e05a4060c7867202da8a0184384542d539ade7e36c85b72e8',
         (rc, 'match_context'): '440b9ab9d76c51b58701f3ff9d8f4aac477d09b374cf82657a5342befcdaca93',
-        (rc, '_derived_chunk'): '4acb5558dfc794ec7f1432ee9b5841d64fa9fb42c609715245be3644fbdeed61',
+        (rc, '_derived_chunk'): '93bf9dd0897820a8907ad098ee90c736b590ade990adbcb28c1fdfde077f7c45',
         (es, '_comparability'): 'b16a9f9e578f2ae7f9d6f41a496b1134190d209da26c6ec03ec9b0ee8fcac729',
         (es, '_tag_sources'): 'aa2cc0c94e75ccd2eb5b1c4024fae3928649ee23f67eb65c15fa65d53c0000ba',
     }

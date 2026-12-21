@@ -72,7 +72,8 @@ from urllib.parse import urlsplit
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
 sys.path.insert(0, str(HERE))
-from patterns import trajectory_graph as engine  # noqa: E402
+from patterns import api  # noqa: E402
+from patterns.trajectory_graph import TrajectoryError  # noqa: E402   (the route's own raises and its `except`)
 import access  # noqa: E402
 import datasets  # noqa: E402
 import match_worker  # noqa: E402
@@ -96,6 +97,8 @@ MAX_RELATIONS = 40       # relations, and separately relaxations, in any match r
 HOSTED_MAX_STEPS = 6
 HOSTED_MAX_RELATIONS = 8
 HOSTED_MAX_RELAXATIONS = 6
+HOSTED_MAX_ALTERNATIVES_PER_STEP = 8   # W4: a step's alternatives (the engine's own cap is 64), and
+HOSTED_MAX_ALTERNATIVES = 16           # the alternatives of all a request's steps
 HOSTED_COST_BUDGET = Fraction(1)
 HOSTED_SEARCH_BUDGET = 1000      # clamped server-side; a search that reaches it is the engine's own `unresolved`
 HOSTED_MATCH_TIME_LIMIT = 2.0    # seconds; a store match still running is killed (match_worker.py)
@@ -298,7 +301,7 @@ class Handler(SimpleHTTPRequestHandler):
         found = DATASET_ROUTE.fullmatch(path)
         self.begin('/api/datasets/{id}/' + found.group(2) if found else path if path in GET_ROUTES else 'unknown')
         if path == '/api/health':
-            return self.send_json(200, {'profile': engine.PROFILE_ID})
+            return self.send_json(200, {'profile': api.engine_profile()})
         if path == '/api/ready':
             return self.ready()
         if path == '/api/auth-config':
@@ -321,6 +324,8 @@ class Handler(SimpleHTTPRequestHandler):
             return {'hosted': False}
         return {'hosted': True, 'search_budget': HOSTED_SEARCH_BUDGET, 'match_time_limit_s': self.match_time_limit or None,
                 'max_steps': HOSTED_MAX_STEPS, 'max_relaxations': HOSTED_MAX_RELAXATIONS,
+                'max_alternatives_per_step': HOSTED_MAX_ALTERNATIVES_PER_STEP,
+                'max_alternatives': HOSTED_MAX_ALTERNATIVES,
                 'store_query': {'search_budget': HOSTED_STORE_SEARCH_BUDGET, 'max_steps': HOSTED_STORE_MAX_STEPS,
                                 'max_relations': HOSTED_STORE_MAX_RELATIONS,
                                 'max_relaxations': HOSTED_STORE_MAX_RELAXATIONS,
@@ -461,18 +466,18 @@ class Handler(SimpleHTTPRequestHandler):
         """The engine on the patients the page sent: no stored data, so no dataset and no policy."""
         try:
             if not isinstance(data, dict) or set(data) != {'query', 'patients'} or not isinstance(data['patients'], list):
-                raise engine.TrajectoryError('REQUEST_FIELDS_MUST_BE_QUERY_AND_PATIENTS')
+                raise TrajectoryError('REQUEST_FIELDS_MUST_BE_QUERY_AND_PATIENTS')
             check_size(data)
             patients = data['patients']
             if len(patients) > MAX_PATIENTS:
-                raise engine.TrajectoryError('TOO_MANY_PATIENTS')
+                raise TrajectoryError('TOO_MANY_PATIENTS')
             events = sum(len(p['events']) for p in patients if isinstance(p, dict) and isinstance(p.get('events'), list))
             if events > MAX_EVENTS:
-                raise engine.TrajectoryError('TOO_MANY_EVENTS')
-            return self.send_json(200, engine.run(data['query'], patients))
+                raise TrajectoryError('TOO_MANY_EVENTS')
+            return self.send_json(200, api.match_events(data['query'], patients))
         except (ValueError, TypeError, KeyError) as error:
             # TrajectoryError is a ValueError.
-            code = str(error) if isinstance(error, (engine.TrajectoryError, SizeError)) else 'MALFORMED_REQUEST'
+            code = str(error) if isinstance(error, (TrajectoryError, SizeError)) else 'MALFORMED_REQUEST'
             return self.send_json(400, {'error': code})
 
     def queue_left(self):
@@ -560,6 +565,27 @@ def index_relations(data):
                and r.get('kind') == 'after' and any(isinstance(end, str) and end in anchors for end in (r.get('from'), r.get('to'))))
 
 
+def hidden_step_count(data):
+    """How many of a match request's steps the page's translator added for an index period and the user did not write
+    (I2): the distinct step ids that `index.start.step` and `index.end.step` name, each a string naming a step of the
+    query. A side that is null is absent. Anything else (an `index` that is not an object, a side that is not an object,
+    a `step` that is not a string or names no step) makes the block malformed, and then no step is hidden: every step is
+    the user's. The type is checked before the membership test, since a list is unhashable."""
+    index = data.get('index') if isinstance(data, dict) else None
+    query = data.get('query') if isinstance(data, dict) else None
+    if not isinstance(index, dict) or not isinstance(query, dict) or not isinstance(query.get('steps'), list):
+        return 0
+    ids = {s['id'] for s in query['steps'] if isinstance(s, dict) and isinstance(s.get('id'), str)}
+    named = set()
+    for side in (index.get('start'), index.get('end')):
+        if side is None:
+            continue
+        if not isinstance(side, dict) or not isinstance(side.get('step'), str) or side['step'] not in ids:
+            return 0
+        named.add(side['step'])
+    return len(named)
+
+
 def check_size(data, hosted=False):
     """`data`, after checking that a match request's query is within the step, relation and relaxation caps (lower
     when hosted). The stores and the engine check shape; this bounds the work any one request can ask for.
@@ -568,13 +594,20 @@ def check_size(data, hosted=False):
     D52d) are bounded by the request's step count (`max_index_relations`), and the others by the relation cap (D50d):
     the anchored templates carry up to 12 of the first and 4 of the second. Any caller may send that shape, so the
     relations of a request are at most the relation cap plus 3 * the step cap - 1 (25 hosted); the time limit bounds
-    the work they ask for."""
+    the work they ask for.
+
+    The step cap counts the user's steps: those the index block names (`hidden_step_count`) are the translator's, and
+    each is a `first`, `last` or Nth of a known concept (`index_hull.validate`). With 8 steps `max_index_relations` is 23,
+    so a hosted request can carry 8 + 23 = 31 relations, not 25 (I2).
+
+    Hosted, a step lists at most 8 alternatives and a request 16 in all (W4, `TOO_MANY_ALTERNATIVES`); locally the
+    engine's cap of 64 per step holds."""
     steps, relations, relaxations = ((HOSTED_MAX_STEPS, HOSTED_MAX_RELATIONS, HOSTED_MAX_RELAXATIONS) if hosted
                                      else (MAX_STEPS, MAX_RELATIONS, MAX_RELATIONS))
     query = data.get('query') if isinstance(data, dict) else None
     if isinstance(query, dict):
         step_count = len(query['steps']) if isinstance(query.get('steps'), list) else 0
-        if step_count > steps:
+        if step_count - hidden_step_count(data) > steps:
             raise SizeError('TOO_MANY_STEPS')
         if isinstance(query.get('relations'), list):
             index = index_relations(data)
@@ -584,6 +617,10 @@ def check_size(data, hosted=False):
                 raise SizeError('TOO_MANY_INDEX_RELATIONS')
         if isinstance(query.get('relaxations'), list) and len(query['relaxations']) > relaxations:
             raise SizeError('TOO_MANY_RELAXATIONS')
+        if hosted and isinstance(query.get('steps'), list):  # W4
+            sizes = [len(s['concept']) for s in query['steps'] if isinstance(s, dict) and isinstance(s.get('concept'), list)]
+            if any(n > HOSTED_MAX_ALTERNATIVES_PER_STEP for n in sizes) or sum(sizes) > HOSTED_MAX_ALTERNATIVES:
+                raise SizeError('TOO_MANY_ALTERNATIVES')
     return data
 
 
@@ -863,7 +900,7 @@ def main():
     auth = server.auth
     realm = (auth.verifier.issuer if auth.verifier else
              'none (loopback: the operator is the owner)' if auth.local_owner else 'none (public datasets only)')
-    print(f'mockups and {engine.PROFILE_ID} on http://{args.host}:{server.server_port}/', flush=True)
+    print(f'mockups and {api.engine_profile()} on http://{args.host}:{server.server_port}/', flush=True)
     print(f'realm: {realm}; datasets: ' + (', '.join(f'{d.id} ({d.policy.access})' for d in server.registry.datasets)
                                            or 'none'), flush=True)
 

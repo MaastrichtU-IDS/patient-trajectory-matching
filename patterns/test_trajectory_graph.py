@@ -12,6 +12,7 @@ import random
 import sys
 import time
 import unittest
+from unittest import mock
 
 from . import trajectory_graph as tg
 from . import trajectory_graph_reference as ref
@@ -286,6 +287,31 @@ class ValidationTests(unittest.TestCase):
             with self.subTest(code=code):
                 with self.assertRaisesRegex(tg.TrajectoryError, code):
                     tg.validate_query(q)
+
+    def test_a_cost_is_a_non_negative_integer_or_a_decimal_string(self):
+        """W4 F5: a negative integer cost bought relaxations above the budget."""
+        relax = lambda cost: {**SEQUENCE, 'relaxations': [  # noqa: E731
+            {'id': 'x', 'kind': 'extend_max', 'cost': cost, 'relation': 'BC', 'max': 100}]}
+        for good in (0, 1, '0', '1', '0.5', '1.', '.5'):
+            tg.validate_query(relax(good))
+            tg.validate_query({**SEQUENCE, 'budget': good})
+        for bad in (-1, -2, '-1', True, 1.0, None):
+            for q in (relax(bad), {**SEQUENCE, 'budget': bad}):
+                with self.subTest(cost=bad):
+                    with self.assertRaisesRegex(tg.TrajectoryError, 'INVALID_COST'):
+                        tg.validate_query(q)
+
+    def test_a_cost_with_a_non_ascii_digit_is_refused(self):
+        """W4 F7: `str.isdigit` admits `"²"` (then a ValueError in `Fraction`, no code) and `"١"` (read as 1)."""
+        relax = lambda cost: {**SEQUENCE, 'relaxations': [  # noqa: E731
+            {'id': 'x', 'kind': 'extend_max', 'cost': cost, 'relation': 'BC', 'max': 100}]}
+        for bad in ('²', '١', '١.٥', '1٫5', '१'):
+            for q in (relax(bad), {**SEQUENCE, 'budget': bad}):
+                with self.subTest(cost=bad):
+                    with self.assertRaisesRegex(tg.TrajectoryError, 'INVALID_COST'):
+                        tg.validate_query(q)
+        for kept in ('1.', '.5', '0.5', '10'):   # byte-identical spellings stay
+            tg.validate_query({**SEQUENCE, 'budget': kept})
 
     def test_patient_records_outside_the_profile_are_refused_by_name(self):
         for code, p in {'INVALID_EVENT_START': patient([event('a', 'x', (5, 1))]),
@@ -564,6 +590,181 @@ class DifferentialTests(unittest.TestCase):
     def test_proper_exposures_with_shared_variables(self):
         for shape in ('chain', 'tree', 'graph'):
             self.check(shape, True, range(300), make=proper_case)
+
+
+def alternatives_case(rng):
+    """W4's S1 draw (plan 10, S1): a differential case whose query lists alternatives on 1 to 3 steps, 2 to 4 each, over a small
+    closure. Events carry a leaf concept and its parent (x1, x2 under x; y1, y2 under y; z alone, under nothing), so an
+    alternative may be a descendant of another, two alternatives of one step may both be carried by one event (a parent and its
+    child, or an event coded with two leaves), and steps may share concepts. Occurrences any, first and last; `during` from an
+    alternatives step; shared variables; `widen_concept` on an alternatives step."""
+    closure = {'x1': ['x1', 'x'], 'x2': ['x2', 'x'], 'y1': ['y1', 'y'], 'y2': ['y2', 'y'], 'z': ['z']}
+    pool = ['x', 'x1', 'x2', 'y', 'y1', 'y2', 'z']
+    q, p = random_case(rng, rng.choice(['chain', 'tree', 'graph']), rng.random() < 0.6)
+    for e in p['events']:
+        leaves = rng.sample(sorted(closure), 2 if rng.random() < 0.25 else 1)
+        e['concepts'] = sorted({c for leaf in leaves for c in closure[leaf]}) + ['any']
+    steps = q['steps']
+    for s in steps:
+        s['concept'] = rng.choice(pool)
+    for s in rng.sample(steps, rng.randint(1, min(3, len(steps)))):
+        s['concept'] = rng.sample(pool, rng.randint(2, 4))
+    for x in q['relaxations']:
+        if x['kind'] == 'widen_concept':
+            listed = [s['id'] for s in steps if type(s['concept']) is list]
+            x['step'] = rng.choice(listed) if rng.random() < 0.7 else x['step']
+            x['concept'] = rng.choice(['any', 'x', 'y'])
+    tg.validate_query(q)
+    tg.validate_patient(p)
+    return q, p
+
+
+def alternatives_features(q, p):
+    """Which of S1's floors a case counts toward."""
+    listed = {s['id']: s['concept'] for s in q['steps'] if type(s['concept']) is list}
+    return {'ordered': any(s.get('occurrence', 'any') != 'any' for s in q['steps'] if s['id'] in listed),
+            'two_alternatives_on_one_event': any(len(set(alts) & set(e['concepts'])) >= 2 for alts in listed.values()
+                                                 for e in p['events']),
+            'shared_variables': any('start_var' in e or 'end_var' in e for e in p['events']),
+            'widen_on_alternatives': any(x['kind'] == 'widen_concept' and x['step'] in listed for x in q['relaxations']),
+            'during_from_alternatives': any(r['kind'] == 'during' and r['from'] in listed for r in q['relations'])}
+
+
+class AlternativesTests(unittest.TestCase):
+    """W4: a step's concept may list alternatives. The engine matches the union through one synthetic concept; the reference
+    (`trajectory_graph_reference.carries`) takes the union natively, with no name. S1 at development size, and its planted
+    misses; permutation; the bounds; the collision; the reserved prefix; patient validation."""
+
+    CASES = 2000
+
+    def disagreements(self, cases, first=False):
+        out = []
+        for q, p in cases:
+            if first and out:
+                break
+            engine, oracle = tg.match(q, p), ref.match(q, p)
+            if differential_view(engine) != differential_view(oracle, reference=True):
+                out.append((q, p))
+                continue
+            for certainty, relaxations, binding in reported_bindings(engine):
+                chosen = [x for x in q['relaxations'] if x['id'] in relaxations]
+                if not ref.binding_reaches(q, p, chosen, binding, certainty):
+                    out.append((q, p))
+                    break
+        return out
+
+    @classmethod
+    def setUpClass(cls):
+        rng = random.Random('w4-alternatives-s1')
+        cls.cases = [alternatives_case(rng) for _ in range(cls.CASES)]
+
+    def test_s1_the_engine_equals_the_reference_over_the_union(self):
+        self.assertEqual(self.disagreements(self.cases), [])
+        features = Counter(k for q, p in self.cases for k, v in alternatives_features(q, p).items() if v)
+        statuses = Counter(tg.match(q, p)['status'] for q, p in self.cases)
+        # S1's floors at a tenth of the ruled size (20,000 cases): the draws reach every shape the rule names.
+        self.assertGreaterEqual(features['ordered'], 200, features)
+        self.assertGreaterEqual(features['two_alternatives_on_one_event'], 100, features)
+        self.assertGreaterEqual(features['shared_variables'], 100, features)
+        self.assertGreaterEqual(features['widen_on_alternatives'], 30, features)
+        self.assertGreaterEqual(features['during_from_alternatives'], 30, features)
+        self.assertTrue({'exact', 'possible', 'relaxed', 'none'} <= set(statuses), statuses)
+
+    def test_s1_fails_with_the_first_alternative_only_and_with_all_alternatives(self):
+        with mock.patch.object(tg, 'concept_key', lambda c: c if type(c) is str else c[0]):
+            self.assertTrue(self.disagreements(self.cases, first=True), 'first_alternative_only')
+        real = tg.with_alternatives
+
+        def every(alternatives, patient):     # the name only on an event carrying every alternative
+            out = real(alternatives, patient)
+            return {**out, 'events': [{**e, 'concepts': [c for c in e['concepts']
+                                                         if c not in alternatives or alternatives[c] <= set(before['concepts'])]}
+                                      for e, before in zip(out['events'], patient['events'])]}
+        with mock.patch.object(tg, 'with_alternatives', every):
+            self.assertTrue(self.disagreements(self.cases, first=True), 'all_alternatives')
+
+    def test_the_order_of_the_alternatives_changes_nothing(self):
+        rng = random.Random('w4-permute')
+        for q, p in self.cases[:300]:
+            permuted = deepcopy(q)
+            for s in permuted['steps']:
+                if type(s['concept']) is list:
+                    rng.shuffle(s['concept'])
+            self.assertEqual(tg.match(permuted, p), tg.match(q, p))
+            names = {tg.concept_key(s['concept']) for s in q['steps']}
+            self.assertEqual(names, {tg.concept_key(s['concept']) for s in permuted['steps']})
+
+    def test_a_list_of_one_and_more_than_64_alternatives_are_refused(self):
+        base = query([{'id': 'a', 'concept': ['x', 'y']}])
+        tg.validate_query(base)
+        ok = query([{'id': 'a', 'concept': [f'c{i}' for i in range(tg.MAX_ALTERNATIVES)]}])
+        self.assertIs(tg.validate_query(ok), ok)
+        for bad in (['x'], [f'c{i}' for i in range(tg.MAX_ALTERNATIVES + 1)], [], ['x', 'x'], ['x', ''], ['x', 3], ('x', 'y'),
+                    ['x', ['y']]):
+            with self.subTest(bad=bad), self.assertRaisesRegex(tg.TrajectoryError, '^INVALID_CONCEPT$'):
+                tg.validate_query(query([{'id': 'a', 'concept': bad}]))
+        # a widening stays one concept
+        with self.assertRaisesRegex(tg.TrajectoryError, '^INVALID_CONCEPT$'):
+            tg.validate_query(query([{'id': 'a', 'concept': ['x', 'y']}],
+                                    relaxations=[{'id': 'w', 'kind': 'widen_concept', 'cost': 1, 'step': 'a', 'concept': ['z', 'w']}]))
+
+    def test_a_union_matches_any_alternative_first_and_last_over_the_union(self):
+        events = [event('e1', 'y', (5, 5)), event('e2', 'x', (9, 9)), event('e3', 'z', (20, 20)), event('e4', 'x', (30, 30), None, 'y')]
+        p = patient(events, (0, 100))
+        for which, want in (('first', 'e1'), ('last', 'e4'), ('any', 'e1')):
+            r = tg.match(query([{'id': 'a', 'concept': ['x', 'y'], 'occurrence': which}]), p)
+            self.assertEqual((r['status'], r['binding']), ('exact', {'a': want}), which)
+        r = tg.match(query([{'id': 'a', 'concept': ['q', 'w']}]), p)
+        self.assertEqual(r['status'], 'none')
+        # an event carrying two alternatives is one candidate: two steps listing the same alternatives bind two events
+        two = query([{'id': 'a', 'concept': ['x', 'y']}, {'id': 'b', 'concept': ['y', 'x']}],
+                    [{'id': 'r', 'kind': 'after', 'from': 'a', 'to': 'b', 'min': 1}])
+        self.assertEqual(tg.match(two, patient([event('e4', 'x', (30, 30), None, 'y')], (0, 100)))['status'], 'none')
+
+    def test_an_event_already_carrying_the_name_is_refused(self):
+        alts = ['x', 'y']
+        name = tg.alternatives_name(alts)
+        p = patient([event('e1', 'x', (5, 5), None, name)], (0, 100))
+        with self.assertRaisesRegex(tg.TrajectoryError, '^ALTERNATIVES_NAME_COLLISION$'):
+            tg.match(query([{'id': 'a', 'concept': alts}]), p)
+        self.assertEqual(tg.match(query([{'id': 'a', 'concept': 'x'}]), p)['status'], 'exact')     # without a list: untouched
+
+    def test_the_reserved_prefix_is_refused_in_a_query_with_alternatives_only(self):
+        name = tg.alternatives_name(['x', 'y'])
+        lists = {'id': 'a', 'concept': ['x', 'y']}
+        for q in (query([lists, {'id': 'b', 'concept': name}]),
+                  query([{'id': 'a', 'concept': ['x', name]}]),
+                  query([lists], relaxations=[{'id': 'w', 'kind': 'widen_concept', 'cost': 1, 'step': 'a', 'concept': 'any-of:z'}])):
+            with self.subTest(q=q), self.assertRaisesRegex(tg.TrajectoryError, '^RESERVED_CONCEPT_PREFIX$'):
+                tg.validate_query(q)
+        plain = query([{'id': 'b', 'concept': name}])
+        self.assertIs(tg.validate_query(plain), plain)      # without alternatives, byte-identical: any string concept
+
+    def test_a_malformed_patient_is_refused_by_the_same_code_with_and_without_alternatives(self):
+        good = event('e1', 'x', (5, 5))
+        bad_patients = ([], 'p', None, {}, {'patient_id': ''},
+                        {'patient_id': 'P', 'events': [{'id': 'e1'}]}, {'patient_id': 'P', 'events': ['e']},
+                        {'patient_id': 'P', 'events': [{**good, 'concepts': 'x'}]},
+                        {'patient_id': 'P', 'events': [{**good, 'concepts': []}]},
+                        {'patient_id': 'P', 'events': [{**good, 'start': [5]}]}, {'patient_id': 'P', 'window': {'start': 3}},
+                        {'patient_id': 'P', 'extra': 1}, patient([good, good]))
+        for p in bad_patients:
+            codes = []
+            for concept in ('x', ['x', 'y']):
+                try:
+                    tg.match(query([{'id': 'a', 'concept': concept}]), p)
+                    codes.append(None)
+                except tg.TrajectoryError as error:
+                    codes.append(str(error))
+            with self.subTest(p=p):
+                self.assertIsNotNone(codes[0])
+                self.assertEqual(codes[0], codes[1])
+
+    def test_a_query_without_a_list_prepares_no_alternatives_and_touches_no_event(self):
+        q, p = random_case(random.Random('w4-untouched'), 'tree', True)
+        self.assertEqual(tg.PreparedQuery(q).alternatives, {})
+        with mock.patch.object(tg, 'with_alternatives', side_effect=AssertionError('called')):
+            tg.match(q, p)
 
 
 class ProperIntervalTests(unittest.TestCase):
@@ -2117,6 +2318,596 @@ class HullCheckTests(unittest.TestCase):
                 rng = random.Random(f'd48-oracle-{name}')
                 wrong = sum(oracle_check(rng, planted)[2] for _ in range(400))
                 self.assertGreater(caught + wrong, 0)
+
+
+class ScopedCertaintyTests(unittest.TestCase):
+    """W4 (L2): `_refused`, a complete binding's joint certainty tested on each constraint group's scope (its steps and
+    every step a fact names) and memoised, refuses exactly where `_certain_jointly` over the whole binding refuses some
+    group, in both exact phases with facts (D31's `_exact_with_facts`, D35's `_split_exact`), and so changes no answer
+    (the switch `_SCOPED`). Each part of the argument is needed: facts left out of a scope's network, a memo keyed
+    without the scope's events, or a scope without the steps the facts name, each refuses a binding the whole test
+    accepts. These run with the model off and `_refused` asked at every complete binding (`LATE`), so that it sees
+    every binding."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = envelope_cases() + split_cases()
+
+    def setUp(self):
+        self.late, tg._ModelBounds.LATE, tg._MODEL = tg._ModelBounds.LATE, 1, False
+
+    def tearDown(self):
+        tg._ModelBounds.LATE, tg._MODEL = self.late, True
+
+    def refusals(self, refused=None):
+        """{(phase, refused): calls}, and the calls where `refused` (default `_refused`) and the whole binding's test
+        disagree, over every case."""
+        seen, disagree, inner = Counter(), [], tg._refused
+        planted = refused or inner
+        def spy(scopes, memo, tag, binding, facts, times):
+            out = planted(scopes, memo, tag, binding, facts, times)
+            whole = any(not tg._certain_jointly(binding, group, facts, times) for _, group in scopes)
+            seen[('split' if tag is not None else 'envelope', out)] += 1
+            if out != whole:
+                disagree.append((tag, sorted(binding)))
+            return out
+        tg._refused = spy
+        try:
+            for q, p in self.cases:
+                tg.match(q, p)
+        finally:
+            tg._refused = inner
+        return seen, disagree
+
+    def test_a_refusal_is_the_whole_bindings_and_both_phases_refuse(self):
+        seen, disagree = self.refusals()
+        self.assertEqual(disagree, [])
+        self.assertGreater(seen[('envelope', True)], 40, seen)
+        self.assertGreater(seen[('split', True)], 80, seen)
+
+    def test_no_answer_changes(self):
+        for i, (q, p) in enumerate(self.cases):
+            new = tg.match(q, p)
+            tg._SCOPED = False
+            try:
+                old = tg.match(q, p)
+            finally:
+                tg._SCOPED = True
+            with self.subTest(case=i):
+                self.assertEqual(new, old, (q, p))
+
+    def test_planted_defects_in_the_scoped_test(self):
+        inner = tg._refused
+        without_facts = lambda scopes, memo, tag, binding, facts, times: inner(scopes, {}, tag, binding, [], times)
+        unkeyed = {}
+        def keyed_without_events(scopes, memo, tag, binding, facts, times):
+            for scope, group in scopes:
+                if (tag, scope) not in unkeyed:
+                    unkeyed[(tag, scope)] = tg._certain_jointly({s: binding[s] for s in scope}, group, facts, times)
+                if not unkeyed[(tag, scope)]:
+                    return True
+            return False
+        for name, planted in (('facts left out of a scope', without_facts),
+                              ('a memo keyed without the events', keyed_without_events)):
+            unkeyed.clear()
+            with self.subTest(defect=name):
+                self.assertGreater(len(self.refusals(planted)[1]), 0)
+
+    def test_a_fact_through_a_step_the_constraint_does_not_name(self):
+        """B - A >= 0 is certain only through the facts A <= H <= B; X is named by nothing. The scope of the constraint
+        is A, H and B (not every step, so `_refused` tests it), and it is certain there; without H it is not."""
+        times = tg.patient_times(patient([event('a', 'K', (0, 10)), event('h', 'K', (0, 10)), event('b', 'K', (0, 10)),
+                                          event('x', 'K', (0, 10))], (0, 10)))
+        binding = {s: e for s, e in zip('AHBX', times.events)}
+        facts = [tg.OrderFact(('A', 's'), ('H', 's'), 0, math.inf, 'order'),
+                 tg.OrderFact(('H', 's'), ('B', 's'), 0, math.inf, 'order')]
+        constraint = tg.Constraint(('A', 's'), ('B', 's'), 0, math.inf, 'r')
+        scopes = tg._scopes([constraint], facts, list('AHBX'))
+        self.assertEqual(scopes, [(('A', 'H', 'B'), [constraint])])
+        self.assertTrue(tg._certain_jointly(binding, [constraint], facts, times))
+        self.assertFalse(tg._refused(scopes, {}, None, binding, facts, times))
+        narrow = tg._scopes([constraint], [], list('AHBX'))
+        self.assertEqual(narrow, [(('A', 'B'), [constraint])])
+        self.assertTrue(tg._refused(narrow, {}, None, binding, facts, times))
+
+
+class ModelBoundsTests(unittest.TestCase):
+    """W4 (L2): the exact phases with facts refuse a complete binding by the bounds of one network over every candidate
+    (`_ModelBounds`), and pass over a last step none of whose candidates survives them. Every refusal and every
+    candidate passed over is one `_certain_jointly` refuses, in both phases (D31's `_exact_with_facts`, D35's
+    `_split_exact`); no answer changes (the switch `_MODEL`, with `_SCOPED`); and a model without the facts, or with
+    them reversed, is caught. The model is built at the first complete binding here (`LATE`), so that the small cases
+    use it."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = envelope_cases() + split_cases()
+
+    def setUp(self):
+        self.late, tg._ModelBounds.LATE = tg._ModelBounds.LATE, 1
+
+    def tearDown(self):
+        tg._ModelBounds.LATE = self.late
+
+    def check(self, build=None):
+        """{(phase, what): count}, and the refusals `_certain_jointly` does not make, over every case."""
+        seen, wrong, phase = Counter(), [], ['envelope']
+        refutes, survivors, inner_build, split = (tg._ModelBounds.refutes, tg._ModelBounds.survivors,
+                                                  tg._ModelBounds._build, tg._split_exact)
+        def spy_refutes(model, b):
+            out = refutes(model, b)
+            seen[(phase[-1], 'refuted' if out else 'tested')] += 1
+            if out and tg._certain_jointly(b, model.constraints, model.facts, model.times):
+                wrong.append(('refutes', phase[-1], sorted(b)))
+            return out
+        def spy_survivors(model, b, step, candidates):
+            out = survivors(model, b, step, candidates)
+            if out is not None:
+                for i, e in enumerate(candidates):
+                    if i not in out:
+                        seen[(phase[-1], 'passed over')] += 1
+                        if tg._certain_jointly({**b, step: e}, model.constraints, model.facts, model.times):
+                            wrong.append(('survivors', phase[-1], sorted(b)))
+            return out
+        def spy_split(*a):
+            phase.append('split')
+            try:
+                return split(*a)
+            finally:
+                phase.pop()
+        tg._ModelBounds.refutes, tg._ModelBounds.survivors, tg._split_exact = spy_refutes, spy_survivors, spy_split
+        if build is not None:
+            tg._ModelBounds._build = lambda model: build(model, inner_build)
+        try:
+            for q, p in self.cases:
+                tg.match(q, p)
+        finally:
+            tg._ModelBounds.refutes, tg._ModelBounds.survivors, tg._split_exact = refutes, survivors, split
+            tg._ModelBounds._build = inner_build
+        return seen, wrong
+
+    def test_every_refusal_is_certaintys_and_both_phases_refuse(self):
+        seen, wrong = self.check()
+        self.assertEqual(wrong, [])
+        for key in (('envelope', 'refuted'), ('split', 'refuted'), ('envelope', 'passed over'), ('split', 'passed over')):
+            self.assertGreater(seen[key], 20, (key, seen))
+
+    def test_no_answer_changes(self):
+        for i, (q, p) in enumerate(self.cases):
+            new = tg.match(q, p)
+            tg._MODEL = tg._SCOPED = False
+            try:
+                old = tg.match(q, p)
+            finally:
+                tg._MODEL = tg._SCOPED = True
+            with self.subTest(case=i):
+                self.assertEqual(new, old, (q, p))
+
+    def test_planted_defects_in_the_model(self):
+        def without_facts(model, build):
+            facts, model.facts = model.facts, []
+            try:
+                return build(model)
+            finally:
+                model.facts = facts
+        def reversed_facts(model, build):
+            facts = model.facts
+            model.facts = [replace(c, x=c.y, y=c.x) for c in facts]
+            try:
+                return build(model)
+            finally:
+                model.facts = facts
+        for name, planted in (('the model without the facts', without_facts),
+                              ('the model with the facts reversed', reversed_facts)):
+            with self.subTest(defect=name):
+                self.assertGreater(len(self.check(planted)[1]), 0)
+
+
+# W4 (L2) review F2: a case of fresh draws (`tiny`) whose last step's survivors depend on the other step's event: the model's
+# memo keyed without that event answers `possible` {e2, e2, e2}; the truth is `exact` on e1.
+SURVIVORS_CASE = (
+    query([{'id': 'A', 'concept': 'x', 'occurrence': 'last'}, {'id': 'B', 'concept': 'x', 'occurrence': 'any'},
+           {'id': 'C', 'concept': 'x', 'occurrence': 'any'}],
+          [{'id': 'r1', 'kind': 'after', 'from': 'A', 'to': 'B', 'min': -2, 'max': 2},
+           {'id': 'r2', 'kind': 'during', 'from': 'B', 'to': 'C', 'grace': 0},
+           {'id': 'anchor', 'kind': 'after', 'from': 'END', 'to': 'B', 'max': 0}],
+          scope='within', relaxations=[], budget=1, search_budget=10_000_000),
+    patient([event('e0', 'x', (1, 1), (1, 2), 'any'), event('e1', 'x', (3, 7), None, 'any'),
+             event('e2', 'x', (1, 4), (4, 6), 'any'), event('e3', 'x', (1, 5), None, 'any')], (1, 7)))
+# W4 (L2) review F3: a case of fresh draws (`tiny`) where the model refutes some of the last step's candidates and the
+# search accepts a later one: passing over the step when any candidate is refuted (not all) loses that binding, and the
+# set goes on to the target split.
+PARTLY_REFUTED_CASE = (
+    query([{'id': 'A', 'concept': 'y', 'occurrence': 'first'}, {'id': 'B', 'concept': 'x', 'occurrence': 'any'},
+           {'id': 'C', 'concept': 'x', 'occurrence': 'any'}],
+          [{'id': 'r1', 'kind': 'during', 'from': 'A', 'to': 'B', 'grace': 2},
+           {'id': 'r2', 'kind': 'after', 'from': 'B', 'to': 'C', 'min': 0}],
+          scope='any', relaxations=[], budget=1, search_budget=10_000_000),
+    patient([event('e0', 'x', (2, 3), None, 'y', 'any'), event('e1', 'x', (1, 4), None, 'any'),
+             event('e2', 'x', (2, 3), None, 'y', 'any')], (4, 5)))
+
+
+class ExactPhaseOracleTests(unittest.TestCase):
+    """W4 (L2) review F1-F4: the refusals of `_refused` and `_ModelBounds` checked against oracles that do not share
+    their code. Each exact phase with facts gives the same answer, binding, completion and step count with the switches
+    on and off, also at small search budgets (so a passover must spend a step per candidate); each built model's matrix
+    is an independent Floyd-Warshall over the same nodes and edges; `survivors` is `refutes` candidate by candidate;
+    `_refused` is its memo-free self; two fixed cases and a memo case each part of the code is needed for; and the
+    model's size is capped. The model is built at the first complete binding (`LATE`), so that the small cases use it."""
+
+    BUDGETS = (1, 2, 3, 4, 6, 9, 13, 20, 30, 45, 70, 100)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = envelope_cases() + split_cases()
+
+    def setUp(self):
+        self.late, tg._ModelBounds.LATE = tg._ModelBounds.LATE, 1
+
+    def tearDown(self):
+        tg._ModelBounds.LATE = self.late
+        tg._MODEL = tg._SCOPED = True
+
+    def runs(self, q, p, on):
+        """The answer, and each exact phase's (phase, found, complete, search_steps), with both switches on or off."""
+        log, inner_e, inner_s = [], tg._exact_with_facts, tg._split_exact
+        def spy(name, inner):
+            def run(*a):
+                out = inner(*a)
+                log.append((name, out.get('found'), out.get('complete'), out.get('search_steps')))
+                return out
+            return run
+        tg._exact_with_facts, tg._split_exact = spy('envelope', inner_e), spy('split', inner_s)
+        tg._MODEL = tg._SCOPED = on
+        try:
+            return tg.match(q, p), log
+        finally:
+            tg._exact_with_facts, tg._split_exact = inner_e, inner_s
+            tg._MODEL = tg._SCOPED = True
+
+    def test_every_exact_phase_is_the_same_search_at_every_budget(self):
+        ran = []
+        for i, (q, p) in enumerate(self.cases):
+            on, off = self.runs(q, p, True), self.runs(q, p, False)
+            with self.subTest(case=i):
+                self.assertEqual(on, off, (q, p))
+            if on[1]:
+                ran.append((q, p))
+        self.assertGreater(len(ran), 300)
+        for i, (q, p) in enumerate(ran[:400]):
+            for budget in self.BUDGETS:
+                small = {**q, 'search_budget': budget}
+                with self.subTest(case=i, budget=budget):
+                    self.assertEqual(self.runs(small, p, True), self.runs(small, p, False), (small, p))
+
+    @staticmethod
+    def closure(model):
+        """An independent Floyd-Warshall over the model's nodes: ranges, `Times.gap` on linked pairs, every applying
+        fact pair. (index, distances, feasible)."""
+        t, inf = model.times, math.inf
+        nodes = sorted({v for s in model.step_ids for e in model.domains[s] for v in (e.sv, e.fv)})
+        nodes += [('anchor', a) for a in tg.ANCHORS]
+        ix = {v: k + 1 for k, v in enumerate(nodes)}
+        n = len(nodes) + 1
+        d = [[0 if i == j else inf for j in range(n)] for i in range(n)]
+        for v, k in ix.items():
+            lo, hi = t.dom[v]
+            d[0][k], d[k][0] = min(d[0][k], hi), min(d[k][0], -lo)
+        for u in nodes:
+            for v in nodes:
+                if u != v and t.linked(u, v):
+                    d[ix[u]][ix[v]] = min(d[ix[u]][ix[v]], t.gap(u, v))
+        for c in model.facts:
+            for ex in model.domains[c.x[0]]:
+                for ey in model.domains[c.y[0]]:
+                    if c.applies_to(ey, t):
+                        x, y = ix[tg._var(c.x, {c.x[0]: ex})], ix[tg._var(c.y, {c.y[0]: ey})]
+                        if c.hi != inf:
+                            d[x][y] = min(d[x][y], c.hi)
+                        if c.lo != -inf:
+                            d[y][x] = min(d[y][x], -c.lo)
+        for k in range(n):
+            for i in range(n):
+                if d[i][k] != inf:
+                    for j in range(n):
+                        if d[i][k] + d[k][j] < d[i][j]:
+                            d[i][j] = d[i][k] + d[k][j]
+        return ix, d, all(d[i][i] >= 0 for i in range(n))
+
+    def test_each_model_is_its_closure_and_survivors_are_refutes_and_the_memo_is_its_own(self):
+        seen, bad = Counter(), Counter()
+        build, survivors, refused = tg._ModelBounds._build, tg._ModelBounds.survivors, tg._refused
+        def spy_build(model):
+            ok = build(model)
+            if ok:
+                seen['matrix'] += 1
+                ix, d, feasible = self.closure(model)
+                if not feasible or any(model.distance[model.index[u]][model.index[v]] != d[ix[u]][ix[v]]
+                                       for u in ix for v in ix):
+                    bad['matrix'] += 1
+            return ok
+        def spy_survivors(model, b, step, candidates):
+            out = survivors(model, b, step, candidates)
+            if out is not None:
+                seen['survivors'] += 1
+                direct = frozenset(i for i, e in enumerate(candidates) if not model.refutes({**b, step: e}))
+                bad['survivors'] += out != direct
+            return out
+        def spy_refused(scopes, memo, tag, binding, facts, times):
+            out = refused(scopes, memo, tag, binding, facts, times)
+            seen['refused'] += 1
+            bad['refused'] += out != refused(scopes, {}, tag, binding, facts, times)
+            return out
+        tg._ModelBounds._build, tg._ModelBounds.survivors, tg._refused = spy_build, spy_survivors, spy_refused
+        try:
+            for model in (True, False):  # with the model off, `_refused` sees every complete binding
+                tg._MODEL = model
+                for q, p in self.cases + [SURVIVORS_CASE, PARTLY_REFUTED_CASE]:
+                    tg.match(q, p)
+        finally:
+            tg._ModelBounds._build, tg._ModelBounds.survivors, tg._refused = build, survivors, refused
+            tg._MODEL = True
+        self.assertEqual(+bad, Counter(), seen)
+        self.assertGreater(seen['matrix'], 1000, seen)
+        self.assertGreater(seen['survivors'], 50, seen)
+        self.assertGreater(seen['refused'], 1000, seen)
+
+    def test_the_survivors_case(self):
+        q, p = SURVIVORS_CASE
+        r = tg.match(q, p)
+        self.assertEqual((r['status'], r['binding']), ('exact', {'A': 'e1', 'B': 'e1', 'C': 'e1'}))
+        self.assertEqual(r, self.runs(q, p, False)[0])
+
+    def test_a_last_step_partly_refuted(self):
+        q, p = PARTLY_REFUTED_CASE
+        alive = []
+        survivors = tg._ModelBounds.survivors
+        def spy(model, b, step, candidates):
+            out = survivors(model, b, step, candidates)
+            alive.append((out, len(candidates)))
+            return out
+        tg._ModelBounds.survivors = spy
+        try:
+            r = tg.match(q, p)
+        finally:
+            tg._ModelBounds.survivors = survivors
+        self.assertTrue(any(out is not None and 0 < len(out) < n and min(out) > min(set(range(n)) - out)
+                            for out, n in alive), alive)
+        self.assertEqual((r['status'], r['method']), ('exact', 'bounded_backtracking_with_order_facts'))
+        self.assertEqual(r, self.runs(q, p, False)[0])
+
+    def test_the_scope_memo_keeps_scenarios_apart(self):
+        """Two scenarios whose views narrow one split target differently, with the same events: the scope's certainty
+        differs, so the memo must not answer one scenario from the other (`tag`). Built at `_refused`: in `_split_exact`
+        every edge between targets comes with a fact naming both steps, so two scenarios sharing a scope and its events
+        have not yet been seen to differ."""
+        times = tg.patient_times(patient([event('t', 'K', (0, 10)), event('x', 'J', (3, 3)), event('y', 'J', (0, 10))],
+                                         (0, 10)))
+        t, x, y = sorted(times.events, key=lambda e: e.id)
+        views = [tg._scenario_view(times, {t: (0, 2)}), tg._scenario_view(times, {t: (5, 8)})]
+        constraint = tg.Constraint(('S', 's'), ('X', 's'), 0, math.inf, 'r')
+        scopes = tg._scopes([constraint], [], ['S', 'X', 'Y'])
+        self.assertEqual(scopes, [(('S', 'X'), [constraint])])
+        binding, memo = {'S': t, 'X': x, 'Y': y}, {}
+        self.assertFalse(tg._refused(scopes, memo, 0, binding, [], views[0]))
+        self.assertTrue(tg._refused(scopes, memo, 1, binding, [], views[1]))
+        self.assertFalse(tg._refused(scopes, memo, 0, binding, [], views[0]))
+
+    def test_the_model_is_capped(self):
+        """No model over `MAX_VARIABLES` variables (a large-candidate search builds none), and one search's models share
+        `CELLS`."""
+        times = tg.patient_times(patient([event(f'e{i:03}', 'K', (i, i + 1)) for i in range(600)], (0, 1000)))
+        events = sorted(times.events, key=lambda e: e.id)
+        constraint = tg.Constraint(('A', 's'), ('B', 's'), 0, math.inf, 'r')
+        binding = {'A': events[0], 'B': events[1]}
+        def model(domains, cells=None):
+            m = tg._ModelBounds(times, ['A', 'B'], domains, [constraint], [], cells)
+            m.late = 1
+            m.refutes(binding)
+            return m
+        large = {'A': events[:1], 'B': events}
+        self.assertEqual(model(large).size, 600)
+        self.assertIsNone(model(large).distance)
+        with mock.patch.object(tg._ModelBounds, 'MAX_VARIABLES', 1000):
+            self.assertIsNotNone(model(large).distance)
+        small = {'A': events[:1], 'B': events[:10]}  # 10 variables, the anchors and zero: 13 * 13 cells
+        cells = [200]
+        self.assertIsNotNone(model(small, cells).distance)
+        self.assertEqual(cells, [200 - 169])
+        self.assertIsNone(model(small, cells).distance)
+
+
+# W4 (L2, A1): a case of fresh draws (`tiny`) whose possible phase passes over the last step under one event of the steps
+# before and not under another: an answer memoised without those events passes over a feasible candidate (`none`; the
+# truth is `possible`).
+DEAD_END_CASE = (
+    query([{'id': 'A', 'concept': 'x', 'occurrence': 'first'}, {'id': 'B', 'concept': 'x', 'occurrence': 'first'},
+           {'id': 'C', 'concept': 'x', 'occurrence': 'last'}],
+          [{'id': 'r1', 'kind': 'during', 'from': 'A', 'to': 'B', 'grace': 1},
+           {'id': 'r2', 'kind': 'after', 'from': 'A', 'to': 'C', 'min': 1, 'max': 4}],
+          scope='within', relaxations=[], budget=1, search_budget=10_000_000),
+    patient([event('e0', 'x', (3, 3), None, 'any'), event('e1', 'x', (2, 6), None, 'y', 'any'),
+             event('e2', 'y', (2, 5), None, 'any')], (3, 4)))
+
+# W4 (L2, A1): a case of fresh draws (`ordered`) where the passover's answer depends on the step before the last: an answer
+# memoised by the other steps but computed with that step bound (and another left out) passes over a feasible candidate
+# (`none`; the truth is `possible`).
+DEAD_END_BEFORE_CASE = (
+    query([{'id': 'A', 'concept': 'y', 'occurrence': 'first'}, {'id': 'B', 'concept': 'y', 'occurrence': 'any'},
+           {'id': 'C', 'concept': 'x', 'occurrence': 'any'}],
+          [{'id': 'r1', 'kind': 'after', 'from': 'B', 'to': 'A', 'max': 0},
+           {'id': 'r2', 'kind': 'after', 'from': 'C', 'to': 'A', 'max': -2},
+           {'id': 'w', 'kind': 'after', 'from': 'START', 'to': 'B', 'max': 0}],
+          relaxations=[], budget=1, search_budget=10_000_000),
+    patient([event('e0', 'y', (0, 2)), event('e1', 'y', (2, 3)), event('e2', 'x', (0, 3), None, 'y'),
+             event('e3', 'y', (1, 1))], (0, 8), pid='P'))
+
+
+class DeadEndTests(unittest.TestCase):
+    """W4 (L2, A1): the possible phase's search passes over the last step's candidates that are infeasible without the
+    step before it (`_dead_ends`). Every search (each `_backtrack`, in every phase) takes the same steps to the same
+    binding or stop with the switch `_DEAD_ENDS` on and off, also at small search budgets; every candidate passed over
+    is refused by the joint test on the whole binding; and survivors memoised without the events, computed with the
+    wrong step left out, a last step passed over whole when some candidate survives, or candidates passed over once a
+    search stops testing, are caught."""
+
+    BUDGETS = ExactPhaseOracleTests.BUDGETS
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = envelope_cases() + split_cases() + [DEAD_END_CASE, DEAD_END_BEFORE_CASE]
+
+    def tearDown(self):
+        tg._DEAD_ENDS, tg._DEAD_ENDS_SLACK = True, 8
+
+    def test_the_dead_end_cases(self):
+        for q, p in (DEAD_END_CASE, DEAD_END_BEFORE_CASE):
+            r = tg.match(q, p)
+            with self.subTest(case=q['steps']):
+                self.assertEqual(r['status'], 'possible')
+                self.assertEqual(r, self.searches(q, p, False)[0])
+
+    def searches(self, q, p, on):
+        """The answer, and each search's (order, steps, binding ids or None)."""
+        log, inner = [], tg._backtrack
+        def spy(order, domains, accept, budget, survivors=None):
+            out = inner(order, domains, accept, budget, survivors)
+            log.append((tuple(order), budget.steps, None if out is None else tuple(sorted((s, e.id) for s, e in out.items()))))
+            return out
+        tg._backtrack, tg._DEAD_ENDS = spy, on
+        try:
+            return tg.match(q, p), log
+        finally:
+            tg._backtrack, tg._DEAD_ENDS = inner, True
+
+    def passovers(self, dead_ends=None):
+        """{passed, kept}: candidates passed over and left; and those passed over that the joint test admits."""
+        seen, wrong, inner = Counter(), [], tg._dead_ends
+        planted = dead_ends or inner
+        def spy(order, domains, ok):
+            hook = planted(order, domains, ok)
+            if hook is None:
+                return None
+            def check(binding, step, candidates):
+                out = hook(binding, step, candidates)
+                for i, c in enumerate(candidates):
+                    seen['kept' if i in out else 'passed'] += 1
+                    if i not in out and ok({**binding, step: c}):
+                        wrong.append((sorted(binding), step))
+                return out
+            return check
+        tg._dead_ends = spy
+        try:
+            for q, p in self.cases:
+                tg.match(q, p)
+        finally:
+            tg._dead_ends = inner
+        return seen, wrong
+
+    def test_every_search_is_the_same_at_every_budget(self):
+        self.same_at_every_budget()
+
+    def test_every_search_is_the_same_when_testing_stops_at_once(self):
+        tg._DEAD_ENDS_SLACK = 0
+        try:
+            self.same_at_every_budget(floor=5)
+        finally:
+            tg._DEAD_ENDS_SLACK = 8
+
+    def same_at_every_budget(self, floor=15):
+        passed = []
+        inner = tg._dead_ends
+        for i, (q, p) in enumerate(self.cases):
+            hit = []
+            def spy(order, domains, ok):
+                hook = inner(order, domains, ok)
+                def check(b, s, c):
+                    out = hook(b, s, c)
+                    hit.append(out)
+                    return out
+                return None if hook is None else check
+            tg._dead_ends = spy
+            try:
+                on = self.searches(q, p, True)
+            finally:
+                tg._dead_ends = inner
+            with self.subTest(case=i):
+                self.assertEqual(on, self.searches(q, p, False), (q, p))
+            if any(False in out.known.values() for out in hit):
+                passed.append((q, p))
+        self.assertGreater(len(passed), floor)
+        for i, (q, p) in enumerate(passed):
+            for budget in self.BUDGETS:
+                small = {**q, 'search_budget': budget}
+                with self.subTest(case=i, budget=budget):
+                    self.assertEqual(self.searches(small, p, True), self.searches(small, p, False), (small, p))
+
+    def test_the_survivors_are_tested_once_and_when_asked(self):
+        asked = []
+        alive = tg._Alive(lambda i: asked.append(i) or i % 2 == 0)
+        self.assertEqual(asked, [])
+        self.assertEqual([i in alive for i in (3, 0, 3, 1, 0)], [False, True, False, False, True])
+        self.assertEqual(asked, [3, 0, 1])
+
+    def test_every_passover_is_the_joint_tests(self):
+        seen, wrong = self.passovers()
+        self.assertEqual(wrong, [])
+        self.assertGreater(seen['passed'], 50, seen)
+
+    def test_planted_defects_in_the_passover(self):
+        def left(binding, step, candidates, out, ok):
+            rest = {s: e for s, e in binding.items() if s != out}
+            return frozenset(i for i, c in enumerate(candidates) if ok({**rest, step: c}))
+        def unkeyed(order, domains, ok):
+            if len(order) < 3 or len(domains[order[-2]]) < 2:
+                return None
+            memo = {}
+            def hook(binding, step, candidates):
+                if 'out' not in memo:
+                    memo['out'] = left(binding, step, candidates, order[-2], ok)
+                return memo['out']
+            return hook
+        def wrong_step(order, domains, ok):
+            if len(order) < 3 or len(domains[order[-2]]) < 2:
+                return None
+            memo = {}
+            def hook(binding, step, candidates):
+                key = tuple(id(binding[s]) for s in order[:-2])
+                if key not in memo:
+                    memo[key] = left(binding, step, candidates, order[0], ok)
+                return memo[key]
+            return hook
+        def whole(order, domains, ok):
+            if len(order) < 3 or len(domains[order[-2]]) < 2:
+                return None
+            def hook(binding, step, candidates):
+                out = left(binding, step, candidates, order[-2], ok)
+                return out if len(out) == len(candidates) else frozenset()
+            return hook
+        def stopped(order, domains, ok):
+            if len(order) < 3 or len(domains[order[-2]]) < 2:
+                return None
+            memo, seen = {}, [0, 0]
+            def hook(binding, step, candidates):
+                key = tuple(id(binding[s]) for s in order[:-2])
+                if key not in memo:
+                    rest = {s: e for s, e in binding.items() if s != order[-2]}
+                    def test(i):
+                        if seen[True] > seen[False] + tg._DEAD_ENDS_SLACK:
+                            return False
+                        alive = ok({**rest, step: candidates[i]})
+                        seen[alive] += 1
+                        return alive
+                    memo[key] = tg._Alive(test)
+                return memo[key]
+            return hook
+        for name, planted in (('survivors memoised without the events', unkeyed),
+                              ('candidates no longer tested passed over', stopped),
+                              ('survivors with the first step left out, memoised by the others', wrong_step),
+                              ('the last step passed over whole when some candidate is refused', whole)):
+            with self.subTest(defect=name):
+                tg._DEAD_ENDS_SLACK = 0 if planted is stopped else 8
+                self.assertGreater(len(self.passovers(planted)[1]), 0)
 
 
 if __name__ == '__main__':

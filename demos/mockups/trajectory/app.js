@@ -20,15 +20,27 @@ Object.assign(state, {lens: 'recorded', selected: null, def: null, results: [], 
   matcher: 'browser', engine: null, pending: false, engineError: null,
   // D37: the execution store under the page (its status, or why there is none), the last answer's identity, and
   // why this query fell back to the page's own search.
-  store: null, storeError: null, storeMeta: null, fallback: null, pageAnswers: new Map(),
+  limits: null, store: null, storeError: null, storeMeta: null, fallback: null, pageAnswers: new Map(),
   // D61: the partial answer's own fields (per-step counts, the rule), and whether it is still on its way.
   partial: null, partialPending: false});
 
 const ANCHORS = {START: 'Index start', END: 'Index end'};
 const STEP_KINDS = ['phenotype', 'diagnosis', 'medication', 'drug_class', 'gene', 'measurement'];
 const MEASURE_UNIT = {seizure_frequency: 'per month', weight: 'kg', height: 'cm', head_circ: 'cm'};
-const stepKind = n => ({phenotype: 'occurrence', diagnosis: 'occurrence', medication: 'medicine', drug_class: 'medicine',
-  gene: 'gene', measurement: 'measure'})[state.concepts[n.concept]?.kind];
+const conceptKind = c => ({phenotype: 'occurrence', diagnosis: 'occurrence', medication: 'medicine', drug_class: 'medicine',
+  gene: 'gene', measurement: 'measure'})[state.concepts[c]?.kind];
+// A step reads `n.concept` (its first concept, a string) everywhere; W4's "or" adds `n.or`, the further alternatives, which only
+// the candidates, `analyse`, the editor's label and the translator read. Only the translator writes the array the store takes.
+const stepKind = n => conceptKind(n.concept);
+const stepConcepts = n => [n.concept, ...(n.or || [])];
+const hasOr = n => Array.isArray(n.or) && n.or.length > 0;
+const KIND_GROUP_KINDS = {occurrence: ['phenotype', 'diagnosis'], medicine: ['medication', 'drug_class']};
+// What bounds the alternatives a step may list: the engine's 64, and on a hosted copy /api/limits' (8 a step, 16 a request). A
+// served copy whose /api/limits is missing or unreadable (state.limitsFailed) may be a hosted one, so it keeps the hosted figures.
+const HOSTED_ALTERNATIVES = {perStep: 8, total: 16};
+const alternativesLimit = () => state.limits
+  ? {perStep: state.limits.max_alternatives_per_step || HOSTED_ALTERNATIVES.perStep, total: state.limits.max_alternatives || HOSTED_ALTERNATIVES.total}
+  : state.limitsFailed ? HOSTED_ALTERNATIVES : {perStep: 64, total: Infinity};
 const SCOPES = {any: 'anywhere in the record', from_start: 'from the start of the index period onward',
   within: 'inside the index period', after: 'after the index period ends'};
 const STATUS = {
@@ -90,6 +102,22 @@ function analyse(def) {
   const ids = def.nodes.map(n => n.id), byId = nodeById(def);
   const inner = def.edges.filter(e => !isAnchor(e.from));
   def.nodes.forEach(n => { if (!stepKind(n)) errors.push(`Step ${n.id} has no event yet: search for one by name or code.`); });
+  def.nodes.filter(hasOr).forEach(n => {
+    const kind = stepKind(n), all = stepConcepts(n);
+    if (!kind) return;
+    if (all.some(c => !conceptKind(c))) errors.push(`Step ${n.id} lists an alternative that has no event yet: search for one or remove it.`);
+    else if (new Set(all).size < 2) errors.push(`Step ${n.id} lists the same event twice: choose a different alternative or remove it.`);
+    else if (new Set(all.map(conceptKind)).size > 1) errors.push(`Step ${n.id}: the alternatives must be of one kind (findings and diagnoses, or medicines and drug classes).`);
+    if (kind === 'gene' || kind === 'measure') errors.push(`Step ${n.id}: "or" is not offered for a ${kind === 'gene' ? 'gene' : 'measurement'} step.`);
+    if (n.occ === 'count' || (['nth', 'nth_last'].includes(n.occ) && +n.n > 1)) errors.push(`Step ${n.id}: "or" cannot be combined with a count or an Nth occurrence; choose any, first or last.`);
+  });
+  // The most alternatives this server takes (the engine's 64 a step; hosted, /api/limits' 8 a step and 16 a request).
+  {
+    const limit = alternativesLimit(), counted = def.nodes.filter(hasOr).filter(n => stepKind(n)).map(n => [n, new Set(stepConcepts(n).filter(Boolean)).size]);
+    for (const [n, size] of counted) if (size > limit.perStep) errors.push(`Step ${n.id} lists ${size} alternatives; this server allows at most ${limit.perStep} in a step.`);
+    const total = counted.reduce((sum, [, size]) => sum + size, 0);
+    if (total > limit.total && counted.every(([, size]) => size <= limit.perStep)) errors.push(`The steps list ${total} alternatives in all; this server allows at most ${limit.total} in a query.`);
+  }
   def.edges.forEach((e, k) => {
     const name = `Constraint ${k + 1}`;
     if (!(e.from in byId) && !isAnchor(e.from)) errors.push(`${name} starts from a step that no longer exists.`);
@@ -119,13 +147,14 @@ function analyse(def) {
 }
 
 function nodeText(n) {
-  const kind = stepKind(n), name = n.concept ? label(n.concept).toLowerCase() : 'unset';
+  const kind = stepKind(n), name = n.concept ? stepConcepts(n).map(c => c ? label(c).toLowerCase() : 'unset').join(' or ') : 'unset';
   if (kind === 'occurrence') {
     if (n.occ === 'count') return `${n.n || 2}× ${name} ${n.within === 'period' ? 'in the index period' : `within ${amountText(n.within.amount, n.within.unit)}`}`;
     return `${n.occ && n.occ !== 'any' ? occurrenceText(n.occ, n.n) + ' ' : ''}${name}`;
   }
   if (kind === 'medicine') {
-    const what = state.concepts[n.concept].kind === 'drug_class' ? `any ${n.concept === 'sodium_channel_blocker' ? 'sodium-channel blocker' : name}` : name;
+    const one = c => state.concepts[c]?.kind === 'drug_class' ? `any ${c === 'sodium_channel_blocker' ? 'sodium-channel blocker' : label(c).toLowerCase()}` : label(c).toLowerCase();
+    const what = hasOr(n) ? stepConcepts(n).map(c => c ? one(c) : 'unset').join(' or ') : state.concepts[n.concept].kind === 'drug_class' ? `any ${n.concept === 'sodium_channel_blocker' ? 'sodium-channel blocker' : name}` : name;
     return n.occ && n.occ !== 'any' ? `${occurrenceText(n.occ, n.n)} start of ${what}` : `${what} started`;
   }
   if (kind === 'gene') return `${label(n.concept)} variant reported`;
@@ -181,8 +210,9 @@ function candidates(view, n, relax, win) {
   const kind = stepKind(n);
   let out = [];
   if (kind === 'occurrence') {
-    const target = relax.has(`node:${n.id}`) ? (state.concepts[n.concept].parents[0] || n.concept) : n.concept;
-    const evs = items.filter(i => (i.kind === 'phenotype' || i.kind === 'diagnosis') && i.time.best && isA(conceptFor(i, q), target))
+    // An "or" step has no `node:` relaxation (relaxOptions); an item that carries two alternatives is one candidate (filtered once).
+    const targets = relax.has(`node:${n.id}`) ? [state.concepts[n.concept].parents[0] || n.concept] : stepConcepts(n);
+    const evs = items.filter(i => (i.kind === 'phenotype' || i.kind === 'diagnosis') && i.time.best && targets.some(t => isA(conceptFor(i, q), t)))
       .sort((a, b) => a.time.best.e - b.time.best.e);
     if (n.occ === 'count') {
       // The step happens when the count is reached: at the Nth event of a run inside the span.
@@ -200,7 +230,10 @@ function candidates(view, n, relax, win) {
   } else if (kind === 'medicine') {
     const isClass = state.concepts[n.concept].kind === 'drug_class';
     const cls = isClass ? n.concept : relax.has(`node:${n.id}`) ? classesOf(n.concept).find(k => k !== 'antiseizure') : null;
-    out = items.filter(i => i.kind === 'medication' && i.med.start && (cls ? classesOf(i.concept).includes(cls) : i.concept === n.concept))
+    // Each alternative by its own class or identity (an "or" step has no `node:` relaxation, so `cls` is the first's class alone).
+    const matches = hasOr(n) ? i => stepConcepts(n).some(c => state.concepts[c].kind === 'drug_class' ? classesOf(i.concept).includes(c) : i.concept === c)
+      : i => cls ? classesOf(i.concept).includes(cls) : i.concept === n.concept;
+    out = items.filter(i => i.kind === 'medication' && i.med.start && matches(i))
       .map(i => {
         const m = i.med;
         return {e: m.start.e, l: m.start.l, fe: m.end ? m.end.e : view.lastContact, fl: m.end ? m.end.l : Infinity, item: i, point: false,
@@ -334,9 +367,9 @@ function relaxOptions(def) {
   const out = [];
   def.nodes.forEach(n => {
     const kind = stepKind(n), c = state.concepts[n.concept];
-    if (kind === 'occurrence' && c.parents.length) out.push({key: `node:${n.id}`, cost: 0.5, text: `${n.id} as any ${label(c.parents[0]).toLowerCase()}`});
+    if (kind === 'occurrence' && c.parents.length && !hasOr(n)) out.push({key: `node:${n.id}`, cost: 0.5, text: `${n.id} as any ${label(c.parents[0]).toLowerCase()}`});
     if (kind === 'occurrence' && n.occ === 'count' && (+n.n || 2) > 1) out.push({key: `count:${n.id}`, cost: 0.5, text: `${n.id} ${(+n.n || 2) - 1} times instead of ${n.n}`});
-    if (kind === 'medicine' && c.kind === 'medication' && classesOf(n.concept).some(k => k !== 'antiseizure')) out.push({key: `node:${n.id}`, cost: 0.25, text: `${n.id} as any drug in the same class`});
+    if (kind === 'medicine' && c.kind === 'medication' && !hasOr(n) && classesOf(n.concept).some(k => k !== 'antiseizure')) out.push({key: `node:${n.id}`, cost: 0.25, text: `${n.id} as any drug in the same class`});
     if (kind === 'measure') out.push({key: `node:${n.id}`, cost: 0.5, text: `${n.id} ${CONDITIONS[n.cond]}${relative(n.cond) ? '' : ' '}${relaxedParam(n)}`});
   });
   def.edges.forEach((e, k) => {
@@ -599,6 +632,10 @@ const STORE_REFUSAL = {
   RELATIVE_CONDITION_UNSUPPORTED: 'rises and falls were not sent to the store',
   VALUE_NOT_A_PLAIN_DECIMAL: 'a threshold or factor is not a plain decimal number',
   STORE_UNREACHABLE: 'the store could not be reached',
+  // W4: "or" within a step. The page's own checks keep the first two from being sent; they are the store's and the server's words.
+  ALTERNATIVES_WITH_CONDITION: 'the store takes "or" only on a step with no condition of its own (not a count, an Nth occurrence beyond the first, a measurement or a gene)',
+  INDEX_ALTERNATIVES_UNSUPPORTED: 'the store places an index period by one event, not by a list of alternatives',
+  TOO_MANY_ALTERNATIVES: () => { const {perStep, total} = alternativesLimit(); return `this server allows at most ${perStep} alternatives in a step and ${total} in a query`; },
   // Refused by the store itself (the option sweep in test_store_parity.cjs finds these two among the page's options).
   INVALID_FACTOR: 'the store takes a rise or fall only by a factor above 1',
   VALUE_RELAXATION_MUST_WIDEN: 'the relaxed threshold would narrow the condition instead of widening it (a negative "at most")',
@@ -1047,7 +1084,7 @@ function renderTrajectory() {
         || (a.shape.startsWith('graph') ? 'A graph: at least one step must come after several others, so it is matched jointly, not branch by branch.' : ''))}</p>`;
   $('#nodes').innerHTML = `<table class="tj-table tj-steps"><thead><tr><th>Step</th><th>Event</th><th>Condition</th><th></th></tr></thead><tbody>${def.nodes.map((n, i) =>
     `<tr><td><span class="tj-id">${esc(n.id)}</span></td>
-      <td>${combo({value: n.concept, kinds: STEP_KINDS, action: 'node-concept', data: {i}, placeholder: 'Search a finding, diagnosis, medicine, gene or measurement'})}${comboCodes(n.concept, 3)}</td>
+      <td>${combo({value: n.concept, kinds: STEP_KINDS, action: 'node-concept', data: {i}, placeholder: 'Search a finding, diagnosis, medicine, gene or measurement'})}${comboCodes(n.concept, 3)}${alternativesEditor(def, n, i)}</td>
       <td>${conditionEditor(n, i)}</td>
       <td><button class="btn small" data-action="remove-node" data-i="${i}" aria-label="Remove step ${esc(n.id)}">Remove</button></td></tr>`).join('')}</tbody></table>
     <div class="actions"><button class="btn small" data-action="add-node">Add step</button></div>
@@ -1071,11 +1108,26 @@ function renderTrajectory() {
 
 /* Any, first, last, Nth or Nth from last; N is shared with "at least N times". */
 function occurrenceSelect(n, i, extra, noun = 'occurrence') {
-  const options = [['any', `any ${noun}`], ['first', `first ${noun}`], ['last', `last recorded ${noun}`], ['nth', `Nth ${noun}`], ['nth_last', `Nth-to-last ${noun}`], ...extra];
+  // An "or" step takes any, first or last: a count or an Nth beyond the first is refused, here and by the store.
+  const options = hasOr(n) ? [['any', `any ${noun}`], ['first', `first ${noun}`], ['last', `last recorded ${noun}`]]
+    : [['any', `any ${noun}`], ['first', `first ${noun}`], ['last', `last recorded ${noun}`], ['nth', `Nth ${noun}`], ['nth_last', `Nth-to-last ${noun}`], ...extra];
   const which = n.occ || 'any';
   return `<select data-action="node-field" data-i="${i}" data-f="occ" aria-label="Which ${noun}">${options.map(([k, t]) => `<option value="${k}" ${which === k ? 'selected' : ''}>${t}</option>`).join('')}</select>`
     + (['nth', 'nth_last', 'count'].includes(which) ? ` <span class="inline">N = <input type="number" min="1" step="1" value="${esc(n.n || 2)}" data-action="node-field" data-i="${i}" data-f="n" aria-label="N"></span>` : '')
     + (which === 'last' || which === 'nth_last' ? '<div class="hint">Last recorded moves as follow-up grows; a patient seen for longer can match differently.</div>' : '');
+}
+
+// The "or" control (W4): each further alternative is a combo restricted to the first one's kind group, with a remove button;
+// "or" is offered for findings, diagnoses and medicines, up to what the engine (64) or a hosted copy (/api/limits) allows.
+function alternativesEditor(def, n, i) {
+  const group = KIND_GROUP_KINDS[stepKind(n)];
+  if (!group) return '';
+  const limit = alternativesLimit();
+  const used = def.nodes.reduce((sum, x) => sum + (hasOr(x) ? stepConcepts(x).length : 0), 0);
+  const rows = (n.or || []).map((c, k) => `<div class="tj-or"><span class="hint">or</span> ${combo({value: c || null, kinds: group, action: 'node-or', data: {i, k}, placeholder: 'Search an alternative'})}${c ? comboCodes(c, 2) : ''}
+      <button class="btn small" data-action="remove-or" data-i="${i}" data-k="${k}" aria-label="Remove alternative ${k + 2} of step ${esc(n.id)}">Remove</button></div>`).join('');
+  const room = stepConcepts(n).length < limit.perStep && used + (hasOr(n) ? 1 : 2) <= limit.total;
+  return `${rows}<div class="actions"><button class="btn small" data-action="add-or" data-i="${i}" ${room && n.concept ? '' : 'disabled'}${room ? '' : ' title="The most alternatives this server allows"'}>or…</button></div>`;
 }
 
 function conditionEditor(n, i) {
@@ -1176,7 +1228,7 @@ function backendBanner() {
   if (state.matcher === 'store' && state.fallback) {
     const f = state.fallback;
     return `<div class="backend fallback" role="status"><strong>In-browser fallback: ${esc(f.code)}</strong>
-      <span>${esc(STORE_REFUSAL[f.code] || (f.by === 'the store' ? 'the store refused the query by name' : `${f.by} could not answer`))}${f.detail && f.detail !== f.code ? ` (${esc(f.detail)})` : ''}. Matched by ${esc(pageBy)} instead.</span></div>`;
+      <span>${esc((typeof STORE_REFUSAL[f.code] === 'function' ? STORE_REFUSAL[f.code]() : STORE_REFUSAL[f.code]) || (f.by === 'the store' ? 'the store refused the query by name' : `${f.by} could not answer`))}${f.detail && f.detail !== f.code ? ` (${esc(f.detail)})` : ''}. Matched by ${esc(pageBy)} instead.</span></div>`;
   }
   if (state.matcher === 'store' && state.storeMeta) {
     const s = state.storeMeta;
@@ -1353,6 +1405,23 @@ function handle(action, el) {
       break;
     }
     case 'node-concept': def.nodes[i] = freshNode(el.value, def.nodes[i].id, def.nodes[i]); break;
+    case 'add-or': {
+      const n = def.nodes[i];
+      n.or = [...(n.or || []), null];
+      if (['nth', 'nth_last', 'count'].includes(n.occ)) n.occ = 'first';   // "or" takes any, first or last
+      break;
+    }
+    case 'node-or': {
+      const n = def.nodes[i], k = +el.dataset.k;
+      n.or = n.or.map((c, j) => j === k ? el.value : c);
+      break;
+    }
+    case 'remove-or': {
+      const n = def.nodes[i];
+      n.or = n.or.filter((c, j) => j !== +el.dataset.k);
+      if (!n.or.length) delete n.or;
+      break;
+    }
     case 'node-field': {
       const n = def.nodes[i], f = el.dataset.f;
       if (f === 'within-kind') n.within = el.value === 'period' ? 'period' : {amount: 1, unit: 'month'};
@@ -1437,6 +1506,8 @@ async function main() {
     $('#workspace').innerHTML = `<p class="loading">Could not load the synthetic dataset (${esc(error.message)}). Serve the <code>demos/mockups/</code> directory over HTTP.</p>`;
     return;
   }
+  // /api/limits is fetched once, beside /api/health (shared/limits.js reads the same promise for its banner).
+  const limitsRequest = window.ptmLimits || (window.ptmLimits = fetch('../api/limits').then(r => r.ok ? r.json() : null).catch(() => null));
   try {
     const health = await fetch('../api/health');
     if (health.ok) { state.engine = (await health.json()).profile; state.matcher = 'engine'; }
@@ -1448,6 +1519,11 @@ async function main() {
       const value = status.ok ? await status.json() : {error: `HTTP ${status.status}`};
       if (value.available) { state.store = value; state.matcher = 'store'; } else state.storeError = value.error;
     } catch (error) { state.storeError = 'STORE_UNREACHABLE'; }
+  }
+  {
+    const v = await limitsRequest;
+    if (v && v.hosted) state.limits = v;
+    else if (!v && state.engine) state.limitsFailed = true;  // a served copy that cannot say: keep the hosted figures
   }
   state.def = defaultDef();
   run();

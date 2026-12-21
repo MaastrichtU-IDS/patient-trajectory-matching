@@ -266,7 +266,10 @@ def candidates(store, wanted, births, left_out=()):
             continue
         minutes = lambda t: None if t is None else (t - births[pid]) / MINUTE
         for key, spec in wanted.items():
-            if spec.get('gene') or spec['concept'] not in ancestors:
+            # W4: a step's concept may be a list of alternatives (the translator writes the sorted set); an event is a candidate
+            # when it carries any of them, as one event (once per key).
+            concepts = spec['concept'] if isinstance(spec['concept'], list) else [spec['concept']]
+            if spec.get('gene') or not any(c in ancestors for c in concepts):
                 continue
             if spec.get('condition') and not ((pid, eid) in series and satisfies(spec['condition'], series[pid, eid])):
                 continue

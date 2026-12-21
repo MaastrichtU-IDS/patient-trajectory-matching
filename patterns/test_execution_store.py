@@ -1544,7 +1544,7 @@ class SharedVariableStoreTests(unittest.TestCase):
                 self.assertEqual(json.dumps(es.match(store, query, windows, workers=2, chunk=1), sort_keys=True),
                                  json.dumps(got, sort_keys=True))
                 # A loader that filters a sharing patient's events by concept, as 2.0 did, loses the link.
-                with patch.object(es, '_load_events', lambda s, idxs, per_step, linked=(): original(s, idxs, per_step)):
+                with patch.object(es, '_load_events', lambda s, idxs, per_step, linked=(), alternatives=None: original(s, idxs, per_step)):
                     wrong = {r['patient_id']: r['status'] for r in es.match(store, query, windows)['results']}
                 self.assertEqual(wrong['S2'], 'possible')
             es.close_pools()
@@ -1834,9 +1834,9 @@ class TimePruningTests(unittest.TestCase):
         store, original = _STATE['store'], es._load_events
         ids = dict(store.query('SELECT patient_id, patient_idx FROM patients'))
         seen = []
-        def recording(s, idxs, per_step, linked=()):
+        def recording(s, idxs, per_step, linked=(), alternatives=None):
             seen.append(list(idxs))
-            return original(s, idxs, per_step, linked)
+            return original(s, idxs, per_step, linked, alternatives=alternatives)
         checked = 0
         for seed in range(60):
             q, w = MatcherScalingTests.case(seed)
@@ -1981,7 +1981,7 @@ class PlantedDefectTests(unittest.TestCase):
         self.assertLessEqual({'concept_closure', 'concept_postings'}, set(wrong))
 
     def test_a_widening_ignored_by_the_filter_fails_the_differential(self):
-        narrow = lambda query: {s['id']: [s['concept']] for s in query['steps']}
+        narrow = lambda query, alternatives=None: {s['id']: [s['concept']] for s in query['steps']}
         with patch.object(es, '_step_concepts', narrow):
             mismatches, dropped, _, _ = differential(_STATE['store'], _STATE['ingest'], _STATE['reference'], seeds=60)
         self.assertTrue(dropped, 'the planted defect went unnoticed')
@@ -1993,10 +1993,10 @@ class PlantedDefectTests(unittest.TestCase):
         one loads only each step's own concept (not its widenings); one loses each candidate's
         earliest event, which changes which event is first."""
         original = es._load_events
-        def own_concepts_only(store, idxs, per_step, linked=()):
-            return original(store, idxs, {s: cs[:1] for s, cs in per_step.items()}, linked)
-        def without_earliest(store, idxs, per_step, linked=()):
-            loaded = original(store, idxs, per_step, linked)
+        def own_concepts_only(store, idxs, per_step, linked=(), alternatives=None):
+            return original(store, idxs, {s: cs[:1] for s, cs in per_step.items()}, linked, alternatives=alternatives)
+        def without_earliest(store, idxs, per_step, linked=(), alternatives=None):
+            loaded = original(store, idxs, per_step, linked, alternatives=alternatives)
             return {i: sorted(evs, key=lambda e: (e['start'], e['id']))[1:] for i, evs in loaded.items()}
         for defect in (own_concepts_only, without_earliest):
             with self.subTest(defect=defect.__name__), patch.object(es, '_load_events', defect):
@@ -2583,6 +2583,17 @@ class SyntheticConverterTests(unittest.TestCase):
                             max(si.micros(r['occurred']['latest']) for r in diary), 'record_span'), p['coverage'])
         self.assertEqual(ingest['closure']['ancestors']['carbamazepine'], ['antiseizure', 'sodium_channel_blocker'])
         self.assertEqual(ingest['closure']['ancestors']['dravet'], ['dee', 'epilepsy', 'generalized_epilepsy'])
+
+
+
+class ReferenceAlternativesTests(unittest.TestCase):
+    def test_the_store_reference_refuses_a_step_listing_alternatives(self):
+        # W4: out of scope for W4's rules; it would otherwise see the engine's synthetic name through `tg.applied`
+        from . import execution_store_reference as esr
+        q = {'profile': 'trajectory-graph-1.0', 'steps': [{'id': 'a', 'concept': ['x', 'y']}], 'relations': []}
+        for conditions in (None, {'profile': 'execution-store-conditions-1.1', 'steps': {'a': {'count': {'at_least': 2}}}}):
+            with self.assertRaisesRegex(ValueError, '^ALTERNATIVES_UNSUPPORTED$'):
+                esr.exhaustive_match({'patients': [], 'closure': {'ancestors': {}}}, q, {}, conditions)
 
 
 if __name__ == '__main__':

@@ -9,10 +9,10 @@ store, the counts pass, partial matches, the index rewrite and the page's own ma
    without `partial`, and that the census holds every feature the schema describes (skipped without node);
 3. that the schema and the server agree on malformed bodies: each is rejected by the schema and refused by name by
    `TrajectoryStore.match`, with its code and `by`; the known leniences (the server answers what the schema rejects, and reads
-   it exactly) and the findings F5 to F7 are pinned, so a new disagreement shows up as a failure;
+   it exactly) and the refusals that fixed F5 to F7 are pinned, so a new disagreement shows up as a failure;
 4. every cell of the table in columns B to IX, through `TrajectoryStore.match` in process, with the verdict the table gives
    (the `A` verdicts of the condition and relaxation rows also differ from the same request with the feature removed). The
-   findings F1 to F7 are pinned as they are today; each failure message says what to update when one is fixed (roadmap W4).
+   findings F1 to F7 (roadmap W4) are fixed: each is a refusal by name, pinned by its own test, and the grid holds no `Fn` token.
 
 The BR column (the page's matcher) is `test_query_surface.cjs`. Synthetic data only; the store is built once, outside the
 repository, and removed at the end. Run after `synthetic/generate.py`, with DuckDB and jsonschema installed.
@@ -44,14 +44,9 @@ WHEEL = ROOT / '.github' / 'scripts' / 'expected-wheel-files.json'
 COHORT = st.COHORT
 NODE = os.environ.get('NODE', 'node')
 SCHEMA_ID = 'https://github.com/MaastrichtU-IDS/patient-trajectory-matching/schemas/served-request.schema.json'
-API_VERSION = '1.0.0'  # equal to patterns.api.API_VERSION (roadmap W3)
+API_VERSION = '1.1.0'  # equal to patterns.api.API_VERSION (roadmap W3)
 DAY = 1440  # minutes
 P = 'trajectory-graph-1.0'
-
-
-def fixed(n):
-    """The failure message of a pinned finding: what to update once roadmap W4 fixes it."""
-    return f'{n} fixed? Update docs/query-surface.md §5 and the grid.'
 
 
 def validator():
@@ -275,6 +270,21 @@ class CensusTests(unittest.TestCase):
         self.assertEqual(bad, [])
         self.assertEqual(CENSUS_FEATURES - seen, set(), 'the census lost a feature the schema describes')
 
+    def test_every_w4_census_case_fits_the_schema(self):
+        """W4: the alternatives census (`w4_requests.cjs`: lists of 2, 3, 4 and 8, sibling variants, Blank chains) as sent and
+        with `partial: true`; the list form is in it and the schema accepts every list."""
+        try:
+            out = subprocess.run([NODE, str(HERE / 'w4_requests.cjs'), '--cohort', str(COHORT)], check=True,
+                                 capture_output=True, text=True, cwd=ROOT).stdout
+        except OSError:
+            self.skipTest('node is not available')
+        cases = json.loads(out)['cases']
+        self.assertGreater(len(cases), 600)
+        bad, _ = self.check(cases)
+        self.assertEqual(bad, [])
+        sizes = {len(st['concept']) for c in cases for st in c['query']['steps'] if isinstance(st['concept'], list)}
+        self.assertEqual(sizes, {2, 3, 4, 8}, 'the census lost a list size')
+
 
 # --- item 3: agreement ----------------------------------------------------------------------------------------------------
 
@@ -425,39 +435,34 @@ class AgreementTests(unittest.TestCase):
                 self.assertTrue(self.v.is_valid(r), 'the schema rejects it now: move it to MALFORMED')
                 self.assertEqual(refusal(r), (code, by))
 
-    def test_f5_a_negative_condition_relaxation_cost_is_answered(self):
-        """F5 (doc §5): `trajectory_graph._cost` accepts any int, so a relaxation of cost -1 is answered (the grid's Q6
-        cells pin what it does to the budget)."""
-        r = self.body(widen_value(-1))
-        self.assertFalse(self.v.is_valid(r))
-        self.assertIsNone(refusal(r), fixed('F5'))
-        r = self.body(put(('query', 'budget'), -1))
-        self.assertFalse(self.v.is_valid(r))
-        self.assertIsNone(refusal(r), fixed('F5'))
+    def test_f5_a_negative_cost_is_refused(self):
+        """F5 (doc §5), fixed: `trajectory_graph._cost` refuses a negative integer cost, so a relaxation of cost -1 (a
+        condition relaxation's included) or a budget of -1 is `INVALID_COST` (the grid's Q6 cells pin it on every route)."""
+        for r in (self.body(widen_value(-1)), self.body(put(('query', 'budget'), -1))):
+            self.assertFalse(self.v.is_valid(r))
+            self.assertEqual(refusal(r), ('INVALID_COST', 'store'))
 
-    def test_f6_a_query_without_relations_fails_uncoded(self):
-        """F6 (doc §5): `store_parity.to_micros` reads `query['relations']`, so a query without the key fails with a KeyError,
-        which the server answers 500 INTERNAL_ERROR. The schema requires the key."""
+    def test_f6_a_query_without_relations_is_refused_by_name(self):
+        """F6 (doc §5), fixed: `check_request` refuses a query without `relations`, `RELATIONS_REQUIRED` (`by: server`); it
+        was a KeyError in `store_parity.to_micros`, answered 500 INTERNAL_ERROR. The schema requires the key."""
         r = base_request()
         del r['query']['relations']
         r['conditions'] = None
         self.assertFalse(self.v.is_valid(r))
-        with self.assertRaises(KeyError, msg=fixed('F6')):
+        self.assertEqual(refusal(r), ('RELATIONS_REQUIRED', 'server'))
+        with self.assertRaises(st.RequestError) as caught:
             match(r)
+        self.assertEqual(st.refusal_code(caught.exception), 'RELATIONS_REQUIRED')
 
-    def test_f7_non_ascii_digits_in_a_cost(self):
-        """F7 (doc §5): `trajectory_graph._cost` admits any `str.isdigit()` spelling: '²' then fails in `Fraction` with a
-        ValueError that carries no code (the server's 500 INTERNAL_ERROR), and '١' (Arabic-Indic one) is read as 1."""
-        r = self.body(put(('query', 'budget'), '²'))
-        self.assertFalse(self.v.is_valid(r))
-        with self.assertRaises(ValueError, msg=fixed('F7')) as caught:
-            match(r)
-        self.assertNotIsInstance(caught.exception, st.RequestError, fixed('F7'))
-        self.assertIsNone(st.refusal_code(caught.exception), fixed('F7'))
-        r = self.body(put(('query', 'budget'), '١'))
-        self.assertFalse(self.v.is_valid(r))
-        self.assertIsNone(refusal(r), fixed('F7'))
-        self.assertEqual(statuses(match(r)), statuses(match(base_request())), fixed('F7'))
+    def test_f7_non_ascii_digits_in_a_cost_are_refused(self):
+        """F7 (doc §5), fixed: `trajectory_graph._cost` refuses a cost with a non-ASCII digit, `INVALID_COST` (`"²"` was a
+        ValueError with no code, answered 500, and `"١"` was read as 1)."""
+        for cost in ('²', '١'):
+            r = self.body(put(('query', 'budget'), cost))
+            self.assertFalse(self.v.is_valid(r))
+            self.assertEqual(refusal(r), ('INVALID_COST', 'store'))
+        r = self.body(widen_value('²'))
+        self.assertEqual(refusal(r), ('INVALID_COST', 'store'))
 
 
 
@@ -483,7 +488,7 @@ KEEPER = ({'id': 'K', 'concept': 'height', 'occurrence': 'any'}, {'unit': 'cm', 
 COMPANION = ({'id': 'N', 'concept': 'dravet', 'occurrence': 'any'}, {'count': {'at_least': 2, 'within': 'window'}})
 HIDDEN = '@index_start'
 # Diff rows (§6.3): their `A` cells in B to GC and IX differ from the request with the feature removed.
-DIFF_ROWS = ('Q2', 'Q6', 'Q8', 'Q9', 'Q10', 'Q11', 'Q12', 'Q13', 'Q14', 'Q15', 'Q16', 'Q17')
+DIFF_ROWS = ('Q2', 'Q6', 'Q8', 'Q9', 'Q10', 'Q11', 'Q12', 'Q13', 'Q14', 'Q15', 'Q16', 'Q17', 'Q22')
 DIFF_COLUMNS = ROUTED + ('IX',)
 NONMATCH = ('none', 'not_comparable')
 
@@ -640,7 +645,9 @@ def q12(c, on=True):
 
 
 def q13(c, on=True):
-    return ask(c, [SEIZURE, SCB], [after('r', 'A', 'B')], conds={'A': {'count': {'at_least': 8, 'within': 'window'}}},
+    # IX: a count within the window beside an index block is refused (F2), so IX counts within a span as long as the window
+    within = {'span': 10 * YEAR} if c == 'IX' else 'window'
+    return ask(c, [SEIZURE, SCB], [after('r', 'A', 'B')], conds={'A': {'count': {'at_least': 8, 'within': within}}},
                crelax=[{'id': 'n', 'kind': 'widen_count', 'step': 'A', 'cost': '0.5', 'at_least': 4}] if on else None,
                budget='1' if on else '0')
 
@@ -695,6 +702,8 @@ def q19(c, on=True):
         q['steps'].append(s(HIDDEN, 'seizure', 'first'))
         q['relations'] += [after(f'index:scope-start:{u}', HIDDEN, u) for u in ('A', 'B')]
         spec['index'] = {'rule': 'index_anchor_v1', 'start': {'step': HIDDEN, 'offset': 0}, 'end': None}
+        if c == 'CNT':   # the companion count may not be within the window beside an index block (F2)
+            spec['conditions']['steps']['N'] = {'count': {**COMPANION[1]['count'], 'within': {'span': 10 * YEAR}}}
     return spec
 
 
@@ -705,8 +714,15 @@ def q21(c, on=True):
     return spec
 
 
+def q22(c, on=True):
+    """Step alternatives (W4): the first status epilepticus or febrile seizure, then a sodium channel blocker within 30 days;
+    without the feature, the step's first alternative alone."""
+    return ask(c, [s('A', ALTERNATIVES if on else ALTERNATIVES[0], 'first'), SCB], [after('r', 'A', 'B', 0, 30 * DAY)])
+
+
+ALTERNATIVES = ['status_epilepticus', 'febrile_seizure']
 ROWS = {'Q1': q1, 'Q2': q2, 'Q3': q3, 'Q4': q4, 'Q5': q5, 'Q6': q6, 'Q7': q7, 'Q8': q8, 'Q9': q9, 'Q10': q10, 'Q11': q11,
-        'Q12': q12, 'Q13': q13, 'Q14': q14, 'Q15': q15, 'Q16': q16, 'Q17': q17, 'Q18': q18, 'Q19': q19, 'Q21': q21}
+        'Q12': q12, 'Q13': q13, 'Q14': q14, 'Q15': q15, 'Q16': q16, 'Q17': q17, 'Q18': q18, 'Q19': q19, 'Q21': q21, 'Q22': q22}
 # Rows whose feature, once removed, leaves the request of another row or of none (§6.3): no `without`.
 NO_WITHOUT = ('Q1', 'Q19', 'Q21')
 
@@ -784,22 +800,22 @@ def build_cells():
     for c in ROUTED:
         out['Q4', c, 'from-nth'] = refused(ask(c, [SCB, SEIZURE], [during('d', 'B', 'A')], conds={'B': {'occurrence': {'nth': 2}}}),
                                            'NTH_STEP_HAS_NO_END')
-    # Q6: a relaxation on a gene step; F5 on every route and IX; F3 and F4 on IX.
+    # Q6: a relaxation on a gene step; a negative cost (F5, fixed) on every route and IX; a relaxation on a hidden step (F3 and F4, fixed) on IX.
     for c in ('G', 'GC'):
         out['Q6', c, 'gene-step'] = refused(ask(c, [SEIZURE], [after('r', 'A', 'G')], [widen('G', 'gene:PCDH19', '0.5')], budget='1'),
                                             'GENE_STEP_RELAXATION_UNSUPPORTED')
     for c in ROUTED + ('IX',):
-        out['Q6', c, 'negative-cost'] = cell(f5_request(c), f5_request(c, False))
-    out['Q6', 'IX', 'hidden-step-merged'] = cell(f3_request())
-    out['Q6', 'IX', 'hidden-step-widened'] = cell(f4_request())
-    # Q8: a value condition with a relative one; on a gene step; on a hidden step (F1).
+        out['Q6', c, 'negative-cost'] = refused(f5_request(c), 'INVALID_COST')
+    out['Q6', 'IX', 'hidden-step-merged'] = refused(f3_request(), 'INDEX_STEP_RELAXATION_UNSUPPORTED', 'server')
+    out['Q6', 'IX', 'hidden-step-widened'] = refused(f4_request(), 'INDEX_STEP_RELAXATION_UNSUPPORTED', 'server')
+    # Q8: a value condition with a relative one; on a gene step; on a hidden step (F1, fixed).
     out['Q8', 'RF', 'with-relative'] = refused(ask('RF', [SCB, FREQ], [after('r', 'B', 'M')], conds={'M': {'unit': '/month', 'ge': '4', **RISE}}),
                                                'RELATIVE_WITH_ABSOLUTE')
     for c in ('G', 'GC'):
         spec = ask(c, [SEIZURE], [after('r', 'A', 'G')])
         spec['conditions']['steps']['G'] = {**GENE_COND, 'unit': 'kg', 'ge': '1'}
         out['Q8', c, 'gene-step'] = refused(spec, 'GENE_WITH_OTHER_CONDITION')
-    out['Q8', 'IX', 'hidden-step'] = cell(f1_request())
+    out['Q8', 'IX', 'hidden-step'] = refused(f1_request(), 'INDEX_STEP_VALUE_CONDITION_UNSUPPORTED', 'server')
     # Profile 1.0 on B: Nth, counts and widen_count.
     out['Q10', 'B', 'profile-1.0'] = refused(ask('B', [SEIZURE], conds={'A': {'occurrence': {'nth': 3}}},
                                                  profile='execution-store-conditions-1.0'), 'INVALID_CONDITION')
@@ -824,8 +840,8 @@ def build_cells():
                                                'OCCURRENCE_ON_GENE_STEP')
     out['Q19', 'IX', 'unknown-concept'] = refused(hidden_request('no_such_concept', 'first'), 'INDEX_CONCEPT_UNKNOWN')
     out['Q19', 'IX', 'any-hidden'] = refused(hidden_request('seizure', 'any'), 'INDEX_OCCURRENCE_UNSUPPORTED')
-    # Q12 on IX: F2.
-    out['Q12', 'IX', ''] = cell(f2_request())
+    # Q12 on IX: a count within the window beside an index block (F2, fixed).
+    out['Q12', 'IX', ''] = refused(f2_request(), 'INDEX_WINDOW_COUNT_UNSUPPORTED', 'server')
     # Q14, Q15: B refuses the relative condition; Q15's other sub-cases.
     out['Q14', 'B', ''] = refused(q14('B'), 'INVALID_CONDITION')
     out['Q15', 'B', ''] = refused(q15('B'), 'INVALID_CONDITION')
@@ -852,6 +868,16 @@ def build_cells():
                  crelax=[{'id': 'f', 'kind': 'widen_factor', 'step': 'M', 'cost': '0.5', 'factor': '1.5'}] if row == 'Q15' else None,
                  budget='1' if row == 'Q15' else '0', profile=PROFILES['RF'])
         out[row, 'CNT', ''] = cell(on, control=ask('CNT', [ASM, FREQ], [after('r', 'B', 'M')], profile=PROFILES['RF']))
+    # Q22 (W4): a condition on an alternatives step, on every route that takes conditions; a hidden step with a list.
+    weight_or_height = s('M', ['weight', 'height'])
+    for c in ('B', 'RF', 'C', 'G', 'GC'):
+        out['Q22', c, 'condition-on-step'] = refused(ask(c, [SEIZURE, weight_or_height], [after('r', 'A', 'M')],
+                                                         conds={'M': {'unit': 'kg', 'ge': '15'}}), 'ALTERNATIVES_WITH_CONDITION')
+    out['Q22', 'CNT', 'condition-on-step'] = refused(ask('CNT', [s('A', ALTERNATIVES), SCB], [after('r', 'A', 'B')],
+                                                         conds={'A': {'count': {'at_least': 2, 'within': 'window'}}}),
+                                                     'ALTERNATIVES_WITH_CONDITION')
+    out['Q22', 'IX', 'hidden-step'] = refused(hidden_request(['seizure', 'febrile_seizure'], 'first'),
+                                              'INDEX_ALTERNATIVES_UNSUPPORTED')
     # CNT for the gene step and coded only: the routed profile, with the companion.
     out['Q16', 'CNT', ''] = cell(ask('CNT', [s('A', 'seizure', 'first')], [after('r', 'A', 'G', 0, 5 * YEAR)], gene=True,
                                      profile=PROFILES['G']))
@@ -1049,18 +1075,26 @@ class GridTests(unittest.TestCase):
                     self.assertEqual((sub_query['relaxations'], sub_query['budget']), ([], '0'))
                     self.assertNotIn('relaxations', sub_conditions or {})
 
-    def test_the_findings_are_where_the_grid_says(self):
-        found = {k: v for k, v in self.table.items() if kind(v) == 'F'}
-        self.assertEqual(found, {('Q6', 'IX', 'hidden-step-merged'): 'F3', ('Q6', 'IX', 'hidden-step-widened'): 'F4',
-                                 ('Q8', 'IX', 'hidden-step'): 'F1', ('Q12', 'IX', ''): 'F2',
-                                 **{('Q6', c, 'negative-cost'): 'F5' for c in ROUTED + ('IX',)}})
+    def test_no_finding_is_left_in_the_grid(self):
+        """W4 fixed F1 to F7: every one is now a refusal by name, so the grid holds no `Fn` token."""
+        self.assertEqual({k: v for k, v in self.table.items() if kind(v) == 'F'}, {})
 
-    # --- the findings, pinned as they are today (roadmap W4 fixes them)
+    # --- the findings, fixed by roadmap W4: each refusal is pinned
 
-    def test_f1_a_value_condition_on_a_hidden_step_is_ignored_by_the_narrowing(self):
+    def test_f1_a_value_condition_on_a_hidden_step_is_refused(self):
+        """F1 (doc §5), fixed: `check_request` refuses a value condition on a step the index block names,
+        INDEX_STEP_VALUE_CONDITION_UNSUPPORTED (`by: server`); the narrowing read only the step's occurrence. Without the
+        block the same request is answered, and a condition that carries only `occurrence` on the hidden step is unchanged."""
         spec = cells()['Q8', 'IX', 'hidden-step']['spec']
-        diff = changed(answer(without_index(spec)), answer(spec))
-        self.assertTrue(any(a == 'exact' and b == 'none' for a, b in diff.values()), fixed('F1'))
+        self.assertEqual(refusal(spec), ('INDEX_STEP_VALUE_CONDITION_UNSUPPORTED', 'server'))
+        self.assertIsNone(refusal(without_index(spec)))
+        for key, value in (('eq', '15'), ('gt', '15'), ('lt', '15'), ('le', '15'), ('unit', 'kg')):
+            other = copy.deepcopy(spec)
+            other['conditions']['steps']['@index_end'] = {'unit': 'kg', key: value}
+            self.assertEqual(refusal(other), ('INDEX_STEP_VALUE_CONDITION_UNSUPPORTED', 'server'), key)
+        plain = copy.deepcopy(spec)
+        plain['conditions']['steps']['@index_end'] = {'occurrence': {'nth': 1}}
+        self.assertNotEqual((refusal(plain) or ('',))[0], 'INDEX_STEP_VALUE_CONDITION_UNSUPPORTED')
 
     def test_f1_also_with_an_nth_hidden_end_step(self):
         """Review probe f1b: an Nth-2 hidden END step with a value condition."""
@@ -1068,32 +1102,44 @@ class GridTests(unittest.TestCase):
                    [after('r', 'A', '@index_end'), after('index:followed', '@index_end', 'END')],
                    conds={'@index_end': {'occurrence': {'nth': 2}, 'unit': '/month', 'ge': '6'}})
         spec['index'] = {'rule': 'index_anchor_v1', 'start': None, 'end': {'step': '@index_end', 'offset': 0}}
-        diff = changed(answer(without_index(spec)), answer(spec))
-        self.assertTrue(any(a == 'exact' and b == 'none' for a, b in diff.values()), fixed('F1'))
+        self.assertEqual(refusal(spec), ('INDEX_STEP_VALUE_CONDITION_UNSUPPORTED', 'server'))
+        self.assertIsNone(refusal(without_index(spec)))
 
-    def test_f2_a_count_within_the_window_reads_the_narrowed_hull(self):
+    def test_f2_a_count_within_the_window_beside_an_index_block_is_refused(self):
+        """F2 (doc §5), fixed: `check_request` refuses `count.within: "window"` with an `index` block,
+        INDEX_WINDOW_COUNT_UNSUPPORTED (`by: server`); without the block the same request is answered, and a count within a
+        span is still answered beside the block."""
         spec = cells()['Q12', 'IX', '']['spec']
-        diff = changed(answer(without_index(spec)), answer(spec))
-        self.assertTrue(any(a == 'exact' and b in ('none', 'possible') for a, b in diff.values()), fixed('F2'))
+        self.assertEqual(refusal(spec), ('INDEX_WINDOW_COUNT_UNSUPPORTED', 'server'))
+        self.assertIsNone(refusal(without_index(spec)))
 
-    def test_f3_a_relaxation_on_a_merged_hidden_step_is_refused_under_another_code(self):
+    def test_f3_a_relaxation_on_a_merged_hidden_step_is_refused_by_its_own_name(self):
+        """F3 (doc §5), fixed: `check_request` refuses it, INDEX_STEP_RELAXATION_UNSUPPORTED (`by: server`), where the engine
+        refused the rewritten request INVALID_RELAXATION_FIELDS (`by: store`); without the block it is answered."""
         spec = cells()['Q6', 'IX', 'hidden-step-merged']['spec']
-        self.assertEqual(refusal(spec), ('INVALID_RELAXATION_FIELDS', 'store'), fixed('F3'))
-        self.assertIsNone(refusal(without_index(spec)), fixed('F3'))
+        self.assertEqual(refusal(spec), ('INDEX_STEP_RELAXATION_UNSUPPORTED', 'server'))
+        self.assertIsNone(refusal(without_index(spec)))
 
-    def test_f4_a_widened_hidden_step_is_ignored_by_the_narrowing(self):
+    def test_f4_a_widened_hidden_step_is_refused(self):
+        """F4 (doc §5), fixed: the same refusal for a `widen_concept` the hull's range would ignore; without the block it is
+        answered. A condition relaxation naming a hidden step is refused too, and a relaxation on a user step is not."""
         spec = cells()['Q6', 'IX', 'hidden-step-widened']['spec']
-        diff = changed(answer(without_index(spec)), answer(spec))
-        self.assertTrue(any(a == 'relaxed' and b == 'excluded' for a, b in diff.values()), fixed('F4'))
-        self.assertIsNone(refusal(spec))
+        self.assertEqual(refusal(spec), ('INDEX_STEP_RELAXATION_UNSUPPORTED', 'server'))
+        self.assertIsNone(refusal(without_index(spec)))
+        both = copy.deepcopy(spec)
+        both['query']['relaxations'] = []
+        both['conditions'] = {'profile': PROFILES['B'], 'steps': {},
+                              'relaxations': [{'id': 'v', 'kind': 'widen_value', 'step': HIDDEN, 'cost': '0.5', 'unit': 'kg', 'ge': '1'}]}
+        self.assertEqual(refusal(both), ('INDEX_STEP_RELAXATION_UNSUPPORTED', 'server'))
+        user = copy.deepcopy(spec)
+        user['query']['relaxations'][0]['step'] = 'X'
+        self.assertNotEqual((refusal(user) or ('',))[0], 'INDEX_STEP_RELAXATION_UNSUPPORTED')
 
-    def test_f5_a_negative_cost_buys_a_relaxation_above_the_budget(self):
-        """At budget '0', an `extend_max` of cost 1 is applied once a `widen_concept` of cost -1 stands beside it."""
+    def test_f5_a_negative_cost_no_longer_buys_a_relaxation_above_the_budget(self):
+        """At budget '0', a `widen_concept` of cost -1 beside an `extend_max` of cost 1 is refused on every route; without it
+        the `extend_max` is not tried, and the request is answered."""
         for c in ROUTED + ('IX',):
             with self.subTest(c):
-                cell_ = cells()['Q6', c, 'negative-cost']
-                got, alone = answer(cell_['spec']), answer(cell_['without'])
-                bought = [r for r in got['results'] if r['status'] == 'relaxed' and 'x' in r['relaxations']]
-                self.assertTrue(bought, fixed('F5'))
-                self.assertTrue(all(r['cost'] == '0' for r in bought), fixed('F5'))
-                self.assertFalse([r for r in alone['results'] if r['status'] == 'relaxed'], fixed('F5'))
+                self.assertEqual(refusal(f5_request(c)), ('INVALID_COST', 'store'))
+                alone = answer(f5_request(c, False))
+                self.assertFalse([r for r in alone['results'] if r['status'] == 'relaxed'])

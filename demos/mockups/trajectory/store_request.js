@@ -86,6 +86,10 @@ const GENE_CODED_PROFILE = 'execution-store-conditions-gene-coded-1.0';
 const jointGenes = options => codedOnlyMode(options) === 'store'
   && (options.geneCodedOnly === undefined ? STORE_GENE_CODED_ONLY : options.geneCodedOnly);
 const derivedOcc = n => (n.occ === 'nth' || n.occ === 'nth_last') && Math.max(1, +n.n || 1) > 1;
+// W4: the translator's own copies of app.js's alternatives helpers. Producers that pair this file with main's
+// app.js (d46_windows, d47_page, d52_anchor) must still load it; distinct names avoid a redeclaration beside app.js.
+const storeStepConcepts = n => [n.concept, ...(n.or || [])];
+const storeHasOr = n => Array.isArray(n.or) && n.or.length > 0;
 // D33: the page's rise and fall rule (shared/core.js, measureEvents) in the store's terms.
 const RELATIVE_PREVIOUS = 2, RELATIVE_WITHIN_DAYS = 75;
 const relativeFloor = cond => cond === 'rise' ? '1' : '0.000000001';
@@ -98,6 +102,9 @@ function storeRefusals(def, freeText, options = {}) {
   const genes = options.genes === undefined ? STORE_GENES : options.genes;
   for (const n of def.nodes) {
     const kind = stepKind(n);
+    // W4: an "or" step is a plain list of concepts. The page's `analyse` refuses these shapes first; the store refuses them too.
+    if (storeHasOr(n) && (kind === 'gene' || kind === 'measure' || n.occ === 'count' || derivedOcc(n)))
+      throw new StoreRefusal('ALTERNATIVES_WITH_CONDITION', n.id);
     if (kind === 'gene' && !genes) throw new StoreRefusal('GENE_CLASSIFICATION_UNSUPPORTED', n.id);
     if (kind === 'gene' && n.occ && n.occ !== 'any') throw new StoreRefusal('OCCURRENCE_ON_GENE_STEP', n.id);
     if (kind === 'gene' && freeText === 'off' && !jointGenes(options)) throw new StoreRefusal('GENE_WITH_CODED_ONLY_UNSUPPORTED', n.id);
@@ -134,7 +141,10 @@ function baseRequest(def, freeText, pids, options) {
     const kind = stepKind(n);
     let occurrence = kind === 'measure' || n.occ === 'count' ? 'any' : (n.occ || 'any');
     if (occurrence === 'nth' || occurrence === 'nth_last') occurrence = derivedOcc(n) ? 'any' : (occurrence === 'nth' ? 'first' : 'last');
-    return {id: n.id, concept: n.concept, occurrence};
+    // W4: only here is the array written: the sorted distinct alternatives (the store reads a list as a set).
+    // A list only when at least two distinct alternatives remain; otherwise the step's own concept, as a string.
+    const alts = [...new Set(storeStepConcepts(n).filter(Boolean))].sort();
+    return {id: n.id, concept: alts.length >= 2 ? alts : n.concept, occurrence};
   });
   const steps11 = {}, relax11 = [], relaxations = [], valueRelax = [];
   for (const n of def.nodes) {

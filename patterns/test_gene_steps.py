@@ -502,18 +502,18 @@ class ModuleBoundaryTests(unittest.TestCase):
     """D38: gene steps live in a module that builds never load; every other request is the relative module's answer."""
 
     COPIED = {  # the functions this module copies or builds on, as they were when it was written (e682817)
-        'store_conditions_relative.Request.__init__': '4ee2cfcbd2b09dfc018c07541ee26cfc02d0bd23b1c71f056a0e9f4b7697aa01',
+        'store_conditions_relative.Request.__init__': 'd01ed2437663ac29727a348777ff2b036c6ca9d2113bae21fc28635416ccfa3c',
         'store_conditions_relative.Request.describe_derived': '86ac8dbcec41bd159c0ec272b8031d73a1c7b3be54c73b97c2d93e78830ecdf4',
-        'store_conditions_relative._candidates': 'aa1edf2a8cf3c2a3996844e2ed22a6836759bc7d17400751ee156c3cb4257b5e',
-        'store_conditions_relative._derived_chunk': '4acb5558dfc794ec7f1432ee9b5841d64fa9fb42c609715245be3644fbdeed61',
+        'store_conditions_relative._candidates': '6c92290a661b47e9bac14da6edd0489fff6489cf08ac0fdc7a839e08d4d826ab',
+        'store_conditions_relative._derived_chunk': '93bf9dd0897820a8907ad098ee90c736b590ade990adbcb28c1fdfde077f7c45',
         'store_conditions_relative._match_derived_chunk': '79c7e419d93989f345499770d0048dcc93b6e09f83308d40f32049b4e3bdc257',
         'store_conditions_relative._derived_reach': '21aa453ee3f9f70072c6eb91c5a56a2a0adfce0125c0798416dbf27a6c19fd6f',
-        'store_conditions_relative._worker_unit': 'f5c58944a229d1a9b91bd3b00ca70507c5e9b09883faa6592a77fc3f6f7cd55b',
+        'store_conditions_relative._worker_unit': '416415ac877feab8bfe09b22b0923f5cc57242e68a3eab83589aa9f9cb41554b',
         'store_conditions_relative._run': '8cb4044758cf408e05a4060c7867202da8a0184384542d539ade7e36c85b72e8',
-        'store_conditions_relative.match': '7090b8dbed6afc0f35784df33466367ab798486f04456573970d11e8c35864aa',
+        'store_conditions_relative.match': '3058a7c92ab235aeaca154b7a6361c18f8c9ced05d7f816c9ceaa9390af3cf30',
         'store_conditions_relative.match_context': '440b9ab9d76c51b58701f3ff9d8f4aac477d09b374cf82657a5342befcdaca93',
         'store_conditions_relative.derive_patient': 'f9cd8cba1b5703139623644846d179b1b37bffe9000d32403014114aefcb1999',
-        'execution_store._prune': 'ee5bcab69b7fc71f85c370bfc01600b0fee14652509ef98cddb5e41464b4e67d',
+        'execution_store._prune': '1557b80597c0911b7339eaf1586f0ee2316c30cfbced8c6a5e391dfefe9f2f56',
         # D42: the copy with the gene recorders moved to `store_conditions_coded._comparability`, which this module
         # calls (pinned there too); the original is unchanged, so the pin is.
         'execution_store._comparability': 'b16a9f9e578f2ae7f9d6f41a496b1134190d209da26c6ec03ec9b0ee8fcac729',

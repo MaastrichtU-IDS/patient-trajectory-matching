@@ -100,9 +100,10 @@ class Request(rc.Request):
         else:
             if conditions.get('relaxations', []) != []:
                 raise es.StoreError('INVALID_CONDITIONS', 'relaxations without a conditioned step')
+            es.refuse_alternatives(query, {})  # W4
             self.tags, self.derived, self.kinds, self.step_n = {}, {}, {}, {}
-            self.query = tg.validate_query(copy.deepcopy(query))
-            per_step = es._step_concepts(self.query)
+            self.query = tg.validate_query(es.compiled_copy(self, query))
+            per_step = es._step_concepts(self.query, alternatives=self.alternatives)
             self.load = {sid: list(cs) for sid, cs in per_step.items()}
             self.base = {sid: list(cs) for sid, cs in per_step.items()}
             self.used, self.derived_used = {}, {}
@@ -137,11 +138,12 @@ def _left_out(store, idxs, kinds):
     return out
 
 
-def _load_kept(store, idxs, per_step, linked, tags, kinds, derived=False):
+def _load_kept(store, idxs, per_step, linked, tags, kinds, derived=False, alternatives=None):
     """(`execution_store._load_events` with every left-out event dropped, {patient_idx: left-out ids}). A patient
     sharing variables keeps every kept event, as the store loads it (D24). `_D39_DEFECT == 'mention_read'` leaves the
-    left-out events in on the path without derived steps."""
-    events = es._load_events(store, idxs, per_step, linked, tags) if tags else es._load_events(store, idxs, per_step, linked)
+    left-out events in on the path without derived steps. `alternatives`: the request's (W4), passed to the load."""
+    events = (es._load_events(store, idxs, per_step, linked, tags, alternatives=alternatives) if tags
+              else es._load_events(store, idxs, per_step, linked, alternatives=alternatives))
     gone = _left_out(store, idxs, kinds)
     if _D39_DEFECT == 'mention_read' and not derived:
         return events, gone
@@ -161,11 +163,13 @@ def derived_inputs(store, request, idxs, linked, kinds):
     function's loads. A hook of the kinds a request leaves out, shared by profile 1.3 and the gene module (the gene
     profile with none, the joint profile with its own; D42)."""
     if kinds:
-        events, gone = _load_kept(store, idxs, request.load, linked, request.used, kinds, derived=True)
+        events, gone = _load_kept(store, idxs, request.load, linked, request.used, kinds, derived=True,
+                                  alternatives=getattr(request, 'alternatives', {}))
     else:
         tags = request.used
-        events = (es._load_events(store, idxs, request.load, linked, tags) if tags
-                  else es._load_events(store, idxs, request.load, linked))
+        alternatives = getattr(request, 'alternatives', {})
+        events = (es._load_events(store, idxs, request.load, linked, tags, alternatives=alternatives) if tags
+                  else es._load_events(store, idxs, request.load, linked, alternatives=alternatives))
         gone = {}
     mentions = es._mentions(store, idxs)
     readings = rc._readings(store, idxs, request) if request.relative else {}
@@ -190,7 +194,7 @@ def _match_derived_chunk(store, pq, request, idxs, pids, windows, linked):
 
 def _match_plain_chunk(store, pq, request, per_step, idxs, pids, windows, linked):
     tags = request.used
-    events, _ = _load_kept(store, idxs, per_step, linked, tags, request.exclude)
+    events, _ = _load_kept(store, idxs, per_step, linked, tags, request.exclude, alternatives=request.alternatives)
     return [(idx, tg.match_prepared(pq, {'patient_id': pid, 'window': w, 'events': events.get(idx, [])}, trusted=True))
             for idx, pid, w in zip(idxs, pids, windows)]
 
@@ -237,7 +241,7 @@ def _refine(store, survivors, request):
     event of its unit tag (`_D39_DEFECT == 'filter_own_concept'` reads each step's own concept only). A gene tag (D42,
     the joint profile) needs nothing more: the gene module's filter took the patients with a finding, an event of a kind
     the snapshot declares gene reports, which a request may not leave out."""
-    per_step = es._step_concepts(request.query)
+    per_step = es._step_concepts(request.query, alternatives=request.alternatives)
     if _D39_DEFECT == 'filter_own_concept':
         per_step = {s['id']: [s['concept']] for s in request.query['steps']}
     need = {}  # engine concept -> (what is counted, at least), or None where the filter's own test suffices
@@ -436,7 +440,7 @@ def _worker_unit(unit):
         if _W.get('key') != key:
             request = Request(query, conditions)
             pq = tg.PreparedQuery(request.query)
-            _W.update(key=key, pq=pq, per_step=es._step_concepts(pq.query), request=request)
+            _W.update(key=key, pq=pq, per_step=es._step_concepts(pq.query, alternatives=request.alternatives), request=request)
         pq, per_step, request, store = _W['pq'], _W['per_step'], _W['request'], es._W['store']
         if request.derived:
             return ('ok', _match_derived_chunk(store, pq, request, idxs, pids, windows, linked), es._peak_rss())
@@ -505,7 +509,7 @@ def match(store, query, windows, detail='full', chunk=es.CHUNK_PATIENTS, workers
         windows_by_idx[idx] = w
     pid_of = dict(patients)
     found = _candidates(store, pq, request)
-    per_step = es._step_concepts(query) if not derived else request.load  # D32: a derived tag by what it counts
+    per_step = es._step_concepts(query, alternatives=request.alternatives) if not derived else request.load  # D32
     # The concepts each step's engine concepts stand for (a tag by its concept): what excluded records are matched by.
     base = request.base
     live = [i for i in found['patient_idx'] if windows_by_idx[i] is not None]
@@ -514,10 +518,12 @@ def match(store, query, windows, detail='full', chunk=es.CHUNK_PATIENTS, workers
     if es._PRUNE:
         # The summaries cover every event, kept or not, so they bound the kept events: a pruned candidate's `none` is
         # the engine's own over kept events (D25's argument, unchanged).
+        alternatives = request.alternatives
         if derived:
-            pruned = es._prune(store, pq, live, windows_by_idx, tags=tags, derived=request.derived_used)
+            pruned = es._prune(store, pq, live, windows_by_idx, tags=tags, derived=request.derived_used, alternatives=alternatives)
         else:
-            pruned = es._prune(store, pq, live, windows_by_idx, tags=tags) if tags else es._prune(store, pq, live, windows_by_idx)
+            pruned = (es._prune(store, pq, live, windows_by_idx, tags=tags, alternatives=alternatives) if tags
+                      else es._prune(store, pq, live, windows_by_idx, alternatives=alternatives))
         for idx in pruned:
             results[idx] = es._NONE(pid_of[idx])
         parts = [kept for part in parts if (kept := [i for i in part if i not in pruned])]

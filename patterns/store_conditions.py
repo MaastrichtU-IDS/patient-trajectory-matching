@@ -60,8 +60,31 @@ def _counts(conditions):
     return counts if counts.has_counts(conditions) else None
 
 
+def reserved_concepts(query, conditions=None):
+    """W4 (R2-4): in a request whose steps list alternatives, a string concept beginning `any-of:` (a step's, an
+    alternative, a widening's, or one named in the conditions' relaxations) is refused `RESERVED_CONCEPT_PREFIX`, on the
+    request as sent, before routing: the gene and coded routes compile the list to its name before the engine sees the
+    query, so the engine's own check (`trajectory_graph.validate_query`) does not reach them. A request without
+    alternatives, or one malformed in another way, passes untouched, for the module that answers it to judge."""
+    if not es.has_alternatives(query):
+        return
+    from . import trajectory_graph as tg
+    named = []
+    for s in query['steps']:
+        c = s.get('concept') if isinstance(s, dict) else None
+        named += c if type(c) is list else [c]
+    lists = [query.get('relaxations'), conditions.get('relaxations') if isinstance(conditions, dict) else None]
+    for x in (x for xs in lists if isinstance(xs, list) for x in xs):
+        if isinstance(x, dict):
+            named.append(x.get('concept'))
+    if any(type(c) is str and c.startswith(tg.ALTERNATIVES_PREFIX) for c in named):
+        raise es.StoreError('RESERVED_CONCEPT_PREFIX', tg.ALTERNATIVES_PREFIX)
+
+
 def match(store, query, windows, detail='full', chunk=es.CHUNK_PATIENTS, workers=1, conditions=None):
-    """The store's answer to a match request, by the module its profile names (with D43's post-pass for counts)."""
+    """The store's answer to a match request, by the module its profile names (with D43's post-pass for counts).
+    W4: the reserved prefix is refused first (`reserved_concepts`)."""
+    reserved_concepts(query, conditions)
     out = _module(conditions).match(store, query, windows, detail, chunk, workers, conditions)
     counts = _counts(conditions)  # D43
     return out if counts is None else counts.post_pass(store, query, windows, chunk, conditions, out, workers)

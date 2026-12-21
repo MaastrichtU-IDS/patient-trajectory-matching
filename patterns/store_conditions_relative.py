@@ -127,6 +127,7 @@ class Request(es.Request):
         unknown = sorted(str(k) for k in set(given) - set(steps))
         if unknown:
             raise es.StoreError('UNKNOWN_CONDITION_STEP', ', '.join(unknown))
+        es.refuse_alternatives(query, given)  # W4
         own, derived_of = {}, {}
         relative_ok = self.profile == CONDITIONS_PROFILE_1_2
         allowed = es._VALUE_KEYS | {'occurrence', 'count'} | ({'relative'} if relative_ok else set())
@@ -154,7 +155,7 @@ class Request(es.Request):
             name = es.tag_name(concept, condition)
             self.tags[name] = (concept, condition)
             return name
-        compiled = copy.deepcopy(query)
+        compiled = es.compiled_copy(self, query)  # W4: a step's alternatives become their name; `self.alternatives`
         for step in compiled['steps']:
             if step['id'] in own:
                 step['concept'] = tag(steps[step['id']]['concept'], own[step['id']])
@@ -267,7 +268,7 @@ class Request(es.Request):
             compiled['relaxations'] = relaxations
         self.query = tg.validate_query(compiled)
         self.conditions = conditions
-        per_step = es._step_concepts(self.query)
+        per_step = es._step_concepts(self.query, alternatives=self.alternatives)
         # What each engine concept is loaded by: a derived tag by the concept or value tag it counts.
         self.load = {sid: list(dict.fromkeys(self.derived[c]['concept'] if c in self.derived else c for c in cs))
                      for sid, cs in per_step.items()}
@@ -635,7 +636,7 @@ def _derived_patients(store, name, request):
 def _candidates(store, pq, request=None):
     """`execution_store._candidates`, reading a relative tag's patients by `_derived_patients` above."""
     query = pq.query
-    per_step = es._step_concepts(query)
+    per_step = es._step_concepts(query, alternatives=None if request is None else request.alternatives)
     base = per_step if request is None else request.base
     es._known(store, sorted({c for cs in base.values() for c in cs}))
     es._visible_to_exclusions(store, sorted({c for cs in base.values() for c in cs}))
@@ -720,8 +721,8 @@ def _derived_chunk(store, request, idxs, pids, windows, linked):
     """Each candidate's `Derived` (D32), from its loaded events: the request's plain concepts and value tags, the
     concepts and value tags its derived tags count included; with a relative condition (D33), its readings too."""
     tags = request.used
-    events = (es._load_events(store, idxs, request.load, linked, tags) if tags
-              else es._load_events(store, idxs, request.load, linked))
+    events = (es._load_events(store, idxs, request.load, linked, tags, alternatives=request.alternatives) if tags
+              else es._load_events(store, idxs, request.load, linked, alternatives=request.alternatives))
     mentions = es._mentions(store, idxs)
     readings = _readings(store, idxs, request) if request.relative else {}
     return [(idx, derive_patient(request, pid, w, events.get(idx, []), mentions.get(idx, set()), readings.get(idx)))
@@ -782,13 +783,13 @@ def _worker_unit(unit):
         if _W.get('key') != key:
             request = Request(query, conditions)
             pq = tg.PreparedQuery(request.query)
-            _W.update(key=key, pq=pq, per_step=es._step_concepts(pq.query), request=request)
+            _W.update(key=key, pq=pq, per_step=es._step_concepts(pq.query, alternatives=request.alternatives), request=request)
         pq, per_step, request, store = _W['pq'], _W['per_step'], _W['request'], es._W['store']
         if request.derived:
             return ('ok', _match_derived_chunk(store, pq, request, idxs, pids, windows, linked), es._peak_rss())
         tags = request.used
-        events = (es._load_events(store, idxs, per_step, linked, tags) if tags
-                  else es._load_events(store, idxs, per_step, linked))
+        events = (es._load_events(store, idxs, per_step, linked, tags, alternatives=request.alternatives) if tags
+                  else es._load_events(store, idxs, per_step, linked, alternatives=request.alternatives))
         out = [(idx, tg.match_prepared(pq, {'patient_id': pid, 'window': w, 'events': events.get(idx, [])}, trusted=True))
                for idx, pid, w in zip(idxs, pids, windows)]
         return ('ok', out, es._peak_rss())
@@ -857,7 +858,7 @@ def match(store, query, windows, detail='full', chunk=es.CHUNK_PATIENTS, workers
         windows_by_idx[idx] = w
     pid_of = dict(patients)
     found = _candidates(store, pq, request)
-    per_step = es._step_concepts(query) if not derived else request.load  # D32: a derived tag by what it counts
+    per_step = es._step_concepts(query, alternatives=request.alternatives) if not derived else request.load  # D32
     # The concepts each step's engine concepts stand for (a tag by its concept): what excluded records are matched by.
     base = request.base
     live = [i for i in found['patient_idx'] if windows_by_idx[i] is not None]
@@ -865,10 +866,12 @@ def match(store, query, windows, detail='full', chunk=es.CHUNK_PATIENTS, workers
     parts = [live[k:k + chunk] for k in range(0, len(live), chunk)]
     if es._PRUNE:
         # Candidates the posting summaries prove `none` get the engine's own `none`, and no events are loaded (D25).
+        alternatives = request.alternatives
         if derived:
-            pruned = es._prune(store, pq, live, windows_by_idx, tags=tags, derived=request.derived_used)
+            pruned = es._prune(store, pq, live, windows_by_idx, tags=tags, derived=request.derived_used, alternatives=alternatives)
         else:
-            pruned = es._prune(store, pq, live, windows_by_idx, tags=tags) if tags else es._prune(store, pq, live, windows_by_idx)
+            pruned = (es._prune(store, pq, live, windows_by_idx, tags=tags, alternatives=alternatives) if tags
+                      else es._prune(store, pq, live, windows_by_idx, alternatives=alternatives))
         for idx in pruned:
             results[idx] = es._NONE(pid_of[idx])
         parts = [kept for part in parts if (kept := [i for i in part if i not in pruned])]
@@ -885,7 +888,8 @@ def match(store, query, windows, detail='full', chunk=es.CHUNK_PATIENTS, workers
     else:
         for part in parts:
             mine = [i for i in part if i in linked]
-            events = es._load_events(store, part, per_step, mine, tags) if tags else es._load_events(store, part, per_step, mine)
+            events = (es._load_events(store, part, per_step, mine, tags, alternatives=request.alternatives) if tags
+                      else es._load_events(store, part, per_step, mine, alternatives=request.alternatives))
             for idx in part:
                 results[idx] = tg.match_prepared(
                     pq, {'patient_id': pid_of[idx], 'window': windows_by_idx[idx], 'events': events.get(idx, [])}, trusted=True)

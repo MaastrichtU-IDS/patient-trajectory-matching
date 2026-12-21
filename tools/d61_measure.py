@@ -566,8 +566,10 @@ class Served:
         (rule 1: the answer is equal, by code when it is a refusal); both refusing with one code is no failure."""
         error = self.module.RequestError
         plain = flagged = plain_code = flagged_code = None
+        self.plain_seen = {}
         try:
-            plain = self.match(spec)
+            with capture_main() as self.plain_seen:     # W4: the plain answer's context and snapshot identity (`result_sha256`)
+                plain = self.match(spec)
         except error as e:
             plain_code = refusal(e)
         try:
@@ -893,23 +895,86 @@ def strip_partial(answer):
     return out
 
 
-def result_sha256(answer):
-    """The digest of what an answer holds that must not move: results, counts, context_id and the index block."""
-    body = {'results': answer['results'], 'counts': answer['counts'], 'context_id': answer['context_id'], 'index': answer.get('index')}
+def result_sha256(answer, context=None, identity=None):
+    """The digest of what an answer holds that must not move: its results, counts and index block; with `context`, the store-level
+    match context of the request's main call (`capture_main`) minus `artifacts` and `snapshot_id`; with `identity`, the snapshot's
+    builder-free identity (`builder_free_identity`).
+
+    W4 (amendment (a), plan 2.7): `context_id` digests the engine's artifact digests and the snapshot id, and the snapshot id
+    digests the builder's own source (`execution_store.snapshot_identity`), so an edit to either moves `context_id` with no change
+    in what the answer depends on. The digest therefore takes the context without those two keys, and in place of the snapshot id
+    what names the snapshot's content: profile, input digest, closure version and each table's rows and content digest. The
+    artifact digests stay bound by the reports' `artifacts` maps. Called with `answer` alone (an answer compared with another from
+    the same code, as `check_unchanged` compares the flagged answer with the plain one), the digest is of the answer's results,
+    counts and index alone; `unchanged` and its merge-base child `_digests` always pass both captures."""
+    body = {'results': answer['results'], 'counts': answer['counts'], 'index': answer.get('index')}
+    if context is not None:
+        body['context'] = {k: v for k, v in context.items() if k not in CONTEXT_EXCLUDE}
+    if identity is not None:
+        body['identity'] = identity
     return hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
 
 
-def check_unchanged(spec, plain, flagged, base_sha=None):
+# W4: the context keys a code edit moves with nothing the answer depends on changed (`result_sha256`). The engine's artifact
+# digests (`execution_store.ENGINE_ARTIFACTS`) and the snapshot id, which digests the builder's artifacts.
+CONTEXT_EXCLUDE = ('artifacts', 'snapshot_id')
+
+
+def builder_free_identity(manifest):
+    """`execution_store.snapshot_identity`'s inputs without `builder_artifacts`: the profile, the canonical input digest, the closure
+    version and each table's rows and content digest, read from the opened store's manifest. Equal for two snapshots built from the
+    same input with the same table contents by builders that differ only in their source (W4, plan 2.8)."""
+    return {'profile': manifest['profile'], 'input_digest': manifest['input_digest'], 'closure_version': manifest['closure_version'],
+            'tables': {n: {'rows': t['rows'], 'content_digest': t['content_digest']} for n, t in sorted(manifest['tables'].items())}}
+
+
+@contextlib.contextmanager
+def capture_main():
+    """W4 (amendment (a)): `patterns.store_conditions.match` wrapped for the duration, so that the store-level result of the first
+    call (the request's main match; `TrajectoryStore.match` calls it before any partial sub-request, `store_trajectory.py`) is
+    recorded, which the served answer does not carry (it keeps only `context_id`). Yields a dict that holds, after the call,
+    `context` (that result's `context`), `identity` (`builder_free_identity` of the store matched) and `query` (the query matched,
+    index-simplified when the request has an index block). The module attribute is read at call time by every caller, so the wrap
+    is seen by the served path. With no `patterns.store_conditions` importable (a stub merge base in the tests) nothing is wrapped
+    and the dict stays empty, so the digest is the one-argument form and differs from a captured one: a missing capture fails the
+    comparison, never passes it."""
+    seen = {}
+    try:
+        from patterns import store_conditions as sc
+    except ImportError:
+        yield seen
+        return
+    original = sc.match
+
+    def wrapped(store, query, windows, *args, **kwargs):
+        out = original(store, query, windows, *args, **kwargs)
+        if 'context' not in seen:
+            seen.update(context=out.get('context'), identity=builder_free_identity(store.manifest), query=query)
+        return out
+    sc.match = wrapped
+    try:
+        yield seen
+    finally:
+        sc.match = original
+
+
+def captured_sha256(answer, seen):
+    """`result_sha256` of `answer` with what `capture_main` recorded for it (the one-argument form when nothing was)."""
+    return result_sha256(answer, seen.get('context'), seen.get('identity'))
+
+
+def check_unchanged(spec, plain, flagged, base_sha=None, seen=None):
     """Rule 1 for one request: the flagged answer minus the partial's fields against the plain answer (`result_sha256`), the
     plain answer against the merge base's digest when given, and `partial` on exactly the none and not_comparable results
-    with a window in a request of at least two counted steps. Returns failures as (check, detail)."""
+    with a window in a request of at least two counted steps. Returns failures as (check, detail). W4: `seen` is what
+    `capture_main` recorded for the plain answer; the merge base's digest is compared with `captured_sha256(plain, seen)`."""
     fails = []
     if result_sha256(strip_partial(flagged)) != result_sha256(plain):
         fails.append(('the answer with the flag, minus the partial, differs from the answer without it', ''))
     stripped, original = strip_partial(flagged), {k: v for k, v in plain.items() if k != 'elapsed_ms'}
     if {k: v for k, v in stripped.items() if k != 'elapsed_ms'} != original:
         fails.append(('a field other than the result digest differs with the flag', ''))
-    if base_sha is not None and result_sha256(plain) != base_sha:
+    if base_sha is not None and captured_sha256(plain, seen or {}) != base_sha:
         fails.append(('the answer differs from the merge base\'s', ''))
     hidden = hidden_of(spec)
     steps = [s for s in spec['query']['steps'] if s['id'] not in hidden and s['id'] not in anchor_steps(spec['query'], spec.get('conditions'), hidden)]
@@ -952,6 +1017,7 @@ def unchanged_of(cohorts, base=None, budget=None):
         for case in cases:
             spec = clamp_budget(spec_of(case), budget)
             plain, flagged, failure, code = served.pair(spec)
+            seen = getattr(served, 'plain_seen', None) or {}     # W4: what `capture_main` recorded for the plain answer
             if failure:
                 fails[failure[0]] += 1
                 continue
@@ -968,8 +1034,8 @@ def unchanged_of(cohorts, base=None, budget=None):
                 compared += 1
                 if sha is None:
                     fails['the merge base refused or lacks this request'] += 1
-                    sha = result_sha256(plain)
-            for check, detail in check_unchanged(spec, plain, flagged, sha):
+                    sha = captured_sha256(plain, seen)
+            for check, detail in check_unchanged(spec, plain, flagged, sha, seen):
                 fails[check] += 1
                 if len(examples) < 20:
                     examples.append([name, case['name'], check, detail])
@@ -1014,6 +1080,9 @@ def _digests(inp, out):
     sys.path[:0] = [str(root), str(root / 'demos/mockups')]
     import store_trajectory
     assert Path(store_trajectory.__file__).resolve().is_relative_to(root.resolve()), 'the base code was not the code imported'
+    if (root / 'patterns/store_conditions.py').is_file():     # W4: `capture_main` wraps the merge base's entry, not this tree's
+        from patterns import store_conditions
+        assert Path(store_conditions.__file__).resolve().is_relative_to(root.resolve()), 'the base store_conditions was not imported'
     answers, budget = {}, data.get('budget')     # D61c: the same clamp as the branch side's, before both matches
     for name, path in data['cohorts'].items():
         store = store_trajectory.TrajectoryStore(cohort=path, root=Path(data['tmp']) / f'root-{name}').start()
@@ -1021,7 +1090,9 @@ def _digests(inp, out):
         for case in data['cases'][name]:
             spec = clamp_budget(spec_of(case), budget)
             try:
-                answers[f"{name}|{case['name']}"] = {'sha': result_sha256(store.match(spec))}
+                with capture_main() as seen:     # W4: the merge base's own `store_conditions.match`, wrapped as on the branch side
+                    plain = store.match(spec)
+                answers[f"{name}|{case['name']}"] = {'sha': captured_sha256(plain, seen)}
                 flagged = store.match({**spec, 'partial': True})
                 if 'partial_counts' in flagged:       # a merge base before D61 serves no partial
                     answers[f"{name}|{case['name']}"]['partial'] = {'digest': partial_digest(flagged),
@@ -2718,6 +2789,114 @@ def ruled(args, commands=None, hosted_budget=False):
     return max(codes.values())
 
 
+# --- W4: "A or B" within a step. Its scope (G1) and the D61 reports' rerun against the committed ones (group B) ----------------
+
+# G1 (`scope_w4`): what W4 may change from its merge base. `patterns/` and the generator by prefix, with the modules W4 edits and
+# the package's tests named as the exceptions, so that a new or forgotten module cannot slip through; every other path by name; and
+# every report by exact path. Here, not in `tools/w4_measure.py` (which imports it), so that `ruled_w4`'s closure stays inside
+# `ruled_c`'s and the five D61 reports bind no new file (plan 2.7, R2-2).
+UNTOUCHED_W4_PREFIXES = ('patterns/', 'demos/mockups/synthetic/')
+PATTERNS_W4 = ('patterns/trajectory_graph.py', 'patterns/trajectory_graph_reference.py', 'patterns/execution_store.py',
+               'patterns/execution_store_reference.py', 'patterns/store_conditions.py', 'patterns/store_conditions_relative.py',
+               'patterns/store_conditions_coded.py', 'patterns/store_conditions_gene.py', 'patterns/store_conditions_counts.py',
+               'patterns/api.py')
+# Named as untouched (plan 6 and the brief), also inside the prefixes: listed so that the report says which rule a change broke.
+UNTOUCHED_W4 = ('patterns/trajectory_times.py', 'patterns/temporal_stn.py', 'patterns/store_partial.py', 'patterns/__init__.py',
+                'demos/mockups/e3d_requests.cjs', 'demos/mockups/option_sweep.js', 'demos/mockups/synthetic/generate.py')
+ALLOWED_CHANGES_W4 = (
+    # the served path, the page and the surface
+    'demos/mockups/server.py', 'demos/mockups/match_worker.py', 'demos/mockups/store_trajectory.py', 'demos/mockups/store_parity.py',
+    'demos/mockups/index_hull.py', 'demos/mockups/index_simplify.py', 'demos/mockups/trajectory/app.js',
+    'demos/mockups/trajectory/store_request.js', 'demos/mockups/trajectory/index.html', 'demos/mockups/shared/core.js',
+    'demos/mockups/shared/limits.js', 'schemas/served-request.schema.json', 'schemas/mockup-server.openapi.json',
+    # W4's tool, its request sets and the tools W4 amends
+    'tools/w4_measure.py', 'demos/mockups/w4_requests.cjs', 'demos/mockups/w4_rule_requests.cjs', 'demos/mockups/alternatives_sweep.js',
+    'tools/d61_measure.py',
+    'tools/e0c_measure.py', 'tools/e0d_measure.py', 'tools/check_report_closure.py', 'tools/check_report_provenance.py',
+    'tools/check_test_counts.py',
+    'demos/mockups/shared/style.css',
+    # docs and CI
+    'docs/api.md', 'docs/api-changelog.md', 'docs/query-surface.md', 'docs/trajectory-graph-profile.md', 'docs/execution-store.md',
+    'docs/design.md', 'docs/architecture.md', 'docs/issues.md', 'docs/README.md', 'docs/status.md', 'docs/roadmap.md',
+    'docs/decisions/engine-increment-log.md', 'demos/mockups/README.md', '.github/workflows/mockups-image.yml',
+    '.github/workflows/mockups.yml', '.github/workflows/execution-store.yml', '.github/scripts/expected-wheel-files.json',
+    # the ledger and the test counts
+    'verification/closure-bindings.json', 'verification/test-count-report.json')
+# The reports W4 writes or reruns, by exact path: its own rule reports (P7), the five D61 reports (`ruled_w4`), D61's 27
+# (`REGENERATED`, group A) and groups C-H (plan 3.1). The three frozen ones (e1d-challenge, e1d-fidelity, d61c-compare) stay
+# byte-identical and are not listed.
+W4_REPORTS = tuple(f'verification/w4-{k}-report.json' for k in (
+    'reference', 'served', 'coverage', 'worlds', 'metamorphic', 'differential', 'unchanged', 'census', 'speed', 'defects', 'regeneration'))
+RERUN_W4 = ('verification/d52d-anchor-defects-report.json', 'verification/d52d-anchor-worlds-report.json',
+            'verification/d60-stop-grouping-census-report.json', 'verification/e1a-mention-layer-report.json',
+            'verification/e1b-extraction-report.json', 'verification/e1b2-extraction-report.json', 'verification/e3a-linker-report.json',
+            'verification/execution-store-mimic-demo-report.json', 'verification/execution-store-scaling-report.json')
+# Tests may be added or changed where W4 works: `test_*` files directly under these directories (none writes a bound report).
+TEST_DIRS_W4 = ('patterns/', 'tools/', 'demos/mockups/')
+# Non-vacuity: the engine and the store are among the changed paths.
+SERVED_CHANGES_W4 = ('patterns/trajectory_graph.py', 'patterns/execution_store.py')
+
+
+def is_test_w4(path):
+    head, _, name = path.rpartition('/')
+    return f'{head}/' in TEST_DIRS_W4 and name.startswith('test_') and name.endswith(('.py', '.cjs'))
+
+
+def scope_w4_of(paths):
+    """G1: no untouched path changed (`patterns/` and the generator by prefix, bar `PATTERNS_W4` and the tests; the named untouched
+    files); every other changed path allowed by name, a report by exact path; and, so that the rule is not vacuous, the engine and
+    the store among the changed paths."""
+    allowed = {*ALLOWED_CHANGES_W4, *PATTERNS_W4, *W4_REPORTS, *RERUN_W4, *REPORTS.values(), *(v[2] for v in REGENERATED.values())}
+    untouched = [p for p in paths if p in UNTOUCHED_W4 or (p.startswith(UNTOUCHED_W4_PREFIXES) and p not in PATTERNS_W4
+                                                            and not is_test_w4(p))]
+    stray = [p for p in paths if p not in untouched and p not in allowed and not is_test_w4(p)]
+    missing = [p for p in SERVED_CHANGES_W4 if p not in paths]
+    return {'changed': len(paths), 'untouched_changed': untouched, 'not_allowed': stray,
+            'verification_changed': [p for p in paths if p.startswith('verification/')],
+            'served_changes_missing': missing, 'failure_total': len(untouched) + len(stray) + len(missing)}
+
+
+def scope_w4(args):
+    base, why = merge_base()
+    if base is None:
+        raise SystemExit(f'scope_w4: {why}')
+    report = {'profile': 'w4-scope-1.0', 'base': base, **scope_w4_of(changed_paths(base))}
+    write(args.output, report)
+    return report
+
+
+def ruled_w4(args, commands=None):
+    """W4's group B (plan 3.1, R2-2): D61's ruled job again (the same seeds, labels and fixture, with the hosted-budget census pass and
+    W4's scope `scope_w4` in place of D61's rule 13), then `compare_d61c` against the reports committed at the merge base, as
+    `ruled_c` compares them. Rule 1 runs with W4's amended digest (`result_sha256`). Runs no provenance gate. The comparison (each
+    report equal or its differing paths, the rule-1 digest counts and clamps, and the memory-tables check) is written to `--output`,
+    not a bound report; `w4_measure.py regenerate` folds it into W4's B2 report under `/d61_reports`, so a miss is recorded there.
+    Exits non-zero on any difference or miss. Spends seeds 7701-7760 and the two D61 ruled labels again: the coordinator runs it,
+    never the implementer."""
+    base, why = merge_base()
+    if base is None:
+        raise SystemExit(f'ruled_w4: {why}')
+    committed = committed_reports(base)         # read first: the rerun overwrites the working tree's copies
+    MEMORY_TABLES_SEEN.clear()
+    table = dict(commands) if commands else {**COMMANDS, 'scope': scope_w4}
+    code = ruled(args, commands=table, hosted_budget=True)
+    current = {name: json.loads((ROOT / path).read_text(encoding='utf-8')) for name, path in REPORTS.items()}
+    report = compare_d61c(committed, current, MEMORY_TABLES_SEEN)
+    report['profile'] = 'w4-d61-compare-1.0'
+    report['base'] = base
+    report['ruled_exit_code'] = code
+    report['failure_total'] += 1 if code else 0
+    write(args.output, report)
+    print(json.dumps({'ruled_exit_code': code, 'failure_total': report['failure_total'],
+                      'differences': {k: v['differences'][:5] for k, v in report['reports'].items() if v['differences']},
+                      'problems': {k: v['problems'] for k, v in report['reports'].items() if v['problems']},
+                      'rule_1_d61c': {k: v['problems'] for k, v in report['rule_1_d61c'].items() if v['problems']},
+                      'memory_tables_seen': report['memory_tables_seen'],
+                      'added_keys': {k: v['added_keys'] for k, v in report['reports'].items()}, 'stops': report['stops']}, indent=1),
+          file=sys.stderr)
+    return 1 if code or report['failure_total'] else 0
+
+
 # --- arms (rules 5, 6, 7 and R4) and rule 8 with R2: the generator's truth, in tools/d61_arms.py -----------------------------
 
 def stops_of(cohorts):
@@ -2845,13 +3024,15 @@ def main(argv=None):
     common(c, cohorts=False)
     c = sub.add_parser('scope_b')
     common(c, cohorts=False)
-    for name in ('ruled_c', 'scope_c', 'speed_c', 'rule_5_after'):
+    for name in ('ruled_c', 'scope_c', 'speed_c', 'rule_5_after', 'ruled_w4', 'scope_w4'):
         c = sub.add_parser(name)
         common(c, cohorts=False)
     args = p.parse_args(argv)
-    if args.command in ('ruled', 'ruled_b', 'ruled_c'):
+    if args.command in ('ruled', 'ruled_b', 'ruled_c', 'ruled_w4'):
         if not args.ruled:
             raise SystemExit(f'{args.command}: pass --ruled (it spends the ruled seeds and labels, once)')
+        if args.command == 'ruled_w4' and (not args.output or Path(args.output).resolve().is_relative_to(ROOT / 'verification')):
+            raise SystemExit('ruled_w4: pass --output FILE, outside verification/ (the comparison W4\'s B2 report folds in)')
     elif args.command == 'census':
         if not args.ruled and not args.output:
             raise SystemExit('census: pass --output FILE (development) or --ruled')
@@ -2876,7 +3057,7 @@ def main(argv=None):
 COMMANDS = {'census': census, 'structure': structure, 'step_counts': step_counts, 'unchanged': unchanged, 'coupled': coupled,
             'worlds': worlds, 'defects': defects, 'latency': latency, 'arms': arms, 'budget': budget, 'scope': scope,
             'regenerate': regenerate, 'ruled': ruled, 'scope_b': scope_b, 'ruled_b': ruled_b, 'scope_c': scope_c, 'ruled_c': ruled_c,
-            'speed_c': speed_c, 'rule_5_after': rule_5_after}
+            'speed_c': speed_c, 'rule_5_after': rule_5_after, 'scope_w4': scope_w4, 'ruled_w4': ruled_w4}
 
 
 if __name__ == '__main__':

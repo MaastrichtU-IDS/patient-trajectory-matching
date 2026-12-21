@@ -143,15 +143,19 @@ def inside_repository(path):
     return False
 
 
+VALUE_KEYS = ('unit', 'eq', 'gt', 'ge', 'lt', 'le')   # a step's value condition (execution-store-conditions-1.1)
+
+
 def check_request(spec, patient_ids):
     """The request's shape, before anything is converted: (query, conditions, windows). Only the fields the conversion
     to the store's clock reads are checked here; the store and the engine refuse everything else by name."""
     require(isinstance(spec, dict) and REQUEST_KEYS >= set(spec) and {'query', 'windows'} <= set(spec), 'REQUEST_FIELDS')
     query, conditions, windows = spec['query'], spec.get('conditions'), spec['windows']
     require(isinstance(query, dict), 'QUERY_MUST_BE_AN_OBJECT')
-    require(isinstance(query.get('relations', []), list), 'RELATIONS_MUST_BE_A_LIST')
+    require('relations' in query, 'RELATIONS_REQUIRED')   # the schema requires the key; the conversion reads it (F6)
+    require(isinstance(query['relations'], list), 'RELATIONS_MUST_BE_A_LIST')
     require(isinstance(query.get('relaxations', []), list), 'RELAXATIONS_MUST_BE_A_LIST')
-    for r in query.get('relations', []):
+    for r in query['relations']:
         require(isinstance(r, dict), 'RELATION_MUST_BE_AN_OBJECT')
         for k in ('min', 'max', 'grace'):
             if k in r:
@@ -187,6 +191,17 @@ def check_request(spec, patient_ids):
                 require(isinstance(x, dict) and set(x) == {'step', 'offset'} and x['step'] in steps, 'INDEX_SIDE_MUST_NAME_A_STEP')
                 _minutes(x['offset'], 'TIME_MUST_BE_WHOLE_MINUTES')
         require(index['start'] is not None or index['end'] is not None, 'INDEX_SIDE_MUST_NAME_A_STEP')
+        # F1: the hull reads only a hidden step's occurrence, so a value condition on it would be ignored by the narrowing
+        named = {x['step'] for x in (index['start'], index['end']) if x is not None}
+        require(not any(any(k in raw for k in VALUE_KEYS) for step, raw in (conditions or {}).get('steps', {}).items()
+                        if step in named), 'INDEX_STEP_VALUE_CONDITION_UNSUPPORTED')
+        # F2: a count "within the window" would read the hull's narrowed window, not each world's period
+        require(not any(isinstance(raw.get('count'), dict) and raw['count'].get('within') == 'window'
+                        for raw in (conditions or {}).get('steps', {}).values()), 'INDEX_WINDOW_COUNT_UNSUPPORTED')
+        # F3, F4: a relaxation on a hidden step would be merged away (c2) or ignored by the hull's range (c1, c3)
+        tried = [x for x in (*query.get('relaxations', []), *((conditions or {}).get('relaxations') or []))
+                 if isinstance(x, dict)]
+        require(not any(isinstance(x.get('step'), str) and x['step'] in named for x in tried), 'INDEX_STEP_RELAXATION_UNSUPPORTED')
     point = spec.get('index_anchor')
     if point is not None:  # D52: a period kept as D49's point window, and why (echoed in the answer for the page)
         require(isinstance(point, dict) and set(point) == {'mode', 'reason'} and point['mode'] == 'point'

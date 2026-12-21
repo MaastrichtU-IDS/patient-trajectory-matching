@@ -213,6 +213,14 @@ HISTORICAL = {'verification/v24-release-manifest.json', 'verification/v25-releas
               # D61c: D61b's comparison report records D61b's comparison against D61b's merge base by D61b's tool (`ruled_b`, the
               # precedent of `d61-regeneration-report` above); D61c writes its own, bound (`verification/d61c-compare-report.json`).
               'verification/d61b-compare-report.json',
+              # W4 (plan 3.4; the coordinator's route-4 sign-off in the log):
+              # - E1d's challenge set is a spent held-out letter set; re-reading it is the owner's call, not a refresh. As
+              #   committed at 8e84ea6.
+              'verification/e1d-challenge-report.json', 'verification/e1d-fidelity-report.json',
+              # - D61c's comparison report records D61c's comparison against D61c's merge base by D61c's tool (`ruled_c`); the
+              #   precedent of `d61b-compare-report` and `d61-regeneration-report`. W4 compares with `ruled_w4` and writes no
+              #   compare report.
+              'verification/d61c-compare-report.json',
               # D62 requires every bound report to bind its producer's code (`tools/check_report_closure.py`). Five reports are
               # frozen instead (coordinator as the owner's delegate, D62 plan finding 4), each with its reason:
               # - d44b-exclusions-latency-verdict: paired verdict against a reference commit (D48b era); D55 precedent; frozen by
@@ -297,9 +305,25 @@ def is_digest(value):
     return isinstance(value, str) and len(value) == 64 and set(value) <= HEX
 
 
+# W4: maps a report records on purpose as a *reference* to files at a fixed earlier commit, not as the files its run
+# used. Each is pinned by the digest of its exact content (canonical JSON), so any other map, or this one with a single
+# digest changed, is still an artifact map and is checked. Keep this list short; each entry needs its reason.
+REFERENCE_MAPS = {
+    # e0d-fidelity's F3 (b') recompute (W4 plan, F3): E3d's builder artifacts as committed at 835e975
+    # (patterns/execution_store.py and schemas/execution-store-manifest.schema.json), with which the served K2 snapshot's
+    # id is recomputed as E3d built it (`tools/e0d_measure.py` E3D_BUILDER). The run's own files are bound by the report's
+    # `artifacts` map.
+    'dfd447f6bc39fb807ac7add4e32d7bb49d38b836f783267e9fcf4ab7e6e8e0df',
+}
+
+
+def canonical_digest(mapping):
+    return hashlib.sha256(json.dumps(mapping, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
 def artifact_maps(node, found):
     """Every dict that maps repository paths to 64-hex digests, whether or not each
-    path still exists.
+    path still exists, except a pinned reference map (`REFERENCE_MAPS`).
 
     Recognized by shape rather than by key name, because producers call these
     `artifacts`, `mapping_files`, `fixture_sha256` and more; keying off a name would
@@ -307,7 +331,8 @@ def artifact_maps(node, found):
     """
     if isinstance(node, dict):
         keys = list(node)
-        if keys and all(repository_path(k) and is_digest(node[k]) for k in keys):
+        if (keys and all(repository_path(k) and is_digest(node[k]) for k in keys)
+                and canonical_digest(node) not in REFERENCE_MAPS):
             found.append(node)
         for value in node.values():
             artifact_maps(value, found)

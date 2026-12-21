@@ -540,3 +540,54 @@ class AuditTests(unittest.TestCase):
             self.assertIn('heldout_letters', rules)
             self.assertEqual(rules.count('ruled_command'), 2)
             self.assertEqual(rules.count('ruled_seed'), 2)
+
+
+class RecordFidelityTests(unittest.TestCase):
+    """W4: `fidelity_case`'s record checks. The substitution drops every note that is not a visit's letter, so the original's
+    records compare with the substituted list only minus those notes, and the dropped records must be exactly them. The
+    fixture is a generated development patient (seed 5201); the letters' notes are its first five."""
+
+    @classmethod
+    def setUpClass(cls):
+        import e0_measure as e0
+        with tempfile.TemporaryDirectory() as tmp:
+            cohort = e0.generate(5201, Path(tmp) / 'cohort.json')
+        cls.original = cohort['patients'][0]['records']
+        notes = [r['record_id'] for r in cls.original if r['kind'] == 'note']
+        cls.replaced = set(notes[:5])
+        cls.kept = [r for r in cls.original if r['kind'] != 'note' or r['record_id'] in cls.replaced]
+        assert len(notes) > 5 and len(cls.kept) < len(cls.original)
+
+    def check(self, records):
+        return m.record_fidelity(records, self.original, self.replaced)
+
+    def test_the_substitution_that_drops_only_the_non_visit_notes_holds(self):
+        self.assertEqual(self.check(self.kept), {'record_ids_and_dates_equal': True, 'dropped_records_are_the_non_visit_notes': True})
+
+    def test_the_uncorrected_comparison_would_have_failed_it(self):
+        self.assertNotEqual([(r['record_id'], r['occurred']) for r in self.kept],
+                            [(r['record_id'], r['occurred']) for r in self.original])
+
+    def test_planted_a_dropped_record_that_is_not_a_note(self):
+        gone = next(r for r in self.kept if r['kind'] == 'measurement')
+        got = self.check([r for r in self.kept if r is not gone])
+        self.assertFalse(got['dropped_records_are_the_non_visit_notes'])
+        self.assertFalse(got['record_ids_and_dates_equal'])
+
+    def test_planted_a_dropped_visit_note_and_a_changed_date(self):
+        got = self.check([r for r in self.kept if r['record_id'] not in list(self.replaced)[:1]])
+        self.assertFalse(got['dropped_records_are_the_non_visit_notes'])
+        moved = [dict(r, occurred={**r['occurred'], 'earliest': '2001-01-01T00:00'}) if i == 0 else r for i, r in enumerate(self.kept)]
+        got = self.check(moved)
+        self.assertEqual(got, {'record_ids_and_dates_equal': False, 'dropped_records_are_the_non_visit_notes': True})
+
+    def test_planted_a_non_visit_note_kept(self):
+        extra = next(r for r in self.original if r['kind'] == 'note' and r['record_id'] not in self.replaced)
+        got = self.check(sorted(self.kept + [extra], key=lambda r: self.original.index(r)))
+        self.assertFalse(got['dropped_records_are_the_non_visit_notes'])
+
+    def test_the_verdict_needs_the_new_conjunct(self):
+        ok = {'other_records_unchanged': True, 'gold_layer_identity_by_timing': {'v1': True}, 'birth_date_equal': True,
+              'record_ids_and_dates_equal': True, 'dropped_records_are_the_non_visit_notes': True, 'truth_events_equal': True}
+        self.assertTrue(m.fidelity_ok(ok))
+        self.assertFalse(m.fidelity_ok({**ok, 'dropped_records_are_the_non_visit_notes': False}))

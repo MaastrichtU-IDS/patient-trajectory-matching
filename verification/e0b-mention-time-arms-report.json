@@ -306,7 +306,7 @@
       "unresolved": 0
      }
     },
-    "seconds": 1.264,
+    "seconds": 1.272,
     "distinct_child_types": {
      "types": 16,
      "types_unresolved": 0
@@ -391,7 +391,7 @@
       "unresolved": 0
      }
     },
-    "seconds": 1.245,
+    "seconds": 1.304,
     "distinct_child_types": {
      "types": 16,
      "types_unresolved": 0
@@ -478,7 +478,7 @@
       "unresolved": 0
      }
     },
-    "seconds": 1.3,
+    "seconds": 1.344,
     "distinct_child_types": {
      "types": 16,
      "types_unresolved": 0
@@ -529,7 +529,7 @@
       "unresolved": 0
      }
     },
-    "seconds": 1.309,
+    "seconds": 1.378,
     "distinct_child_types": {
      "types": 7,
      "types_unresolved": 0
@@ -578,7 +578,7 @@
       "unresolved": 0
      }
     },
-    "seconds": 1.308,
+    "seconds": 1.36,
     "distinct_child_types": {
      "types": 7,
      "types_unresolved": 0
@@ -629,7 +629,7 @@
       "unresolved": 0
      }
     },
-    "seconds": 1.353,
+    "seconds": 1.381,
     "distinct_child_types": {
      "types": 7,
      "types_unresolved": 0
@@ -680,7 +680,7 @@
       "unresolved": 0
      }
     },
-    "seconds": 1.526,
+    "seconds": 1.555,
     "distinct_child_types": {
      "types": 7,
      "types_unresolved": 0
@@ -729,7 +729,7 @@
       "unresolved": 0
      }
     },
-    "seconds": 1.498,
+    "seconds": 1.561,
     "distinct_child_types": {
      "types": 7,
      "types_unresolved": 0
@@ -778,7 +778,7 @@
       "unresolved": 0
      }
     },
-    "seconds": 1.604,
+    "seconds": 1.602,
     "distinct_child_types": {
      "types": 7,
      "types_unresolved": 0
@@ -977,7 +977,7 @@
       "unresolved": 0
      }
     },
-    "seconds": 0.31,
+    "seconds": 0.316,
     "distinct_child_types": {
      "types": 44,
      "types_unresolved": 0
@@ -1174,7 +1174,7 @@
       "unresolved": 0
      }
     },
-    "seconds": 0.3,
+    "seconds": 0.306,
     "distinct_child_types": {
      "types": 44,
      "types_unresolved": 0
@@ -1371,7 +1371,7 @@
       "unresolved": 0
      }
     },
-    "seconds": 0.288,
+    "seconds": 0.3,
     "distinct_child_types": {
      "types": 44,
      "types_unresolved": 0
@@ -1460,7 +1460,7 @@
       "unresolved": 0
      }
     },
-    "seconds": 1.596,
+    "seconds": 1.634,
     "distinct_child_types": {
      "types": 16,
      "types_unresolved": 0
@@ -1547,7 +1547,7 @@
       "unresolved": 0
      }
     },
-    "seconds": 1.599,
+    "seconds": 1.651,
     "distinct_child_types": {
      "types": 16,
      "types_unresolved": 0
@@ -1634,7 +1634,7 @@
       "unresolved": 0
      }
     },
-    "seconds": 1.627,
+    "seconds": 1.663,
     "distinct_child_types": {
      "types": 16,
      "types_unresolved": 0
@@ -1687,7 +1687,7 @@
       "unresolved": 0
      }
     },
-    "seconds": 1.512,
+    "seconds": 1.571,
     "distinct_child_types": {
      "types": 7,
      "types_unresolved": 0
@@ -1738,7 +1738,7 @@
       "unresolved": 0
      }
     },
-    "seconds": 1.537,
+    "seconds": 1.581,
     "distinct_child_types": {
      "types": 7,
      "types_unresolved": 0
@@ -1789,7 +1789,7 @@
       "unresolved": 0
      }
     },
-    "seconds": 1.552,
+    "seconds": 1.562,
     "distinct_child_types": {
      "types": 7,
      "types_unresolved": 0
@@ -1842,7 +1842,7 @@
       "unresolved": 0
      }
     },
-    "seconds": 1.72,
+    "seconds": 1.825,
     "distinct_child_types": {
      "types": 7,
      "types_unresolved": 0
@@ -1893,7 +1893,7 @@
       "unresolved": 0
      }
     },
-    "seconds": 1.732,
+    "seconds": 1.82,
     "distinct_child_types": {
      "types": 7,
      "types_unresolved": 0
@@ -1944,7 +1944,7 @@
       "unresolved": 0
      }
     },
-    "seconds": 1.798,
+    "seconds": 1.804,
     "distinct_child_types": {
      "types": 7,
      "types_unresolved": 0
@@ -2033,7 +2033,7 @@
       "unresolved": 0
      }
     },
-    "seconds": 0.71,
+    "seconds": 0.739,
     "distinct_child_types": {
      "types": 16,
      "types_unresolved": 0
@@ -2120,7 +2120,7 @@
       "unresolved": 0
      }
     },
-    "seconds": 0.714,
+    "seconds": 0.738,
     "distinct_child_types": {
      "types": 16,
      "types_unresolved": 0
@@ -2207,7 +2207,7 @@
       "unresolved": 0
      }
     },
-    "seconds": 0.733,
+    "seconds": 0.762,
     "distinct_child_types": {
      "types": 16,
      "types_unresolved": 0
@@ -2405,7 +2405,7 @@
       "unresolved": 0
      }
     },
-    "seconds": 0.433,
+    "seconds": 0.445,
     "distinct_child_types": {
      "types": 44,
      "types_unresolved": 0
@@ -2601,7 +2601,7 @@
       "unresolved": 0
      }
     },
-    "seconds": 0.439,
+    "seconds": 0.443,
     "distinct_child_types": {
      "types": 44,
      "types_unresolved": 0
@@ -2797,7 +2797,7 @@
       "unresolved": 0
      }
     },
-    "seconds": 0.423,
+    "seconds": 0.437,
     "distinct_child_types": {
      "types": 44,
      "types_unresolved": 0
@@ -3551,122 +3551,122 @@
   "5201": {
    "cohort_sha256": "dc35364ac5ff1d8d59039a5b16844fa9779faea274c7eb3dc880231df8dc23e3",
    "snapshots": {
-    "G": "3813cc9f71cf7fa96ffdd3dd8a4400f7d16c9e40f2c87b6f96c4918fca005541",
-    "GT": "2fd4b33f8d4ba3df3fb69f4465cff7513818232fd4ceb78aa980de26a5528370",
-    "T": "b1d5851d89cdffb9d9860387716bf4274cb30faeabc44fa9e94353a6f275935b"
+    "G": "cfb0f5c32cb87ee2c44b75085b58d9a3e1ddb205d2f10d6c3dd77f71bcf6738a",
+    "GT": "e0769bf4f04aee0a72b17659c04ce859a9fcee3f1bc8f12b8cff920cb343c862",
+    "T": "2693840162328a720873666dd8f3dbfcb9769c5a34510dfa72b1ea327907325a"
    },
    "arms": {
     "G": {
      "sequence, stated findings": {
-      "seconds": 0.040109374560415745,
+      "seconds": 0.044817249989137053,
       "digest": "8319c86f96f786aea032124e811b910622821d98d6c5673a4d70e69bea0298e2"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05355991702526808,
+      "seconds": 0.05615091702202335,
       "digest": "d681a95795cd634a0371e9c524632ec6b68b82a1bc1fa4cc983e25776546e08b"
      },
      "tree, stated findings": {
-      "seconds": 0.04325937479734421,
+      "seconds": 0.04659395798807964,
       "digest": "5c4e88948bec89d1ddd94330e9383b9ac0925d57caada74e425b1410b3f55121"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.04990008287131786,
+      "seconds": 0.05462729200371541,
       "digest": "01a2729e3b4281b5586bc31e1f5d660c8b9e329093d4a21fff70f1e2b5e9cf96"
      },
      "graph, stated findings": {
-      "seconds": 0.0558364586904645,
+      "seconds": 0.059265707997838035,
       "digest": "7293e206b84744c2c2693e6aa98be08873203d2ea44bc88b2a072ead434d268f"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05692149978131056,
+      "seconds": 0.06346720800502226,
       "digest": "08f1e1339811e0e11f95a3e2fada823843e932abed382b6da08182f9688373ad"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.017986541613936424,
+      "seconds": 0.022117541986517608,
       "digest": "f807041c17d53ea5f207ad6fdf18a791f743f36c90056a5267a823cacaa4cc92"
      },
      "blank, stated findings": {
-      "seconds": 0.008884917013347149,
+      "seconds": 0.01093929202761501,
       "digest": "86685ee0d500a1a575c1df69c25f227ad0c2e4e8a0500d211dd39cfc46e0a603"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.013217500410974026,
+      "seconds": 0.016462665982544422,
       "digest": "77e77c3ecf34cbdc3206381e6e6f6e8d6a0248e6c79955bea15ac4a8b159a8de"
      }
     },
     "GT": {
      "sequence, stated findings": {
-      "seconds": 0.03964937478303909,
+      "seconds": 0.04216499999165535,
       "digest": "8114ab70c096779b96cdf9f47f5bcf8e707e9c3971bbce55d69dfa9528ff6be7"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05153149925172329,
+      "seconds": 0.05726541602052748,
       "digest": "d681a95795cd634a0371e9c524632ec6b68b82a1bc1fa4cc983e25776546e08b"
      },
      "tree, stated findings": {
-      "seconds": 0.04219533409923315,
+      "seconds": 0.04626224999083206,
       "digest": "b5b8d2be851945cff0f93f88a0b34cc4b73e03675be827b502ee55d51dd2fe6e"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.05033079255372286,
+      "seconds": 0.053829792013857514,
       "digest": "01a2729e3b4281b5586bc31e1f5d660c8b9e329093d4a21fff70f1e2b5e9cf96"
      },
      "graph, stated findings": {
-      "seconds": 0.05119162518531084,
+      "seconds": 0.05322125001111999,
       "digest": "8ee63784d9b411eb6933a3a66daf91b92464a067e73ae1df61d606a68383e83f"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05619320925325155,
+      "seconds": 0.07093837502179667,
       "digest": "08f1e1339811e0e11f95a3e2fada823843e932abed382b6da08182f9688373ad"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.018218666315078735,
+      "seconds": 0.023629415984032676,
       "digest": "f807041c17d53ea5f207ad6fdf18a791f743f36c90056a5267a823cacaa4cc92"
      },
      "blank, stated findings": {
-      "seconds": 0.008774499408900738,
+      "seconds": 0.01070358298602514,
       "digest": "b8f22e96fb6c8bb6377e4256ad90111a07d4ccf9b3e5db88980b5828738164a8"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.01354270800948143,
+      "seconds": 0.01588462499785237,
       "digest": "77e77c3ecf34cbdc3206381e6e6f6e8d6a0248e6c79955bea15ac4a8b159a8de"
      }
     },
     "T": {
      "sequence, stated findings": {
-      "seconds": 0.04173954203724861,
+      "seconds": 0.04200545800267719,
       "digest": "98b0c6fd3aa0bf3359507a6d03db5fb0602ee7f3985265d9a8d08975efd65e9b"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.051963167265057564,
+      "seconds": 0.05218716600211337,
       "digest": "d681a95795cd634a0371e9c524632ec6b68b82a1bc1fa4cc983e25776546e08b"
      },
      "tree, stated findings": {
-      "seconds": 0.042717709206044674,
+      "seconds": 0.04554583301069215,
       "digest": "a3c98a3e61c01ed8266720ef3984d958f2b05fb15969faeba462d6308c09ebe1"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.055339375510811806,
+      "seconds": 0.05678012501448393,
       "digest": "01a2729e3b4281b5586bc31e1f5d660c8b9e329093d4a21fff70f1e2b5e9cf96"
      },
      "graph, stated findings": {
-      "seconds": 0.06561320833861828,
+      "seconds": 0.05680783299612813,
       "digest": "e15cb7799fbbfd65d342fc235fc7d3c2226820903715f37803cc4fbf72ae11e5"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.06126395799219608,
+      "seconds": 0.05863816599594429,
       "digest": "08f1e1339811e0e11f95a3e2fada823843e932abed382b6da08182f9688373ad"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.01890391670167446,
+      "seconds": 0.019102833000943065,
       "digest": "f807041c17d53ea5f207ad6fdf18a791f743f36c90056a5267a823cacaa4cc92"
      },
      "blank, stated findings": {
-      "seconds": 0.009234875440597534,
+      "seconds": 0.009414290980203077,
       "digest": "71f8fc347f629ec23230a1a5f6bfe800495bc4c80abbcd7f9b2977fefde95c69"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.013952833600342274,
+      "seconds": 0.014029999991180375,
       "digest": "77e77c3ecf34cbdc3206381e6e6f6e8d6a0248e6c79955bea15ac4a8b159a8de"
      }
     }
@@ -3676,122 +3676,122 @@
   "5202": {
    "cohort_sha256": "96b11bb61424bbead09a623b303620a1667bfc8fc5fe78a2e6b1dd99d42ef59a",
    "snapshots": {
-    "G": "d8367f44784ca52fc43ee872deeb09fd3cc5768e1e4e8db290d59c0fe78c2cba",
-    "GT": "12911346a46cfb233234e536b7cc7c524c7afd85950fe5baf6537882a6e052a3",
-    "T": "6e890540eea4fd76fa59676157103d84349c8c4b61e3d4f97f5559136e21665e"
+    "G": "4cb4751e3cc1f248249fd343bcd5a6fde8e6631b73d09a040d46f87d768bd83a",
+    "GT": "44b13b380fcc1fd99e06e2ffade88086c053aaf46771f796136a658882a6dd43",
+    "T": "ab13cb56ee982ec21134f4462f345561cd9109ed460dc7e6c876f2324ec62f9c"
    },
    "arms": {
     "G": {
      "sequence, stated findings": {
-      "seconds": 0.041653040796518326,
+      "seconds": 0.04315208300249651,
       "digest": "0f7e5fd6d15bf8f805061e8cc94c28e6c78398c8fd1c9a2224bcbf11c771c92b"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05384583305567503,
+      "seconds": 0.05346854199888185,
       "digest": "dc88d7dd6741a1d9d7a93a8070d715554a584c7871f1f29f7ccbc70012abc12c"
      },
      "tree, stated findings": {
-      "seconds": 0.04125925060361624,
+      "seconds": 0.04331374997855164,
       "digest": "9d5bcc87696567862ac989762705126b27467decb21338dd7806d265b81322bf"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.04651833325624466,
+      "seconds": 0.04893504097708501,
       "digest": "d1d913e451d87a506ee3fd39eda15493dfaa0fa728d95496727cfa15fd944ce5"
      },
      "graph, stated findings": {
-      "seconds": 0.04510849993675947,
+      "seconds": 0.04601600000751205,
       "digest": "22cdb1c083819476bbc88d0fe2cfaa958cf1e7eed539e5d9d3234b49a6956616"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05376145802438259,
+      "seconds": 0.05449749997933395,
       "digest": "1e9a5052f508ccef10a4cce3b38a90587782e48f64ae587281dd9bcd3a7656f5"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.01893354021012783,
+      "seconds": 0.01863762500579469,
       "digest": "5fce41d2e33e832dc49e4c4ee7ab5c4d0ae566794a7b07f8757b015fb9f3f914"
      },
      "blank, stated findings": {
-      "seconds": 0.01514520775526762,
+      "seconds": 0.015252916025929153,
       "digest": "7bc27382e5bf13be2bcd974d5d5ad8104b2969996181a71d91b422c3d0356b44"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014155915938317776,
+      "seconds": 0.014772624999750406,
       "digest": "80bb02786576a471451df6ba55851f8a25fd194a1ab94f0effe5dabdde0abc87"
      }
     },
     "GT": {
      "sequence, stated findings": {
-      "seconds": 0.0420257905498147,
+      "seconds": 0.04185158302425407,
       "digest": "f938c44bd3ef285a4e2d1015e28663394c9bcc2307c90b2180edd607a7ac6701"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.053476832807064056,
+      "seconds": 0.05372454097960144,
       "digest": "dc88d7dd6741a1d9d7a93a8070d715554a584c7871f1f29f7ccbc70012abc12c"
      },
      "tree, stated findings": {
-      "seconds": 0.04330258350819349,
+      "seconds": 0.043229667004197836,
       "digest": "88be707d2e346d4ff14ae48f412fdb34a9d8020c87687a210869665b1bf8a75f"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.049709832295775414,
+      "seconds": 0.05316962499637157,
       "digest": "d1d913e451d87a506ee3fd39eda15493dfaa0fa728d95496727cfa15fd944ce5"
      },
      "graph, stated findings": {
-      "seconds": 0.04521849937736988,
+      "seconds": 0.04791279198252596,
       "digest": "2d5931b30c661b53dbf4e41e9b81d6b3d106c27598b9d5702f067e5d1b2c3b20"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.0544321658089757,
+      "seconds": 0.06534466601442546,
       "digest": "1e9a5052f508ccef10a4cce3b38a90587782e48f64ae587281dd9bcd3a7656f5"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.018708291463553905,
+      "seconds": 0.021383834013249725,
       "digest": "5fce41d2e33e832dc49e4c4ee7ab5c4d0ae566794a7b07f8757b015fb9f3f914"
      },
      "blank, stated findings": {
-      "seconds": 0.0095060421153903,
+      "seconds": 0.010466250008903444,
       "digest": "ed3297bbe8cc93b2fb233bc1d15eb7fee1cdfb68eaaeaee89e85c94ef70e1e51"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.013857499696314335,
+      "seconds": 0.014563208009349182,
       "digest": "80bb02786576a471451df6ba55851f8a25fd194a1ab94f0effe5dabdde0abc87"
      }
     },
     "T": {
      "sequence, stated findings": {
-      "seconds": 0.041791374795138836,
+      "seconds": 0.044232333020772785,
       "digest": "1f88a482d28ce1bacd30965caa0bf3f839704d3262be91aae0124c67d2d469e0"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05349729210138321,
+      "seconds": 0.054349708021618426,
       "digest": "dc88d7dd6741a1d9d7a93a8070d715554a584c7871f1f29f7ccbc70012abc12c"
      },
      "tree, stated findings": {
-      "seconds": 0.04174383357167244,
+      "seconds": 0.042175875016255304,
       "digest": "f17b07ec53ee1640a79eb50986a8d50712ec7a8f62f043030fa925b92b5d7839"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.04804179258644581,
+      "seconds": 0.04833008299465291,
       "digest": "d1d913e451d87a506ee3fd39eda15493dfaa0fa728d95496727cfa15fd944ce5"
      },
      "graph, stated findings": {
-      "seconds": 0.056565250270068645,
+      "seconds": 0.055990332999499515,
       "digest": "ff0f649579ce00eda87da11784edbd352279abeb5daf6d111a5cd7013c6f0601"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.06066870875656605,
+      "seconds": 0.05566458299290389,
       "digest": "1e9a5052f508ccef10a4cce3b38a90587782e48f64ae587281dd9bcd3a7656f5"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.02206550072878599,
+      "seconds": 0.019483417010633275,
       "digest": "5fce41d2e33e832dc49e4c4ee7ab5c4d0ae566794a7b07f8757b015fb9f3f914"
      },
      "blank, stated findings": {
-      "seconds": 0.010419334284961224,
+      "seconds": 0.009203207999235019,
       "digest": "a1946cb1fb95f651e2e42cc42aa2bc27bcc4fbb6fe416054cd227e060eb055bd"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.015244457870721817,
+      "seconds": 0.014190290996339172,
       "digest": "80bb02786576a471451df6ba55851f8a25fd194a1ab94f0effe5dabdde0abc87"
      }
     }
@@ -3801,122 +3801,122 @@
   "5203": {
    "cohort_sha256": "c7939e1a7dcb26eedbcaa8109740bfac6cf261c0f3409b21334eadc6552577b9",
    "snapshots": {
-    "G": "afbb5e8169c1651818397ea593be17087d4beb4ef8c3c072ade59f4dbebaffb9",
-    "GT": "6bc592142515a8386cd740d5f8c50d9b95942615d156d8140757af546e156277",
-    "T": "95586b9be820d5632ba26a47b58906551cdd568db7165232ee6815358b7c2ab4"
+    "G": "c91abd5a804ebe5c97e60bdb3cacae31e2fe43605761b3a4662151fae3a9c0f7",
+    "GT": "493fe485692119f83070c1ad981c033f237428844844eefeeb20a8873c3a07ac",
+    "T": "e909f6511ea7f2563f07dee813b935df0faf42c65235f466917969449c26af76"
    },
    "arms": {
     "G": {
      "sequence, stated findings": {
-      "seconds": 0.04242883250117302,
+      "seconds": 0.045157540997024626,
       "digest": "6dbbf6fec811c9bbf10a91ae3b07e0dc5b408385cf8de02d9ae82653c0aa89a5"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.054602125659585,
+      "seconds": 0.05593354199663736,
       "digest": "4f12ebb60ae189747b4a54c372c20d995d79f3fb13a9468e30016de668d9d650"
      },
      "tree, stated findings": {
-      "seconds": 0.044910999946296215,
+      "seconds": 0.045716874999925494,
       "digest": "a7273ff12dca665acc972bc10bba099c71af0c195a06706f3e374e95fce23b20"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.052022707648575306,
+      "seconds": 0.05372791600530036,
       "digest": "0d64eba4073bb4336816c1ca988d1f1205da884d35ff3964fadf81924993f2af"
      },
      "graph, stated findings": {
-      "seconds": 0.05845416709780693,
+      "seconds": 0.061814041022444144,
       "digest": "76305609ef7dd8236933ad792c3cd39f37bbf2f4af1dc69951b5156c45b042ad"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05962904170155525,
+      "seconds": 0.06428108300315216,
       "digest": "b3b8d21ee9f6d9b17367c28c3fb9275ab6e4e0c6dcd9ea98c4164f120d2d56a0"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.018845458514988422,
+      "seconds": 0.020875125017482787,
       "digest": "89610483306f206f4b345b5a825456a5522f51eb8d08313c2ef7c7dc24485713"
      },
      "blank, stated findings": {
-      "seconds": 0.00981254130601883,
+      "seconds": 0.010297375003574416,
       "digest": "108be90be710a75bfccec04c7df374bc461bc1e57980f6629946ba59c14c24e5"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014653624966740608,
+      "seconds": 0.016005500016035512,
       "digest": "21bb21f16f74172c78856792581fd07b05e2aed33085560b84c1cfcc90d9b569"
      }
     },
     "GT": {
      "sequence, stated findings": {
-      "seconds": 0.0436404999345541,
+      "seconds": 0.04467987499083392,
       "digest": "a7b067abe56ae92d3cf5f765eac522bad3084744db315bceae5c4dcd583d0a0a"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.0563533753156662,
+      "seconds": 0.05542141699697822,
       "digest": "4f12ebb60ae189747b4a54c372c20d995d79f3fb13a9468e30016de668d9d650"
      },
      "tree, stated findings": {
-      "seconds": 0.04517591744661331,
+      "seconds": 0.04637016699416563,
       "digest": "2b3ad21bf963232cc708e1383a4990aa126075a793cf339b2c330f0a5fb0bf7b"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.051166209392249584,
+      "seconds": 0.0566410830069799,
       "digest": "0d64eba4073bb4336816c1ca988d1f1205da884d35ff3964fadf81924993f2af"
      },
      "graph, stated findings": {
-      "seconds": 0.053634459152817726,
+      "seconds": 0.06274283298989758,
       "digest": "62b887d8e6d49ccf277b259ef7736d55abcff7db576e4737be663bff25ee5510"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.058741915971040726,
+      "seconds": 0.06315612501930445,
       "digest": "b3b8d21ee9f6d9b17367c28c3fb9275ab6e4e0c6dcd9ea98c4164f120d2d56a0"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.018588166683912277,
+      "seconds": 0.019519958004821092,
       "digest": "89610483306f206f4b345b5a825456a5522f51eb8d08313c2ef7c7dc24485713"
      },
      "blank, stated findings": {
-      "seconds": 0.015646249987185,
+      "seconds": 0.015708999999333173,
       "digest": "dc0e14b4b6ed87d3e533830944d8af1c317286208596118c3d3ccaa253642b76"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014428667724132538,
+      "seconds": 0.014537207985995337,
       "digest": "21bb21f16f74172c78856792581fd07b05e2aed33085560b84c1cfcc90d9b569"
      }
     },
     "T": {
      "sequence, stated findings": {
-      "seconds": 0.04483124986290932,
+      "seconds": 0.04487195800174959,
       "digest": "8bac26ec1b014428138edebc2eadecc4c0f10b28afc2f082696121a54b09ca0d"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05553412437438965,
+      "seconds": 0.0573288329760544,
       "digest": "4f12ebb60ae189747b4a54c372c20d995d79f3fb13a9468e30016de668d9d650"
      },
      "tree, stated findings": {
-      "seconds": 0.04903616663068533,
+      "seconds": 0.046281374990940094,
       "digest": "3478e0e07339b3547e2e47e33635ba5b7f0c0fc3123d0a12120f339173d4a335"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.06039854232221842,
+      "seconds": 0.05335150001337752,
       "digest": "0d64eba4073bb4336816c1ca988d1f1205da884d35ff3964fadf81924993f2af"
      },
      "graph, stated findings": {
-      "seconds": 0.06582858227193356,
+      "seconds": 0.05642787498072721,
       "digest": "1c3db3e49f4afb999c9a9689fe57edcaf4300e4a9b6c6ff6500eac140c9e20f9"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.06114366743713617,
+      "seconds": 0.05982175000826828,
       "digest": "b3b8d21ee9f6d9b17367c28c3fb9275ab6e4e0c6dcd9ea98c4164f120d2d56a0"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.019629457965493202,
+      "seconds": 0.01945274998433888,
       "digest": "89610483306f206f4b345b5a825456a5522f51eb8d08313c2ef7c7dc24485713"
      },
      "blank, stated findings": {
-      "seconds": 0.009484374895691872,
+      "seconds": 0.009345375001430511,
       "digest": "14ef9f5d0cd3a67888bf647173da4706ae971a3371608439a00612d5ccbb1014"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.01384758297353983,
+      "seconds": 0.014460415986832231,
       "digest": "21bb21f16f74172c78856792581fd07b05e2aed33085560b84c1cfcc90d9b569"
      }
     }
@@ -3926,122 +3926,122 @@
   "5204": {
    "cohort_sha256": "1b8ac7cbd2077b07044b9cc9189205094083c12d9045df14b5274ff2a304eb20",
    "snapshots": {
-    "G": "13afd1db7e5e8016d9e4894ec8aec710e6f5be9889eb60c007118b1bea5fb7d5",
-    "GT": "92703a22d5a20d5e7bb9cac9fc2f5fa46965f158d4652195548a2ce20977bdf9",
-    "T": "276facc7d4c2fce0c704dd1144e9f58083a9726fa58c21ffb245240bcbc3267b"
+    "G": "0e90702f1d64a1668a07528cfcc974a6470816e0ad2919bdd4199380138e831a",
+    "GT": "35b8b691a75c8f1f470a3c0c9241c532bf3bc9fb9ad3f1fa2b3c7219323f637b",
+    "T": "24b20fe4c94a5dc33d6e186acfa7269b27bd9df4cbb977b16c2e9a8ebee859d6"
    },
    "arms": {
     "G": {
      "sequence, stated findings": {
-      "seconds": 0.03932883311063051,
+      "seconds": 0.04017158399801701,
       "digest": "3481c3ccc57f9384c5209b88f8f61fe453c63a4c555b21e000fafcc36d688c31"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05118050053715706,
+      "seconds": 0.05242129199905321,
       "digest": "7bf7f71a525a8dd137de4d8f6ad92494a2cea81ecacb5a7508fba21781e687da"
      },
      "tree, stated findings": {
-      "seconds": 0.04199266713112593,
+      "seconds": 0.04260583300492726,
       "digest": "b18690430e9eb1e2b5407d7936f4b2c878ef6cb3c3fdcc48860a1b2af9dcf93c"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.04780558217316866,
+      "seconds": 0.049595416989177465,
       "digest": "ad12b6c198d336e8b8a375924d2856dca49fd12a126dfa188545b91c872395e5"
      },
      "graph, stated findings": {
-      "seconds": 0.04605266638100147,
+      "seconds": 0.04850674999761395,
       "digest": "00c6464416adf5553569ee115a3d7cc3ff078d739c3f87808597f1113c579f3d"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05548470746725798,
+      "seconds": 0.05835466700955294,
       "digest": "a9eb6f4676240c75164209b9dfb9b8d0b4180a89eff12c833b3b040256251627"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.027394249103963375,
+      "seconds": 0.028275624994421378,
       "digest": "bee3bcbb67cc8ac176c83587ac5cd911be2448c94aa7f4892295ea505e60280e"
      },
      "blank, stated findings": {
-      "seconds": 0.009262875653803349,
+      "seconds": 0.009152666985755786,
       "digest": "633e0cfe7da3091089f5826e2fc733c8c23e636e3a0ff4c8bde5d027cf9146aa"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.013828583993017673,
+      "seconds": 0.014198249991750345,
       "digest": "2d73107c93e7f126aa3e007f7bf150ca50ba2239b41bd82e93f54cc84a2640c3"
      }
     },
     "GT": {
      "sequence, stated findings": {
-      "seconds": 0.039311500266194344,
+      "seconds": 0.044122416991740465,
       "digest": "a3fdd17acf45d64612cce94e4a52825d7301739343bea0ebf4e74bdd02431407"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05159725062549114,
+      "seconds": 0.059665749984560534,
       "digest": "7bf7f71a525a8dd137de4d8f6ad92494a2cea81ecacb5a7508fba21781e687da"
      },
      "tree, stated findings": {
-      "seconds": 0.04131812509149313,
+      "seconds": 0.051816082996083423,
       "digest": "956440c1c2710f0befac76de55da51e9e586db76eec4055ac6b86c34bb1c8ccb"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.04758895933628082,
+      "seconds": 0.057107375003397465,
       "digest": "ad12b6c198d336e8b8a375924d2856dca49fd12a126dfa188545b91c872395e5"
      },
      "graph, stated findings": {
-      "seconds": 0.046530500054359436,
+      "seconds": 0.05138008401263505,
       "digest": "96f638548b663626c84bc0a118088e82748742254a59d60646216f5291ff52e1"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05459562502801418,
+      "seconds": 0.05725745900417678,
       "digest": "a9eb6f4676240c75164209b9dfb9b8d0b4180a89eff12c833b3b040256251627"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.028758082538843155,
+      "seconds": 0.02884866698877886,
       "digest": "bee3bcbb67cc8ac176c83587ac5cd911be2448c94aa7f4892295ea505e60280e"
      },
      "blank, stated findings": {
-      "seconds": 0.009080415591597557,
+      "seconds": 0.015298708021873608,
       "digest": "62ce4552484026c293aa4e33dca2713579ea1cd23410d5f0d44904b44321b990"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.019657541997730732,
+      "seconds": 0.014402125001652166,
       "digest": "2d73107c93e7f126aa3e007f7bf150ca50ba2239b41bd82e93f54cc84a2640c3"
      }
     },
     "T": {
      "sequence, stated findings": {
-      "seconds": 0.04621908348053694,
+      "seconds": 0.042144917009864,
       "digest": "9865ead342ecf25e5328a7456f5776973619f63152235c5a85aa66cb86d46e33"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.052347333170473576,
+      "seconds": 0.05286479200003669,
       "digest": "7bf7f71a525a8dd137de4d8f6ad92494a2cea81ecacb5a7508fba21781e687da"
      },
      "tree, stated findings": {
-      "seconds": 0.042546333745121956,
+      "seconds": 0.04240645800018683,
       "digest": "b520d59fc5db13664a383b1623c8917556a24405bc5f4a3851968d8a571b0d19"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.04755937494337559,
+      "seconds": 0.050054708000971004,
       "digest": "ad12b6c198d336e8b8a375924d2856dca49fd12a126dfa188545b91c872395e5"
      },
      "graph, stated findings": {
-      "seconds": 0.05731562525033951,
+      "seconds": 0.04967270800261758,
       "digest": "cc31fcbb923f603a1ff504958e3eb8cba862f8b7256dbd31627d03c49ae57f25"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.06052645854651928,
+      "seconds": 0.05627737499889918,
       "digest": "a9eb6f4676240c75164209b9dfb9b8d0b4180a89eff12c833b3b040256251627"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.029250333085656166,
+      "seconds": 0.031218666990753263,
       "digest": "bee3bcbb67cc8ac176c83587ac5cd911be2448c94aa7f4892295ea505e60280e"
      },
      "blank, stated findings": {
-      "seconds": 0.009267332963645458,
+      "seconds": 0.010115666984347627,
       "digest": "1a54fa4f25f58d3707d70e9d85d4052508c37c563da2d0a8986b0d832a39980b"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014151125214993954,
+      "seconds": 0.015907875000266358,
       "digest": "2d73107c93e7f126aa3e007f7bf150ca50ba2239b41bd82e93f54cc84a2640c3"
      }
     }
@@ -4051,122 +4051,122 @@
   "5205": {
    "cohort_sha256": "a70ade90b7381771fdbb6e99ea7cca5e61bd5637e5eef7bfd463c43e39831a8f",
    "snapshots": {
-    "G": "9b83efd04de5787bf9061bbe2600a88f718d03521ab08a402112f095a091d4f6",
-    "GT": "f100b196b178d2b83941d555e4731c425eb17eb6c9fe43c212d5c9407efb4a35",
-    "T": "a217cf502819e6353932ba3d029ebd8599a2cfd2260543fd7bb9b024b07d1eb2"
+    "G": "5aab24a8b95fec154370f7aad07bb5de8cb21268f69bf23b31c453ae7ccb9617",
+    "GT": "ec89da6ac48258efac80c542ea7dae7f9213db21695f3669748f4d1d315b91ee",
+    "T": "553836001c045bae22ad676c2f6345e8f1bb8772a9f31162083544e5af81e9f8"
    },
    "arms": {
     "G": {
      "sequence, stated findings": {
-      "seconds": 0.04010212514549494,
+      "seconds": 0.040842499991413206,
       "digest": "5d390f3b8db12ac5cd76b6c3fdc62bceb71c41b5645bee82e6acd3e170aacb2a"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05191283393651247,
+      "seconds": 0.05324987502535805,
       "digest": "d0d2b1205857d0b881d0a252adc7b8ab62c43e357f5731bad3de3f9d1a834542"
      },
      "tree, stated findings": {
-      "seconds": 0.04259495809674263,
+      "seconds": 0.043579208984738216,
       "digest": "d2c2d7eec5e50d9fc8b1a24bc9bd31d11940907f5d0d4df16acbe4467b3c4eb8"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.04910741746425629,
+      "seconds": 0.05156687501585111,
       "digest": "e22a3b10a3d9743168446b868d1ef730c9f9ede62833f2b60012f36f86b041f6"
      },
      "graph, stated findings": {
-      "seconds": 0.05515075009316206,
+      "seconds": 0.05534412499400787,
       "digest": "2a347f2774566fb0093f50076b19329dbd62033ac0c6e31609899d95337eff06"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.056661874987185,
+      "seconds": 0.05756837499211542,
       "digest": "de8f499b4ef3c6f7548638ea5e98144ae8bc7fee619fce582a7973f6416fdb0b"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.02569045778363943,
+      "seconds": 0.026454207982169464,
       "digest": "808a447109be8254e672b34f2479fe91ac1c0c275ed7d93cd4ebb2111f5558d5"
      },
      "blank, stated findings": {
-      "seconds": 0.009399084374308586,
+      "seconds": 0.009227915987139568,
       "digest": "795022f8a93395ed821c52e27dd1424a61e277294723f7a5a4d8bb67ca0f57dc"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.013760583475232124,
+      "seconds": 0.014072999998461455,
       "digest": "dd0c6694b682d692e1ad08ada2adb9887e1ea9971f825445b7ad53ec987265b6"
      }
     },
     "GT": {
      "sequence, stated findings": {
-      "seconds": 0.04038808401674032,
+      "seconds": 0.042343667009845376,
       "digest": "36b62f041b095097a89d4146a9a66108a5b6f423aab641c374698f6862d6bef0"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05277879070490599,
+      "seconds": 0.05218066700035706,
       "digest": "d0d2b1205857d0b881d0a252adc7b8ab62c43e357f5731bad3de3f9d1a834542"
      },
      "tree, stated findings": {
-      "seconds": 0.04254516679793596,
+      "seconds": 0.044426374981412664,
       "digest": "d89d4e64001e583949d22bf967e2d1c334a2bdbb70b49c7c679e08611d132544"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.049799833446741104,
+      "seconds": 0.05082266699173488,
       "digest": "e22a3b10a3d9743168446b868d1ef730c9f9ede62833f2b60012f36f86b041f6"
      },
      "graph, stated findings": {
-      "seconds": 0.048238832503557205,
+      "seconds": 0.0506366670015268,
       "digest": "4c570d12ca819ad02b3c95e10dcd1f538f8d3f293f5de5d39ba659a256067e85"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05917433463037014,
+      "seconds": 0.05709437502082437,
       "digest": "de8f499b4ef3c6f7548638ea5e98144ae8bc7fee619fce582a7973f6416fdb0b"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.027234790846705437,
+      "seconds": 0.026957833004416898,
       "digest": "808a447109be8254e672b34f2479fe91ac1c0c275ed7d93cd4ebb2111f5558d5"
      },
      "blank, stated findings": {
-      "seconds": 0.009819499216973782,
+      "seconds": 0.009085875004529953,
       "digest": "3315765589ba6c6297e75670a89ae5cec9cc4e181b91c71c1f729de037479825"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.013903792016208172,
+      "seconds": 0.014268250000895932,
       "digest": "dd0c6694b682d692e1ad08ada2adb9887e1ea9971f825445b7ad53ec987265b6"
      }
     },
     "T": {
      "sequence, stated findings": {
-      "seconds": 0.041941250674426556,
+      "seconds": 0.04253695800434798,
       "digest": "972f13ffa51d174956a3b36bf1e6a6b73967f2f414de3b4f17e7ee83779fa077"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05332187470048666,
+      "seconds": 0.06050616697757505,
       "digest": "d0d2b1205857d0b881d0a252adc7b8ab62c43e357f5731bad3de3f9d1a834542"
      },
      "tree, stated findings": {
-      "seconds": 0.045160625129938126,
+      "seconds": 0.04438904198468663,
       "digest": "e7da0c27a4e60339ccf27121ce6d5a6d1c84006b4ef1f409128d3a35515cf0e5"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.05654479097574949,
+      "seconds": 0.04987187500228174,
       "digest": "e22a3b10a3d9743168446b868d1ef730c9f9ede62833f2b60012f36f86b041f6"
      },
      "graph, stated findings": {
-      "seconds": 0.05003516748547554,
+      "seconds": 0.04953200000454672,
       "digest": "b5a5be6ccb33c763c791415f67d6630f95d6bca8426679e881d12f980459e0b5"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.06602229084819555,
+      "seconds": 0.0582074589910917,
       "digest": "de8f499b4ef3c6f7548638ea5e98144ae8bc7fee619fce582a7973f6416fdb0b"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.029237874783575535,
+      "seconds": 0.027180457982467487,
       "digest": "808a447109be8254e672b34f2479fe91ac1c0c275ed7d93cd4ebb2111f5558d5"
      },
      "blank, stated findings": {
-      "seconds": 0.009218292310833931,
+      "seconds": 0.009131416998570785,
       "digest": "fb66bd24641fa2104c309132859c085d498d0e77373ecc1f41b0dfc1f001a024"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014258250594139099,
+      "seconds": 0.01408179200370796,
       "digest": "dd0c6694b682d692e1ad08ada2adb9887e1ea9971f825445b7ad53ec987265b6"
      }
     }
@@ -4176,122 +4176,122 @@
   "5206": {
    "cohort_sha256": "e2d6cd0245bcbfd35eec0232820cc87cbdcc5320cdb81f7beaf027477c705ad0",
    "snapshots": {
-    "G": "6ad50aacea648726dcaef1fb1da6c8d832c8589d3e851ee7b2d2d7b9f89fb865",
-    "GT": "00ffd06033b03c85ad89cdd255fa692ced0181652c9347ccb200e0d6b70a4a4d",
-    "T": "874314ff9c6dd424a0c0cb59e3f9e5c738b1f9640b736e9fdbe886b658b9f8f9"
+    "G": "ede005413127dfa0b85f8581b15981aacd5d0a57215dce1eb1092defbac22e69",
+    "GT": "9d4bd400a89ba64bc9298dab6d6d573a83c5cd1db3ef067b9730e6935a34e69d",
+    "T": "c3efe8f432a01b2c13bc887d1c7baede4ff47ad39477a97adf57001f1ae44cbd"
    },
    "arms": {
     "G": {
      "sequence, stated findings": {
-      "seconds": 0.04349387437105179,
+      "seconds": 0.04359754198230803,
       "digest": "2aa18b20f6ee1afd092bf2ca6e813a0b7beee41dbd6257b8555caf502d778a09"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.054289416410028934,
+      "seconds": 0.05602558300597593,
       "digest": "f75a6550ae2945f59b563a4d842bf2eda461c2b6d7f878a5ea3072ae4e45314a"
      },
      "tree, stated findings": {
-      "seconds": 0.04875787440687418,
+      "seconds": 0.04566729097859934,
       "digest": "1d777a5c5cce73b9e166451d7794939d8203097edb495f428a5fd6420fa9a84c"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.05623333249241114,
+      "seconds": 0.053623124986188486,
       "digest": "1999ca8b1a13abf382da3b2cc11dc5aa98fc2b315cfb7950db6ec0f57dcc9f03"
      },
      "graph, stated findings": {
-      "seconds": 0.058597917668521404,
+      "seconds": 0.05970441599492915,
       "digest": "24425127a28aad1e3ddb1038b1a5bae5fbb6f035e21e0f463480fbe20981c33e"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.06165954191237688,
+      "seconds": 0.06372770800953731,
       "digest": "eff60d2e5d186e2cfaf28af959788ee9f75506f0476f10034ab1e0434dd9bd0f"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.01912795938551426,
+      "seconds": 0.019583959016017616,
       "digest": "390c2435ad0a8547a63f8b7d94dd26b5d3b2f9bed1f4036e44c3993459539315"
      },
      "blank, stated findings": {
-      "seconds": 0.009398999623954296,
+      "seconds": 0.010132249997695908,
       "digest": "b9f41fce78ac06120ac8a3922dc2519fd4804f705c9e47e60320134cf748add0"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014078957960009575,
+      "seconds": 0.014929959026630968,
       "digest": "10e5a836ad20adf782172d15b7fe30d73ffad84bbd53e2cf94d3f8d37bd22903"
      }
     },
     "GT": {
      "sequence, stated findings": {
-      "seconds": 0.043176375329494476,
+      "seconds": 0.043762207991676405,
       "digest": "17d5bbb683707b4d4cd1d2fbcdba924aec89c049979dbb7ad2595c55740bd403"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05588008277118206,
+      "seconds": 0.06572829201468267,
       "digest": "f75a6550ae2945f59b563a4d842bf2eda461c2b6d7f878a5ea3072ae4e45314a"
      },
      "tree, stated findings": {
-      "seconds": 0.045041708275675774,
+      "seconds": 0.05014574999222532,
       "digest": "9b5671cb6f0094b4a90b365784fcee48a929795098d07f98d1e0d502511c9da1"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.05217879079282284,
+      "seconds": 0.05416608400992118,
       "digest": "1999ca8b1a13abf382da3b2cc11dc5aa98fc2b315cfb7950db6ec0f57dcc9f03"
      },
      "graph, stated findings": {
-      "seconds": 0.05209945794194937,
+      "seconds": 0.05388383302488364,
       "digest": "3a189a71f0ae7a8058af9cb6059ebbb9cefa4c088c5c45ec6b5038bc7b4ad840"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.06251820828765631,
+      "seconds": 0.06388220799271949,
       "digest": "eff60d2e5d186e2cfaf28af959788ee9f75506f0476f10034ab1e0434dd9bd0f"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.01793120801448822,
+      "seconds": 0.01878633297747001,
       "digest": "390c2435ad0a8547a63f8b7d94dd26b5d3b2f9bed1f4036e44c3993459539315"
      },
      "blank, stated findings": {
-      "seconds": 0.009413542225956917,
+      "seconds": 0.009570541995344684,
       "digest": "46b0471661c9449ed45b0c945497b7fe2247a774afc33877e2c08aecd5848deb"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.013695250265300274,
+      "seconds": 0.014785374980419874,
       "digest": "10e5a836ad20adf782172d15b7fe30d73ffad84bbd53e2cf94d3f8d37bd22903"
      }
     },
     "T": {
      "sequence, stated findings": {
-      "seconds": 0.05045237485319376,
+      "seconds": 0.05165958299767226,
       "digest": "d1614307ab49c818fa7aa9302a13d3da10812b398d974344ed7f7d4454a1d964"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05568495858460665,
+      "seconds": 0.05689662499935366,
       "digest": "f75a6550ae2945f59b563a4d842bf2eda461c2b6d7f878a5ea3072ae4e45314a"
      },
      "tree, stated findings": {
-      "seconds": 0.047597083263099194,
+      "seconds": 0.0465459999977611,
       "digest": "ca831c6aeb15d3d32148521443406dfd87b41902fe473a2723f566a00230d404"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.060757375322282314,
+      "seconds": 0.0527297499938868,
       "digest": "1999ca8b1a13abf382da3b2cc11dc5aa98fc2b315cfb7950db6ec0f57dcc9f03"
      },
      "graph, stated findings": {
-      "seconds": 0.05547258350998163,
+      "seconds": 0.05935887500527315,
       "digest": "15f18ee78954f2e34c035a15ae807da8f02d96855ab65321413062b7c9062a78"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.06104504223912954,
+      "seconds": 0.06886100000701845,
       "digest": "eff60d2e5d186e2cfaf28af959788ee9f75506f0476f10034ab1e0434dd9bd0f"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.018354665488004684,
+      "seconds": 0.019911167008103803,
       "digest": "390c2435ad0a8547a63f8b7d94dd26b5d3b2f9bed1f4036e44c3993459539315"
      },
      "blank, stated findings": {
-      "seconds": 0.010445292107760906,
+      "seconds": 0.010564500000327826,
       "digest": "4e5ad44786fbdeb5e2cd856159e6141504fc51becdbfdeb13c00796db3bb45d6"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014418374747037888,
+      "seconds": 0.015348374989116564,
       "digest": "10e5a836ad20adf782172d15b7fe30d73ffad84bbd53e2cf94d3f8d37bd22903"
      }
     }
@@ -4301,122 +4301,122 @@
   "5207": {
    "cohort_sha256": "05aeb54f9058c506dc37de913934890b68c0fde1a9cbd15520e9fe134cc90f4c",
    "snapshots": {
-    "G": "b2d94247c35e004d0fdd5817951330e8ecce660ca12640dec1eb7963ef748e1e",
-    "GT": "1acb7dc1c05d49c9d7294106d49cf30ce39169e1b7b9ba02d1f22cd3c3fb0507",
-    "T": "bc114120742c2952852a828a024ea6eefa6b6e994ef845c8099e25da7ebe6403"
+    "G": "606b2643f54c4f13a9b1d94852bed46e4808b4053b684284cf75350ae45947b0",
+    "GT": "f934f2c902ac95f8f01cc80f287ae09f9a405774da4fd121f7e066d65faf06f9",
+    "T": "60a6d73833bb4b942d326a8780ed066c7b525aedbb28e1f183fb8ca6c34d1f5f"
    },
    "arms": {
     "G": {
      "sequence, stated findings": {
-      "seconds": 0.03948787413537502,
+      "seconds": 0.04175070798373781,
       "digest": "50fcbdcad43eaa1c0628d70e8678ca6220946d47882b022c129139c25da66833"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05071779154241085,
+      "seconds": 0.05699100001947954,
       "digest": "507988419a86bcdea13286fa152f5c869c9be9f74d489e65632a2e928d203bca"
      },
      "tree, stated findings": {
-      "seconds": 0.04123591631650925,
+      "seconds": 0.043613791989628226,
       "digest": "a17330086d989a55849afff1e64e18fb5a5beaa026e87422491da451b5e6889b"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.04801029246300459,
+      "seconds": 0.05625862500164658,
       "digest": "2f3a677ccf63ac8e35f3e3465ee19df657d6eb294430be7783d7866c41e65293"
      },
      "graph, stated findings": {
-      "seconds": 0.05248933285474777,
+      "seconds": 0.04728008300298825,
       "digest": "350bb0afb20adba3bbdff69c2b147a6ede216a62d619736e4962b92725fd53db"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05381562560796738,
+      "seconds": 0.05510349999531172,
       "digest": "c460d1f74031f70f6725fbc9d3948bdb4dc4e6c77dc43c397b97bf7b903c38a9"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.018027334474027157,
+      "seconds": 0.019527999975252897,
       "digest": "2642ab381a3a5f8f5117948b9ff6b4886d9778044caf1f2334c7d0ab37ebffe8"
      },
      "blank, stated findings": {
-      "seconds": 0.00893133319914341,
+      "seconds": 0.009259916987502947,
       "digest": "12b230ecdd572a2a00c0d7ee64defbe00f3fd378434510f335ed78cd0ab75134"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014296041801571846,
+      "seconds": 0.014354540995554999,
       "digest": "8d105095541574d515f7567b86b90ca9b78d935fc47776c60cd3c9fa6d0bb070"
      }
     },
     "GT": {
      "sequence, stated findings": {
-      "seconds": 0.040500583127141,
+      "seconds": 0.046189417014829814,
       "digest": "e491a14b66bfc3364b0e19e4d11a516191235cd679a8cd962a53704042bb301c"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.0535395834594965,
+      "seconds": 0.05587762498180382,
       "digest": "507988419a86bcdea13286fa152f5c869c9be9f74d489e65632a2e928d203bca"
      },
      "tree, stated findings": {
-      "seconds": 0.04121700022369623,
+      "seconds": 0.04199575001257472,
       "digest": "ddcbeb1241efdb42ab4c8b1f2b3c4c706cef5617f86ecb49051d42ce0410fae5"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.04773295857012272,
+      "seconds": 0.048415750003186986,
       "digest": "2f3a677ccf63ac8e35f3e3465ee19df657d6eb294430be7783d7866c41e65293"
      },
      "graph, stated findings": {
-      "seconds": 0.04534183256328106,
+      "seconds": 0.046403791988268495,
       "digest": "e11c83a757161f2d39434bb6bd39dd155c2d04158a25a6425c5abb8b69ee7152"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05458995793014765,
+      "seconds": 0.0547725829819683,
       "digest": "c460d1f74031f70f6725fbc9d3948bdb4dc4e6c77dc43c397b97bf7b903c38a9"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.01913929171860218,
+      "seconds": 0.01970045900088735,
       "digest": "2642ab381a3a5f8f5117948b9ff6b4886d9778044caf1f2334c7d0ab37ebffe8"
      },
      "blank, stated findings": {
-      "seconds": 0.009014666080474854,
+      "seconds": 0.00916337501257658,
       "digest": "cfa84345dba13a0f992c7e24797c61da55dd4777d7d156532913c6b07752d99c"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.013742540962994099,
+      "seconds": 0.014409416995476931,
       "digest": "8d105095541574d515f7567b86b90ca9b78d935fc47776c60cd3c9fa6d0bb070"
      }
     },
     "T": {
      "sequence, stated findings": {
-      "seconds": 0.04141933284699917,
+      "seconds": 0.04130112499115057,
       "digest": "738e95b14dcffe79baa0c9fcbef10fa0be083f9ff5d23dc7025c6b5d6c4c5a3f"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05961145740002394,
+      "seconds": 0.054637249995721504,
       "digest": "507988419a86bcdea13286fa152f5c869c9be9f74d489e65632a2e928d203bca"
      },
      "tree, stated findings": {
-      "seconds": 0.04556220769882202,
+      "seconds": 0.04313708399422467,
       "digest": "97262b037f7fbc59534304b885d0ab854633b331902ffe93c5889ed783a6d49e"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.04823008272796869,
+      "seconds": 0.04807645801338367,
       "digest": "2f3a677ccf63ac8e35f3e3465ee19df657d6eb294430be7783d7866c41e65293"
      },
      "graph, stated findings": {
-      "seconds": 0.04561204183846712,
+      "seconds": 0.053264625021256506,
       "digest": "3490758207d470283590e16817b14e4d2692e5d3807899bd37a4b88d174a5253"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.06007304135710001,
+      "seconds": 0.05807791597908363,
       "digest": "c460d1f74031f70f6725fbc9d3948bdb4dc4e6c77dc43c397b97bf7b903c38a9"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.01885487511754036,
+      "seconds": 0.01970637502381578,
       "digest": "2642ab381a3a5f8f5117948b9ff6b4886d9778044caf1f2334c7d0ab37ebffe8"
      },
      "blank, stated findings": {
-      "seconds": 0.009425957687199116,
+      "seconds": 0.009556167002301663,
       "digest": "3e68046e8f2f8156f44567bb81c94a5f777f010a1325d0c13c15564949b10b8d"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.01389937475323677,
+      "seconds": 0.015405707992613316,
       "digest": "8d105095541574d515f7567b86b90ca9b78d935fc47776c60cd3c9fa6d0bb070"
      }
     }
@@ -4426,122 +4426,122 @@
   "5208": {
    "cohort_sha256": "704a4d5135cf9f7f4c747aa6a124852a2765a6c0992ddd48f57436768f9cd910",
    "snapshots": {
-    "G": "9af97640e952832f8322e0b5c7c5de5a2b8e68971d45984972271119e6faa5f9",
-    "GT": "570d3ac34ad45c147e52c513b9c5ce6153012a72d3cf60ac81b5c62a8091734a",
-    "T": "7f2c435e0983797d6ea3d862143a0c7da4c249624796211a472392ec9d8edb34"
+    "G": "af0fb60841f637544583d25974cb9e49eac40c871ad94c4a9e32f934b22a30e1",
+    "GT": "7ad54ca101125dfb9a8fbe27a0ca9dabaa0685b407339a089b18064cbf6944b3",
+    "T": "736e52a7cc0c4e21d35c0724be4ac3d6a41305e39d11ad9660e23a878850f74c"
    },
    "arms": {
     "G": {
      "sequence, stated findings": {
-      "seconds": 0.04602591693401337,
+      "seconds": 0.046011041005840525,
       "digest": "b7f9dbfb04e894af9415f50130d084798249be09ae85fb681e38bd04469d7854"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.0572523744776845,
+      "seconds": 0.058606833015801385,
       "digest": "7d4d0b754fcb5dd0234f17a789c058c7221a16ef4ef56f1ed61271b75e997b9b"
      },
      "tree, stated findings": {
-      "seconds": 0.044299958273768425,
+      "seconds": 0.04674820799846202,
       "digest": "9aa044be00659962a26bd57cd3e0d36f2f73c28b15713dafe49e206abe0b2039"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.053204167634248734,
+      "seconds": 0.052960417000576854,
       "digest": "3e715cbbf466aaa955c093fbc9b8a9f6a91d9c824f8025a67e4dabdf1025d294"
      },
      "graph, stated findings": {
-      "seconds": 0.05190424993634224,
+      "seconds": 0.0532134999812115,
       "digest": "ce915d3ab06ea5b1489256cd0c3a788831650f58da2acbab2ea726aa95f6461f"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.06138466577976942,
+      "seconds": 0.0686290830199141,
       "digest": "69d12f64c134f0963cf85bf984c8d654d95a1f6d3888e2da6f2346a7fc807796"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.027661082334816456,
+      "seconds": 0.029539250012021512,
       "digest": "b28cd9411ac651d9a47f24dd0b88b1329f57f06b19291ac3f4d4eaab2850b958"
      },
      "blank, stated findings": {
-      "seconds": 0.015690499916672707,
+      "seconds": 0.009543207997921854,
       "digest": "b1bcbf7a40dd2995a2da38f33c0dbe2ca76c5daa6bc08f703f24cff359d568da"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014150832779705524,
+      "seconds": 0.01511545802350156,
       "digest": "1ef825216c32c8855fdb8dab895663bac6f8fac47258c7c6d6f3f2efbace2869"
      }
     },
     "GT": {
      "sequence, stated findings": {
-      "seconds": 0.0461476668715477,
+      "seconds": 0.054574166977545246,
       "digest": "9c66f9bcd41bf4c6348ac3dcfc4b9e94583cfa86b0d1b0ad069b4014a7ef55d0"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.062216958962380886,
+      "seconds": 0.06336200001533143,
       "digest": "7d4d0b754fcb5dd0234f17a789c058c7221a16ef4ef56f1ed61271b75e997b9b"
      },
      "tree, stated findings": {
-      "seconds": 0.05314045865088701,
+      "seconds": 0.04691425000783056,
       "digest": "f0da424433f9026d59fa33edcd4254d91f41d367f8c8a8c16ae090e1285181c5"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.05513279139995575,
+      "seconds": 0.05489841700182296,
       "digest": "3e715cbbf466aaa955c093fbc9b8a9f6a91d9c824f8025a67e4dabdf1025d294"
      },
      "graph, stated findings": {
-      "seconds": 0.05530091654509306,
+      "seconds": 0.0552144999965094,
       "digest": "0b54277893cbaaee98d71dbc294c1d582a5e68aead383102cba5eea09dced8b7"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.06439962517470121,
+      "seconds": 0.06247633398743346,
       "digest": "69d12f64c134f0963cf85bf984c8d654d95a1f6d3888e2da6f2346a7fc807796"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.027646624483168125,
+      "seconds": 0.02819875002023764,
       "digest": "b28cd9411ac651d9a47f24dd0b88b1329f57f06b19291ac3f4d4eaab2850b958"
      },
      "blank, stated findings": {
-      "seconds": 0.009382249787449837,
+      "seconds": 0.00946954099345021,
       "digest": "119776aae342f0767404ccae9a962ab3f523b3c981fffe756ac899f0d7db2f8b"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.013584583066403866,
+      "seconds": 0.014705292007420212,
       "digest": "1ef825216c32c8855fdb8dab895663bac6f8fac47258c7c6d6f3f2efbace2869"
      }
     },
     "T": {
      "sequence, stated findings": {
-      "seconds": 0.047509875148534775,
+      "seconds": 0.05377166697871871,
       "digest": "bd3f8f71e931da83e9e8da4a5dc5b7a40521fc85ce9e973ab988c65774bb632a"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.06565166544169188,
+      "seconds": 0.05938208400039002,
       "digest": "7d4d0b754fcb5dd0234f17a789c058c7221a16ef4ef56f1ed61271b75e997b9b"
      },
      "tree, stated findings": {
-      "seconds": 0.0460289167240262,
+      "seconds": 0.045840625010896474,
       "digest": "ebfeb333344ce0bc4b1a347af16527261042f087ad4e1c44b435db859d4266b6"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.052705333568155766,
+      "seconds": 0.05389591699349694,
       "digest": "3e715cbbf466aaa955c093fbc9b8a9f6a91d9c824f8025a67e4dabdf1025d294"
      },
      "graph, stated findings": {
-      "seconds": 0.055794624611735344,
+      "seconds": 0.055578500003321096,
       "digest": "7f16aef3ba2093b3d47ab6d5ac7bc7106d3f6f005568234d6b39e91b241db96b"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.060671708546578884,
+      "seconds": 0.06137245800346136,
       "digest": "69d12f64c134f0963cf85bf984c8d654d95a1f6d3888e2da6f2346a7fc807796"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.028014625422656536,
+      "seconds": 0.027978250000160187,
       "digest": "b28cd9411ac651d9a47f24dd0b88b1329f57f06b19291ac3f4d4eaab2850b958"
      },
      "blank, stated findings": {
-      "seconds": 0.009032458066940308,
+      "seconds": 0.009336417017038912,
       "digest": "5735e64acc605964ce297443c8e1c40e41b54f70f1e95e9627df2445c63219cb"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014010333456099033,
+      "seconds": 0.014377000014064834,
       "digest": "1ef825216c32c8855fdb8dab895663bac6f8fac47258c7c6d6f3f2efbace2869"
      }
     }
@@ -4551,122 +4551,122 @@
   "5209": {
    "cohort_sha256": "a114112aa394ef7596b5f15df4326d108a4b4af606287ceaed2678525106733c",
    "snapshots": {
-    "G": "fef0badae4b323b996a2461298342f5c215054755daaeb1b0863301257386df5",
-    "GT": "c63f578c96dd8df85e20fce953fedfb247f026b30bc12fe522af917c0833ef6e",
-    "T": "0d94a22767485fe5889014618d293f79b1ac0e58a08518d756d03e6d5a4ac681"
+    "G": "f21e205ea6df176b92c5c52f7d751b292d3dfa610650823e1194edb45103d899",
+    "GT": "bac97a18e31ebdbc0e69a8340d61314dc71a75770e89b3ad4afca43801a27c35",
+    "T": "f6f46826c5d754127236d21da7701f1a595254dec481c89559f36aad51cb31fe"
    },
    "arms": {
     "G": {
      "sequence, stated findings": {
-      "seconds": 0.038607957772910595,
+      "seconds": 0.042940500017721206,
       "digest": "0f82cdefcf0f077d67f33568432400eb7c27dcbf0128e0b05967dc7be3974551"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.04953908268362284,
+      "seconds": 0.05342662500333972,
       "digest": "39987e111c96bfe6fd035b194e0d6bec113cc6a238f6e684e4ec37e461c0ea9d"
      },
      "tree, stated findings": {
-      "seconds": 0.04132487531751394,
+      "seconds": 0.051950666995253414,
       "digest": "b29afdc2564ed47327ca1c7b1b23c6520a3a877896c40b2d7b9022168cbca9c5"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.04719249997287989,
+      "seconds": 0.04821741598425433,
       "digest": "0617d8c025ee472f5328683e82e0d043a75cd768b90470602f682861ce30fd03"
      },
      "graph, stated findings": {
-      "seconds": 0.05299095809459686,
+      "seconds": 0.04769516599480994,
       "digest": "236bf9e8cf5b575c052c0c59b75a2668daeb8cdaf254bd87023381abcfc57528"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05264816526323557,
+      "seconds": 0.05396616700454615,
       "digest": "b2cf69e1fb11a70f45d11686f7880dd31e2aff7c036e34c6260ee87a918e586a"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.02652412559837103,
+      "seconds": 0.027029916003812104,
       "digest": "59c6153218cb0a479fc61a5c00c5be7b6675336b0e1b1facabd718fa4e4ffe4a"
      },
      "blank, stated findings": {
-      "seconds": 0.009045791812241077,
+      "seconds": 0.009422958013601601,
       "digest": "fcc0fbea9b4296ec8d13f26790f9be060743521a69ac2e383d670ceb0643ad1e"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.013883083127439022,
+      "seconds": 0.014150292001431808,
       "digest": "42f6041efed3d120fa2a9646e59e4e081c163aadbcc5d3dc2827306eaeccce30"
      }
     },
     "GT": {
      "sequence, stated findings": {
-      "seconds": 0.03864270821213722,
+      "seconds": 0.04032754199579358,
       "digest": "2f853e6d57065b779df31957d6ee251d760c1922f96adb1034935315693a9769"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.04922495782375336,
+      "seconds": 0.05056083301315084,
       "digest": "39987e111c96bfe6fd035b194e0d6bec113cc6a238f6e684e4ec37e461c0ea9d"
      },
      "tree, stated findings": {
-      "seconds": 0.04100800026208162,
+      "seconds": 0.041931375017156824,
       "digest": "4790fa73b5e52879455feb7e53f1f9b4a61ad3665ab2ee232a41e0fa0e64b7f2"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.046568917110562325,
+      "seconds": 0.04981900000711903,
       "digest": "0617d8c025ee472f5328683e82e0d043a75cd768b90470602f682861ce30fd03"
      },
      "graph, stated findings": {
-      "seconds": 0.04719616658985615,
+      "seconds": 0.048015792010119185,
       "digest": "861036e9df7809f4308d02cf7bfebec4d8e8042de1e20bab3f38eff349d317a0"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.052435209043323994,
+      "seconds": 0.056220458005554974,
       "digest": "b2cf69e1fb11a70f45d11686f7880dd31e2aff7c036e34c6260ee87a918e586a"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.027428417466580868,
+      "seconds": 0.030014333984581754,
       "digest": "59c6153218cb0a479fc61a5c00c5be7b6675336b0e1b1facabd718fa4e4ffe4a"
      },
      "blank, stated findings": {
-      "seconds": 0.009027083404362202,
+      "seconds": 0.010467292013345286,
       "digest": "6cc8384074c9c34ab7eea536b052a9bfb8776dcee5eb9f0e5e548152d1da0586"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.013812333345413208,
+      "seconds": 0.01593074999982491,
       "digest": "42f6041efed3d120fa2a9646e59e4e081c163aadbcc5d3dc2827306eaeccce30"
      }
     },
     "T": {
      "sequence, stated findings": {
-      "seconds": 0.04084316734224558,
+      "seconds": 0.041559333010809496,
       "digest": "78e2f6c9a9afb82cfdd41c3e1f0035e51b36e0bd9c92da387b822b08970ef29e"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.04789266735315323,
+      "seconds": 0.05056841700570658,
       "digest": "39987e111c96bfe6fd035b194e0d6bec113cc6a238f6e684e4ec37e461c0ea9d"
      },
      "tree, stated findings": {
-      "seconds": 0.045848459005355835,
+      "seconds": 0.05011041698162444,
       "digest": "51b48d86f448cfa061df019c313bfe5f3ccdbfa92e1f2b535e9eb40fd15ef3ec"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.052028125151991844,
+      "seconds": 0.049595999997109175,
       "digest": "0617d8c025ee472f5328683e82e0d043a75cd768b90470602f682861ce30fd03"
      },
      "graph, stated findings": {
-      "seconds": 0.05930241569876671,
+      "seconds": 0.05165016700630076,
       "digest": "b54141bcbf8efc9736cdc0fbc3f06418548789f3652d32ce4af8962985fae39d"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.054161082953214645,
+      "seconds": 0.056296708004083484,
       "digest": "b2cf69e1fb11a70f45d11686f7880dd31e2aff7c036e34c6260ee87a918e586a"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.026993666775524616,
+      "seconds": 0.027409083006205037,
       "digest": "59c6153218cb0a479fc61a5c00c5be7b6675336b0e1b1facabd718fa4e4ffe4a"
      },
      "blank, stated findings": {
-      "seconds": 0.00919154193252325,
+      "seconds": 0.009523874992737547,
       "digest": "f8df0f0afd36600dc88cf77f94528daa21f8d54c217cef65c6073e8d08465c73"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.013835624791681767,
+      "seconds": 0.0144960000179708,
       "digest": "42f6041efed3d120fa2a9646e59e4e081c163aadbcc5d3dc2827306eaeccce30"
      }
     }
@@ -4676,122 +4676,122 @@
   "5210": {
    "cohort_sha256": "de2ba07075f4137b0bb92e98e53f4c80ff629bb61a98298a80890aac6216a9fa",
    "snapshots": {
-    "G": "8a2c8969eff9d0b28212339bcbe62cf4b9f6e869f95308eac09d12d37a32dedd",
-    "GT": "4808cf11421c88f11b83b3100a83f6b93a722809e4ddf27a844c822e1f0bd7c0",
-    "T": "de5e0afe668616e2e093a1a2e25ee05d73cde61abc900fee4fc36e8827505dd0"
+    "G": "dcf2353b62cf248123c6fefdffffaa243c7c6b323090d1a31f0fcc67b4788765",
+    "GT": "e3608bf9a96554c4c1587b341f4039da1bc94706e3fec53c81715e996ae4f5e0",
+    "T": "d6050c4eb57067328d7f70682599cb9713821a4c29ee78bdc267082641a174b9"
    },
    "arms": {
     "G": {
      "sequence, stated findings": {
-      "seconds": 0.0412167077884078,
+      "seconds": 0.04222416601260193,
       "digest": "99b13c9c3b42aa6d76e9ea8336dff505c50060f624851295b02658c4d961fe51"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05174812488257885,
+      "seconds": 0.05345679199672304,
       "digest": "9e866607fe659ba9da66c85fae551d3df46b4b8a50f6bbde839416a17ef284b1"
      },
      "tree, stated findings": {
-      "seconds": 0.04444908257573843,
+      "seconds": 0.044294958002865314,
       "digest": "9754bc5fcd59767c4c07a769ad836bccb7771f28dcc006ba83c855006fa70654"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.05080620851367712,
+      "seconds": 0.05184675002237782,
       "digest": "87627659df054b23207beffec5e493fdbedccc9166a5f3d8d19ed68b981f72c5"
      },
      "graph, stated findings": {
-      "seconds": 0.05118154175579548,
+      "seconds": 0.05139445798704401,
       "digest": "1ba84f517f814b95e81e7c7aef787db1b6a83aeedffdaf75f53e3e92740f5d9e"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.06022337544709444,
+      "seconds": 0.06134737498359755,
       "digest": "b04f52025d308145fe55a490e1af76c6365ab01799b2f507436f579bca99d6b4"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.018912291154265404,
+      "seconds": 0.019069083005888388,
       "digest": "bad358f6a28ad001098bf8ada90e2ffa0e666fa8ccd66b03599caa1a4b614e66"
      },
      "blank, stated findings": {
-      "seconds": 0.009119042195379734,
+      "seconds": 0.01595625001937151,
       "digest": "e6bc06d3ed0d7a9d9b83d12362139de54c567e1bcc637294c20ada26800eaac8"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014191290363669395,
+      "seconds": 0.014453125011641532,
       "digest": "39cd528102cc8fd03e38cdc97b80e359c7296c7f34dd97093bf19ed693de8175"
      }
     },
     "GT": {
      "sequence, stated findings": {
-      "seconds": 0.04759049974381924,
+      "seconds": 0.045734250015811995,
       "digest": "05109464e2793df7fbe67862481df5a13e2c3094c426e268c852175f5240d8c0"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.052926916629076004,
+      "seconds": 0.05389208300039172,
       "digest": "9e866607fe659ba9da66c85fae551d3df46b4b8a50f6bbde839416a17ef284b1"
      },
      "tree, stated findings": {
-      "seconds": 0.043831792660057545,
+      "seconds": 0.045440540998242795,
       "digest": "15e16116ed498bd84adb29989a5fa4f13c42a7a76c307f9a9b4c66e26331aea6"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.05097066704183817,
+      "seconds": 0.05239766600425355,
       "digest": "87627659df054b23207beffec5e493fdbedccc9166a5f3d8d19ed68b981f72c5"
      },
      "graph, stated findings": {
-      "seconds": 0.05068191606551409,
+      "seconds": 0.051659165997989476,
       "digest": "7100793a358ed00288d0f75889a6db7de441f278d1d6408beb26f63a86b99c9e"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.06149662472307682,
+      "seconds": 0.062067082995781675,
       "digest": "b04f52025d308145fe55a490e1af76c6365ab01799b2f507436f579bca99d6b4"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.018540666438639164,
+      "seconds": 0.019082209008047357,
       "digest": "bad358f6a28ad001098bf8ada90e2ffa0e666fa8ccd66b03599caa1a4b614e66"
      },
      "blank, stated findings": {
-      "seconds": 0.00915554165840149,
+      "seconds": 0.009287458990002051,
       "digest": "55da95adc8e1566ff8a6a32a9d6f42abdbd47d79c5066804ddacc4d424427c11"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014049874618649483,
+      "seconds": 0.014530334010487422,
       "digest": "39cd528102cc8fd03e38cdc97b80e359c7296c7f34dd97093bf19ed693de8175"
      }
     },
     "T": {
      "sequence, stated findings": {
-      "seconds": 0.043124834075570107,
+      "seconds": 0.044101874984335154,
       "digest": "869545703d6e0f1cbd857d490e3abc6481b1a45a1ba1459c72f64cfb741dda2c"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05315045826137066,
+      "seconds": 0.05888429199694656,
       "digest": "9e866607fe659ba9da66c85fae551d3df46b4b8a50f6bbde839416a17ef284b1"
      },
      "tree, stated findings": {
-      "seconds": 0.04440812487155199,
+      "seconds": 0.048835374996997416,
       "digest": "d7ca32244b3c154021b7edccf0f376c70d33aeabe47f72f899015971c94d8f4f"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.05118975043296814,
+      "seconds": 0.05178187499404885,
       "digest": "87627659df054b23207beffec5e493fdbedccc9166a5f3d8d19ed68b981f72c5"
      },
      "graph, stated findings": {
-      "seconds": 0.04981079138815403,
+      "seconds": 0.05855245899874717,
       "digest": "dcc8fd6fc6492c1ddc9df4fd352a54fd0734b1d8f4b2bce461158101c4b2f14a"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.06664579082280397,
+      "seconds": 0.06116316598490812,
       "digest": "b04f52025d308145fe55a490e1af76c6365ab01799b2f507436f579bca99d6b4"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.020369207486510277,
+      "seconds": 0.019608166010584682,
       "digest": "bad358f6a28ad001098bf8ada90e2ffa0e666fa8ccd66b03599caa1a4b614e66"
      },
      "blank, stated findings": {
-      "seconds": 0.009243042208254337,
+      "seconds": 0.009282499988330528,
       "digest": "b2ed87b54ff3c91550d751ab388bb6a531d6457bd62a66ea9df49ea21b0ca10e"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014144542627036572,
+      "seconds": 0.01459804197656922,
       "digest": "39cd528102cc8fd03e38cdc97b80e359c7296c7f34dd97093bf19ed693de8175"
      }
     }
@@ -4801,122 +4801,122 @@
   "5211": {
    "cohort_sha256": "1cb5b70245f7a8b6a3525b6269da27fb187eebd94c789fc2c17216688c4bb7e0",
    "snapshots": {
-    "G": "188d8acaad899dae46a05a6fa6562aa7f00a36982a60d1de9f845aeef1c1cc36",
-    "GT": "a4c467f1b5c5b63b47e4a2470bcf238956a2bba5cb149bae1c5bf16d4f15d7aa",
-    "T": "9158dda3481409ef51a25526516ef5c7e447949dec6855871ba4f66236aca554"
+    "G": "38d70626034752ddf23f13836049a5c8625659a19dfd532a4b2232a70e7f0a28",
+    "GT": "fcb496c4568c68d065617c8b17f018a478a39dad2ceb0bfba6973293a0ede068",
+    "T": "cd8c2a1e7ce757abd473b4cfc6e02f698d92b7b14a59f41adb023485c6cf1bb2"
    },
    "arms": {
     "G": {
      "sequence, stated findings": {
-      "seconds": 0.042573957704007626,
+      "seconds": 0.04381149998516776,
       "digest": "756d84f7c70476b2269c6601d59db8ac2a0d9dc77fa4dfd5cd58590b933e5061"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.053770207799971104,
+      "seconds": 0.05442462500650436,
       "digest": "aec9d956f475089436d3c96af1d4708a1ed4f1b8036454bb6f0c748f46b9802d"
      },
      "tree, stated findings": {
-      "seconds": 0.044528125785291195,
+      "seconds": 0.04452370901708491,
       "digest": "0034293539510392cbe17f512ef65bd8f53e32ce69325e3ec3d9898f15819488"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.052781916223466396,
+      "seconds": 0.05219250000664033,
       "digest": "5d735919384fe640ec2eeaed0ef8172ed323c7de747b2c5d3ad70b56b45e09c7"
      },
      "graph, stated findings": {
-      "seconds": 0.052143292501568794,
+      "seconds": 0.05354500000248663,
       "digest": "e1adce504b39d0ff40d747d64f63f33efe5a4427e211df8e18897b0d13fbcc90"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.06109854206442833,
+      "seconds": 0.069534875015961,
       "digest": "23a3673710019102e3ad8be28b2a1965e30d46c046ccde40b1659fb259f10d8e"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.029413499869406223,
+      "seconds": 0.029789332998916507,
       "digest": "781b12b69320b649c21449a030a4d0890c97127e7ccc63495055910cd53b0b27"
      },
      "blank, stated findings": {
-      "seconds": 0.015844833105802536,
+      "seconds": 0.010216499998932704,
       "digest": "95a4e579514569b0ac5997556043a008f880b77137c31c331b53156835b03cfd"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014372667297720909,
+      "seconds": 0.015090542001416907,
       "digest": "5a7504e25ec0e381f7dd435b84402ebd58391b74b5e9db5ca6a064050425ae55"
      }
     },
     "GT": {
      "sequence, stated findings": {
-      "seconds": 0.042675250209867954,
+      "seconds": 0.04329520897590555,
       "digest": "a2eebd9d5d7ad6e6f58bd4c09b1d9c912af04ae9bf8f3f6786c31217f22be986"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.0541640417650342,
+      "seconds": 0.05537337501300499,
       "digest": "aec9d956f475089436d3c96af1d4708a1ed4f1b8036454bb6f0c748f46b9802d"
      },
      "tree, stated findings": {
-      "seconds": 0.04494208376854658,
+      "seconds": 0.04615716700209305,
       "digest": "d656215686c6085f64a69a78733707c7e6b64b084a88d2b8f17bfa9965a52270"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.05190770793706179,
+      "seconds": 0.05231550001190044,
       "digest": "5d735919384fe640ec2eeaed0ef8172ed323c7de747b2c5d3ad70b56b45e09c7"
      },
      "graph, stated findings": {
-      "seconds": 0.05219754111021757,
+      "seconds": 0.05178379200515337,
       "digest": "388d9146af523dde85aa5be7ec16e17182a3a72e90705c16ac70384ca466aed7"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.06104987487196922,
+      "seconds": 0.06188279201160185,
       "digest": "23a3673710019102e3ad8be28b2a1965e30d46c046ccde40b1659fb259f10d8e"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.029579750262200832,
+      "seconds": 0.029825083998730406,
       "digest": "781b12b69320b649c21449a030a4d0890c97127e7ccc63495055910cd53b0b27"
      },
      "blank, stated findings": {
-      "seconds": 0.00950170774012804,
+      "seconds": 0.00922129099490121,
       "digest": "02b8fcb51eb7a3273577e1f047292e9984523fb8cccb84611cacb733313597df"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.013936415314674377,
+      "seconds": 0.015076291019795462,
       "digest": "5a7504e25ec0e381f7dd435b84402ebd58391b74b5e9db5ca6a064050425ae55"
      }
     },
     "T": {
      "sequence, stated findings": {
-      "seconds": 0.043587250635027885,
+      "seconds": 0.051323708990821615,
       "digest": "5a6258fead3ccd45da9f61e4b2e2b6f4aea8e08bf727d666f5f6f5f74167e4d9"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.062165833078324795,
+      "seconds": 0.055187667021527886,
       "digest": "aec9d956f475089436d3c96af1d4708a1ed4f1b8036454bb6f0c748f46b9802d"
      },
      "tree, stated findings": {
-      "seconds": 0.04611670784652233,
+      "seconds": 0.04702812500181608,
       "digest": "8926c96a1a0c6cae91d903c71ecac3f9792f8986b5caf47b0d83c7999ceab370"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.053135999478399754,
+      "seconds": 0.05510187498293817,
       "digest": "5d735919384fe640ec2eeaed0ef8172ed323c7de747b2c5d3ad70b56b45e09c7"
      },
      "graph, stated findings": {
-      "seconds": 0.054530167020857334,
+      "seconds": 0.05571000001509674,
       "digest": "2bf42c6ad605312d6b7f1163389aa2551867970650c5fa5d7ded691322fff1a5"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.0611325828358531,
+      "seconds": 0.06363979197340086,
       "digest": "23a3673710019102e3ad8be28b2a1965e30d46c046ccde40b1659fb259f10d8e"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.030298124998807907,
+      "seconds": 0.030520541011355817,
       "digest": "781b12b69320b649c21449a030a4d0890c97127e7ccc63495055910cd53b0b27"
      },
      "blank, stated findings": {
-      "seconds": 0.009202167391777039,
+      "seconds": 0.009550332993967459,
       "digest": "52407a1dc2acf5891cb7d91a259328ca64ad0a9f27512a5d787e10349467cab8"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.01411083247512579,
+      "seconds": 0.01423116700607352,
       "digest": "5a7504e25ec0e381f7dd435b84402ebd58391b74b5e9db5ca6a064050425ae55"
      }
     }
@@ -4926,122 +4926,122 @@
   "5212": {
    "cohort_sha256": "f47359fb6cbd00502f7ccef1d271a0307925d36a8f897e6e52e5cef66bef3bf7",
    "snapshots": {
-    "G": "10a15f54cb3cd436160473a7bb20f067b8d0369fd60420090eae297598a94184",
-    "GT": "5e89eb03ab55aa93031d4f71ecea3e97e091912e014eac2d3f5fb260bb64cad3",
-    "T": "4e2bdba4665980555d5ffa84b60c21bb4d6428c4f675fb629a246651992eb017"
+    "G": "c4b5080f418627cf4fcdb6ae8fcb71ed9bfe71340fa3db837fa05bab760df08d",
+    "GT": "18753081a8aba2f8222125add497fe771a46fc7b0a3994af96dc2110c1dcb9cd",
+    "T": "5979f716bf139e3f7e383be8436bcc1cf8581979c0c46b78e0867fb480c6c940"
    },
    "arms": {
     "G": {
      "sequence, stated findings": {
-      "seconds": 0.04461004212498665,
+      "seconds": 0.0417029160016682,
       "digest": "777e8019a953f98d1ed8c7543eba61996f1bf03b49eabe26744727d09ac46607"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05679083429276943,
+      "seconds": 0.052719625004101545,
       "digest": "7fd82b11c7697811216f0ba2e237f31b0d3037a52f2c4f122a0c18e1624e38b8"
      },
      "tree, stated findings": {
-      "seconds": 0.046531916595995426,
+      "seconds": 0.047142290975898504,
       "digest": "969cabac35bc1977e76803939e8f54162e3fd1ef3a09c6e0dc7942acaf85c49d"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.052174875512719154,
+      "seconds": 0.05954016599571332,
       "digest": "3f9b7d14737aad89cb006949e321a347a33b858807dcedb604f2c9bb9b73551d"
      },
      "graph, stated findings": {
-      "seconds": 0.05745112523436546,
+      "seconds": 0.05107604098157026,
       "digest": "dfa76361af70260f531c404d6f1fea948b839a6b415e87ba856f2fb6fd9c3384"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05836333241313696,
+      "seconds": 0.05926766598713584,
       "digest": "8744c71fcaf6a6807a47834130b0ca8cdcc7236ac6a3925385aed417b59ab1e4"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.02689033467322588,
+      "seconds": 0.027485665981657803,
       "digest": "ab6ba17d7ebb8ff09c5195bb94a4c995d4c66b2103a0cc6095b7c75db82443a7"
      },
      "blank, stated findings": {
-      "seconds": 0.011232291348278522,
+      "seconds": 0.012040542002068833,
       "digest": "eca63da45129070e65c1301661d372ee1bab4ac2e6bd5ac15e70800f6e4b6478"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014327125623822212,
+      "seconds": 0.014322083996376023,
       "digest": "3308d734ac116b4d77d043954b16986c254e1e4bea54e4c2b92e76e51764e94d"
      }
     },
     "GT": {
      "sequence, stated findings": {
-      "seconds": 0.04042720887809992,
+      "seconds": 0.04660087497904897,
       "digest": "c8e728eeed848b4453c9a17f7da9b27c9aebcc533808f7a0d31b6e1a84e7c076"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05195916723459959,
+      "seconds": 0.06232212498434819,
       "digest": "7fd82b11c7697811216f0ba2e237f31b0d3037a52f2c4f122a0c18e1624e38b8"
      },
      "tree, stated findings": {
-      "seconds": 0.043562499806284904,
+      "seconds": 0.0484183749940712,
       "digest": "aba2bf66e09d9e69d6eb9a748c01bdeef5c4486c01b2c477e8a7735b6c329177"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.05111916735768318,
+      "seconds": 0.053314958000555634,
       "digest": "3f9b7d14737aad89cb006949e321a347a33b858807dcedb604f2c9bb9b73551d"
      },
      "graph, stated findings": {
-      "seconds": 0.05040450021624565,
+      "seconds": 0.051339375000679865,
       "digest": "9fcc56545c4f59107e70cbf73f3e8eaaafb3f60cbea5fa727b058826ab1c0a00"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05734824948012829,
+      "seconds": 0.061450457986211404,
       "digest": "8744c71fcaf6a6807a47834130b0ca8cdcc7236ac6a3925385aed417b59ab1e4"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.026358957402408123,
+      "seconds": 0.02785520799807273,
       "digest": "ab6ba17d7ebb8ff09c5195bb94a4c995d4c66b2103a0cc6095b7c75db82443a7"
      },
      "blank, stated findings": {
-      "seconds": 0.011014665476977825,
+      "seconds": 0.011532624979736283,
       "digest": "cff201b9758c7dda3965eeb2e277d30505ecd5b13069078d7f8cdfdfa710efcc"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.013890332542359829,
+      "seconds": 0.014754082978470251,
       "digest": "3308d734ac116b4d77d043954b16986c254e1e4bea54e4c2b92e76e51764e94d"
      }
     },
     "T": {
      "sequence, stated findings": {
-      "seconds": 0.04228825028985739,
+      "seconds": 0.06444116699276492,
       "digest": "20fc0b0a53612b09b06cfd6110154ea41199824b3784267437a6622f326ae910"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05395608302205801,
+      "seconds": 0.06227612498332746,
       "digest": "7fd82b11c7697811216f0ba2e237f31b0d3037a52f2c4f122a0c18e1624e38b8"
      },
      "tree, stated findings": {
-      "seconds": 0.052678042091429234,
+      "seconds": 0.05062058300245553,
       "digest": "f21f015b2d152cd8fc6a1862eefde660a17f478b3e2809ade835e46333e3e77c"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.05095483362674713,
+      "seconds": 0.054415291000623256,
       "digest": "3f9b7d14737aad89cb006949e321a347a33b858807dcedb604f2c9bb9b73551d"
      },
      "graph, stated findings": {
-      "seconds": 0.051757415756583214,
+      "seconds": 0.05416066700126976,
       "digest": "e60d748fc674dd2c11e70a9a8821c26150ae3c5627ad579f046a4bd1fc53c162"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05698837526142597,
+      "seconds": 0.06336775000090711,
       "digest": "8744c71fcaf6a6807a47834130b0ca8cdcc7236ac6a3925385aed417b59ab1e4"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.02717308420687914,
+      "seconds": 0.03260616699117236,
       "digest": "ab6ba17d7ebb8ff09c5195bb94a4c995d4c66b2103a0cc6095b7c75db82443a7"
      },
      "blank, stated findings": {
-      "seconds": 0.010738416574895382,
+      "seconds": 0.012704583001323044,
       "digest": "6357c4e0e23427896486a42b1ec53df6db07d1b46589a336de1f6ae98d072b10"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.013796540908515453,
+      "seconds": 0.014190832996973768,
       "digest": "3308d734ac116b4d77d043954b16986c254e1e4bea54e4c2b92e76e51764e94d"
      }
     }
@@ -5051,122 +5051,122 @@
   "5213": {
    "cohort_sha256": "12cde82dac9358a4e3dd0d4c1a86e5a378bfa0e19fe42cc19ea6c6d9154cbd94",
    "snapshots": {
-    "G": "74d0cbf97c93b3ee92f95766571b26231e80ab340bfbd8ace0fc3c8abc77e23c",
-    "GT": "45a4bd7456cde470c9c1e5762e313ee49940261add5a735f7ccec7b3fa24670b",
-    "T": "8b45b6d8447a800ca3925df3d89ca0b12faa7a744ea1e605c1fdff6fe85c2556"
+    "G": "1077c06ecd224ebe957712b0a2cd6a951bafef55aa4a250f737566c615b08bb7",
+    "GT": "a333064416df198c2eedad428961a569d4cc190130cfd6a34e94e21924f82ccc",
+    "T": "0f4c0af9bf5059181b431d7f14655dd4321697164f302e4d36c1e6449cffc82c"
    },
    "arms": {
     "G": {
      "sequence, stated findings": {
-      "seconds": 0.041684833355247974,
+      "seconds": 0.04270999997970648,
       "digest": "b058feaef9d5a7d6c7bffebaf9218a778c0bf34efccaf8a4f18ad84637ef1541"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05046429205685854,
+      "seconds": 0.053115082992007956,
       "digest": "4119d74d86fc512143c75ba7294660628235c216992891fa158fb807ca0426de"
      },
      "tree, stated findings": {
-      "seconds": 0.04410979151725769,
+      "seconds": 0.0519586669979617,
       "digest": "f6ed7da06b60d43ca9ce3045ae00134911847393828696f026dbb784022b428f"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.057242958806455135,
+      "seconds": 0.053008749993750826,
       "digest": "4b189cbfcd91d3c60a1744cec178f339fc5867c8071ffef44dffb5d5efb6c9c7"
      },
      "graph, stated findings": {
-      "seconds": 0.05007974989712238,
+      "seconds": 0.05149800001527183,
       "digest": "aa049440724ed9bd521f9ff5a1feed1193e76b4964fe44a3d740aac12d33e793"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05817187484353781,
+      "seconds": 0.06146208301652223,
       "digest": "24e663e1fb7c58cd509fa5661222d95edbffeca9263108dfb341d05b4dfbb898"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.02690908219665289,
+      "seconds": 0.030386500002350658,
       "digest": "a4f0337add8b46028cabf6e018b46cfcde884a2acf1547af2af4900df5041b81"
      },
      "blank, stated findings": {
-      "seconds": 0.011004707776010036,
+      "seconds": 0.012219083000672981,
       "digest": "a0fb4251df623dbc17a75b96c906eecf3204fb148d6b4d006a762cca0078cb94"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.013801000081002712,
+      "seconds": 0.015244209003867581,
       "digest": "37cea6228b112957c1216661e5427523a9981ce678e1b34bf98112cf76d2c2b4"
      }
     },
     "GT": {
      "sequence, stated findings": {
-      "seconds": 0.04056054167449474,
+      "seconds": 0.04401112502091564,
       "digest": "0a1b1c261ca7b46bb6da58eff7c1d0055792288bfd7dd8bf687354e6d3135963"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05241787526756525,
+      "seconds": 0.05627850000746548,
       "digest": "4119d74d86fc512143c75ba7294660628235c216992891fa158fb807ca0426de"
      },
      "tree, stated findings": {
-      "seconds": 0.04419995937496424,
+      "seconds": 0.04746391699882224,
       "digest": "cf6d68c3e5dc2dacfea145026211e1e25ab979e614422c561b3bf3ac3e530418"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.05147754214704037,
+      "seconds": 0.054602791991783306,
       "digest": "4b189cbfcd91d3c60a1744cec178f339fc5867c8071ffef44dffb5d5efb6c9c7"
      },
      "graph, stated findings": {
-      "seconds": 0.050565208308398724,
+      "seconds": 0.05426679100492038,
       "digest": "24c6358c9b51e91665627f38cf9b10dd8548706517182ab22de6ed80e8075cc6"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05785191711038351,
+      "seconds": 0.07171579200075939,
       "digest": "24e663e1fb7c58cd509fa5661222d95edbffeca9263108dfb341d05b4dfbb898"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.026505790650844574,
+      "seconds": 0.031133083015447482,
       "digest": "a4f0337add8b46028cabf6e018b46cfcde884a2acf1547af2af4900df5041b81"
      },
      "blank, stated findings": {
-      "seconds": 0.011307875625789165,
+      "seconds": 0.014329166006064042,
       "digest": "90bc4b138f3b6f3b650d4941d98bb926f7eb8f35542b4d3337d22fa5ed4b51db"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.020903167314827442,
+      "seconds": 0.01671416702447459,
       "digest": "37cea6228b112957c1216661e5427523a9981ce678e1b34bf98112cf76d2c2b4"
      }
     },
     "T": {
      "sequence, stated findings": {
-      "seconds": 0.04346904158592224,
+      "seconds": 0.043022958998335525,
       "digest": "d5a87c201a7414339c88e2d73943ceadeefef55a7cc3c5b58cec7eab459a01a3"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05347045883536339,
+      "seconds": 0.054272125009447336,
       "digest": "4119d74d86fc512143c75ba7294660628235c216992891fa158fb807ca0426de"
      },
      "tree, stated findings": {
-      "seconds": 0.04410691652446985,
+      "seconds": 0.045401499985018745,
       "digest": "991528e52f193a591de7a738addbbf96f165e5b767134ce10c530210c3aec731"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.051358750090003014,
+      "seconds": 0.05222800001502037,
       "digest": "4b189cbfcd91d3c60a1744cec178f339fc5867c8071ffef44dffb5d5efb6c9c7"
      },
      "graph, stated findings": {
-      "seconds": 0.05014858301728964,
+      "seconds": 0.05075295901042409,
       "digest": "7a9b735cc03a2ba5357339be6c029450eae3136db579b6cce6ccd25c911106f8"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05847033392637968,
+      "seconds": 0.06131870800163597,
       "digest": "24e663e1fb7c58cd509fa5661222d95edbffeca9263108dfb341d05b4dfbb898"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.027144791558384895,
+      "seconds": 0.02762837501359172,
       "digest": "a4f0337add8b46028cabf6e018b46cfcde884a2acf1547af2af4900df5041b81"
      },
      "blank, stated findings": {
-      "seconds": 0.011846667155623436,
+      "seconds": 0.011399957991670817,
       "digest": "9a4fcdb36832405f3e6489290b16288675b9513097b74a277e22efec661b652f"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.01395941711962223,
+      "seconds": 0.014102583023486659,
       "digest": "37cea6228b112957c1216661e5427523a9981ce678e1b34bf98112cf76d2c2b4"
      }
     }
@@ -5176,122 +5176,122 @@
   "5214": {
    "cohort_sha256": "b4530b91c1365b33e012cf315da934162e81b7e652ce88b231cf05c08d6cbc39",
    "snapshots": {
-    "G": "76c3a4ec539a58b2309297e6bfe6f8f9c4fd7ac233340a60611f8f3779db76f3",
-    "GT": "63b3bf67c7a78a11c71ba5efd0157b5ee704348420e3fdd22dae83724c03abb9",
-    "T": "882c50e4ae31d2a1d4511c169df4b92a3b46efff16ca77fc3f62768d04721c29"
+    "G": "a420ee136b9e2c56fd9bc6753f45215e64cf7b5b343115510f59f1c8afafe6c3",
+    "GT": "8293bf9603297d0e767dfbfddb52a40fb80c1ed1be31fae065dec0682af1032b",
+    "T": "4fb920f420dfc96afb0672aaef8b6936d1b7fff332969f797143319d95347f92"
    },
    "arms": {
     "G": {
      "sequence, stated findings": {
-      "seconds": 0.04690245818346739,
+      "seconds": 0.04218120899167843,
       "digest": "0126529f9e5151b11e458a3d2d54a10ccfd0d2b9ab763338eb9a319d2f026e10"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05184649955481291,
+      "seconds": 0.053728000028058887,
       "digest": "81dff4d2becd8e44b9319747c06ca632c7d26093d006af76f64272cef93974c7"
      },
      "tree, stated findings": {
-      "seconds": 0.04552358388900757,
+      "seconds": 0.04792237500078045,
       "digest": "475c2897194f60633f2ccf56dd89c4e221df1b82b489c3b97ebc45e265bd4442"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.051161665469408035,
+      "seconds": 0.05364345799898729,
       "digest": "1c77d4808bf7a61c9440cd0f5354c6528c289411b263ea8129048fd27bf29094"
      },
      "graph, stated findings": {
-      "seconds": 0.05156887508928776,
+      "seconds": 0.05357916699722409,
       "digest": "8d7ed395993d417550b4dd5e6101d06cefbccc3a5cb5a8a4f8973d4c7c1270c2"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05880683287978172,
+      "seconds": 0.05943858399405144,
       "digest": "cbf527ded8bc0dd1fa09fd264bfc4c3035dbb01de97380044aff8b94256f26d1"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.027932625263929367,
+      "seconds": 0.026620207994710654,
       "digest": "6ead9e6af6ccb9f97b56b5d0fce49be5dec7c6446c7bbe58d83d2a12411645ba"
      },
      "blank, stated findings": {
-      "seconds": 0.009367000311613083,
+      "seconds": 0.009243291016900912,
       "digest": "27cd7b50687d562dc1e093e8cd4d42b6bf1eb4b5e0ebdac18afb213c806763a5"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.01408433262258768,
+      "seconds": 0.0143918750109151,
       "digest": "38f279fe19c5aea265b85c7ff8429a52e275e0f172e5cd325ac7d693a6bba2a2"
      }
     },
     "GT": {
      "sequence, stated findings": {
-      "seconds": 0.04070154204964638,
+      "seconds": 0.041470166004728526,
       "digest": "aabb55c24a7f5cf1e6dd46a4bb0ed39b3a8ed677828a3fd2ca28ab77bbd1e1b8"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.052766417153179646,
+      "seconds": 0.05337000000872649,
       "digest": "81dff4d2becd8e44b9319747c06ca632c7d26093d006af76f64272cef93974c7"
      },
      "tree, stated findings": {
-      "seconds": 0.046629332937300205,
+      "seconds": 0.045743916009087116,
       "digest": "ba7bda4fee450ae053d4a01f8a643a5c51cf90fcd7d13366ab17998385482653"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.05585270840674639,
+      "seconds": 0.0532848339935299,
       "digest": "1c77d4808bf7a61c9440cd0f5354c6528c289411b263ea8129048fd27bf29094"
      },
      "graph, stated findings": {
-      "seconds": 0.06051366589963436,
+      "seconds": 0.06130000000121072,
       "digest": "aeecd2567a01b3ba0dbcb010721032a35c2fae284e57dc9aeaf72a5b7eb03395"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.06078216712921858,
+      "seconds": 0.06004120799480006,
       "digest": "cbf527ded8bc0dd1fa09fd264bfc4c3035dbb01de97380044aff8b94256f26d1"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.026202249340713024,
+      "seconds": 0.027221750002354383,
       "digest": "6ead9e6af6ccb9f97b56b5d0fce49be5dec7c6446c7bbe58d83d2a12411645ba"
      },
      "blank, stated findings": {
-      "seconds": 0.009151291102170944,
+      "seconds": 0.009375082998303697,
       "digest": "5ae7283091ed9fb8bae06cf0c8c9164e3628dfdc69978637a1c6f093a26c84e1"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014049708843231201,
+      "seconds": 0.014476916985586286,
       "digest": "38f279fe19c5aea265b85c7ff8429a52e275e0f172e5cd325ac7d693a6bba2a2"
      }
     },
     "T": {
      "sequence, stated findings": {
-      "seconds": 0.0421660840511322,
+      "seconds": 0.042089832975761965,
       "digest": "0610283bafbe9973bf471ec23df9414fd892174421aa7a9cfe029e1eb73f1a96"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05342512484639883,
+      "seconds": 0.05285816700779833,
       "digest": "81dff4d2becd8e44b9319747c06ca632c7d26093d006af76f64272cef93974c7"
      },
      "tree, stated findings": {
-      "seconds": 0.04513462446630001,
+      "seconds": 0.0463211250025779,
       "digest": "3d92981f08fe70c7dfcfa7f42cad185ee9dee947b2be9b85e7a13dba748c8775"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.05249304138123989,
+      "seconds": 0.05302729201503098,
       "digest": "1c77d4808bf7a61c9440cd0f5354c6528c289411b263ea8129048fd27bf29094"
      },
      "graph, stated findings": {
-      "seconds": 0.057240208610892296,
+      "seconds": 0.057952374976594,
       "digest": "1ab54b9423bded9a4c90fa3739c458f71fdba5d88a5408c1144b2bc819794fb3"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05951891653239727,
+      "seconds": 0.06018062500515953,
       "digest": "cbf527ded8bc0dd1fa09fd264bfc4c3035dbb01de97380044aff8b94256f26d1"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.027062292210757732,
+      "seconds": 0.028287583991186693,
       "digest": "6ead9e6af6ccb9f97b56b5d0fce49be5dec7c6446c7bbe58d83d2a12411645ba"
      },
      "blank, stated findings": {
-      "seconds": 0.009227166883647442,
+      "seconds": 0.009412917017471045,
       "digest": "ab8805ec343d9acc727c01f27caaf5d12df5992b6579cadad77c7483ffa4fef8"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.01381579227745533,
+      "seconds": 0.01421054097590968,
       "digest": "38f279fe19c5aea265b85c7ff8429a52e275e0f172e5cd325ac7d693a6bba2a2"
      }
     }
@@ -5301,122 +5301,122 @@
   "5215": {
    "cohort_sha256": "83434e9bfd2ecb168339a419c5f47f6c783f91360b5fe1e84705d65d94c31524",
    "snapshots": {
-    "G": "579a332bfc23d58fa9bbe4c0a8600cbb3626deff58294ab7a142b8d258a41b3b",
-    "GT": "b6630319f6eb118185c5918dbf0863d821f59e04b2e1c7fba4ffa6e336b8765d",
-    "T": "0358e18003a0fd1564456d9f91db53f72256b5dd199dbb5f1ec904098e6ee758"
+    "G": "a75a7c52825e04c40981e8d14c5e0d1ad18219c8dd88f144212018e56d30c574",
+    "GT": "683fb6684defdfbcb762d5a45fe302330e4117b2d815fbcecff8158ff2bfdf27",
+    "T": "e9428feaee3cb8b0f41b1bca6f9f6f20fed1652c098d9041e4f222ed98d7178f"
    },
    "arms": {
     "G": {
      "sequence, stated findings": {
-      "seconds": 0.04007383342832327,
+      "seconds": 0.04135820802184753,
       "digest": "9c0888881a29d98c5dfbea8d5a7c747ae87c2b9c6836f781a73cc0dcd88d0abb"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05132116749882698,
+      "seconds": 0.0536447920021601,
       "digest": "c54091a5ddabfc4ab777f9b41e6e4218920ac3d9e064b10ed78397bf65ae8f32"
      },
      "tree, stated findings": {
-      "seconds": 0.04574470780789852,
+      "seconds": 0.04689629201311618,
       "digest": "4d130fc6990ded96f0f7b3bc29585597c2f99de2f0629d4f8c48c92fed6e58ea"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.052372333593666553,
+      "seconds": 0.054795125004602596,
       "digest": "0742edf251ac29de1dd528310bcc692a002196132a48be5782005970acb0d624"
      },
      "graph, stated findings": {
-      "seconds": 0.05390291754156351,
+      "seconds": 0.06126308400416747,
       "digest": "cee98dcb798e351b7fb1c19204fa5d8dd4e22925a0fece8c818c75c3b7ee7a88"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.060630375519394875,
+      "seconds": 0.07056391699006781,
       "digest": "1314c3fc32885a0b89befea0c264d96999c731ea2f80b21080c8e3cacff2be42"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.025924417190253735,
+      "seconds": 0.027400499995565042,
       "digest": "31d779d07828e97bd65fd1611b36dd536956f4a44974f4bef6b370782ee52305"
      },
      "blank, stated findings": {
-      "seconds": 0.009101999923586845,
+      "seconds": 0.009430167003301904,
       "digest": "8fa2b18b5960bb6611620c713b7e9109424007676663a3e6984f317584dd1562"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.013872249983251095,
+      "seconds": 0.014876708009978756,
       "digest": "e71f5192f688ef7cd9fdcdabec44d44a90304bac9035bd8de3ab2eeb46e055b3"
      }
     },
     "GT": {
      "sequence, stated findings": {
-      "seconds": 0.04070749972015619,
+      "seconds": 0.04174379099276848,
       "digest": "b03147e5e94a895f479ab53b3f6ea7c1eb852ac4f114949e4a92136f7cac5349"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.051694124937057495,
+      "seconds": 0.05342275000293739,
       "digest": "c54091a5ddabfc4ab777f9b41e6e4218920ac3d9e064b10ed78397bf65ae8f32"
      },
      "tree, stated findings": {
-      "seconds": 0.04518537502735853,
+      "seconds": 0.046423416992183775,
       "digest": "a5fa6154f06448225c10154ff2a8e9fa4c6848992495a089d9eeaa5b2aaeab8e"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.05263191647827625,
+      "seconds": 0.060382916999515146,
       "digest": "0742edf251ac29de1dd528310bcc692a002196132a48be5782005970acb0d624"
      },
      "graph, stated findings": {
-      "seconds": 0.06135254167020321,
+      "seconds": 0.05515241698594764,
       "digest": "c7721cfb2724d74e4a65228670acc8367782261c3e3138610bb6fe3f1871cb11"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.06145854201167822,
+      "seconds": 0.06302795797819272,
       "digest": "1314c3fc32885a0b89befea0c264d96999c731ea2f80b21080c8e3cacff2be42"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.025650208815932274,
+      "seconds": 0.02683212500414811,
       "digest": "31d779d07828e97bd65fd1611b36dd536956f4a44974f4bef6b370782ee52305"
      },
      "blank, stated findings": {
-      "seconds": 0.009219542145729065,
+      "seconds": 0.009002457984024659,
       "digest": "a69cbf8f2647a48d6d7e0edd22d2e8607af6279109c858c36587efdc8dd9ba5d"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014376583509147167,
+      "seconds": 0.014797625015489757,
       "digest": "e71f5192f688ef7cd9fdcdabec44d44a90304bac9035bd8de3ab2eeb46e055b3"
      }
     },
     "T": {
      "sequence, stated findings": {
-      "seconds": 0.04271137434989214,
+      "seconds": 0.04231616700417362,
       "digest": "196716faed3a5ae8733d5cb46bcc285d8e3c8f81466c396f5598e23567f2e0ca"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05633808299899101,
+      "seconds": 0.053718000010121614,
       "digest": "c54091a5ddabfc4ab777f9b41e6e4218920ac3d9e064b10ed78397bf65ae8f32"
      },
      "tree, stated findings": {
-      "seconds": 0.05004312563687563,
+      "seconds": 0.0484553329879418,
       "digest": "655131c1946cd9ade43f64ccd66a86f86244e1c40d0f339cb5a60204b693e0d5"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.053999957628548145,
+      "seconds": 0.052333458996145055,
       "digest": "0742edf251ac29de1dd528310bcc692a002196132a48be5782005970acb0d624"
      },
      "graph, stated findings": {
-      "seconds": 0.062427250668406487,
+      "seconds": 0.06201445800252259,
       "digest": "1693f52c37bcbeebdd0f96e4aed574456b23b66a10cd28c5c8ce070309e789f6"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.06144949980080128,
+      "seconds": 0.06333458301378414,
       "digest": "1314c3fc32885a0b89befea0c264d96999c731ea2f80b21080c8e3cacff2be42"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.02764750085771084,
+      "seconds": 0.03410104202339426,
       "digest": "31d779d07828e97bd65fd1611b36dd536956f4a44974f4bef6b370782ee52305"
      },
      "blank, stated findings": {
-      "seconds": 0.008961416780948639,
+      "seconds": 0.009110416984185576,
       "digest": "97a55f9644f5ee51b786e3f91cbd718e5b9ea08ecbca254b9dcf466ff609b1e0"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.013763250783085823,
+      "seconds": 0.014113542012637481,
       "digest": "e71f5192f688ef7cd9fdcdabec44d44a90304bac9035bd8de3ab2eeb46e055b3"
      }
     }
@@ -5426,122 +5426,122 @@
   "5216": {
    "cohort_sha256": "7597931c729ca7eb4e63a7346a0f0056ba5b44666dfcc5ff8d8ac16c021ef341",
    "snapshots": {
-    "G": "e49e21b2f6e967453873d53cad98dcea5eca030709aa7c3c10b666235da9443e",
-    "GT": "2fc50efe34b5865b773198fc97b10c802719aa48425537a6c46755bc8288533b",
-    "T": "e8d13cc60c0abb0649d82f6232fb75debc947464105f0e1b7075fdb9829fcd4a"
+    "G": "6c2b83e14fd3378604f466af999358cc2bb14246886d78b64aeb9ad317eea476",
+    "GT": "a3795a91cfe940f26483e04ffa38186fbec7a9f363cd0057eef7f603b6b6a830",
+    "T": "bd50a4159755f71ccb0c30dadbc603301472402265ba648b695fa5fc4b564892"
    },
    "arms": {
     "G": {
      "sequence, stated findings": {
-      "seconds": 0.04062616638839245,
+      "seconds": 0.048273042018990964,
       "digest": "5f831815e8185e512fae0851f5a395e4b105a2c5115fdb63d1eadf109331fb9e"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05330454092472792,
+      "seconds": 0.05702000000746921,
       "digest": "931e00d51dbf1de1fb2e65063649ca446c3de826e220986bfe9dbd6671898c1d"
      },
      "tree, stated findings": {
-      "seconds": 0.04257816728204489,
+      "seconds": 0.04876499998499639,
       "digest": "d37f57abcae4002a68e87d025dc1de8ff440b0ca7eb24e21bcdedc70bf9c6ca0"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.048618000000715256,
+      "seconds": 0.05644225000287406,
       "digest": "b22912e5f7e44c01576ad6cad8742f8144d1c429df5c0bbea043420376e7607b"
      },
      "graph, stated findings": {
-      "seconds": 0.048027792014181614,
+      "seconds": 0.053899874998023733,
       "digest": "39bd8d0291437800e3042f1a9479b98230e50c24f08f62de0738012bfc6149a1"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05814841669052839,
+      "seconds": 0.0637252920132596,
       "digest": "2d0781346b46e63e005ce8f6e6edb294a2bf88ffad3854daabc9e61192a08442"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.01949058286845684,
+      "seconds": 0.021801750001031905,
       "digest": "50362cd2fd8aac07f131fcbd7b811d52e8010dc843ed8a7f6d53e880986ef61b"
      },
      "blank, stated findings": {
-      "seconds": 0.009251125156879425,
+      "seconds": 0.010218750016065314,
       "digest": "2aa7918d38429c6619e5086bbda3a1eb5c375ad24431e898777e696156d0b2d1"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014018124900758266,
+      "seconds": 0.01589641600730829,
       "digest": "fb0a205b01b14c8f8257a97c5a4cfb84851332a22719742f87e669231fcc0290"
      }
     },
     "GT": {
      "sequence, stated findings": {
-      "seconds": 0.04160929098725319,
+      "seconds": 0.04939029199886136,
       "digest": "f0edd49dafd1bf36b4554eb3739b91b921602cc6e935db66873389b1bc406bb8"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.06074187532067299,
+      "seconds": 0.05352366698207334,
       "digest": "931e00d51dbf1de1fb2e65063649ca446c3de826e220986bfe9dbd6671898c1d"
      },
      "tree, stated findings": {
-      "seconds": 0.04283054266124964,
+      "seconds": 0.04643141699489206,
       "digest": "86aa483a4c99c17b55148a6b23edc8d1e6c619f89c119499352cf9664600ce2a"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.04943366628140211,
+      "seconds": 0.05547945899888873,
       "digest": "b22912e5f7e44c01576ad6cad8742f8144d1c429df5c0bbea043420376e7607b"
      },
      "graph, stated findings": {
-      "seconds": 0.048411499708890915,
+      "seconds": 0.051349082990782335,
       "digest": "018ac70791ae9c507adefe156432fd624ee31fff3131072caa19d37e843bc374"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05772233288735151,
+      "seconds": 0.05839754198677838,
       "digest": "2d0781346b46e63e005ce8f6e6edb294a2bf88ffad3854daabc9e61192a08442"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.019387374632060528,
+      "seconds": 0.019720167008927092,
       "digest": "50362cd2fd8aac07f131fcbd7b811d52e8010dc843ed8a7f6d53e880986ef61b"
      },
      "blank, stated findings": {
-      "seconds": 0.009417791850864887,
+      "seconds": 0.009484333015279844,
       "digest": "7d0eb75db78da504b29bcb0480d3749772600ccbcb7499393d3f2feca04b6ee6"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014033249579370022,
+      "seconds": 0.014604666997911409,
       "digest": "fb0a205b01b14c8f8257a97c5a4cfb84851332a22719742f87e669231fcc0290"
      }
     },
     "T": {
      "sequence, stated findings": {
-      "seconds": 0.04288962483406067,
+      "seconds": 0.04362941699218936,
       "digest": "a1bd97c407778ddc9aab3e280aa3fc0ad78936be377303f31bc2a758844c69f5"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05373312532901764,
+      "seconds": 0.054395125014707446,
       "digest": "931e00d51dbf1de1fb2e65063649ca446c3de826e220986bfe9dbd6671898c1d"
      },
      "tree, stated findings": {
-      "seconds": 0.045357625000178814,
+      "seconds": 0.044736666983226314,
       "digest": "c809241bccae02ae73a63fdf50330596dc989a0a943a022e52c02e2d0911d3da"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.049095249734818935,
+      "seconds": 0.0517073750088457,
       "digest": "b22912e5f7e44c01576ad6cad8742f8144d1c429df5c0bbea043420376e7607b"
      },
      "graph, stated findings": {
-      "seconds": 0.05498816631734371,
+      "seconds": 0.06201541601330973,
       "digest": "9d99e662912ff4b299ed8a7671157aef6a96da834301d9fb1afb389111c6b341"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.06568587478250265,
+      "seconds": 0.060003458987921476,
       "digest": "2d0781346b46e63e005ce8f6e6edb294a2bf88ffad3854daabc9e61192a08442"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.02085770759731531,
+      "seconds": 0.020293875015340745,
       "digest": "50362cd2fd8aac07f131fcbd7b811d52e8010dc843ed8a7f6d53e880986ef61b"
      },
      "blank, stated findings": {
-      "seconds": 0.00941320788115263,
+      "seconds": 0.009310916007962078,
       "digest": "69eaec046066c3eda3bcf1b46866912ff92064d6980428ae0076b2802b7c259e"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014222540892660618,
+      "seconds": 0.014323000010335818,
       "digest": "fb0a205b01b14c8f8257a97c5a4cfb84851332a22719742f87e669231fcc0290"
      }
     }
@@ -5551,122 +5551,122 @@
   "5217": {
    "cohort_sha256": "88c0997a6d59e96f8b424b95069061e8f37a2c38d96b5de5eae7381f49a400d7",
    "snapshots": {
-    "G": "31a25fa2613404313a46ee17048229deb477ab4bd1e68d60cafad99794c396a8",
-    "GT": "4dde85651c17cfe0e41f280f745fe05194ada4946d2b8642ddffa1ff8d15a481",
-    "T": "e7f07e6a1bc2561817922514b741547cec2f77279cc40850b199d8fc2e44624a"
+    "G": "b55b51c1accf5b745ed13f6903eeb0e4eadd1afa7ac6db47db66c13a92452c4f",
+    "GT": "d20fa5ba532f60ead079efe1f9133e68a4fc81826738561f598d561d3e81e684",
+    "T": "00f9d5646452016d8939ff16d07284d56bc0b0e70614a180adcf59887adc5efc"
    },
    "arms": {
     "G": {
      "sequence, stated findings": {
-      "seconds": 0.04039987549185753,
+      "seconds": 0.04026695800712332,
       "digest": "8680cc5851a49530dd0e736c5d12b397bb3b0b0a065b8a1f7702092f9b88a3b3"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.04979516752064228,
+      "seconds": 0.0535487919987645,
       "digest": "f7a2dd79a0cff60000cfd18faffcdd42c176e23a0b0129118aa0df4e19bbc9e5"
      },
      "tree, stated findings": {
-      "seconds": 0.041794625110924244,
+      "seconds": 0.043655040994053707,
       "digest": "d3b73059fb2ffa83df94e8309d340fe230fdb6ff3933d56f9cbca359d0cbac55"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.049435749650001526,
+      "seconds": 0.04957691699382849,
       "digest": "a930c924dcc190a72114d3863d56d1784f78366bb56a5ab929caacfe1690cbfa"
      },
      "graph, stated findings": {
-      "seconds": 0.04739320743829012,
+      "seconds": 0.049731125007383525,
       "digest": "7872b895ffc27c58ae01e1c58e83bb479bd6a44f8af6e2bfdeb45853ab0d9a7c"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05673045851290226,
+      "seconds": 0.05674445800832473,
       "digest": "e10d9fbbec047890716ca3f97012d682d746c769fea3aae8ce7d921358fcd5ff"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.029034458100795746,
+      "seconds": 0.029137334000552073,
       "digest": "da65e66bae91f69c57918cf95d81598a3358f9306f61e976cc3674d9218eeb26"
      },
      "blank, stated findings": {
-      "seconds": 0.009406167082488537,
+      "seconds": 0.009590375004336238,
       "digest": "deff3856667ebe74d83d2acf78ddcb49d02d46137641d83eeaccd02483673e2d"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.01587187498807907,
+      "seconds": 0.014610000012908131,
       "digest": "4e6abf73077d07e457b23e911331ded6dba6fbb2463557c39845ee7f53493796"
      }
     },
     "GT": {
      "sequence, stated findings": {
-      "seconds": 0.03984495811164379,
+      "seconds": 0.04793399997288361,
       "digest": "33beab5b41a19c7bb3efd88a9fc03f91fc7baef5c96248e8f4ba6963e9428aaa"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.052433750592172146,
+      "seconds": 0.05142233401420526,
       "digest": "f7a2dd79a0cff60000cfd18faffcdd42c176e23a0b0129118aa0df4e19bbc9e5"
      },
      "tree, stated findings": {
-      "seconds": 0.04201200045645237,
+      "seconds": 0.04372845799662173,
       "digest": "719d951218659d800bf14e2b2f654feb2ab79736e8c2dc9a49d1828458793430"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.05610683374106884,
+      "seconds": 0.05022054200526327,
       "digest": "a930c924dcc190a72114d3863d56d1784f78366bb56a5ab929caacfe1690cbfa"
      },
      "graph, stated findings": {
-      "seconds": 0.04881570767611265,
+      "seconds": 0.04957737500080839,
       "digest": "cf0cbc42c2fddfa11377df358dfea84aa009587a4f3419eac7467167dae6b3be"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05686329212039709,
+      "seconds": 0.057412916008615866,
       "digest": "e10d9fbbec047890716ca3f97012d682d746c769fea3aae8ce7d921358fcd5ff"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.028591041453182697,
+      "seconds": 0.029110709001543,
       "digest": "da65e66bae91f69c57918cf95d81598a3358f9306f61e976cc3674d9218eeb26"
      },
      "blank, stated findings": {
-      "seconds": 0.009184291586279869,
+      "seconds": 0.00932562499656342,
       "digest": "dc7443c02723fcc3b90200e9a34db8b6f7215c78f5d2f42f0a83f3110d91315e"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.01427649985998869,
+      "seconds": 0.014367833005962893,
       "digest": "4e6abf73077d07e457b23e911331ded6dba6fbb2463557c39845ee7f53493796"
      }
     },
     "T": {
      "sequence, stated findings": {
-      "seconds": 0.04137654136866331,
+      "seconds": 0.0415257079876028,
       "digest": "1c9a3327e04c29f204eb653f634dbc5752fe847beec31a5e9d5282dce85881ce"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.052482000552117825,
+      "seconds": 0.05125366701395251,
       "digest": "f7a2dd79a0cff60000cfd18faffcdd42c176e23a0b0129118aa0df4e19bbc9e5"
      },
      "tree, stated findings": {
-      "seconds": 0.04351441748440266,
+      "seconds": 0.04351441698963754,
       "digest": "5d8ab9fe58304adf6085dd3ef63b6f2ea8139b16a85332a3035440302f3e26c3"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.049446833319962025,
+      "seconds": 0.04996337500051595,
       "digest": "a930c924dcc190a72114d3863d56d1784f78366bb56a5ab929caacfe1690cbfa"
      },
      "graph, stated findings": {
-      "seconds": 0.049231708981096745,
+      "seconds": 0.05151625000871718,
       "digest": "4603d4995b16d696a341b76def8ffcd3a22633dcf870a5c391779ab501cbec73"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.055960250087082386,
+      "seconds": 0.05653679199167527,
       "digest": "e10d9fbbec047890716ca3f97012d682d746c769fea3aae8ce7d921358fcd5ff"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.030008208006620407,
+      "seconds": 0.03689229200244881,
       "digest": "da65e66bae91f69c57918cf95d81598a3358f9306f61e976cc3674d9218eeb26"
      },
      "blank, stated findings": {
-      "seconds": 0.00946191605180502,
+      "seconds": 0.009271582996007055,
       "digest": "b76a639b3bd44c26891a6d7194aea5be1e0989786bd1fd2a0133d2550ead353e"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.013881291262805462,
+      "seconds": 0.014926708012353629,
       "digest": "4e6abf73077d07e457b23e911331ded6dba6fbb2463557c39845ee7f53493796"
      }
     }
@@ -5676,122 +5676,122 @@
   "5218": {
    "cohort_sha256": "7d29ad579cbbf827209111301d5460328fac09a5cdd84a9b35c6121d06f57fe9",
    "snapshots": {
-    "G": "83a2b9334ca20f174f29ab3eb0af1bd8108a9183a4e5fa032447194dcdd4f9cd",
-    "GT": "181208a0c268e4eb84fc14f128b33585d397c1fcb07de8ecd45b893bf8fdde93",
-    "T": "a8211cb42f5ec4b7a295a4ef3c975cefc97c094d7e6d8e549fab87038fd768f4"
+    "G": "3d130b76efdc18d4b31a78d9b5078c176da42fb386029ff0eb77538f13d70a65",
+    "GT": "82e66fd45df2213208671b33d2d5a65efe62ccf35a16e1d3bcaed226445807ff",
+    "T": "0976090cd631d7074f9eb3ee200b10c9cdad48978878a862c762ed65a6a695e0"
    },
    "arms": {
     "G": {
      "sequence, stated findings": {
-      "seconds": 0.03747337497770786,
+      "seconds": 0.038941250008065253,
       "digest": "c2630a3a5ec4f12be7fc636bf937a60e5ef2483f06a096f6a7d0ee39c9615296"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05103104282170534,
+      "seconds": 0.0500484999793116,
       "digest": "816c089247df28b25342d09ea0867dd03a656f53d7681f5d639bf4ebcc5a42d9"
      },
      "tree, stated findings": {
-      "seconds": 0.04659574944525957,
+      "seconds": 0.0441202080110088,
       "digest": "8aeb2dc18ce1eb1c4ceb07fc199ce9cb163aecf403130f821b61845dc44b571c"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.049301084131002426,
+      "seconds": 0.04999850000604056,
       "digest": "3cd086207edd034b8ba2d1db307c5b0cae971814a5f0181dc1bdd7bf837e2b7a"
      },
      "graph, stated findings": {
-      "seconds": 0.04719412513077259,
+      "seconds": 0.0490423750015907,
       "digest": "ceeb4761d7256219af74bcfcabff8958a8c50f067e70b1cbe7ddc487048a0ac0"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.056358749978244305,
+      "seconds": 0.060427374992286786,
       "digest": "da6c4d671b89dbf1c381ec63d605d6d91152685aa79cf8b63acd35077ece96bd"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.02732608374208212,
+      "seconds": 0.028647708997596055,
       "digest": "18ee9d947e5f895a27ba3200cc57514d54b632f2c957f84d0660d8d5f7b18589"
      },
      "blank, stated findings": {
-      "seconds": 0.009169124998152256,
+      "seconds": 0.009228874987456948,
       "digest": "870502d600ecdc5561694ba4897a5f82bd9741bdc8fda87e38fe94b99a8566af"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.01404387503862381,
+      "seconds": 0.014112000004388392,
       "digest": "8721f611526cf36dd73f56c56bdbe51773f41137af0338f4632d42aafccd27e4"
      }
     },
     "GT": {
      "sequence, stated findings": {
-      "seconds": 0.03673441708087921,
+      "seconds": 0.03835824999259785,
       "digest": "cd8460efda6e7c320b519a6cde887b0d638a4fd086fa5318237b6aef21438ca0"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.04983174987137318,
+      "seconds": 0.049785584007622674,
       "digest": "816c089247df28b25342d09ea0867dd03a656f53d7681f5d639bf4ebcc5a42d9"
      },
      "tree, stated findings": {
-      "seconds": 0.042648750357329845,
+      "seconds": 0.043239416991127655,
       "digest": "2a3a19a818628b3572b8ea245d07d269517da0ccddd8b7a1bc22c30b77dc31d1"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.049219959415495396,
+      "seconds": 0.04946066701086238,
       "digest": "3cd086207edd034b8ba2d1db307c5b0cae971814a5f0181dc1bdd7bf837e2b7a"
      },
      "graph, stated findings": {
-      "seconds": 0.047451541759073734,
+      "seconds": 0.04876341699855402,
       "digest": "a2965767dc1427bd503eaf7a27fa85281bdc854729796adf3bac05cbe5390071"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.057333541102707386,
+      "seconds": 0.06458491698140278,
       "digest": "da6c4d671b89dbf1c381ec63d605d6d91152685aa79cf8b63acd35077ece96bd"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.0272602504119277,
+      "seconds": 0.02707220902084373,
       "digest": "18ee9d947e5f895a27ba3200cc57514d54b632f2c957f84d0660d8d5f7b18589"
      },
      "blank, stated findings": {
-      "seconds": 0.008996625430881977,
+      "seconds": 0.009142541006440297,
       "digest": "a85da32c58e09ee7e8d03b01231654c639dcbc37c5f8a7d2870066bc71251c49"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.013600124977529049,
+      "seconds": 0.016004750010324642,
       "digest": "8721f611526cf36dd73f56c56bdbe51773f41137af0338f4632d42aafccd27e4"
      }
     },
     "T": {
      "sequence, stated findings": {
-      "seconds": 0.046357917599380016,
+      "seconds": 0.03971895799622871,
       "digest": "34dc907800a11b275b4997aae79505acf128ad6b32a9d4426a2262484e8a8e5e"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.04891849961131811,
+      "seconds": 0.056814625015249476,
       "digest": "816c089247df28b25342d09ea0867dd03a656f53d7681f5d639bf4ebcc5a42d9"
      },
      "tree, stated findings": {
-      "seconds": 0.04300554096698761,
+      "seconds": 0.051330416987184435,
       "digest": "231366af5a5e438b771a7b5468aa29ccc4d20c8647276ce6e4ee3566b06828d5"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.04995908308774233,
+      "seconds": 0.05319591599982232,
       "digest": "3cd086207edd034b8ba2d1db307c5b0cae971814a5f0181dc1bdd7bf837e2b7a"
      },
      "graph, stated findings": {
-      "seconds": 0.047267915681004524,
+      "seconds": 0.04866841700277291,
       "digest": "2f20af490a965a220cbe74fef2f51dd99f3d443d9301bab08dae239d4186d29f"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05605883430689573,
+      "seconds": 0.056503959000110626,
       "digest": "da6c4d671b89dbf1c381ec63d605d6d91152685aa79cf8b63acd35077ece96bd"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.02732391655445099,
+      "seconds": 0.0285012079984881,
       "digest": "18ee9d947e5f895a27ba3200cc57514d54b632f2c957f84d0660d8d5f7b18589"
      },
      "blank, stated findings": {
-      "seconds": 0.00910133309662342,
+      "seconds": 0.009293582988902926,
       "digest": "b9dcdbde9e1d77c41b250287cea615aacfc8f4cd4c79e159915e045caa4b4c24"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.013543333858251572,
+      "seconds": 0.013883791980333626,
       "digest": "8721f611526cf36dd73f56c56bdbe51773f41137af0338f4632d42aafccd27e4"
      }
     }
@@ -5801,122 +5801,122 @@
   "5219": {
    "cohort_sha256": "0eb52375954ef76e948f719cf43da96c5f817f4ef0c44771df1449e41e3aef3b",
    "snapshots": {
-    "G": "b12275abe714867a3dbf813646dd37748113ed496c4f9dd46dcf5e3a535466c4",
-    "GT": "cb43d99bd9ab4a1cfbe3b196a6af0533d4061418eb81c2dea6bb3e3ed1171c42",
-    "T": "5251e1e4b8ac9954d4bff5f46dfbfd926f294b56b047ab5f1bb07aeebb5a5155"
+    "G": "13413487698b203ea350768fbebf7a997ab7fb4708e648c33c52bed3e4ef6bc3",
+    "GT": "beefa1371ac75b7e568e45ddd3482aa72c11e790d0233eccf520b813ab3d8b4d",
+    "T": "ec41e5031fca7b3f1831916720a445d571056deef2b45690452a5fea306a60e9"
    },
    "arms": {
     "G": {
      "sequence, stated findings": {
-      "seconds": 0.038380042649805546,
+      "seconds": 0.038379999983590096,
       "digest": "c34fe7517fd4dbb62a9c91bc59b27f76dae66804a63fb22361867571fbf27854"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.0494127506390214,
+      "seconds": 0.049873583018779755,
       "digest": "2aead0b0a37e677df68c8506c3ee47ba0d0aaf8967ae642c37bc925621c0288e"
      },
      "tree, stated findings": {
-      "seconds": 0.039342125877738,
+      "seconds": 0.04808912501903251,
       "digest": "05f5dc0cfbff6078f8dd6460ffe45907b68e4f340ce6f5fe5ef6fc783ea3782b"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.0462484173476696,
+      "seconds": 0.047473665996221825,
       "digest": "439421ee126fe2fa90eb367ddf093fb9b248f2475b55ded11e2668750da3a629"
      },
      "graph, stated findings": {
-      "seconds": 0.04245258308947086,
+      "seconds": 0.04386116698151454,
       "digest": "59f75c61e8bfd7f4bfd7d049bb6aab3aa1bb1c7cd4f9c8908a5fd9c48479bf0a"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.052074333652853966,
+      "seconds": 0.05239250001613982,
       "digest": "5e7367c41f1eb6525dae699e7f66da9c628a0799ae0407de7bd3d9e34af3e930"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.01853370852768421,
+      "seconds": 0.018367832992225885,
       "digest": "dc49a43b2b14cda38da9b2ad75351666baa0af39cf1ed4392e104e38a2b612d7"
      },
      "blank, stated findings": {
-      "seconds": 0.00958416610956192,
+      "seconds": 0.00936429199646227,
       "digest": "31f835d566a60d9a5a00b8e71351d909806ce08c7130f33c40c0f11949b920e2"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.021056166850030422,
+      "seconds": 0.014120500010903925,
       "digest": "c9991352b046f68c95806e1ed76c1b77a7ceda09dfd31b01237ffdf20e690538"
      }
     },
     "GT": {
      "sequence, stated findings": {
-      "seconds": 0.0371864577755332,
+      "seconds": 0.038209915976040065,
       "digest": "d58069c24d263aa96550f264b0afb97f9223b6fa0836241e252fdb5f3ee4e260"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.048423334024846554,
+      "seconds": 0.0516377080057282,
       "digest": "2aead0b0a37e677df68c8506c3ee47ba0d0aaf8967ae642c37bc925621c0288e"
      },
      "tree, stated findings": {
-      "seconds": 0.03943416569381952,
+      "seconds": 0.040369875001488253,
       "digest": "3fcf5d83d2df5d630cd4e24696ce9dd6cf2d183b34c887f4fb7afacf805b94dd"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.047108957543969154,
+      "seconds": 0.04814291698858142,
       "digest": "439421ee126fe2fa90eb367ddf093fb9b248f2475b55ded11e2668750da3a629"
      },
      "graph, stated findings": {
-      "seconds": 0.042877708561718464,
+      "seconds": 0.045272916002431884,
       "digest": "8ade0f0b1b0c504bf27f95e6b61aabc4959cca89778f2cb7fe9de39f6b96200c"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.051915207877755165,
+      "seconds": 0.053300917003070936,
       "digest": "5e7367c41f1eb6525dae699e7f66da9c628a0799ae0407de7bd3d9e34af3e930"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.017876915633678436,
+      "seconds": 0.018326083983993158,
       "digest": "dc49a43b2b14cda38da9b2ad75351666baa0af39cf1ed4392e104e38a2b612d7"
      },
      "blank, stated findings": {
-      "seconds": 0.009280791506171227,
+      "seconds": 0.009299333993112668,
       "digest": "a224aa531bd3ff46b2a5520f676c586e14a036fa00ed53a950fa74f1b275d928"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014040041714906693,
+      "seconds": 0.01480312499916181,
       "digest": "c9991352b046f68c95806e1ed76c1b77a7ceda09dfd31b01237ffdf20e690538"
      }
     },
     "T": {
      "sequence, stated findings": {
-      "seconds": 0.03969945851713419,
+      "seconds": 0.04307133401744068,
       "digest": "5f02070932291540b53f93bdcc147da755c37e98b2f9452367126f7cdb87393f"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.049327208660542965,
+      "seconds": 0.0535823339887429,
       "digest": "2aead0b0a37e677df68c8506c3ee47ba0d0aaf8967ae642c37bc925621c0288e"
      },
      "tree, stated findings": {
-      "seconds": 0.03938779141753912,
+      "seconds": 0.045968125021317974,
       "digest": "7d22204a2f97ac6ea9c2697ebc08aa9cc573f86de684a4a3667156199c17014c"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.0458194175735116,
+      "seconds": 0.0524537920136936,
       "digest": "439421ee126fe2fa90eb367ddf093fb9b248f2475b55ded11e2668750da3a629"
      },
      "graph, stated findings": {
-      "seconds": 0.04520145896822214,
+      "seconds": 0.05049741701805033,
       "digest": "2908aea4c96458288b097c3bc183de362d775571ecf6b5b93af7fb490fb2988c"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.050804042257368565,
+      "seconds": 0.057828874996630475,
       "digest": "5e7367c41f1eb6525dae699e7f66da9c628a0799ae0407de7bd3d9e34af3e930"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.01880629174411297,
+      "seconds": 0.018839457974536344,
       "digest": "dc49a43b2b14cda38da9b2ad75351666baa0af39cf1ed4392e104e38a2b612d7"
      },
      "blank, stated findings": {
-      "seconds": 0.009093333035707474,
+      "seconds": 0.016619083005934954,
       "digest": "0757cc1725f2417d65fec765444723944b353f5b99bcc3db347a6d2aa6903c62"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014266249723732471,
+      "seconds": 0.015142666001338512,
       "digest": "c9991352b046f68c95806e1ed76c1b77a7ceda09dfd31b01237ffdf20e690538"
      }
     }
@@ -5926,122 +5926,122 @@
   "5220": {
    "cohort_sha256": "2e58a10ae2eefaa0f9b6baff4278a12f2b00f34291b55680d928eb9e63c3f68e",
    "snapshots": {
-    "G": "b862d9897f41f511ec894e5eb56b88914780f7da13860ce76bf9e2b206e4086f",
-    "GT": "717f2de9539ab58ef82cdc5c79bd4b6d426455b8f81607b92b86196c46520366",
-    "T": "ce1232035f7eb108ca297013b89b88c1c10922eed994be922442c9929a7f6397"
+    "G": "bf9e666749fde2076ef91b33006662c6afd2ca7e58a58e03cefca0d806fb8f7b",
+    "GT": "6d1597bccd004c8d69c652f5e54b02bf37ad40eed84f35c44dc8f81a4207bad3",
+    "T": "fa907928604472777ea7d8aced6998dd599d6c21edaaf0c9ddb39edcc3d9fd82"
    },
    "arms": {
     "G": {
      "sequence, stated findings": {
-      "seconds": 0.046644916757941246,
+      "seconds": 0.046706332999747247,
       "digest": "acf048d9cd29379f9ce24a8bf4e38d5cdc1bb7279cc0fc7b5b212f8bbadf5ee0"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.057724084705114365,
+      "seconds": 0.05826399999205023,
       "digest": "e37eaa6d6a8e06e2696cedc4395090e6a79e47f6e54318c87ef55be953839905"
      },
      "tree, stated findings": {
-      "seconds": 0.044310917146503925,
+      "seconds": 0.046852166997268796,
       "digest": "4221d638795d59afe3b8ead0f5815522464c619df7f7840f9903260c9f3a59ef"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.05225083325058222,
+      "seconds": 0.05266020802082494,
       "digest": "604fe1b256889dcc232ac2b8e27dd66dd52ef84a87050a61272a5dc8344515cb"
      },
      "graph, stated findings": {
-      "seconds": 0.051513792015612125,
+      "seconds": 0.052568167011486366,
       "digest": "464140db9fc1fff507b252797d0599cf4501fe808c71d8a661ff540c19244b00"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.058057124726474285,
+      "seconds": 0.06110849999822676,
       "digest": "d00411360b2ae2159549f5e52cbd82d74962fc39fd1bed6864334ae3ac433b93"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.027969040907919407,
+      "seconds": 0.028565542015712708,
       "digest": "af8ab87e0db0a61986e158143afda236bb858a98050f8c0ff3ac42519c97e0ce"
      },
      "blank, stated findings": {
-      "seconds": 0.009185082279145718,
+      "seconds": 0.008985791995655745,
       "digest": "dcc11a24b03dc12481502f6074cd6587dde91f9de9f9c0714777fd4389cd6470"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.013744999654591084,
+      "seconds": 0.014276458998210728,
       "digest": "9df0529278c503b75d22db86905b5ffea88d2b3b7edbcda3c9e2043ae429616e"
      }
     },
     "GT": {
      "sequence, stated findings": {
-      "seconds": 0.04570395778864622,
+      "seconds": 0.045812124997610226,
       "digest": "a243b2c6189296fbef640cc16a869c42900cd8f1e959c7501bb15cf752b601ec"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.06459262501448393,
+      "seconds": 0.05823687501833774,
       "digest": "e37eaa6d6a8e06e2696cedc4395090e6a79e47f6e54318c87ef55be953839905"
      },
      "tree, stated findings": {
-      "seconds": 0.04481291677802801,
+      "seconds": 0.046614125021733344,
       "digest": "3f9e9f9108ec5088b1429a0a81ba04c82a14f7178b0d14472a95cfc995a81dd1"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.051830874755978584,
+      "seconds": 0.053315000026486814,
       "digest": "604fe1b256889dcc232ac2b8e27dd66dd52ef84a87050a61272a5dc8344515cb"
      },
      "graph, stated findings": {
-      "seconds": 0.05152758304029703,
+      "seconds": 0.0532184170151595,
       "digest": "f9e041602f4bc774acf7cc0ce2ac12586108a456b455e50a91351def5afba9e3"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.0586769999936223,
+      "seconds": 0.060038582974812016,
       "digest": "d00411360b2ae2159549f5e52cbd82d74962fc39fd1bed6864334ae3ac433b93"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.029849749989807606,
+      "seconds": 0.02986945799784735,
       "digest": "af8ab87e0db0a61986e158143afda236bb858a98050f8c0ff3ac42519c97e0ce"
      },
      "blank, stated findings": {
-      "seconds": 0.010320333763957024,
+      "seconds": 0.009324959013611078,
       "digest": "4943ebb55fea7999cbb9c89fbbf0d61278591cd00f686cb7018bfb292292067e"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.01908424962311983,
+      "seconds": 0.01486049999948591,
       "digest": "9df0529278c503b75d22db86905b5ffea88d2b3b7edbcda3c9e2043ae429616e"
      }
     },
     "T": {
      "sequence, stated findings": {
-      "seconds": 0.04700374975800514,
+      "seconds": 0.048584917007246986,
       "digest": "a6e07ee7d9579f402c0a4c4c2fee12cea2d40a17fcb8b683e374e155137bf17d"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.058638082817196846,
+      "seconds": 0.066032709000865,
       "digest": "e37eaa6d6a8e06e2696cedc4395090e6a79e47f6e54318c87ef55be953839905"
      },
      "tree, stated findings": {
-      "seconds": 0.045114374719560146,
+      "seconds": 0.04738229201757349,
       "digest": "e1b10c9e02313c034f7b611f635c4cbff4466ae8fd8620f90920d84c8993d2ca"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.05202958267182112,
+      "seconds": 0.05282729200553149,
       "digest": "604fe1b256889dcc232ac2b8e27dd66dd52ef84a87050a61272a5dc8344515cb"
      },
      "graph, stated findings": {
-      "seconds": 0.0643113749101758,
+      "seconds": 0.055014041980030015,
       "digest": "1c68a439debc2bb2c58b5537e55ee23dcf494483f5b3ddafc8d50b6b7109a920"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05816425010561943,
+      "seconds": 0.059356958023272455,
       "digest": "d00411360b2ae2159549f5e52cbd82d74962fc39fd1bed6864334ae3ac433b93"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.029005874879658222,
+      "seconds": 0.030583917017793283,
       "digest": "af8ab87e0db0a61986e158143afda236bb858a98050f8c0ff3ac42519c97e0ce"
      },
      "blank, stated findings": {
-      "seconds": 0.00887845829129219,
+      "seconds": 0.009494333004113287,
       "digest": "857f4fcb0987624834725bc646561d14a48d698bf5163b1068c18db353569128"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014245208352804184,
+      "seconds": 0.015259708015946671,
       "digest": "9df0529278c503b75d22db86905b5ffea88d2b3b7edbcda3c9e2043ae429616e"
      }
     }
@@ -6051,122 +6051,122 @@
   "5221": {
    "cohort_sha256": "d213cdfefcdaa04366c2bdfae8f9442e00089593b3922797c7de5ccded8a34d0",
    "snapshots": {
-    "G": "a70abf14ff00628acdbef6849105ad04ef15510c658d05932b2d3f55479298cf",
-    "GT": "1d905b1413f4774bfdcde005ea2ba83c658e5ae47cb20734c7b1b4d49b06d955",
-    "T": "704a7117c0b3554cd82d61f7f51971141f80a25f007fd6b179c8e29a0cff8e65"
+    "G": "4b29ff2b080394b742ebbf6bfee4b581d1c3620bf754b1c27ab32a674a7d9f66",
+    "GT": "df23b274a1e5c6adae094344959e9836344d8b3522641f0f086de860274878d4",
+    "T": "1060aa7f4dd59626a2d2780b5d420cd93de3663b863f6e0c4552084bf3c0176b"
    },
    "arms": {
     "G": {
      "sequence, stated findings": {
-      "seconds": 0.041948708705604076,
+      "seconds": 0.04197933300747536,
       "digest": "f485b7698b05f40c6fe62b6d96fa4d87a8c72c82e47edcf3b45f0abd8c20daea"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.0535524170845747,
+      "seconds": 0.060616583010414615,
       "digest": "c372dfdc0765076dbf295adb81e17745bd66909e6e2136fbbc2f1b72555b76dd"
      },
      "tree, stated findings": {
-      "seconds": 0.04373425059020519,
+      "seconds": 0.04442820799886249,
       "digest": "0b89083bdf784af7bd11d56c17e0b6598eb113317dd62a70fd39f995c3fb0999"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.05095245782285929,
+      "seconds": 0.056668041012017056,
       "digest": "c251866f8f546065cdb7003db77cbd023c75fcf89f94a29cfadb3a3c269fc097"
      },
      "graph, stated findings": {
-      "seconds": 0.058030541986227036,
+      "seconds": 0.05546958398190327,
       "digest": "28bfe7f0f2d3196cfd3d74e4d3de2c41ebb5fbaf0f1d2d3451eeac3ccd9325a7"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05865791533142328,
+      "seconds": 0.06242583299172111,
       "digest": "475aa3f9858a8eb7788bda81cb2ad70a384da1ff8196367fa9257e703d67c772"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.018238290213048458,
+      "seconds": 0.01866733402130194,
       "digest": "d5a968f8572abb42dae9b72a7e4b5b3f1b3a2e2e77fa15403a1103aeadd77107"
      },
      "blank, stated findings": {
-      "seconds": 0.011085166595876217,
+      "seconds": 0.011708332982379943,
       "digest": "006d47a5d9e15afc631668f2b5fc942517f0feda8af20106e062e23e2baafd94"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.01463695801794529,
+      "seconds": 0.014149708003969863,
       "digest": "f87b6728f5d097bf0492bb29a18ed145d9aec99922856714a6e30f8913d5bc4b"
      }
     },
     "GT": {
      "sequence, stated findings": {
-      "seconds": 0.040690542198717594,
+      "seconds": 0.043053667002823204,
       "digest": "4fe3d248b6d2cd30a6f1c43309b1ba19678f7a64b3e9ab23129dafef45ee016d"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05243133474141359,
+      "seconds": 0.05429541700868867,
       "digest": "c372dfdc0765076dbf295adb81e17745bd66909e6e2136fbbc2f1b72555b76dd"
      },
      "tree, stated findings": {
-      "seconds": 0.046419499441981316,
+      "seconds": 0.045090500003425404,
       "digest": "1659cd22e86d227bafe94420c8a4c7a3d19add35ebcc3da054041e27b3247938"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.05237087421119213,
+      "seconds": 0.05235187499783933,
       "digest": "c251866f8f546065cdb7003db77cbd023c75fcf89f94a29cfadb3a3c269fc097"
      },
      "graph, stated findings": {
-      "seconds": 0.05172341596335173,
+      "seconds": 0.05920108300051652,
       "digest": "97165640fb3814ed4fb32aaf9c54c7d35b7cd309a4cf3eb19cd5b0371b1eff84"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.06041704211384058,
+      "seconds": 0.060621417011134326,
       "digest": "475aa3f9858a8eb7788bda81cb2ad70a384da1ff8196367fa9257e703d67c772"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.018839959055185318,
+      "seconds": 0.01864212501095608,
       "digest": "d5a968f8572abb42dae9b72a7e4b5b3f1b3a2e2e77fa15403a1103aeadd77107"
      },
      "blank, stated findings": {
-      "seconds": 0.01132537517696619,
+      "seconds": 0.011359458992956206,
       "digest": "51d55b21bf1302f5dbe39dd6f0c8d077865040cfbc4f4883a3cdf6d85c1094c6"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014150374568998814,
+      "seconds": 0.014612750004744157,
       "digest": "f87b6728f5d097bf0492bb29a18ed145d9aec99922856714a6e30f8913d5bc4b"
      }
     },
     "T": {
      "sequence, stated findings": {
-      "seconds": 0.04257091600447893,
+      "seconds": 0.04442208301043138,
       "digest": "d369f5e10a9b9fae93c613de4c58b0b9e503f867510d0743f8a1c526d98ec07e"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.0575817096978426,
+      "seconds": 0.05385587498312816,
       "digest": "c372dfdc0765076dbf295adb81e17745bd66909e6e2136fbbc2f1b72555b76dd"
      },
      "tree, stated findings": {
-      "seconds": 0.04882287513464689,
+      "seconds": 0.04505579199758358,
       "digest": "76e495ab7e31ffb92557bb03e6d768f3df023a2ead90e58756062535c0b3d812"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.05248154141008854,
+      "seconds": 0.05209245899459347,
       "digest": "c251866f8f546065cdb7003db77cbd023c75fcf89f94a29cfadb3a3c269fc097"
      },
      "graph, stated findings": {
-      "seconds": 0.05015733279287815,
+      "seconds": 0.051899250014685094,
       "digest": "3456750ca01f63c8c53081ed0286336fb2ac90b2bae99925b09bc382073fa781"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05968774948269129,
+      "seconds": 0.05977491702651605,
       "digest": "475aa3f9858a8eb7788bda81cb2ad70a384da1ff8196367fa9257e703d67c772"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.019093791022896767,
+      "seconds": 0.01949741700082086,
       "digest": "d5a968f8572abb42dae9b72a7e4b5b3f1b3a2e2e77fa15403a1103aeadd77107"
      },
      "blank, stated findings": {
-      "seconds": 0.011536415666341782,
+      "seconds": 0.011210666998522356,
       "digest": "102888d9459d078cb4c3331ef1d9676999686f503f5ea4c267e6c762a8c31579"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014256209135055542,
+      "seconds": 0.014249416999518871,
       "digest": "f87b6728f5d097bf0492bb29a18ed145d9aec99922856714a6e30f8913d5bc4b"
      }
     }
@@ -6176,122 +6176,122 @@
   "5222": {
    "cohort_sha256": "18dd380b9fb3cb0ddb6f1badc1b92cc2d04f73c7297116f6d8d9f471907c1cf6",
    "snapshots": {
-    "G": "7ec489f5905b921fa55c05ab7dd097134cb5a35b184d368960aa918e749c21a3",
-    "GT": "172b8bb1345c0e54f6e6e68263d921c75013ad2a374a1b594569a4ca1dd80f9b",
-    "T": "62e0330d4c689760e22299cffa87d65c89d9d7f14a9053633f9a017fa12d4d48"
+    "G": "552407a66c5d1162d1ace4493cb4bab9a1e3e10876c2c31c01f68a37eccadbe2",
+    "GT": "cc985fa62090447c85f239b3bfabc1a02609a719ddcab5e97885828ac1255289",
+    "T": "00e4fab878593a4f3d1a4302687b10ebc96471d8740a7f6c978cf3a9c392d723"
    },
    "arms": {
     "G": {
      "sequence, stated findings": {
-      "seconds": 0.050142000429332256,
+      "seconds": 0.04382220801198855,
       "digest": "2909943fc4a18688d69733a714cd6b1256f07354b8ddc5937cb0984c7ee3c5f9"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.054754333570599556,
+      "seconds": 0.05523462500423193,
       "digest": "622ed6a425f9e090e8f3d554a8fff58bc1909b0c128b6b4fa84922b99cd3fe00"
      },
      "tree, stated findings": {
-      "seconds": 0.04189979191869497,
+      "seconds": 0.04354729101760313,
       "digest": "37aa7d0a28728e0da21b060fb29a6bf0aaec78f3a13c7996694b4314702b981e"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.04868025053292513,
+      "seconds": 0.049234458012506366,
       "digest": "d0b04af580c82755aec58953e6baf284e2491e9f8c010650cc3445ade5cb0c66"
      },
      "graph, stated findings": {
-      "seconds": 0.04645266756415367,
+      "seconds": 0.047582625003997236,
       "digest": "99d33b77c2a086f3789d3b7b67ed9b7ffeac8db8f628ffc5a979e6d75fdab3bd"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.055778500624001026,
+      "seconds": 0.05922066597850062,
       "digest": "00aedb35094e48dfdf34b2cacb50cbbc452b7431e1ab00d6a20c68ec33575c1f"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.019453792832791805,
+      "seconds": 0.02032191600301303,
       "digest": "ca36232e8a5d6ef87c39ad70231032750327c4cd4d0fc918de77501919180d31"
      },
      "blank, stated findings": {
-      "seconds": 0.0095741655677557,
+      "seconds": 0.009591749985702336,
       "digest": "a7cd02a24e154a9120c72f431ac660d29b23deb7228f7a3be7025635d7d9c2e8"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.01406154129654169,
+      "seconds": 0.015393667010357603,
       "digest": "c2a8a404088c9e8dc72a9976e87fa00b9cf96a5e34fe52555ea00152983707f5"
      }
     },
     "GT": {
      "sequence, stated findings": {
-      "seconds": 0.042113833129405975,
+      "seconds": 0.043647290993249044,
       "digest": "5233243e89ce82a593ad81b53d535db1b6955fe3dfa77d2136f235bb428287e9"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05313658341765404,
+      "seconds": 0.05473304199404083,
       "digest": "622ed6a425f9e090e8f3d554a8fff58bc1909b0c128b6b4fa84922b99cd3fe00"
      },
      "tree, stated findings": {
-      "seconds": 0.04265637509524822,
+      "seconds": 0.04405845800647512,
       "digest": "076e40da4d4d0a0bb1e6a7bb80b7d2c1005971963f4705b82e6d9adb47fbe1bb"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.04935362469404936,
+      "seconds": 0.057125499995891005,
       "digest": "d0b04af580c82755aec58953e6baf284e2491e9f8c010650cc3445ade5cb0c66"
      },
      "graph, stated findings": {
-      "seconds": 0.04770883359014988,
+      "seconds": 0.049484541988931596,
       "digest": "125702c634b82f13a4695cf195253eb4d9a7b4012bb1bf8d781b059523f059b6"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05564633384346962,
+      "seconds": 0.056952166982227936,
       "digest": "00aedb35094e48dfdf34b2cacb50cbbc452b7431e1ab00d6a20c68ec33575c1f"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.020049000158905983,
+      "seconds": 0.019768708996707574,
       "digest": "ca36232e8a5d6ef87c39ad70231032750327c4cd4d0fc918de77501919180d31"
      },
      "blank, stated findings": {
-      "seconds": 0.016121165826916695,
+      "seconds": 0.009407958015799522,
       "digest": "8b5f99945604128bb3fa9a00e5dfb5859121e69cdfe0fc1c46b055f5b704a375"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014459165744483471,
+      "seconds": 0.014273457985837013,
       "digest": "c2a8a404088c9e8dc72a9976e87fa00b9cf96a5e34fe52555ea00152983707f5"
      }
     },
     "T": {
      "sequence, stated findings": {
-      "seconds": 0.04319133423268795,
+      "seconds": 0.04475683398777619,
       "digest": "2c71bb42da83a1820221a7c08cf09d8c3f26ab1b412ed6f9fd735cda34b2b5f1"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05508237425237894,
+      "seconds": 0.0554164579953067,
       "digest": "622ed6a425f9e090e8f3d554a8fff58bc1909b0c128b6b4fa84922b99cd3fe00"
      },
      "tree, stated findings": {
-      "seconds": 0.042110875248909,
+      "seconds": 0.04389520900440402,
       "digest": "a31e304451c1766625bb3aad560c4d3b76a9ce37e46ec5d2a74e252c73861542"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.04811783321201801,
+      "seconds": 0.04911112500121817,
       "digest": "d0b04af580c82755aec58953e6baf284e2491e9f8c010650cc3445ade5cb0c66"
      },
      "graph, stated findings": {
-      "seconds": 0.047718833200633526,
+      "seconds": 0.047875374992145225,
       "digest": "a4c18ae6da93f4e7d0201fe4b81d13c21bed9bf26ad335614b6a7b3d8360b4a1"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05466908309608698,
+      "seconds": 0.05678466698736884,
       "digest": "00aedb35094e48dfdf34b2cacb50cbbc452b7431e1ab00d6a20c68ec33575c1f"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.020773375406861305,
+      "seconds": 0.020267290994524956,
       "digest": "ca36232e8a5d6ef87c39ad70231032750327c4cd4d0fc918de77501919180d31"
      },
      "blank, stated findings": {
-      "seconds": 0.009130916558206081,
+      "seconds": 0.009511750016827136,
       "digest": "06b1be54daba91313b88807bf46f50a1f4bc951c36a28f389cf4319a8596f7e0"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014955916441977024,
+      "seconds": 0.014240749995224178,
       "digest": "c2a8a404088c9e8dc72a9976e87fa00b9cf96a5e34fe52555ea00152983707f5"
      }
     }
@@ -6301,122 +6301,122 @@
   "5223": {
    "cohort_sha256": "4805bf2a998d795677658cd0f8534f2f43b8911a27d5b32e45352293fd76d614",
    "snapshots": {
-    "G": "755a201a7b738abd9729f9ab29beb34166117d7e350fef1e35f3fa38e60c5643",
-    "GT": "17f28e177814e44380c0b636c5db255c41a0ca0c812039129d13173663dfb3c8",
-    "T": "b9899b5a7ef9b1c0595b582c753aecab619fee6bebed268e6191ca6fa072aefd"
+    "G": "729e713ed6edbf815e646653a421b54ae5800b120f5868a37ececece5bc39c03",
+    "GT": "a5e8ff026543520ea1554e6cd46544b178854478d1f5f7e1d305ec04a8a73146",
+    "T": "ab1b6a429d1c2b9b99a1cfa498692870c6b1bc3f46e6d4e6f745bdde1a9fba29"
    },
    "arms": {
     "G": {
      "sequence, stated findings": {
-      "seconds": 0.04293133318424225,
+      "seconds": 0.04187704197829589,
       "digest": "757af205680da551733dbd90703cc74b6286cec6e5d4545694484e2024e7a47f"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.06079358421266079,
+      "seconds": 0.05388079199474305,
       "digest": "e9255a6d94b6159c4c5006da534436793bc654c0477a3211ae5aa1d899608af9"
      },
      "tree, stated findings": {
-      "seconds": 0.0437822500243783,
+      "seconds": 0.04335074999835342,
       "digest": "124efac217d94dd51581e1213e6bc30cb52a807722474040cfbde22b0ed222ce"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.04979924950748682,
+      "seconds": 0.05016291598440148,
       "digest": "382bea139bac5e4974a31d8810b515d440bb6581e7b0f52b8901d4e62c889934"
      },
      "graph, stated findings": {
-      "seconds": 0.047707666642963886,
+      "seconds": 0.0488306249899324,
       "digest": "1281384cb386b41c1d27e856f7eea16e4e0dec8ceafa59cdca8e5409a4baea3f"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.0564987501129508,
+      "seconds": 0.058245916006853804,
       "digest": "a03d72d2f2209cd93c171f88db906f455cf397b551677c56296b4753478bf332"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.017896583303809166,
+      "seconds": 0.01866041700122878,
       "digest": "2072e6e3456264d3640ced97a3f80cf023ad3e2dcf89f8563bea9a4c266d774a"
      },
      "blank, stated findings": {
-      "seconds": 0.00917908363044262,
+      "seconds": 0.01087891700444743,
       "digest": "603edc45f68ad06ad992087dea0655a29dcb5371feef1864a4adc3ec8dd39b91"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014127959497272968,
+      "seconds": 0.01607700000749901,
       "digest": "c1234bca5351217ce975ddcdde895ba5a5c375e5558966eec8630f79e056eb3f"
      }
     },
     "GT": {
      "sequence, stated findings": {
-      "seconds": 0.04249200038611889,
+      "seconds": 0.041085208009462804,
       "digest": "5370179238d7b3b3235ddb30b72e824267905368c9d6b91262ec34604a49d8c3"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05276158358901739,
+      "seconds": 0.054133790981722996,
       "digest": "e9255a6d94b6159c4c5006da534436793bc654c0477a3211ae5aa1d899608af9"
      },
      "tree, stated findings": {
-      "seconds": 0.043571166694164276,
+      "seconds": 0.04327704198658466,
       "digest": "648d881444c008086f1f2ae1eb5fc5cb4dbf35149eed838e75e746ec2ee80e3f"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.04854104109108448,
+      "seconds": 0.050518250005552545,
       "digest": "382bea139bac5e4974a31d8810b515d440bb6581e7b0f52b8901d4e62c889934"
      },
      "graph, stated findings": {
-      "seconds": 0.04825041722506285,
+      "seconds": 0.05715820801560767,
       "digest": "336db2ae77bd0df3df9ede044d07559d190682441c87e2fad16d9b211e865785"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.056182416155934334,
+      "seconds": 0.058845499996095896,
       "digest": "a03d72d2f2209cd93c171f88db906f455cf397b551677c56296b4753478bf332"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.017917958088219166,
+      "seconds": 0.018171416013501585,
       "digest": "2072e6e3456264d3640ced97a3f80cf023ad3e2dcf89f8563bea9a4c266d774a"
      },
      "blank, stated findings": {
-      "seconds": 0.009119916707277298,
+      "seconds": 0.009186624985886738,
       "digest": "5e8a5830968b9a968a60e6e827a223152a592560ef948d2947da8fb58fe7670c"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014057124964892864,
+      "seconds": 0.01433695899322629,
       "digest": "c1234bca5351217ce975ddcdde895ba5a5c375e5558966eec8630f79e056eb3f"
      }
     },
     "T": {
      "sequence, stated findings": {
-      "seconds": 0.04341245908290148,
+      "seconds": 0.04441574998782016,
       "digest": "9be8826000fe1c004d89b5ba0cd96c2c497aab39a8c0f9de838c9c6a478dee31"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.054007249884307384,
+      "seconds": 0.05405149998841807,
       "digest": "e9255a6d94b6159c4c5006da534436793bc654c0477a3211ae5aa1d899608af9"
      },
      "tree, stated findings": {
-      "seconds": 0.04362958390265703,
+      "seconds": 0.04415191599400714,
       "digest": "4549996aa6f7d44b6aea91ba40aaab792d1e674a61efacf827841dcce3f6c330"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.05078270751982927,
+      "seconds": 0.05092004200560041,
       "digest": "382bea139bac5e4974a31d8810b515d440bb6581e7b0f52b8901d4e62c889934"
      },
      "graph, stated findings": {
-      "seconds": 0.05024524964392185,
+      "seconds": 0.049583832995267585,
       "digest": "d0832a4b6142af9e5532adf87b82d04a3a34af30322c717004ed8f30cdf684ea"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05765916686505079,
+      "seconds": 0.05769879202125594,
       "digest": "a03d72d2f2209cd93c171f88db906f455cf397b551677c56296b4753478bf332"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.018571415916085243,
+      "seconds": 0.01889804200618528,
       "digest": "2072e6e3456264d3640ced97a3f80cf023ad3e2dcf89f8563bea9a4c266d774a"
      },
      "blank, stated findings": {
-      "seconds": 0.00910958368331194,
+      "seconds": 0.009285166015615687,
       "digest": "319b37980cf4f204a410108164a0971f282a1f4558c55370eaa55b71bcbf64ea"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014041791670024395,
+      "seconds": 0.014543750003213063,
       "digest": "c1234bca5351217ce975ddcdde895ba5a5c375e5558966eec8630f79e056eb3f"
      }
     }
@@ -6426,122 +6426,122 @@
   "5224": {
    "cohort_sha256": "f80dede36411ae09e0a5869b106aad377f8e6ff38d1929fda91e506089787ba2",
    "snapshots": {
-    "G": "25a74a5a5a074484549d099a11c8396763d2067cc5f9efed03dde77ae5b28d99",
-    "GT": "2247748195960a025424b501960675f8b8f4280db4c30acb5c89e3388d12c746",
-    "T": "07aab0e36c648791bbe45776c43565982152d09659e54efea77a5540d343765a"
+    "G": "c16d6337fde7cd25af4950220bbefc1d20504d9361acd3766a0b5d23779a08b8",
+    "GT": "12277bdfaa36162839508050d1495250c8fbd2a34de3aadcdb7e3aa334f6c733",
+    "T": "4a021efd9cc0e11cbefb83f5d9603f7910dbc89c1e2612421901eacf33b6c553"
    },
    "arms": {
     "G": {
      "sequence, stated findings": {
-      "seconds": 0.04173708334565163,
+      "seconds": 0.03890491698984988,
       "digest": "9c2ccfdff9bab79089e7eb43bc53e861bca13ce51f811b696a69dc9a814cebe8"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05355254281312227,
+      "seconds": 0.05803783400915563,
       "digest": "55ce7e865d684dc264af1c2de1b71b8983d400747225c8f4ac5a01196b085c1b"
      },
      "tree, stated findings": {
-      "seconds": 0.04450241569429636,
+      "seconds": 0.04474699997808784,
       "digest": "715733b4e63d54ef823938a07e6f8f6074d455769042bb203b73a15fd114cb8c"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.050631625577807426,
+      "seconds": 0.051981041993713006,
       "digest": "ba804511a0d326ca0a3da33281a8661d62eba98689a21d79260804a315b451d2"
      },
      "graph, stated findings": {
-      "seconds": 0.05670787487179041,
+      "seconds": 0.05021870799828321,
       "digest": "e99b1ec609ff9daa0c716edea43c31b820be5362d8b0511e9e0b476db0ccf5b6"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05783970933407545,
+      "seconds": 0.058042374992510304,
       "digest": "3beeda846f780b22ef6ac46ac55edb1b0d6c79d3843d6c07234eaeba133457a4"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.02749399933964014,
+      "seconds": 0.026366791978944093,
       "digest": "a3700b2285ef9b773cedefdd8790346c94b485237394f351bf4884d1df28b3f2"
      },
      "blank, stated findings": {
-      "seconds": 0.009401083923876286,
+      "seconds": 0.009225582994986326,
       "digest": "69630d7055838b6801b786ac85747b689cd8dff5a29acda3465967719559fa27"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014917375519871712,
+      "seconds": 0.013976625021314248,
       "digest": "026a590b243b237bbbd1c03ac2f18d1a7b3b10a5cea116b00549bb1f748be7f9"
      }
     },
     "GT": {
      "sequence, stated findings": {
-      "seconds": 0.037943958304822445,
+      "seconds": 0.039233332994626835,
       "digest": "efac14a106d4cf8ce6b61b4b716617968e6fa1e00434c8d43ba28c99d138a466"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05019633285701275,
+      "seconds": 0.0550692499964498,
       "digest": "55ce7e865d684dc264af1c2de1b71b8983d400747225c8f4ac5a01196b085c1b"
      },
      "tree, stated findings": {
-      "seconds": 0.04234520811587572,
+      "seconds": 0.048463250015629455,
       "digest": "62aa120a041ffa99d159e34ef8e01cf9700cd44295f2b748ae4c3dcc44be02cb"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.049323875457048416,
+      "seconds": 0.05482345799100585,
       "digest": "ba804511a0d326ca0a3da33281a8661d62eba98689a21d79260804a315b451d2"
      },
      "graph, stated findings": {
-      "seconds": 0.04869754146784544,
+      "seconds": 0.055287833005422726,
       "digest": "ca0794b686998c8ea3e23a1595b170cceaa6a461a4b481184503c12df1f58bfa"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.057411749847233295,
+      "seconds": 0.06296183299855329,
       "digest": "3beeda846f780b22ef6ac46ac55edb1b0d6c79d3843d6c07234eaeba133457a4"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.02690212521702051,
+      "seconds": 0.027610749995801598,
       "digest": "a3700b2285ef9b773cedefdd8790346c94b485237394f351bf4884d1df28b3f2"
      },
      "blank, stated findings": {
-      "seconds": 0.00931212492287159,
+      "seconds": 0.009558958001434803,
       "digest": "d0f72da3946d040c7ad39e8208c16c97bc463154e65ffc43038de09a0ec0f312"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.013840249739587307,
+      "seconds": 0.014235375012503937,
       "digest": "026a590b243b237bbbd1c03ac2f18d1a7b3b10a5cea116b00549bb1f748be7f9"
      }
     },
     "T": {
      "sequence, stated findings": {
-      "seconds": 0.03890500031411648,
+      "seconds": 0.03896954099764116,
       "digest": "3dfa6a4caf40938828ea2d3182411215f66ff97564d645289cb6c74712a3a854"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.0507684163749218,
+      "seconds": 0.050635249994229525,
       "digest": "55ce7e865d684dc264af1c2de1b71b8983d400747225c8f4ac5a01196b085c1b"
      },
      "tree, stated findings": {
-      "seconds": 0.0440286248922348,
+      "seconds": 0.05155829098657705,
       "digest": "9011944a0240a3d538490087b97c3687cc4b60b375bea08ca9847ac6a849bff8"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.049837457947432995,
+      "seconds": 0.055898416991112754,
       "digest": "ba804511a0d326ca0a3da33281a8661d62eba98689a21d79260804a315b451d2"
      },
      "graph, stated findings": {
-      "seconds": 0.049148875288665295,
+      "seconds": 0.0550071659963578,
       "digest": "c6985b0d0227df96e0e429b14fc1a803831d3a59fd39f1d4ed7d752e17467af2"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.06495033390820026,
+      "seconds": 0.0612073749944102,
       "digest": "3beeda846f780b22ef6ac46ac55edb1b0d6c79d3843d6c07234eaeba133457a4"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.027126958593726158,
+      "seconds": 0.027994874981231987,
       "digest": "a3700b2285ef9b773cedefdd8790346c94b485237394f351bf4884d1df28b3f2"
      },
      "blank, stated findings": {
-      "seconds": 0.00928904116153717,
+      "seconds": 0.009223457978805527,
       "digest": "968d2f12a8dfbae6e6d787ef6ae8c57d1a6c996d87e3728287cb4b0e7b5048eb"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.013829540461301804,
+      "seconds": 0.014766834006877616,
       "digest": "026a590b243b237bbbd1c03ac2f18d1a7b3b10a5cea116b00549bb1f748be7f9"
      }
     }
@@ -6551,122 +6551,122 @@
   "5225": {
    "cohort_sha256": "29820f88931462055aa05310965c230bea7d888afece15219d794132b7069425",
    "snapshots": {
-    "G": "3c69b631e6d356db01678475a248e62b7c10e626c34a22c9534bb5f9fb0f727b",
-    "GT": "4a78e55649ebc7016ffae4911ceeb21f3f30acae989d9cbd3b2fb36777211bd9",
-    "T": "ae4a1da0448ceeb3bd1fe1162217b70e0904207e044ed61342beca2f959a9a1e"
+    "G": "45044118f9320c74b24c002bd6a2cbb5781369dff47cf98c3a9c8d2235885ee1",
+    "GT": "64fc8a4d391470b500798d2f6b09f42e48e1c699e648eb745309101aaf740311",
+    "T": "b6605e7c362d393454e319af38fbc2e75877845712903cdfe5a88179023afe43"
    },
    "arms": {
     "G": {
      "sequence, stated findings": {
-      "seconds": 0.037649208679795265,
+      "seconds": 0.03875849998439662,
       "digest": "2657ef7a4372fbb9c9e30f213d8e1e2c2cf04803db879753818aa807b69ff098"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05001020897179842,
+      "seconds": 0.049672249995637685,
       "digest": "3b6c5a33140a8005a3c02c5e04812d89c511736f5a9e260e9aadb47093608904"
      },
      "tree, stated findings": {
-      "seconds": 0.042636625468730927,
+      "seconds": 0.04341654197196476,
       "digest": "28568bf35ab5edd1c807518e7c45fbf1e0d074842df550d231ae53fb1e898d57"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.05038987472653389,
+      "seconds": 0.05076458302210085,
       "digest": "719f2cf15c9689f7fdbbe72323b925198243b549d09ce0daa3530dc2224581a8"
      },
      "graph, stated findings": {
-      "seconds": 0.04875687509775162,
+      "seconds": 0.05013354099355638,
       "digest": "2e42aab6b7d704395e96a9284d43dddc96cbbdf825c49b7eeac722162cfd40f1"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05825749970972538,
+      "seconds": 0.0594918749993667,
       "digest": "bb5c8ee4c9cf804b3908277fa5952b7469653ed79a71acacd4434e7c69f14519"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.01802508346736431,
+      "seconds": 0.018516707990784198,
       "digest": "f5cfff434133a791421f0b600d58fff745dbbe32db80b916133e30302bce4168"
      },
      "blank, stated findings": {
-      "seconds": 0.009162499569356441,
+      "seconds": 0.017319583013886586,
       "digest": "99d8f89f60fddb8463fa366df48d106eeacbe3211a1d9a2f0f77702510b9ac7b"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014077916741371155,
+      "seconds": 0.01648600000771694,
       "digest": "67d03108e5ca7e5ace12daabaed16caa6b589f7d51cb34c79c6a1f65f66782ae"
      }
     },
     "GT": {
      "sequence, stated findings": {
-      "seconds": 0.0391183327883482,
+      "seconds": 0.03799137499299832,
       "digest": "4190a1fa62799afe6925c5dd704ad11ed5df5083bc5943a7b48db82d4748d90f"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.051130915991961956,
+      "seconds": 0.05036187497898936,
       "digest": "3b6c5a33140a8005a3c02c5e04812d89c511736f5a9e260e9aadb47093608904"
      },
      "tree, stated findings": {
-      "seconds": 0.04280670918524265,
+      "seconds": 0.04352704100892879,
       "digest": "ec3cf918d84653f8b60e626235579133d82331a093477cbb4b8ba432315e612d"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.05929166730493307,
+      "seconds": 0.05186358300852589,
       "digest": "719f2cf15c9689f7fdbbe72323b925198243b549d09ce0daa3530dc2224581a8"
      },
      "graph, stated findings": {
-      "seconds": 0.05085287522524595,
+      "seconds": 0.04976925000664778,
       "digest": "48ebcee8e39ef123bae329e9feb1f1c096670b3e4971699bf8f6b9b28264cb9e"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.058671665377914906,
+      "seconds": 0.0587310420232825,
       "digest": "bb5c8ee4c9cf804b3908277fa5952b7469653ed79a71acacd4434e7c69f14519"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.01842233259230852,
+      "seconds": 0.018437916005495936,
       "digest": "f5cfff434133a791421f0b600d58fff745dbbe32db80b916133e30302bce4168"
      },
      "blank, stated findings": {
-      "seconds": 0.009367999620735645,
+      "seconds": 0.009254625008907169,
       "digest": "c09603731a7a987ae8b9ee6287d0ecdde8c2e3947dd671031cd2c3a84abf9b71"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.01416291669011116,
+      "seconds": 0.014420166000491008,
       "digest": "67d03108e5ca7e5ace12daabaed16caa6b589f7d51cb34c79c6a1f65f66782ae"
      }
     },
     "T": {
      "sequence, stated findings": {
-      "seconds": 0.039791833609342575,
+      "seconds": 0.03903375001391396,
       "digest": "b387b659121f02892e29be77c8f8d9c4643282790563f65f16a0099bdbc388b9"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.050414709374308586,
+      "seconds": 0.05073424999136478,
       "digest": "3b6c5a33140a8005a3c02c5e04812d89c511736f5a9e260e9aadb47093608904"
      },
      "tree, stated findings": {
-      "seconds": 0.044644624926149845,
+      "seconds": 0.04488191698328592,
       "digest": "414059e439619c07c4505cad92e44c4ec4f376a91b9ee44eb21e649a10944b8e"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.05122395884245634,
+      "seconds": 0.05107325001154095,
       "digest": "719f2cf15c9689f7fdbbe72323b925198243b549d09ce0daa3530dc2224581a8"
      },
      "graph, stated findings": {
-      "seconds": 0.05018754117190838,
+      "seconds": 0.05181154201272875,
       "digest": "90b5bc7c82cedc20ae1f22f1f61e778f38b6f23c463e9df6031a0815ad7ceb5d"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05846804101020098,
+      "seconds": 0.06782108297920786,
       "digest": "bb5c8ee4c9cf804b3908277fa5952b7469653ed79a71acacd4434e7c69f14519"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.01855983305722475,
+      "seconds": 0.01927849999628961,
       "digest": "f5cfff434133a791421f0b600d58fff745dbbe32db80b916133e30302bce4168"
      },
      "blank, stated findings": {
-      "seconds": 0.00915741641074419,
+      "seconds": 0.009086041012778878,
       "digest": "f6ea307b3431857881a2a0a7b80891b40c261a93dcfe3169378b8cb1d678b335"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.013601291924715042,
+      "seconds": 0.014543625002261251,
       "digest": "67d03108e5ca7e5ace12daabaed16caa6b589f7d51cb34c79c6a1f65f66782ae"
      }
     }
@@ -6676,122 +6676,122 @@
   "5226": {
    "cohort_sha256": "ff0bfa81c4cf7a5c5f8376927e91a58e39a50668b95771e75e7685aa09e01222",
    "snapshots": {
-    "G": "6c2f6aa2487a7d48114bde979c9f10feb68d5c633332ecb6519760b028c9cb40",
-    "GT": "c30a430a906e7beaf0e6f8484a80a30c9f751aa593a633dda4fe4e0055ed458f",
-    "T": "e55e9f49fb53f0386af83aed4743498ccdc7dba6cb7ec3a86abd8880c14f3e78"
+    "G": "f820f7c4b1b5f06a5865b5a3f03eb9b6e0585ab6e74b7cfb8c08ada946518c9f",
+    "GT": "33f3ea7637da07c60d822315b52da6b35b233e0a655723fecabf7498b563a330",
+    "T": "5b63ad8827b39823dc7f6a4b403f6a79b0639fc20323dce7ab3896a6774002b9"
    },
    "arms": {
     "G": {
      "sequence, stated findings": {
-      "seconds": 0.04362608399242163,
+      "seconds": 0.042217457987135276,
       "digest": "55b983892481755dedd2be2f94b9b4d71681336857b1ea02b33ad0a99ff67dbd"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05343991611152887,
+      "seconds": 0.05441316598444246,
       "digest": "e97405517c850444abe05277885704af699c356d2cd9451f9f3f80ae2fc75071"
      },
      "tree, stated findings": {
-      "seconds": 0.04534375015646219,
+      "seconds": 0.0458712910185568,
       "digest": "e4b3a2b05528dda150d549f26d713fac8479ab42732d2ecbd1552d761696b943"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.05247312504798174,
+      "seconds": 0.0528325000195764,
       "digest": "b6a7b3960d892866483e495e528dd04b5b302aa001360bf9aec4ab874a8f78a6"
      },
      "graph, stated findings": {
-      "seconds": 0.05139545816928148,
+      "seconds": 0.05295654200017452,
       "digest": "9b1c6f7594d0d08d5ab0c63a43066bb4c49030c42f5a1f5efc8252ebd51cb3cb"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05942016653716564,
+      "seconds": 0.06060520900064148,
       "digest": "8f87ffd5060f09eb3fc60f37ab0abe60d25324c56fedc7ad82f558428f54f6bc"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.028014417737722397,
+      "seconds": 0.02787662498303689,
       "digest": "688f384d38cd33ac4cfa9eaf4778dfa09e0264839efb2f0825f480e103ce445b"
      },
      "blank, stated findings": {
-      "seconds": 0.009535292163491249,
+      "seconds": 0.009328999993158504,
       "digest": "f1478f9a5007f8d8764ab84df0eb6a3995ba0e22256fcfc4302c9677cd3b9b24"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014259249903261662,
+      "seconds": 0.01442812499590218,
       "digest": "361c0b7054dd95f5b1a0dc28a64379eca2ff453f22e4e6375e6f3b8688c119a7"
      }
     },
     "GT": {
      "sequence, stated findings": {
-      "seconds": 0.040760417468845844,
+      "seconds": 0.04818745798547752,
       "digest": "0d20e22fca3b5775e1912ff2a6433936167de2d911303562123ca0264132cf88"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05263016652315855,
+      "seconds": 0.053643499995814636,
       "digest": "e97405517c850444abe05277885704af699c356d2cd9451f9f3f80ae2fc75071"
      },
      "tree, stated findings": {
-      "seconds": 0.0442503746598959,
+      "seconds": 0.04601987500791438,
       "digest": "31b6186b5fd351d2e7fa9e8867dbf29256c38d6a27391d0c09e66971c55fe2bf"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.058899625204503536,
+      "seconds": 0.05298504198435694,
       "digest": "b6a7b3960d892866483e495e528dd04b5b302aa001360bf9aec4ab874a8f78a6"
      },
      "graph, stated findings": {
-      "seconds": 0.051888749934732914,
+      "seconds": 0.05260962498141453,
       "digest": "9bb6982c4a6a855a80d67390ecbda8f077195772d072bc965e0ca019e10157fd"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05811191722750664,
+      "seconds": 0.06087904199375771,
       "digest": "8f87ffd5060f09eb3fc60f37ab0abe60d25324c56fedc7ad82f558428f54f6bc"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.031024165451526642,
+      "seconds": 0.02872787500382401,
       "digest": "688f384d38cd33ac4cfa9eaf4778dfa09e0264839efb2f0825f480e103ce445b"
      },
      "blank, stated findings": {
-      "seconds": 0.011575000360608101,
+      "seconds": 0.011421625007642433,
       "digest": "bb9bbb2a7e6cd9b69e92cb726080f4376be1bc3a668d3acfaa627d0855a22cb7"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014408708550035954,
+      "seconds": 0.014291250001406297,
       "digest": "361c0b7054dd95f5b1a0dc28a64379eca2ff453f22e4e6375e6f3b8688c119a7"
      }
     },
     "T": {
      "sequence, stated findings": {
-      "seconds": 0.041254750452935696,
+      "seconds": 0.04347066697664559,
       "digest": "68bf53e059aae19a2e549b62d6b28cb26a6eb52cd845085b9e47eeefe6a6afb1"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05313983280211687,
+      "seconds": 0.05444437501137145,
       "digest": "e97405517c850444abe05277885704af699c356d2cd9451f9f3f80ae2fc75071"
      },
      "tree, stated findings": {
-      "seconds": 0.04517870955169201,
+      "seconds": 0.04607725000823848,
       "digest": "a77e4b4ada4fc5d78bbfd6d581d3a6f8f45218bd317bb60311dbc0aedf2dc83d"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.05312629137188196,
+      "seconds": 0.061400166974635795,
       "digest": "b6a7b3960d892866483e495e528dd04b5b302aa001360bf9aec4ab874a8f78a6"
      },
      "graph, stated findings": {
-      "seconds": 0.05301783327013254,
+      "seconds": 0.05426874998374842,
       "digest": "030aa2d4bdeadf6443e68c334725c3b9e56d604a6fb0d65f17c77540b26e3f01"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.06688095815479755,
+      "seconds": 0.06222345901187509,
       "digest": "8f87ffd5060f09eb3fc60f37ab0abe60d25324c56fedc7ad82f558428f54f6bc"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.028139499947428703,
+      "seconds": 0.030615000025136396,
       "digest": "688f384d38cd33ac4cfa9eaf4778dfa09e0264839efb2f0825f480e103ce445b"
      },
      "blank, stated findings": {
-      "seconds": 0.011651916429400444,
+      "seconds": 0.012493791989982128,
       "digest": "cab6502bdd7f98c0cc1c54ffc7bde2b4cc853a33150d88db03bdafbdfb21e6ac"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014033167622983456,
+      "seconds": 0.015955082984874025,
       "digest": "361c0b7054dd95f5b1a0dc28a64379eca2ff453f22e4e6375e6f3b8688c119a7"
      }
     }
@@ -6801,122 +6801,122 @@
   "5227": {
    "cohort_sha256": "c58103e29e1b9c9cd0574fe5ef43aa092cace806b023c4a7b30a4e4fd4d8b5b9",
    "snapshots": {
-    "G": "b188c55660b4d0a436899e3fb69e9b3841374f36041a536f695086de4e4fe356",
-    "GT": "844c78aba0e8ea810cbcbc56ac6b15a6382b1579911f041b7b90651d0b50240b",
-    "T": "ab108ff99e227bbc1bdddbccb35c836378b9b763b11e13c4f2acf36a4557b6cc"
+    "G": "4e4c6b3df23653e7654eda1592e4897f9db03afdb44510850234e679e3727379",
+    "GT": "4d8ad1a97d492a57960708730e73620f29007d3e69d6d34c2e0711986a04750a",
+    "T": "e5372fe6d189c6ecf69d9c1235e5ef9ad059c1b932ff3be18153488e8bf5f725"
    },
    "arms": {
     "G": {
      "sequence, stated findings": {
-      "seconds": 0.043775999918580055,
+      "seconds": 0.044422333012335,
       "digest": "fe7e9e845156cbeeaa772378ec57ec86e1de15c48958f7e7db0cc8aedfe8a13a"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05377966724336147,
+      "seconds": 0.05558337501133792,
       "digest": "a8db82f64d9d239c764d1806b2bbea7d694b3bcb5adfbdfed7bdd9bce217942d"
      },
      "tree, stated findings": {
-      "seconds": 0.042353708297014236,
+      "seconds": 0.04677658301079646,
       "digest": "5a97205ae96b6e92929fcde778bafc5db28b9443e019ba18ce3666d402da580f"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.049898999743163586,
+      "seconds": 0.05487458300194703,
       "digest": "fe248ee4df89fb6bbfd334f947f745cfa49a831f533d01a9379908aa51cad394"
      },
      "graph, stated findings": {
-      "seconds": 0.04767370782792568,
+      "seconds": 0.051019250007811934,
       "digest": "da6ed74e80fc35c36994787dcf273a0727af5a0f2771a816c1d2bb1a5f550036"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05640824977308512,
+      "seconds": 0.06600679201073945,
       "digest": "ef9f568ad11c0dea35afaa39883012dfad9e31b5be4d39c52eb67ddc82aacaf7"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.028801042586565018,
+      "seconds": 0.030755500018130988,
       "digest": "57927903cb044a0d1f576ec36aedccc3bc1482291a8b782981f8c4fc1f180727"
      },
      "blank, stated findings": {
-      "seconds": 0.008859790861606598,
+      "seconds": 0.009412874991539866,
       "digest": "dd3b1264bf0da4c8206f35ad83bd42e46b849ebc588a7e4557dbe5fd8a724d54"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014740165323019028,
+      "seconds": 0.014163957996061072,
       "digest": "ddfa6119eac47367b882b3674395b42f0cfc8341f5f6d59e2c5f0a6092fe9eed"
      }
     },
     "GT": {
      "sequence, stated findings": {
-      "seconds": 0.05178241617977619,
+      "seconds": 0.04396233300212771,
       "digest": "f50df8f2eff641eee8ef1ef7de9e056950150a0fb34859ca881ed3edb0dd24ea"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05419887509196997,
+      "seconds": 0.05561137502081692,
       "digest": "a8db82f64d9d239c764d1806b2bbea7d694b3bcb5adfbdfed7bdd9bce217942d"
      },
      "tree, stated findings": {
-      "seconds": 0.04270883370190859,
+      "seconds": 0.04465695802355185,
       "digest": "dc1feb463aedb78cc0212ed4b301765edeea97ae1c7520d4cbae5d46208dae42"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.04911595955491066,
+      "seconds": 0.05001587499282323,
       "digest": "fe248ee4df89fb6bbfd334f947f745cfa49a831f533d01a9379908aa51cad394"
      },
      "graph, stated findings": {
-      "seconds": 0.04844870790839195,
+      "seconds": 0.04909220800618641,
       "digest": "c2d0964222bbb32a8228b0015f8610ba48a9a7209827b8f447aad1ee3bf7cc76"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05694058258086443,
+      "seconds": 0.058179749990813434,
       "digest": "ef9f568ad11c0dea35afaa39883012dfad9e31b5be4d39c52eb67ddc82aacaf7"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.028991292230784893,
+      "seconds": 0.030196874984540045,
       "digest": "57927903cb044a0d1f576ec36aedccc3bc1482291a8b782981f8c4fc1f180727"
      },
      "blank, stated findings": {
-      "seconds": 0.00894587580114603,
+      "seconds": 0.009238625003490597,
       "digest": "c01fa820e893c9bb1ac911aca83c27ee9a3d0b4875b5dbb4b5815984583f5cf6"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014105083420872688,
+      "seconds": 0.01413879098254256,
       "digest": "ddfa6119eac47367b882b3674395b42f0cfc8341f5f6d59e2c5f0a6092fe9eed"
      }
     },
     "T": {
      "sequence, stated findings": {
-      "seconds": 0.044837458059191704,
+      "seconds": 0.045012291986495256,
       "digest": "a986af24127df4004c3d0433ca67bf35d6326f221523c81dc6cf909223943037"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05754220765084028,
+      "seconds": 0.06419879200984724,
       "digest": "a8db82f64d9d239c764d1806b2bbea7d694b3bcb5adfbdfed7bdd9bce217942d"
      },
      "tree, stated findings": {
-      "seconds": 0.05088737513870001,
+      "seconds": 0.04526979100774042,
       "digest": "1c94806078c1de2e5406ad5b5d5e80f1614f7dc6646e5b2bad61237c04d899d0"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.052803375758230686,
+      "seconds": 0.04974074999336153,
       "digest": "fe248ee4df89fb6bbfd334f947f745cfa49a831f533d01a9379908aa51cad394"
      },
      "graph, stated findings": {
-      "seconds": 0.0528827914968133,
+      "seconds": 0.051003542001126334,
       "digest": "4396fe1a89b267a32fbe070584c28f05a223dba7b14ea2f75738cd13c77fd2f1"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.07110695913434029,
+      "seconds": 0.05963424997753464,
       "digest": "ef9f568ad11c0dea35afaa39883012dfad9e31b5be4d39c52eb67ddc82aacaf7"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.03000249993056059,
+      "seconds": 0.03035095799714327,
       "digest": "57927903cb044a0d1f576ec36aedccc3bc1482291a8b782981f8c4fc1f180727"
      },
      "blank, stated findings": {
-      "seconds": 0.009417666122317314,
+      "seconds": 0.009060167009010911,
       "digest": "6a72559434da1374b648db28ab77e5a830a1e793a04b7b509290318bb1170e1d"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.013898415490984917,
+      "seconds": 0.014282959018601105,
       "digest": "ddfa6119eac47367b882b3674395b42f0cfc8341f5f6d59e2c5f0a6092fe9eed"
      }
     }
@@ -6926,122 +6926,122 @@
   "5228": {
    "cohort_sha256": "d0d8dfc4e57ff5ed39f57187ad119f6182fa73a2073d2a380a861678ebd1c0e2",
    "snapshots": {
-    "G": "1a7262d2677ff218437297dce6bcce0b86b1352431a52e3c27a225c42d3a61e5",
-    "GT": "9c8ba266d9b8fa945fca0a0b9cd8ab9693b42281ae7f06c1bd531fcd6762e41d",
-    "T": "2d20fde624997486e30c269b4bbdaefe3c31b3842c11db07de65a5003cf3d762"
+    "G": "75af614c2b3a8a9b8eb6613269260d43908a9a28b70aef9644ffb65fb7c87358",
+    "GT": "0bdef91f7d0795db16f5f2884deb15dfdcfd6a578adb939a5e5f0014634c4339",
+    "T": "dd0f0069e0496a67de53124d482c1d836522fe551cfd63e84787d943e6443be8"
    },
    "arms": {
     "G": {
      "sequence, stated findings": {
-      "seconds": 0.0380017077550292,
+      "seconds": 0.03883220799616538,
       "digest": "e4885f6f8ed164a62852ccbcdd4c06259eaf309e26bd4a45853cae4dc3317d24"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05101495794951916,
+      "seconds": 0.05124787500244565,
       "digest": "6d099e9ce337da099fb744a22d1f2ccc35342f8ba0ffd3082c133b89358a5861"
      },
      "tree, stated findings": {
-      "seconds": 0.04138850048184395,
+      "seconds": 0.041845208004815504,
       "digest": "6827e978e6a698d7b0947d58e635ec500abd871d4b9cd2c0747ba05a38b2cff6"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.047461084090173244,
+      "seconds": 0.04918491598800756,
       "digest": "def4eca6d29c5559546acff2b5313366ba716e240187e9955e9e709e58269532"
      },
      "graph, stated findings": {
-      "seconds": 0.046065500006079674,
+      "seconds": 0.0478726250003092,
       "digest": "238bb84af86cf3a9b392dc36f49c097c41444f00ac5cbf5fdbc3ea3666802520"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05332191754132509,
+      "seconds": 0.06376858300063759,
       "digest": "3c63175e2ff08777a4746548feed3f282a2c9d227c5af06a3d214a4285ebe601"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.027456125244498253,
+      "seconds": 0.028523166984086856,
       "digest": "2d894985a1f68e5081efe150cd54c6fca73bbaa67a1db7d2bd785fae12d1c312"
      },
      "blank, stated findings": {
-      "seconds": 0.00911183375865221,
+      "seconds": 0.009263165993615985,
       "digest": "afcf4c1ecc1988ff234282450dbead665ffbe3509ff32e92c794b5053cab0160"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.01423799991607666,
+      "seconds": 0.014561375021003187,
       "digest": "5ad03059b7be82ac0f73def6b162cc0ec5adb89e5fc0b9b3cb20a29b424eda21"
      }
     },
     "GT": {
      "sequence, stated findings": {
-      "seconds": 0.03907295875251293,
+      "seconds": 0.039939125010278076,
       "digest": "ac9e4c3470281e6308d3e1505a51ddc077117372276bbf70b1fe927cbc43d307"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.04875770956277847,
+      "seconds": 0.049937875010073185,
       "digest": "6d099e9ce337da099fb744a22d1f2ccc35342f8ba0ffd3082c133b89358a5861"
      },
      "tree, stated findings": {
-      "seconds": 0.043398874811828136,
+      "seconds": 0.042927666974719614,
       "digest": "62f8d814e634c21904f075cb2cc9aeda7178a628d69cb9b3423bb2d5d3522e7c"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.0559237077832222,
+      "seconds": 0.04883112502284348,
       "digest": "def4eca6d29c5559546acff2b5313366ba716e240187e9955e9e709e58269532"
      },
      "graph, stated findings": {
-      "seconds": 0.045950707979500294,
+      "seconds": 0.04700316701200791,
       "digest": "56c22106c148aedff40e36a0071583267e3faa2b1f3e225e7bc2571508865fa2"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05585658363997936,
+      "seconds": 0.056177791993832216,
       "digest": "3c63175e2ff08777a4746548feed3f282a2c9d227c5af06a3d214a4285ebe601"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.027483833022415638,
+      "seconds": 0.02717983300681226,
       "digest": "2d894985a1f68e5081efe150cd54c6fca73bbaa67a1db7d2bd785fae12d1c312"
      },
      "blank, stated findings": {
-      "seconds": 0.00944354198873043,
+      "seconds": 0.009276291995774955,
       "digest": "fcd5bb46636ff72100fc95298ef6cf758fc1ae22ac75003e0cc8848da7ef8f82"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014589834026992321,
+      "seconds": 0.014404832996660843,
       "digest": "5ad03059b7be82ac0f73def6b162cc0ec5adb89e5fc0b9b3cb20a29b424eda21"
      }
     },
     "T": {
      "sequence, stated findings": {
-      "seconds": 0.03922300040721893,
+      "seconds": 0.04046158297569491,
       "digest": "91af0a4bdb218c6185952f649d4cb7305a84b2c8e040a4533516dd58fe649365"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.04883183352649212,
+      "seconds": 0.04934937501093373,
       "digest": "6d099e9ce337da099fb744a22d1f2ccc35342f8ba0ffd3082c133b89358a5861"
      },
      "tree, stated findings": {
-      "seconds": 0.042086209170520306,
+      "seconds": 0.04263462498784065,
       "digest": "4576a266d8414c5133406ee804d38918aad14a340a09539a48317a42b7e84e4b"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.047362709417939186,
+      "seconds": 0.04843158298172057,
       "digest": "def4eca6d29c5559546acff2b5313366ba716e240187e9955e9e709e58269532"
      },
      "graph, stated findings": {
-      "seconds": 0.046754250302910805,
+      "seconds": 0.04759058399940841,
       "digest": "059474f1e58e752771decf7d368b9e699ef9465b9055c12a3950ccbd9d80a7d4"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.055491709150373936,
+      "seconds": 0.06371037499047816,
       "digest": "3c63175e2ff08777a4746548feed3f282a2c9d227c5af06a3d214a4285ebe601"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.027145749889314175,
+      "seconds": 0.02752620802493766,
       "digest": "2d894985a1f68e5081efe150cd54c6fca73bbaa67a1db7d2bd785fae12d1c312"
      },
      "blank, stated findings": {
-      "seconds": 0.008998583070933819,
+      "seconds": 0.009097667003516108,
       "digest": "27f4e6599c950a152ed06360e3ddc0a237db9c5b86f851d6d19371cc5c8757d6"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014042708091437817,
+      "seconds": 0.014327707991469651,
       "digest": "5ad03059b7be82ac0f73def6b162cc0ec5adb89e5fc0b9b3cb20a29b424eda21"
      }
     }
@@ -7051,122 +7051,122 @@
   "5229": {
    "cohort_sha256": "ca2d8872db710cede4e0994543f5329fe62ad34c3d9030992ec97bf58f70071d",
    "snapshots": {
-    "G": "d9b5aa07865a42334faedbfe2a21595ae41eec4c290a19a2ee28522ffb4170b5",
-    "GT": "d7f166dbc804e045719bf892dc7d543bff880372ec4dc47ef544ed6540c845f3",
-    "T": "80c3e9f8556292dc927d7ed50c7c671ccf4fe6fc92568bd91225151653a6c3b2"
+    "G": "75fbb428124b7d21211885afd1db4873816a759767736b6988e20736084fb169",
+    "GT": "993bf2e5ad4a44ca6530d810327ec2cb63c806c5952f3413a3a0a3eec7499cda",
+    "T": "16c5ff31ab3538650523cef1f08a19ff6f898d33ab2c90ac4364c72858fae6b7"
    },
    "arms": {
     "G": {
      "sequence, stated findings": {
-      "seconds": 0.04699787497520447,
+      "seconds": 0.04018920799717307,
       "digest": "fe76f59e5ff1cbadd493f908c97f37928ba66a8dbd1ab5f2fb628f48d1d2fe79"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.050939083099365234,
+      "seconds": 0.05256212499807589,
       "digest": "5742d02ea2eb77d5ec916733909da7de2a44d35fbb3ae888e395d151c25d724e"
      },
      "tree, stated findings": {
-      "seconds": 0.041706958785653114,
+      "seconds": 0.04750350001268089,
       "digest": "4f04d85bd42da0a438e4a7b2f7363a9b2dfb8d3e08fc9a06bf15e5792afb51d3"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.049068584106862545,
+      "seconds": 0.054255499999271706,
       "digest": "0ef425f4128c1b67a1d42d4b3d956ad5c7944970286b511698d9a860148f8425"
      },
      "graph, stated findings": {
-      "seconds": 0.04650154244154692,
+      "seconds": 0.05261033299029805,
       "digest": "eddcb34509ec58a714cc655173bf91b53c23295780888d3eee1316fafd5e7cf5"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.0562800420448184,
+      "seconds": 0.061696624994510785,
       "digest": "3d432499d875b6e9ee7e843a49e487e50bfa40daa9fd0fcb8ce25672fa44822e"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.027294624596834183,
+      "seconds": 0.031007291021523997,
       "digest": "c63927d3fabd47419af7ccdb27f05bfecc3af300dde2d0e1220b6eb341e884c6"
      },
      "blank, stated findings": {
-      "seconds": 0.00944599974900484,
+      "seconds": 0.010236417001578957,
       "digest": "7b1a012e9e80ae5c2435394990e8171439d6ebad981422323377353e4ec52a4c"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014005249366164207,
+      "seconds": 0.01616929200827144,
       "digest": "dfcfd86e8881e47329cb43a6475c34636ff99a1a085a345bcc0da17460310bf5"
      }
     },
     "GT": {
      "sequence, stated findings": {
-      "seconds": 0.039450124837458134,
+      "seconds": 0.03927658297470771,
       "digest": "be885e1130900cf6f6febc01e37dc3770a3eac7c4c3337b65335125e8f383f8e"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.04952987562865019,
+      "seconds": 0.05346983301569708,
       "digest": "5742d02ea2eb77d5ec916733909da7de2a44d35fbb3ae888e395d151c25d724e"
      },
      "tree, stated findings": {
-      "seconds": 0.042048290371894836,
+      "seconds": 0.04407791598350741,
       "digest": "b7c8b81380e953fa30ce2770349a94d5426490fff3adb4992118ccde2ba747b6"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.04763549938797951,
+      "seconds": 0.049852500000270084,
       "digest": "0ef425f4128c1b67a1d42d4b3d956ad5c7944970286b511698d9a860148f8425"
      },
      "graph, stated findings": {
-      "seconds": 0.04811479244381189,
+      "seconds": 0.04859741701511666,
       "digest": "a004d478c82e303aa98b6826af6c0ecff79d90c76a077a26ed7834058d6ad3cc"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05598879233002663,
+      "seconds": 0.06482595897978172,
       "digest": "3d432499d875b6e9ee7e843a49e487e50bfa40daa9fd0fcb8ce25672fa44822e"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.026185874827206135,
+      "seconds": 0.027143457991769537,
       "digest": "c63927d3fabd47419af7ccdb27f05bfecc3af300dde2d0e1220b6eb341e884c6"
      },
      "blank, stated findings": {
-      "seconds": 0.00979020819067955,
+      "seconds": 0.00941758300177753,
       "digest": "cb8fa0fdf21c5d48189d26febe7327f3a1257c68dc82aa69d087132f443aab19"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014940374530851841,
+      "seconds": 0.01566799997817725,
       "digest": "dfcfd86e8881e47329cb43a6475c34636ff99a1a085a345bcc0da17460310bf5"
      }
     },
     "T": {
      "sequence, stated findings": {
-      "seconds": 0.040493584237992764,
+      "seconds": 0.042244582989951596,
       "digest": "9d2b844d9733e46db70f28f72d598ba164ec6aea5173c2ad72678491143c9b63"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.050777957774698734,
+      "seconds": 0.053232125006616116,
       "digest": "5742d02ea2eb77d5ec916733909da7de2a44d35fbb3ae888e395d151c25d724e"
      },
      "tree, stated findings": {
-      "seconds": 0.04176658298820257,
+      "seconds": 0.04320112499408424,
       "digest": "aff8b664ee1dc6ed28f9b991d676bd145f2eec772d166cd5a4d9ea67cc3b5da9"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.0567656671628356,
+      "seconds": 0.050562124990392476,
       "digest": "0ef425f4128c1b67a1d42d4b3d956ad5c7944970286b511698d9a860148f8425"
      },
      "graph, stated findings": {
-      "seconds": 0.048975707963109016,
+      "seconds": 0.04931179201230407,
       "digest": "f45ffcfe33203a890146a69ec00f22b6df8d532338360b46f8d51fe034f94181"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05640229117125273,
+      "seconds": 0.05757945799268782,
       "digest": "3d432499d875b6e9ee7e843a49e487e50bfa40daa9fd0fcb8ce25672fa44822e"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.026792832650244236,
+      "seconds": 0.027406249981140718,
       "digest": "c63927d3fabd47419af7ccdb27f05bfecc3af300dde2d0e1220b6eb341e884c6"
      },
      "blank, stated findings": {
-      "seconds": 0.00955437496304512,
+      "seconds": 0.009427250013686717,
       "digest": "2add8ed49c00fb91d2fc634fa0addfc541ae4d9de5746c7f60d197b8edb31701"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014238166622817516,
+      "seconds": 0.014345374976983294,
       "digest": "dfcfd86e8881e47329cb43a6475c34636ff99a1a085a345bcc0da17460310bf5"
      }
     }
@@ -7176,122 +7176,122 @@
   "5230": {
    "cohort_sha256": "1b6b1d91e620bac4dbec9db44fbf8609f259590f2af577a961fbcf4fe2156612",
    "snapshots": {
-    "G": "b7c8bec01f5c54930b7e616abd21f17f342b8b993ebef205add320d7d78537e2",
-    "GT": "a5d8de380be01e682171083cb8f4c2bcd3c2deb786dd993a8c1d97622364daff",
-    "T": "72dd426ea9c347b2eee85330b0406316369869a67c65315d5bf849c9e0abe914"
+    "G": "f36d418eaad271f33a1136e49312faaf09ff0fed90227a9d436fae1abda79529",
+    "GT": "e0934b4e6fd5b9dfcb727614ddedf93501b9749b8714f1bfdefc427b53a2c895",
+    "T": "d29421c182a15c264f4ad2c56af5288aca5b0b188bbd1be07e0bd438bf4cc941"
    },
    "arms": {
     "G": {
      "sequence, stated findings": {
-      "seconds": 0.045447916723787785,
+      "seconds": 0.04630354099208489,
       "digest": "3490f5737defe25d9f3542920ebc4acdb3d96a58282c6892a4ff2d224c4862ed"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.06037283316254616,
+      "seconds": 0.056990374985616654,
       "digest": "4009bd4ec1e860cca30ac72d13667a6bb3ff4cd58c86834bb881b9183700736e"
      },
      "tree, stated findings": {
-      "seconds": 0.04639262519776821,
+      "seconds": 0.05202775000361726,
       "digest": "1eda6fa225ce86b885a0418de620ea824dcb23bae5b96ab7b3e0e3a67bcd180d"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.05026745796203613,
+      "seconds": 0.05060325001250021,
       "digest": "1e482a655a57595c3c328949904f93656152504f9fdbf6c769bcdcbae6aa6d95"
      },
      "graph, stated findings": {
-      "seconds": 0.04738650005310774,
+      "seconds": 0.04835983400698751,
       "digest": "b9616b8ee9e61bc4e16cf8a48e19d40935c1d9b3f47c95dd94917a165316dfb6"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05672516766935587,
+      "seconds": 0.05958025000290945,
       "digest": "c4729d2c13f29021d674f67b3da58d19b0df1e569fa26b2ae1c41f7a918a9ef2"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.01873041596263647,
+      "seconds": 0.019125708000501618,
       "digest": "4aeaaace65d0c42a1ed5b74847ad28b3bdf2568a6e1e1d016099bdb02e4ec78e"
      },
      "blank, stated findings": {
-      "seconds": 0.0167388329282403,
+      "seconds": 0.009175667015369982,
       "digest": "b8647eb678af7314e0c2a31689ee4f6db125498be1ba95d1d92da93c4ae156b9"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.014322958886623383,
+      "seconds": 0.014425125002162531,
       "digest": "d448547d0d815bcedd603ff87bc0383d1c81c6c41ad68509d43e7501db2a1c7b"
      }
     },
     "GT": {
      "sequence, stated findings": {
-      "seconds": 0.04388287477195263,
+      "seconds": 0.04508720798185095,
       "digest": "bfe59bdf719c9db9d1d045227bcd3a500785c64ff270c11c1d06022ffe131439"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05548799969255924,
+      "seconds": 0.05704187499941327,
       "digest": "4009bd4ec1e860cca30ac72d13667a6bb3ff4cd58c86834bb881b9183700736e"
      },
      "tree, stated findings": {
-      "seconds": 0.042933874763548374,
+      "seconds": 0.04505379099282436,
       "digest": "3a6c20ff9a063e94b414424dc4b383bba35e444ea589b1bd9b62b7cd69d2d185"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.04887441731989384,
+      "seconds": 0.051207999989856035,
       "digest": "1e482a655a57595c3c328949904f93656152504f9fdbf6c769bcdcbae6aa6d95"
      },
      "graph, stated findings": {
-      "seconds": 0.04716270789504051,
+      "seconds": 0.04993824998382479,
       "digest": "fc41024a568f90b28907170ad72b50fbeef75042bbdaf4d8b62b83c90624a259"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05693866591900587,
+      "seconds": 0.057240124995587394,
       "digest": "c4729d2c13f29021d674f67b3da58d19b0df1e569fa26b2ae1c41f7a918a9ef2"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.018589790910482407,
+      "seconds": 0.019441334006842226,
       "digest": "4aeaaace65d0c42a1ed5b74847ad28b3bdf2568a6e1e1d016099bdb02e4ec78e"
      },
      "blank, stated findings": {
-      "seconds": 0.00906258262693882,
+      "seconds": 0.009111083025345579,
       "digest": "fc2e818fe2c9b21c56273882bdffe90dd2296814fd342f1b69baf9d2e3a8c5b0"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.013789207674562931,
+      "seconds": 0.01452741600223817,
       "digest": "d448547d0d815bcedd603ff87bc0383d1c81c6c41ad68509d43e7501db2a1c7b"
      }
     },
     "T": {
      "sequence, stated findings": {
-      "seconds": 0.0552217923104763,
+      "seconds": 0.05357570800697431,
       "digest": "8dbed223a3a359481b0c8032ae97f0b77f33b8c6db0b98f211b1905b82fef937"
      },
      "sequence, coded only (1.3)": {
-      "seconds": 0.05814129114151001,
+      "seconds": 0.05948037499911152,
       "digest": "4009bd4ec1e860cca30ac72d13667a6bb3ff4cd58c86834bb881b9183700736e"
      },
      "tree, stated findings": {
-      "seconds": 0.04458616580814123,
+      "seconds": 0.04819925001356751,
       "digest": "691460585215cf2e5b9eb985f1726447920b9292ce3a4be51dff82132b5fc1d0"
      },
      "tree, coded only (joint)": {
-      "seconds": 0.04850804153829813,
+      "seconds": 0.051276625017635524,
       "digest": "1e482a655a57595c3c328949904f93656152504f9fdbf6c769bcdcbae6aa6d95"
      },
      "graph, stated findings": {
-      "seconds": 0.05645120795816183,
+      "seconds": 0.04839716598507948,
       "digest": "f9e109f0b70ce2791bc35075f096a5e3ed901b52245be604df20bb0e2dfea4fd"
      },
      "graph, coded only (joint)": {
-      "seconds": 0.05614383239299059,
+      "seconds": 0.061037708015646785,
       "digest": "c4729d2c13f29021d674f67b3da58d19b0df1e569fa26b2ae1c41f7a918a9ef2"
      },
      "event frequency, coded only (1.3)": {
-      "seconds": 0.02019354235380888,
+      "seconds": 0.021044166991487145,
       "digest": "4aeaaace65d0c42a1ed5b74847ad28b3bdf2568a6e1e1d016099bdb02e4ec78e"
      },
      "blank, stated findings": {
-      "seconds": 0.009349750354886055,
+      "seconds": 0.009620416007237509,
       "digest": "fe5de3b7b3e19e3585c154bd047fc40be988a8a5a8d64057f74f625058c99fa1"
      },
      "blank, coded only (1.3)": {
-      "seconds": 0.015057625249028206,
+      "seconds": 0.01428624999243766,
       "digest": "d448547d0d815bcedd603ff87bc0383d1c81c6c41ad68509d43e7501db2a1c7b"
      }
     }
@@ -7305,15 +7305,15 @@
   "patterns/mention_time.py": "bb779fdf0559560fed0fd33113fada4bdb52d495520c011986b2c3932cc9c982",
   "patterns/synthetic_mentions.py": "6231d82f9992367b1846b0a17ce81330cc6b3f2a7272fbeb78319a8b9c4f844e",
   "patterns/synthetic_ingest.py": "d378756c60efcac713b3ad7283511f7f7bdb63c797e225aa1b364279dc015108",
-  "patterns/store_conditions_gene.py": "35da9259b7d2a0f93dcd1ffd255e3fe6eb8d6a9ac7ed4e753434f1caedb689c6",
-  "demos/mockups/store_parity.py": "45c8de14a85b6fad4b42ef0fbce067f051a402338eb613c3200c2b49dc904bed",
+  "patterns/store_conditions_gene.py": "804f5a7143a397616b67ca16e644fb29fb328e1f6dca7593ca27bd1e0364c4e3",
+  "demos/mockups/store_parity.py": "63198bb3488f799b51848b1884f097f95ad957557b5717ca05fb0ce977756808",
   "demos/mockups/synthetic/generate.py": "4a26cfa1f3f7fc17a1c58f8d1ea527a3e306ef11d26b4f1239da4cb11b8d3804",
   "demos/mockups/shared/core.js": "fdb71a31b6dfd43282ee607587d583a418b45042f0310d27d513430308b809cc",
-  "demos/mockups/trajectory/app.js": "651a06d702cf0340308b6fb958e3a2ab50d30adfdb8bda328c45e36e433e0703",
-  "demos/mockups/trajectory/store_request.js": "1f0062087aa0c268bcc1fa60646d7e99da62a8006d83c25d75fb1bc617d7558e",
-  "patterns/execution_store.py": "f0d4f571a84c813f2bcbec93252c2120d791bcf8da5fecae1f076a078cb1abff",
-  "patterns/store_conditions.py": "89319858350209606a1833c8ed2635510346e0aba17ec9c8b9f2fe42c159a895",
-  "patterns/trajectory_graph.py": "0e983c63310d769f0cef26c0f2637cc7b77a6fe85eeec4353e275951f8276182"
+  "demos/mockups/trajectory/app.js": "fcb592d355404afd6dfb95b6f849a52f20ad611fcb10f44e14e43f91e61d059a",
+  "demos/mockups/trajectory/store_request.js": "a8f6a3214ff1efbb4fa400b159c459eff8076e577f6078427b01c7a14b114d50",
+  "patterns/execution_store.py": "e6fbb62092e8d656445a24d05ad067cfea3652020f7bd5e11cada7b65fe69b8d",
+  "patterns/store_conditions.py": "6439f01afad03be8b0ab2b50d54f2fa326a1ff4d8bcb52ce78647be8ff38ac42",
+  "patterns/trajectory_graph.py": "50adafa16f23fdc287adf27ef1a6632caf5f0b36cd9208c9f4771829d2054813"
  },
  "contains_patient_level_data": false,
  "met": true
