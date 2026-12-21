@@ -380,7 +380,7 @@ class CensusTests(unittest.TestCase):
     def test_the_slow_set_is_inside_the_caps_and_predicted_answered(self):
         import d61_measure as d61
         cases = wm.alternatives_requests(wm.page_cohort(), NODE, 'slow')['cases']
-        self.assertEqual(len(cases), 2)
+        self.assertEqual(len(cases), 4)
         for c in cases:
             self.assertIsNone(wm.hosted_refusal(d61.spec_of(c)), c['name'])
             self.assertIsNone(wm.predicted(d61.spec_of(c)), c['name'])

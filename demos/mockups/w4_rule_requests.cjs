@@ -10,10 +10,11 @@
    - `hosted`: L2, L3 and M1's shapes, stated findings: Sequence (B), Tree (C) and Graph (B) with 2 alternatives on the medicine
      step (the census's own 2-alternative template definitions), and I2's Graph with a sixth user step (valproate, 0-12 months
      after D) and an end placed by an event (seizure first to seizure last; 6 user steps and 2 hidden).
-   - `slow`: L2's second group (amended at STOP 7), stated findings: 5-step Blank chains (seizure, valproate, febrile seizure,
-     sodium-channel blocker, Dravet, each after the one before within 24 months; A any or first, the others' occurrence in
-     turn) with A given its next sibling as a second alternative, shapes whose single-alternative forms are slow without any
-     "or", so that L2's bar relative to the single forms is exercised and its planted miss can be caught there.
+   - `slow`: L2's second group (amended at STOP 7), stated findings: the old census's Blank chains whose single-alternative
+     forms were slow without any "or" (seizure, valproate, febrile seizure, sodium-channel blocker, Dravet, each after the one
+     before within 24 months, the occurrences in turn): 5 steps with A any or first and A's next sibling as a second
+     alternative, and 3 and 5 steps "while taking" (A valproate or levetiracetam, B during A), so that L2's bar relative to the
+     single forms is exercised and its planted miss can be caught there.
 
    Prints {definitions, cases: [{name, setting, query, conditions, windows, index, index_anchor, anchor_mode}], refusals: {name: code},
    rejected: {}}, as `w4_requests.cjs` does. Each definition goes through `analyse`, and only those it accepts are translated.
@@ -60,14 +61,21 @@ const RULE_DEFINITIONS = `
       .filter(({def}) => !analyse({...defaultDef(), ...def}).errors.length);
   }
   function w4SlowDefinitions() {
+    // The old census's chains (P7's 8cc6997, dropped in the rebase) whose single forms were slow without any "or": 5 steps with
+    // A any or first, and 3 and 5 steps "while taking" (A valproate or levetiracetam, B during A within 30 days).
     const out = [], concepts = ['seizure', 'valproate', 'febrile_seizure', 'sodium_channel_blocker', 'dravet'], occs = ['any', 'first', 'last'];
-    for (const occ of ['any', 'first']) {
-      const nodes = concepts.map((concept, i) => ({id: 'ABCDE'[i], concept, occ: i === 0 ? occ : occs[(i + 5) % 3]}));
-      nodes[0].or = [alternativesSibling('seizure')];
-      const edges = nodes.slice(1).map((n, i) => ({from: nodes[i].id, to: n.id, rel: 'after', min: 0, max: 24, unit: 'month'}));
+    for (const [k, occ, during] of [[5, 'any', false], [5, 'first', false], [3, 'any', true], [5, 'any', true]]) {
+      const nodes = [], edges = [];
+      for (let i = 0; i < k; i++) {
+        const concept = during && i === 0 ? 'valproate' : concepts[i];
+        nodes.push({id: 'ABCDE'[i], concept, occ: i === 0 ? occ : occs[(i + k) % 3]});
+        if (i > 0) edges.push(during && i === 1 ? {from: 'A', to: 'B', rel: 'during', grace: 30, unit: 'day'}
+                                                : {from: 'ABCDE'[i - 1], to: 'ABCDE'[i], rel: 'after', min: 0, max: 24, unit: 'month'});
+      }
+      nodes[0].or = [during ? 'levetiracetam' : alternativesSibling('seizure')];
       const def = {...defaultDef(), scope: 'from_start', nodes, edges};
       if (analyse(def).errors.length) throw new Error('w4_rule_requests: a slow chain refused by analyse: ' + analyse(def).errors.join('; '));
-      out.push({name: 'l2 slow: chain of 5 steps, A ' + occ + ' or its sibling', def});
+      out.push({name: 'l2 slow: chain of ' + k + ' steps, A ' + occ + (during ? ', while taking' : '') + ', with a second alternative', def});
     }
     return out;
   }
