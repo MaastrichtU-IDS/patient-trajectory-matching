@@ -265,7 +265,9 @@ jobs:
           assert os.path.isfile(speed_report), 'M1 (4): ' + speed_report + ' is missing: the ruled run writes it; until then this step fails'
           recorded = json.load(open(speed_report))['hosted_digests']['shapes']
           windows = templates[0]['windows']
-          killer = wm.adversarial_request(windows)
+          # (7)'s kill within the hosted caps (6 steps; I2's 8-step default is refused 400 TOO_MANY_STEPS before it can run):
+          # 6 steps and 5 relaxations at the hosted budget, killed at 2 s (2.04 s on the development Mac)
+          killer = wm.adversarial_request(windows, steps=6, relaxations=5)
           answers, stops, problems = {}, [], []
           for round_ in (1, 2):
               for c in templates:
