@@ -2717,5 +2717,198 @@ class ExactPhaseOracleTests(unittest.TestCase):
         self.assertIsNone(model(small, cells).distance)
 
 
+# W4 (L2, A1): a case of fresh draws (`tiny`) whose possible phase passes over the last step under one event of the steps
+# before and not under another: an answer memoised without those events passes over a feasible candidate (`none`; the
+# truth is `possible`).
+DEAD_END_CASE = (
+    query([{'id': 'A', 'concept': 'x', 'occurrence': 'first'}, {'id': 'B', 'concept': 'x', 'occurrence': 'first'},
+           {'id': 'C', 'concept': 'x', 'occurrence': 'last'}],
+          [{'id': 'r1', 'kind': 'during', 'from': 'A', 'to': 'B', 'grace': 1},
+           {'id': 'r2', 'kind': 'after', 'from': 'A', 'to': 'C', 'min': 1, 'max': 4}],
+          scope='within', relaxations=[], budget=1, search_budget=10_000_000),
+    patient([event('e0', 'x', (3, 3), None, 'any'), event('e1', 'x', (2, 6), None, 'y', 'any'),
+             event('e2', 'y', (2, 5), None, 'any')], (3, 4)))
+
+# W4 (L2, A1): a case of fresh draws (`ordered`) where the passover's answer depends on the step before the last: an answer
+# memoised by the other steps but computed with that step bound (and another left out) passes over a feasible candidate
+# (`none`; the truth is `possible`).
+DEAD_END_BEFORE_CASE = (
+    query([{'id': 'A', 'concept': 'y', 'occurrence': 'first'}, {'id': 'B', 'concept': 'y', 'occurrence': 'any'},
+           {'id': 'C', 'concept': 'x', 'occurrence': 'any'}],
+          [{'id': 'r1', 'kind': 'after', 'from': 'B', 'to': 'A', 'max': 0},
+           {'id': 'r2', 'kind': 'after', 'from': 'C', 'to': 'A', 'max': -2},
+           {'id': 'w', 'kind': 'after', 'from': 'START', 'to': 'B', 'max': 0}],
+          relaxations=[], budget=1, search_budget=10_000_000),
+    patient([event('e0', 'y', (0, 2)), event('e1', 'y', (2, 3)), event('e2', 'x', (0, 3), None, 'y'),
+             event('e3', 'y', (1, 1))], (0, 8), pid='P'))
+
+
+class DeadEndTests(unittest.TestCase):
+    """W4 (L2, A1): the possible phase's search passes over the last step's candidates that are infeasible without the
+    step before it (`_dead_ends`). Every search (each `_backtrack`, in every phase) takes the same steps to the same
+    binding or stop with the switch `_DEAD_ENDS` on and off, also at small search budgets; every candidate passed over
+    is refused by the joint test on the whole binding; and survivors memoised without the events, computed with the
+    wrong step left out, a last step passed over whole when some candidate survives, or candidates passed over once a
+    search stops testing, are caught."""
+
+    BUDGETS = ExactPhaseOracleTests.BUDGETS
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = envelope_cases() + split_cases() + [DEAD_END_CASE, DEAD_END_BEFORE_CASE]
+
+    def tearDown(self):
+        tg._DEAD_ENDS, tg._DEAD_ENDS_SLACK = True, 8
+
+    def test_the_dead_end_cases(self):
+        for q, p in (DEAD_END_CASE, DEAD_END_BEFORE_CASE):
+            r = tg.match(q, p)
+            with self.subTest(case=q['steps']):
+                self.assertEqual(r['status'], 'possible')
+                self.assertEqual(r, self.searches(q, p, False)[0])
+
+    def searches(self, q, p, on):
+        """The answer, and each search's (order, steps, binding ids or None)."""
+        log, inner = [], tg._backtrack
+        def spy(order, domains, accept, budget, survivors=None):
+            out = inner(order, domains, accept, budget, survivors)
+            log.append((tuple(order), budget.steps, None if out is None else tuple(sorted((s, e.id) for s, e in out.items()))))
+            return out
+        tg._backtrack, tg._DEAD_ENDS = spy, on
+        try:
+            return tg.match(q, p), log
+        finally:
+            tg._backtrack, tg._DEAD_ENDS = inner, True
+
+    def passovers(self, dead_ends=None):
+        """{passed, kept}: candidates passed over and left; and those passed over that the joint test admits."""
+        seen, wrong, inner = Counter(), [], tg._dead_ends
+        planted = dead_ends or inner
+        def spy(order, domains, ok):
+            hook = planted(order, domains, ok)
+            if hook is None:
+                return None
+            def check(binding, step, candidates):
+                out = hook(binding, step, candidates)
+                for i, c in enumerate(candidates):
+                    seen['kept' if i in out else 'passed'] += 1
+                    if i not in out and ok({**binding, step: c}):
+                        wrong.append((sorted(binding), step))
+                return out
+            return check
+        tg._dead_ends = spy
+        try:
+            for q, p in self.cases:
+                tg.match(q, p)
+        finally:
+            tg._dead_ends = inner
+        return seen, wrong
+
+    def test_every_search_is_the_same_at_every_budget(self):
+        self.same_at_every_budget()
+
+    def test_every_search_is_the_same_when_testing_stops_at_once(self):
+        tg._DEAD_ENDS_SLACK = 0
+        try:
+            self.same_at_every_budget(floor=5)
+        finally:
+            tg._DEAD_ENDS_SLACK = 8
+
+    def same_at_every_budget(self, floor=15):
+        passed = []
+        inner = tg._dead_ends
+        for i, (q, p) in enumerate(self.cases):
+            hit = []
+            def spy(order, domains, ok):
+                hook = inner(order, domains, ok)
+                def check(b, s, c):
+                    out = hook(b, s, c)
+                    hit.append(out)
+                    return out
+                return None if hook is None else check
+            tg._dead_ends = spy
+            try:
+                on = self.searches(q, p, True)
+            finally:
+                tg._dead_ends = inner
+            with self.subTest(case=i):
+                self.assertEqual(on, self.searches(q, p, False), (q, p))
+            if any(False in out.known.values() for out in hit):
+                passed.append((q, p))
+        self.assertGreater(len(passed), floor)
+        for i, (q, p) in enumerate(passed):
+            for budget in self.BUDGETS:
+                small = {**q, 'search_budget': budget}
+                with self.subTest(case=i, budget=budget):
+                    self.assertEqual(self.searches(small, p, True), self.searches(small, p, False), (small, p))
+
+    def test_the_survivors_are_tested_once_and_when_asked(self):
+        asked = []
+        alive = tg._Alive(lambda i: asked.append(i) or i % 2 == 0)
+        self.assertEqual(asked, [])
+        self.assertEqual([i in alive for i in (3, 0, 3, 1, 0)], [False, True, False, False, True])
+        self.assertEqual(asked, [3, 0, 1])
+
+    def test_every_passover_is_the_joint_tests(self):
+        seen, wrong = self.passovers()
+        self.assertEqual(wrong, [])
+        self.assertGreater(seen['passed'], 50, seen)
+
+    def test_planted_defects_in_the_passover(self):
+        def left(binding, step, candidates, out, ok):
+            rest = {s: e for s, e in binding.items() if s != out}
+            return frozenset(i for i, c in enumerate(candidates) if ok({**rest, step: c}))
+        def unkeyed(order, domains, ok):
+            if len(order) < 3 or len(domains[order[-2]]) < 2:
+                return None
+            memo = {}
+            def hook(binding, step, candidates):
+                if 'out' not in memo:
+                    memo['out'] = left(binding, step, candidates, order[-2], ok)
+                return memo['out']
+            return hook
+        def wrong_step(order, domains, ok):
+            if len(order) < 3 or len(domains[order[-2]]) < 2:
+                return None
+            memo = {}
+            def hook(binding, step, candidates):
+                key = tuple(id(binding[s]) for s in order[:-2])
+                if key not in memo:
+                    memo[key] = left(binding, step, candidates, order[0], ok)
+                return memo[key]
+            return hook
+        def whole(order, domains, ok):
+            if len(order) < 3 or len(domains[order[-2]]) < 2:
+                return None
+            def hook(binding, step, candidates):
+                out = left(binding, step, candidates, order[-2], ok)
+                return out if len(out) == len(candidates) else frozenset()
+            return hook
+        def stopped(order, domains, ok):
+            if len(order) < 3 or len(domains[order[-2]]) < 2:
+                return None
+            memo, seen = {}, [0, 0]
+            def hook(binding, step, candidates):
+                key = tuple(id(binding[s]) for s in order[:-2])
+                if key not in memo:
+                    rest = {s: e for s, e in binding.items() if s != order[-2]}
+                    def test(i):
+                        if seen[True] > seen[False] + tg._DEAD_ENDS_SLACK:
+                            return False
+                        alive = ok({**rest, step: candidates[i]})
+                        seen[alive] += 1
+                        return alive
+                    memo[key] = tg._Alive(test)
+                return memo[key]
+            return hook
+        for name, planted in (('survivors memoised without the events', unkeyed),
+                              ('candidates no longer tested passed over', stopped),
+                              ('survivors with the first step left out, memoised by the others', wrong_step),
+                              ('the last step passed over whole when some candidate is refused', whole)):
+            with self.subTest(defect=name):
+                tg._DEAD_ENDS_SLACK = 0 if planted is stopped else 8
+                self.assertGreater(len(self.passovers(planted)[1]), 0)
+
+
 if __name__ == '__main__':
     unittest.main()

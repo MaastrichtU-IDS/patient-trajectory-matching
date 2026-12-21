@@ -974,18 +974,27 @@ def _tree_assign(step_ids, adjacency, domains, arcs, times):
     return {s: r[_EVENT] for s, r in binding.items()}
 
 
-def _backtrack(order, domains, accept, budget, refutes_every=None):
-    """First binding in candidate order that `accept` admits at every prefix; or None. `refutes_every(binding, step,
-    candidates)`, if given, may say that `accept` admits none of the last step's candidates: they are then passed over
-    spending the same steps, so the search, its steps and its binding are unchanged."""
+def _backtrack(order, domains, accept, budget, survivors=None):
+    """First binding in candidate order that `accept` admits at every prefix; or None. `survivors(binding, step,
+    candidates)`, if given, may give the positions of the last step's candidates outside which `accept` admits none (or
+    None, for no such knowledge): the others are then passed over, each spending its step as before, so the search, its
+    steps and its binding are unchanged."""
     binding = {}
     def walk(k):
         if k == len(order):
             return True
         step = order[k]
-        if refutes_every is not None and k == len(order) - 1 and refutes_every(binding, step, domains[step]):
-            for _ in domains[step]:
-                if not budget.spend() or budget.steps > budget.limit:
+        alive = survivors(binding, step, domains[step]) if survivors is not None and k == len(order) - 1 else None
+        if alive is not None:
+            for i, event in enumerate(domains[step]):
+                if not budget.spend():
+                    return False
+                if i in alive:
+                    binding[step] = event
+                    if accept(binding):
+                        return True
+                    del binding[step]
+                if budget.steps > budget.limit:
                     return False
             return False
         for event in domains[step]:
@@ -1150,6 +1159,58 @@ class PreparedQuery:
         return self._plans[key]
 
 
+# W4 (A1): the possible phase's search passes over the last step's candidates that are infeasible without the step
+# before it (`_dead_ends`), and stops testing once a search's tests admit `_DEAD_ENDS_SLACK` candidates more than they
+# refuse. A switch, for the tests that show it changes no search; module globals that worker processes never see changed.
+_DEAD_ENDS = True
+_DEAD_ENDS_SLACK = 8
+
+
+class _Alive:
+    """W4 (A1): the candidates of one last step that survive `_dead_ends`'s test, asked one at a time as `_backtrack`
+    reaches them and remembered: a lazy set, so a search that accepts an early candidate tests no more."""
+    __slots__ = ('test', 'known')
+
+    def __init__(self, test):
+        self.test, self.known = test, {}
+
+    def __contains__(self, i):
+        alive = self.known.get(i)
+        if alive is None:
+            alive = self.known[i] = self.test(i)
+        return alive
+
+
+def _dead_ends(order, domains, ok):
+    """W4 (L2, A1): `survivors` for `_backtrack` in the possible phase, whose `ok` (the joint test: one network over the
+    bound steps' variables, the constraints and facts among them) is monotone: a binding's network contains each
+    sub-binding's, so a sub-binding that is infeasible stays infeasible however it is extended. A candidate of the last
+    step refused with the binding less the step before it (which the search varies fastest) is refused with the whole
+    binding, and `_backtrack` passes it over. Each candidate is tested so when the search first reaches it under the
+    other steps' events, and the answer is memoised by those events (`_Alive`), so the step before can take each of
+    its further candidates for the cost of testing the candidates left. A search whose tests admit more than `SLACK`
+    candidates beyond those they refuse stops testing: its candidates not yet tested count as left (which only means
+    the whole binding is tested), so a search the test does not help pays at most `SLACK` + 1 more. None (no hook) with
+    fewer than three steps or a single candidate before the last."""
+    if len(order) < 3 or len(domains[order[-2]]) < 2:
+        return None
+    before, memo, seen = order[-2], {}, [0, 0]
+    def survivors(binding, step, candidates):
+        key = tuple(id(binding[s]) for s in order[:-2])
+        out = memo.get(key)
+        if out is None:
+            rest = {s: e for s, e in binding.items() if s != before}
+            def test(i):
+                if seen[True] > seen[False] + _DEAD_ENDS_SLACK:
+                    return True
+                alive = ok({**rest, step: candidates[i]})
+                seen[alive] += 1
+                return alive
+            out = memo[key] = _Alive(test)
+        return out
+    return survivors
+
+
 def decide(query, times, relaxations, budget, plan=None, override=None, exact=True, possible=None, facts=(),
            possible_phase=True):
     """Exact and possible decisions for one relaxation set over one patient's `Times`.
@@ -1233,7 +1294,8 @@ def decide(query, times, relaxations, budget, plan=None, override=None, exact=Tr
             return result
     meter = _meter(budget, lambda: _hull_refutes(step_ids, domains, constraints, facts, times))
     order = sorted(step_ids, key=lambda s: len(domains[s]))
-    found = _backtrack(order, domains, lambda b: feasible(b, joint(b), times).feasible, meter)
+    ok = lambda b: feasible(b, joint(b), times).feasible
+    found = _backtrack(order, domains, ok, meter, _dead_ends(order, domains, ok) if _DEAD_ENDS else None)
     result['possible'] = {'found': found is not None, 'complete': found is not None or meter.steps <= meter.limit,
                           'method': 'bounded_backtracking', 'search_steps': meter.steps}
     if getattr(meter, 'refuted', False):
@@ -1642,8 +1704,7 @@ def _exact_with_facts(times, plan, base, facts, budget, step_ids):
         return feasible(b, constraints + _applying(facts, b, times), times).feasible
     meter = _meter(budget, lambda: _hull_refutes(step_ids, domains, constraints, facts, times))
     order = sorted(step_ids, key=lambda s: len(domains[s]))
-    found = _backtrack(order, domains, accept, meter,
-                       None if model is None else lambda b, step, cands: model.survivors(b, step, cands) == frozenset())
+    found = _backtrack(order, domains, accept, meter, None if model is None else model.survivors)
     out = {'found': found is not None, 'complete': found is not None or meter.steps <= meter.limit,
            'method': 'bounded_backtracking_with_order_facts', 'search_steps': meter.steps}
     if getattr(meter, 'refuted', False):
@@ -1968,16 +2029,17 @@ def _split_exact(times, plan, budget, step_ids, split, safe, targets, scenarios)
                 return False
         return True
 
-    def refutes_every(b, step, candidates):
-        """Whether some scenario's model refutes each candidate of the last step: `every` then refuses each."""
-        alive = frozenset(range(len(candidates)))
+    def survivors(b, step, candidates):
+        """The last step's candidates no scenario's model refutes (`every` refuses the others), or None before any is
+        built."""
+        alive = None
         for k, model in enumerate(models):
             left = model.survivors({**b, **points[k]}, step, candidates)
             if left is not None:
-                alive &= left
-            if not alive:
-                return True
-        return False
+                alive = left if alive is None else alive & left
+            if alive is not None and not alive:
+                break
+        return alive
 
     def accept(b):
         if not all(certain(c, b, times) for c in constraints if all(t[0] in ANCHORS or t[0] in b for t in (c.x, c.y))):
@@ -1986,7 +2048,7 @@ def _split_exact(times, plan, budget, step_ids, split, safe, targets, scenarios)
     meter = Budget(budget)
     if n:
         found = _backtrack(sorted(rest, key=lambda s: len(domains[s])), domains, accept, meter,
-                           refutes_every if models else None)
+                           survivors if models else None)
     else:
         found = {} if every({}) else None
     out = {'found': found is not None, 'complete': found is not None or meter.steps <= meter.limit,
