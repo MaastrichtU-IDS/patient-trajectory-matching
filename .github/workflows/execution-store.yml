@@ -57,3 +57,5 @@ jobs:
       - run: python -m unittest -v tools.test_e0d_measure
       # D61: partial matching (the induced sub-pattern lattice) and the tool that measures it.
       - run: python -m unittest -v patterns.test_store_partial tools.test_d61_measure tools.test_d61_arms
+      # W4: alternatives ("or") and the tool that measures them; five of its tests read the generated cohort above.
+      - run: python -m unittest -v tools.test_w4_measure

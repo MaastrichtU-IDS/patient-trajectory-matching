@@ -24,6 +24,8 @@ for p in (str(ROOT), str(ROOT / 'tools'), str(ROOT / 'demos/mockups'), str(ROOT 
 import w4_measure as wm  # noqa: E402
 
 NODE = os.environ.get('NODE') or wm.NODE_DEFAULT
+COHORT = ROOT / 'demos/mockups/data/synthetic-paediatric-rare.json'     # generated, not committed (execution-store.yml makes it)
+needs_cohort = unittest.skipUnless(COHORT.is_file(), 'the generated cohort is needed (python demos/mockups/synthetic/generate.py)')
 
 
 def have_node():
@@ -200,6 +202,7 @@ class VolatileTests(unittest.TestCase):
         equal, diff, memory = wm.w4_regeneration_equal(old, new, 'execution-store-scaling')
         self.assertEqual((equal, diff, memory), (True, [], {'/sizes/0/build_phase/peak_rss_bytes': [10, 11]}))
 
+    @needs_cohort
     def test_a_stub_tool_writing_one_changed_leaf_fails_b2(self):
         """B2's planted miss: `regenerate` with its command table replaced by a stub that writes the committed report with one leaf
         changed reports the report unmet, and the run fails."""
@@ -356,6 +359,7 @@ class CensusTests(unittest.TestCase):
         self.assertEqual(wm.earlier_start_variants([case]), [])
 
     @unittest.skipUnless(have_node(), 'needs node')
+    @needs_cohort
     def test_the_hosted_shapes_fit_the_hosted_caps(self):
         import d61_measure as d61
         cases = wm.alternatives_requests(wm.page_cohort(), NODE, 'hosted')['cases']
@@ -370,6 +374,7 @@ class CensusTests(unittest.TestCase):
         self.assertNotEqual(i2['index']['start']['step'], i2['index']['end']['step'])
 
     @unittest.skipUnless(have_node(), 'needs node')
+    @needs_cohort
     def test_the_point_set_has_no_index_block_and_every_case_lists(self):
         out = wm.alternatives_requests(wm.page_cohort(), NODE, 'point')
         self.assertGreater(len(out['cases']), 100)
@@ -377,6 +382,7 @@ class CensusTests(unittest.TestCase):
         self.assertTrue(all(c['name'].startswith('from birth to 18 years: ') for c in out['cases']))
 
     @unittest.skipUnless(have_node(), 'needs node')
+    @needs_cohort
     def test_the_slow_set_is_inside_the_caps_and_predicted_answered(self):
         import d61_measure as d61
         cases = wm.alternatives_requests(wm.page_cohort(), NODE, 'slow')['cases']
@@ -397,6 +403,7 @@ class CensusTests(unittest.TestCase):
         self.assertEqual(got[0].duplicates, 1)
 
     @unittest.skipUnless(have_node(), 'needs node')
+    @needs_cohort
     def test_the_f_shapes_are_not_in_the_census(self):
         import d61_measure as d61
         import e3d_measure as e3d
@@ -418,6 +425,7 @@ class ImageCheckTests(unittest.TestCase):
             self.assertIn(check, code)
         self.assertIn('w4_rule_requests.cjs --cohort cohort.json --set hosted', block[:block.index("python3 - <<'PY'")])
 
+    @needs_cohort
     def test_each_f_request_is_refused_with_its_code_and_by(self):
         import server
         import store_trajectory as st
@@ -438,6 +446,7 @@ class ImageCheckTests(unittest.TestCase):
 
 
 class SpeedTests(unittest.TestCase):
+    @needs_cohort
     def test_a_loaded_machine_refuses_the_run_and_writes_nothing(self):
         never = mock.Mock(side_effect=AssertionError('no child may start'))
         with tempfile.TemporaryDirectory() as tmp:
@@ -573,6 +582,7 @@ class SpeedTests(unittest.TestCase):
                 sc.match(None, {'steps': [{'concept': 'a'}]})
                 self.assertEqual(len(calls), 1)
 
+    @needs_cohort
     def test_speed_under_the_plant_pairs_an_unplanted_and_a_planted_l2_run_on_the_merge_base_yardstick(self):
         seen = []
 
@@ -614,6 +624,7 @@ class IndependenceTests(unittest.TestCase):
         out = subprocess.run([sys.executable, '-c', code, str(ROOT)], capture_output=True, text=True, check=True, cwd=ROOT).stdout
         self.assertEqual(out.strip(), '[]')
 
+    @needs_cohort
     def test_the_artifacts_cover_every_repository_module_a_small_run_loads(self):
         code = ('import sys, json; sys.path[:0] = [sys.argv[1] + "/tools"]; import w4_measure as wm; '
                 'wm.reference_of(30, "w4-dev"); wm.worlds_of(10, "w4-dev", patients=5, requests=4); '
