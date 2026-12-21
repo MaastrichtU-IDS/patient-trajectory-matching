@@ -154,7 +154,7 @@ class VolatileTests(unittest.TestCase):
                 self.assertIn(tuple(path), [tuple(x) for x in wm.W4_VOLATILE[name]])
 
     def test_snapshot_ids_and_groups_c_to_h(self):
-        self.assertEqual(wm.classify('e3d-arms', '/per_seed/7101/snapshots/K')[0], 'volatile')
+        self.assertEqual(wm.classify('e3d-arms', '/per_seed/5201/snapshots/K')[0], 'volatile')
         self.assertEqual(wm.classify('e0d-fidelity', '/ruled/F3_the_off_switches/store_parity_build')[0], 'volatile')
         self.assertEqual(wm.classify('e0d-fidelity', '/ruled/F3_the_off_switches/e3d_recorded_K')[0], 'not in the table')
         self.assertEqual(wm.classify('e0d-fidelity', '/ruled/F3_the_off_switches/met')[0], 'not in the table')
