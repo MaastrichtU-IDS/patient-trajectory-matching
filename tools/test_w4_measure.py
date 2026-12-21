@@ -529,6 +529,10 @@ class SpeedTests(unittest.TestCase):
         self.assertEqual(wm.plant_demonstration(plain, plain)['bar']['status'], 'not caught')
         self.assertTrue(wm.plant_caught(shown))
         self.assertFalse(wm.plant_caught(wm.plant_demonstration(plain2, slowed)))
+        # a request the store refuses (no timing) is in neither group's count
+        refused = wm.l2_of(self.extra({'f': [100] * 3, 'r': [None] * 3}, {'f': [[20] * 3], 'r': [[None] * 3]}), {})
+        self.assertEqual(refused['refused_untimed'], ['r'])
+        self.assertEqual(wm.plant_demonstration(refused, refused)['bar']['requests'], 1)
 
     def test_min_of_the_two_sides_fixes_the_group_so_a_w4_speed_up_tightens_the_bar(self):
         self.assertEqual(wm.form_minimum({'base': [600, 4, None], 'branch': [80, None, None]}), [80, 4, None])

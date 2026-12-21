@@ -2651,6 +2651,7 @@ def l2_of(extra, yardstick=None):
             'groups_from': 'min(merge base, branch) per single form, ABBA (slow set); 190 ms for the rest',
             'over_bar': over, 'over_bar_with_a_single_form_over_bar': single_over, 'over_1.5x_the_sum_of_single_forms': over_sum,
             'census_requests_with_a_single_form_over_the_bar': census_over,
+            'refused_untimed': sorted(n for n, r in rows.items() if r['median_ms'] is None),
             'hosted_budget_mac_ms': round(HOSTED_BUDGET_MAC_MS, 1),
             'single_form_over_the_hosted_budget': {'count': len(hosted), 'requests': hosted},
             'requests_above_the_hosted_caps': extra.get('above_caps', []), 'graph_or_partial': partial, 'rows': rows}
@@ -2681,7 +2682,7 @@ def plant_demonstration(plain, planted_):
     nor a miss)."""
     out = {}
     for group in ('bar', 'single form over the bar'):
-        names = [n for n, r in plain['rows'].items() if r['group'] == group]
+        names = [n for n, r in plain['rows'].items() if r['group'] == group and r['median_ms'] is not None]   # refused: untimed
         passing = [n for n in names if plain['rows'][n]['passes']]
         shown = [[n, plain['rows'][n]['median_ms'], planted_['rows'][n]['median_ms'], plain['rows'][n]['limit_ms']]
                  for n in passing if n in planted_['rows'] and not planted_['rows'][n]['passes']]
