@@ -271,10 +271,22 @@ class ProducerTests(unittest.TestCase):
     def test_the_real_tables_hold(self):
         self.assertEqual(check.producer_problems(check.State()), [])
 
-    def test_the_audited_count_is_79(self):
+    def test_the_audited_count_is_87(self):
+        # 79 at D62b; W4 froze 3 (e1d-challenge, e1d-fidelity, d61c-compare) and added its 11 rule reports.
         st = check.State()
-        self.assertEqual(len(st.audited()), 79)
-        self.assertEqual(len(check.PRODUCERS), 79)
+        self.assertEqual(len(st.audited()), 87)
+        self.assertEqual(len(check.PRODUCERS), 87)
+
+    def test_a_path_template_is_plausible_only_with_its_quoted_name(self):
+        """W4: w4_measure builds its report paths as f'verification/w4-{k}-report.json' over NAMES, so neither profile nor
+        stem occurs literally. The template must occur as that f-string and the report's name as a quoted literal."""
+        victim = 'verification/w4-census-report.json'
+        self.assertFalse(any(p.startswith(victim) for p in check.producer_problems(check.State())))
+        for bad in ({**check.PRODUCERS[victim], 'path_template': 'verification/w4x-{k}-report.json'},
+                    {k: v for k, v in check.PRODUCERS[victim].items() if k != 'path_template'}):
+            producers = {**check.PRODUCERS, victim: bad}
+            problems = check.producer_problems(check.State(producers=producers))
+            self.assertTrue(any(p.startswith(victim) and 'implausible' in p for p in problems), problems)
 
     def test_dropping_an_entry_fails_naming_that_report(self):
         victim = 'verification/d46-window-census-report.json'
