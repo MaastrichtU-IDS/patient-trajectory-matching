@@ -2948,6 +2948,19 @@ def end_point_draws(rng, q, p):
     if ends and rng.random() < 0.15:
         pick = rng.choice(ends)
         next(s for s in q['steps'] if s['id'] == pick)['concept'] = ['x', 'y']
+    # review-core-1 finding 3: an ordered plain step and an `any` end-read step on one concept, with an exposure of it whose
+    # start overlaps another event's, so the end-read step can bind what the ordered step might (D30's coupling).
+    ordered = [s for s in q['steps'] if s['id'] not in ends and s.get('occurrence', 'any') != 'any' and type(s['concept']) is str]
+    loose = [s for s in q['steps'] if s['id'] in ends and s.get('occurrence', 'any') == 'any']
+    if ordered and loose and rng.random() < 0.5:
+        x, y = rng.choice(ordered), rng.choice(loose)
+        y['concept'] = x['concept']
+        carriers = sorted((e for e in p['events'] if x['concept'] in e['concepts']), key=lambda e: e['start'][0])
+        if carriers:  # the ordered step's likeliest target: the earliest carrier for `first`, the latest for `last`
+            lo, hi = carriers[0 if x.get('occurrence') == 'first' else -1]['start'] if rng.random() < 0.7 else rng.choice(carriers)['start']
+            late = hi + rng.choice([0, 3, 6])
+            p['events'].append({'id': 'e-coupled', 'concepts': [x['concept'], 'any'], 'start': [lo, late],
+                                'end': [late + rng.choice([0, 2, 8]), rng.choice([None, late + 20])]})
     for x in q['relaxations']:
         if x['kind'] == 'widen_concept' and ends and rng.random() < 0.5:
             x['step'] = rng.choice(ends)
@@ -2987,7 +3000,10 @@ def end_point_features(q, p):
                 next(r for r in q['relations'] if r['id'] == x['relation']).get('from_point'),
                 next(r for r in q['relations'] if r['id'] == x['relation']).get('to_point')) for x in q['relaxations']),
             'widen_on_end_read': any(x['kind'] == 'widen_concept' and x['step'] in ends for x in q['relaxations']),
-            'alternatives_on_end_read': any(type(step[s]['concept']) is list for s in ends)}
+            'alternatives_on_end_read': any(type(step[s]['concept']) is list for s in ends),
+            'ordered_plain_beside_end_read': any(sid not in ends and s.get('occurrence', 'any') != 'any' and type(s['concept']) is str
+                                                 and any(step[u]['concept'] == s['concept'] and step[u].get('occurrence', 'any') == 'any'
+                                                         for u in ends) for sid, s in step.items())}
 
 
 def w5_tiny_case(rng):
@@ -3040,9 +3056,47 @@ class EndPointTests(unittest.TestCase):
         for name, floor in (('from_end', 600), ('to_end', 200), ('duration', 300), ('ordered_end_read', 200),
                             ('restriction_excludes_a_point', 200), ('shared_variables', 100), ('while_taking', 30),
                             ('extend_on_end_relation', 30), ('widen_on_end_read', 30), ('alternatives_on_end_read', 30),
-                            ('explicit_start', 100)):
+                            ('explicit_start', 100), ('ordered_plain_beside_end_read', 100)):
             self.assertGreaterEqual(features[name], floor, (name, features))
         self.assertTrue({'exact', 'possible', 'relaxed', 'none'} <= set(statuses), statuses)
+
+    # review-core-1 finding 3: S1 development cases w5-dev-3126 and w5-dev-8268 (drawn before the coupling component), where an
+    # ordered plain step and an `any` end-read step share a concept; `_coupled` must count the end-read step as able to bind
+    # the ordered step's target, or the engine answers `possible` where the reference proves `exact`.
+    COUPLED_CASES = (
+        ({'profile': tg.PROFILE_ID, 'scope': 'any', 'budget': 1, 'search_budget': 10_000_000,
+          'steps': [{'id': 'A', 'concept': 'y', 'occurrence': 'first'},
+                    {'id': 'B', 'concept': ['x', 'y'], 'occurrence': 'any', 'duration': {'min': 3}}],
+          'relations': [{'id': 'r0', 'kind': 'after', 'from': 'A', 'to': 'B', 'min': 0}],
+          'relaxations': [{'id': 'widen', 'kind': 'widen_concept', 'cost': '0.5', 'step': 'B', 'concept': 'any'}]},
+         {'patient_id': 'P1', 'window': {'start': 10, 'end': 70}, 'events': [
+             {'id': 'e0', 'concepts': ['y', 'any'], 'start': [18, 24], 'end': [34, None]},
+             {'id': 'e1', 'concepts': ['x', 'any'], 'start': [51, 57]}, {'id': 'e2', 'concepts': ['x', 'any'], 'start': [31, 31]},
+             {'id': 'e3', 'concepts': ['x', 'any'], 'start': [58, 60], 'end': [61, 61]},
+             {'id': 'e4', 'concepts': ['y', 'any'], 'start': [35, 41]}, {'id': 'e5', 'concepts': ['y', 'any'], 'start': [24, 30]},
+             {'id': 'e6', 'concepts': ['x', 'any'], 'start': [62, 62], 'end': [63, 68]}]}),
+        ({'profile': tg.PROFILE_ID, 'scope': 'within', 'budget': 1, 'search_budget': 10_000_000,
+          'steps': [{'id': 'A', 'concept': 'y', 'occurrence': 'last'},
+                    {'id': 'B', 'concept': 'y', 'occurrence': 'any', 'duration': {'max': 20}}],
+          'relations': [{'id': 'r0', 'kind': 'after', 'from': 'A', 'to': 'B', 'min': 0, 'max': 10}],
+          'relaxations': [{'id': 'widen', 'kind': 'widen_concept', 'cost': '0.5', 'step': 'B', 'concept': 'any'},
+                          {'id': 'longer', 'kind': 'extend_max', 'cost': '0.25', 'relation': 'r0', 'max': 25}]},
+         {'patient_id': 'P1', 'window': {'start': 10, 'end': 70}, 'events': [
+             {'id': 'e0', 'concepts': ['x', 'any'], 'start': [7, 9]},
+             {'id': 'e1', 'concepts': ['y', 'any'], 'start': [63, 65], 'end': [74, 79]},
+             {'id': 'e2', 'concepts': ['x', 'any'], 'start': [63, 65]}, {'id': 'e3', 'concepts': ['x', 'any'], 'start': [68, 68]},
+             {'id': 'e4', 'concepts': ['y', 'any'], 'start': [56, 56], 'end': [61, 61]},
+             {'id': 'e5', 'concepts': ['x', 'any'], 'start': [56, 62], 'end': [71, 71]},
+             {'id': 'e6', 'concepts': ['y', 'any'], 'start': [57, 63]}, {'id': 'e7', 'concepts': ['x', 'any'], 'start': [52, 58]},
+             {'id': 'e8', 'concepts': ['y', 'any'], 'start': [42, 42]}]}),
+    )
+
+    def test_an_end_read_any_step_couples_with_an_ordered_step_of_its_concept(self):
+        for k, (q, p) in enumerate(self.COUPLED_CASES):
+            with self.subTest(k):
+                engine, oracle = tg.match(q, p), ref.match(q, p)
+                self.assertEqual(differential_view(engine), differential_view(oracle, reference=True))
+                self.assertEqual(engine['status'], 'exact')
 
     def test_s1_fails_with_end_points_read_as_starts_and_with_points_kept(self):
         real = tg.compile_constraints
