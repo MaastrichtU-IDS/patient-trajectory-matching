@@ -3186,7 +3186,10 @@ def census(args):
 SPEED_ORDER = ('base', 'branch', 'branch', 'base')
 SPEED_WARMUP = 1
 L2_CLASSES = ('plain end point', 'duration', 'while taking via ends', 'first/last end-read', 'index window', 'partial: true')
-K_G = None             # {class: k_g}: 1.5 x the largest development ratio in the class, fixed at STOP 5 and frozen (plan 5 L2)
+# {class: k_g}: 1.5 x the largest development ratio in the class, fixed at STOP 5 and frozen (plan 5 L2; the coordinator's ruling
+# on w5-core's ~/ptm-local/w5/core/stop5_l2.json, 2026-12-23). Applied to the sub-millisecond timing (`_speed`'s perf_counter).
+K_G = {'plain end point': 1.90, 'duration': 1.88, 'while taking via ends': 1.83, 'first/last end-read': 1.90,
+       'index window': 2.25, 'partial: true': 2.25}
 K_G_FACTOR = 1.5
 K_G_ASK_ABOVE = 5      # a k_g above 5 goes to the coordinator before the freeze
 HOSTED_W5 = tuple(f'hosted: {n} | stated findings' for n in ('sequence after it stops', 'tree with a duration', 'graph with an end point',
@@ -3232,11 +3235,14 @@ def l2_entries(node):
     return out, above
 
 
-def _timed(answer, partial):
-    """A timing: [main elapsed_ms, the timed value] (the timed value adds partial_ms for a partial request: plan 5 L2's class)."""
+def _timed(answer, wall_ms):
+    """A timing: [main elapsed_ms, the timed value, partial_ms]. The timed value is the call's own wall time in ms, perf_counter around
+    `store.match` to 1 microsecond (the coordinator's ruling: the server's whole-millisecond elapsed_ms must not decide L2 (b)'s
+    ratio); for a partial request it holds the main match and the partial pass together (plan 5 L2's class: elapsed + partial_ms).
+    (a) still reads the main elapsed_ms."""
     if answer is None:
         return None
-    return [answer['elapsed_ms'], answer['elapsed_ms'] + ((answer.get('partial_ms') or 0) if partial else 0)]
+    return [answer['elapsed_ms'], round(wall_ms, 3), answer.get('partial_ms')]
 
 
 def _speed(inp, out):
@@ -3259,6 +3265,11 @@ def _speed(inp, out):
             return store.match(spec)
         except store_trajectory.RequestError:
             return None
+
+    def timed(spec):
+        started = time.perf_counter()
+        answer = call(spec)
+        return _timed(answer, (time.perf_counter() - started) * 1000)
     l1 = {}
     specs = {(c['name'], b): {**d61.clamp_budget(d61.spec_of(c), b), 'partial': True} for c in data['l1'] for b in (None, HOSTED_SEARCH_BUDGET)}
     for _ in range(data['warmup']):
@@ -3277,7 +3288,7 @@ def _speed(inp, out):
         twins = {}
         for _ in range(data['repeats']):
             for e in data['twins']:
-                twins.setdefault(e['name'], []).append(_timed(call(twin_of(e)), e['partial']))
+                twins.setdefault(e['name'], []).append(timed(twin_of(e)))
         result['twins'] = twins
     if data.get('l2'):
         stack = contextlib.ExitStack()
@@ -3290,8 +3301,8 @@ def _speed(inp, out):
             l2, twins = {}, {}
             for _ in range(data['repeats']):
                 for e in data['l2']:
-                    l2.setdefault(e['name'], []).append(_timed(call(mine(e)), e['partial']))
-                    twins.setdefault(e['name'], []).append(_timed(call(twin_of(e)), e['partial']))
+                    l2.setdefault(e['name'], []).append(timed(mine(e)))
+                    twins.setdefault(e['name'], []).append(timed(twin_of(e)))
         finally:
             stack.close()
         digests = {}
@@ -3341,7 +3352,8 @@ def twin_yardstick(sides):
 
 
 def l2_of(entries, extra, yardstick, k_g=None):
-    """L2 per request: (a) the median main elapsed_ms at most 190 ms; (b) the median timed value at most k_g x its twin's
+    """L2 per request: (a) the median main elapsed_ms at most 190 ms; (b) the median timed value (the call's wall time, sub-millisecond)
+    at most k_g x its twin's
     min(merge base, branch) median, k_g by the request's class (`K_G`; without it, (b) is reported, not barred, with each class's
     proposed k_g = 1.5 x its largest ratio). A refused request (untimed) fails. Empty classes are reported as empty."""
     rows, by_class = {}, {g: [] for g in L2_CLASSES}
@@ -3356,7 +3368,9 @@ def l2_of(entries, extra, yardstick, k_g=None):
                'twin_min_median_ms': y.get('min'), 'twin_base_median_ms': y.get('base'), 'twin_branch_median_ms': y.get('branch'),
                'ratio_to_twin': ratio}
         if e['partial']:
-            row['partial_ms_median'] = (round(med - med_main, 2) if med is not None and med_main is not None else None)
+            partials = [v[2] for v in values or [] if v is not None and len(v) > 2 and v[2] is not None]
+            row['partial_ms_median'] = (_median([[0, p] for p in partials], 1) if partials else
+                                        round(med - med_main, 2) if med is not None and med_main is not None else None)
         rows[name] = row
         by_class[g].append(name)
     proposed = {g: (round(K_G_FACTOR * max(r), 3) if r else None)

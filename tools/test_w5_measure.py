@@ -676,6 +676,21 @@ class SpeedTests(unittest.TestCase):
                          ('partial: true', 40, 200, 2.0, 160))
         self.assertTrue(row['passes'])
 
+    def test_l2_b_is_timed_below_the_millisecond_against_the_frozen_k_g(self):
+        # The coordinator's ruling on STOP 5: the call's perf_counter wall time decides (b), never the whole-ms elapsed_ms.
+        self.assertEqual(wm.K_G, {'plain end point': 1.90, 'duration': 1.88, 'while taking via ends': 1.83,
+                                  'first/last end-read': 1.90, 'index window': 2.25, 'partial: true': 2.25})
+        self.assertEqual(set(wm.K_G), set(wm.L2_CLASSES))
+        self.assertEqual(wm._timed({'elapsed_ms': 12, 'partial_ms': None}, 8.4567891), [12, 8.457, None])
+        self.assertIsNone(wm._timed(None, 3.0))
+        yard = {'p': {'min': 8.2}}
+        l2 = wm.l2_of(self.E[:1], {'l2': {'p': [[12, 9.1, None]] * 3}}, yard, wm.K_G)
+        self.assertEqual((l2['rows']['p']['median_ms'], l2['rows']['p']['ratio_to_twin']), (12, 1.11))
+        self.assertTrue(l2['rows']['p']['passes'])
+        e = [{'name': 'g | partial', 'spec': self.E[0]['spec'], 'partial': True}]
+        l2 = wm.l2_of(e, {'l2': {'g | partial': [[40, 201.5, 160]] * 3}}, {'g | partial': {'min': 100}}, wm.K_G)
+        self.assertEqual(l2['rows']['g | partial']['partial_ms_median'], 160)
+
     def test_the_plant_is_shown_per_class_only_by_a_member_passing_unplanted_and_failing_planted(self):
         yard = {'p': {'min': 10}, 'd': {'min': 50}}
         plain = wm.l2_of(self.E, {'l2': {'p': self.times(12), 'd': self.times(60)}}, yard)
