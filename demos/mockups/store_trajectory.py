@@ -160,6 +160,13 @@ def check_request(spec, patient_ids):
         for k in ('min', 'max', 'grace'):
             if k in r:
                 _minutes(r[k], 'TIME_MUST_BE_WHOLE_MINUTES')
+    steps = query.get('steps')
+    for st in steps if isinstance(steps, list) else []:  # W5: a step's duration bounds, in whole minutes
+        duration = st.get('duration') if isinstance(st, dict) else None
+        if isinstance(duration, dict):
+            for k in ('min', 'max'):
+                if k in duration:
+                    _minutes(duration[k], 'TIME_MUST_BE_WHOLE_MINUTES')
     for x in query.get('relaxations', []):
         require(isinstance(x, dict), 'RELAXATION_MUST_BE_AN_OBJECT')
         for k in ('max', 'grace'):

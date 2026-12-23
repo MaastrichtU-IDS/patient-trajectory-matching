@@ -92,7 +92,8 @@ def birth_micros(cohort):
 
 
 def to_micros(query):
-    """The page's query, minutes to microseconds: relation bounds and the relaxations' limits."""
+    """The page's query, minutes to microseconds: relation bounds, the relaxations' limits and (W5) each step's duration
+    bounds (`check_request` has checked them whole minutes). Without a duration it is as before W5."""
     q = json.loads(json.dumps(query))
     for r in q['relations']:
         for k in ('min', 'max', 'grace'):
@@ -102,6 +103,13 @@ def to_micros(query):
         for k in ('max', 'grace'):
             if k in x:
                 x[k] *= MINUTE
+    steps = q.get('steps')
+    for st in steps if isinstance(steps, list) else []:  # W5: malformed steps are left for the engine to refuse by name
+        duration = st.get('duration') if isinstance(st, dict) else None
+        if isinstance(duration, dict):
+            for k in ('min', 'max'):
+                if type(duration.get(k)) is int:
+                    duration[k] *= MINUTE
     return q
 
 

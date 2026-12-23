@@ -87,13 +87,20 @@ ORDER_STATISTIC = {(1, False): ('min(f.start_lo)', 'min(f.start_hi)'), (1, True)
 def hidden_steps(query, conditions, index):
     """{step id: (concept, k, from the end)} for the steps the index block names, each checked for its form (D52b review,
     M1): a step of the query with a concept string (a list of alternatives: INDEX_ALTERNATIVES_UNSUPPORTED, W4); occurrence `first` or `last`, or `any` with an occurrence condition
-    {nth | nth_last: k}, k an integer from 2 to MAX_K. Anything else is refused by name, before any SQL."""
+    {nth | nth_last: k}, k an integer from 2 to MAX_K. Anything else is refused by name, before any SQL. W5: a hidden step
+    may not be end-read (a duration on it, or a relation naming its end): INDEX_END_UNSUPPORTED, since the hull reads
+    only starts."""
     if not (isinstance(query, dict) and isinstance(query.get('steps'), list) and isinstance(index, dict)):
         raise IndexRefused('INDEX_STEP_MALFORMED')
     steps = {s.get('id'): s for s in query['steps'] if isinstance(s, dict)}
     derived = (conditions or {}).get('steps', {}) if isinstance(conditions, (dict, type(None))) else None
     if not isinstance(derived, dict):
         raise IndexRefused('INDEX_STEP_MALFORMED')
+    from patterns import trajectory_graph as tg
+    try:
+        ended = tg.ended_steps(query)
+    except (AttributeError, KeyError, TypeError):  # malformed relations or steps: the engine refuses them by name
+        ended = set()
     out = {}
     for side in ('start', 'end'):
         x = index.get(side)
@@ -105,6 +112,8 @@ def hidden_steps(query, conditions, index):
         c, occ = steps[sid].get('concept'), steps[sid].get('occurrence', 'any')
         if type(c) is list:  # W4: an index anchor is one event of one concept
             raise IndexRefused('INDEX_ALTERNATIVES_UNSUPPORTED', sid)
+        if sid in ended:  # W5: the hull places the period from a start; an end on the hidden step is not supported
+            raise IndexRefused('INDEX_END_UNSUPPORTED', sid)
         if not (isinstance(c, str) and 0 < len(c) <= MAX_CONCEPT_CHARS):
             raise IndexRefused('INDEX_STEP_MALFORMED', 'concept')
         if occ == 'first':

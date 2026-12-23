@@ -128,6 +128,7 @@ class Request(es.Request):
         if unknown:
             raise es.StoreError('UNKNOWN_CONDITION_STEP', ', '.join(unknown))
         es.refuse_alternatives(query, given)  # W4
+        es.refuse_end_points(query, given)  # W5
         own, derived_of = {}, {}
         relative_ok = self.profile == CONDITIONS_PROFILE_1_2
         allowed = es._VALUE_KEYS | {'occurrence', 'count'} | ({'relative'} if relative_ok else set())

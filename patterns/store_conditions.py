@@ -65,10 +65,19 @@ def reserved_concepts(query, conditions=None):
     alternative, a widening's, or one named in the conditions' relaxations) is refused `RESERVED_CONCEPT_PREFIX`, on the
     request as sent, before routing: the gene and coded routes compile the list to its name before the engine sees the
     query, so the engine's own check (`trajectory_graph.validate_query`) does not reach them. A request without
-    alternatives, or one malformed in another way, passes untouched, for the module that answers it to judge."""
-    if not es.has_alternatives(query):
-        return
+    alternatives, or one malformed in another way, passes untouched, for the module that answers it to judge.
+
+    W5: likewise, in a request that reads an end (`trajectory_graph.ended_steps` non-empty), a concept beginning
+    `with-end:` is refused `RESERVED_CONCEPT_PREFIX`: the store compiles end-read steps to those names itself, so a
+    caller's own would let a point bind such a step on the routes that compile before the engine checks."""
     from . import trajectory_graph as tg
+    try:
+        ends = tg.ended_steps(query)
+    except (AttributeError, KeyError, TypeError):  # malformed: the module that answers it refuses it by name
+        ends = set()
+    prefixes = ([tg.ALTERNATIVES_PREFIX] if es.has_alternatives(query) else []) + ([tg.ENDED_PREFIX] if ends else [])
+    if not prefixes:
+        return
     named = []
     for s in query['steps']:
         c = s.get('concept') if isinstance(s, dict) else None
@@ -77,8 +86,9 @@ def reserved_concepts(query, conditions=None):
     for x in (x for xs in lists if isinstance(xs, list) for x in xs):
         if isinstance(x, dict):
             named.append(x.get('concept'))
-    if any(type(c) is str and c.startswith(tg.ALTERNATIVES_PREFIX) for c in named):
-        raise es.StoreError('RESERVED_CONCEPT_PREFIX', tg.ALTERNATIVES_PREFIX)
+    for prefix in prefixes:
+        if any(type(c) is str and c.startswith(prefix) for c in named):
+            raise es.StoreError('RESERVED_CONCEPT_PREFIX', prefix)
 
 
 def match(store, query, windows, detail='full', chunk=es.CHUNK_PATIENTS, workers=1, conditions=None):

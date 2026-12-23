@@ -327,6 +327,7 @@ class Request(rc.Request):
         if not (isinstance(given, dict) and given):
             raise es.StoreError('INVALID_CONDITIONS', 'steps')
         es.refuse_alternatives(query, {sid: raw for sid, raw in given.items() if sid in steps})  # W4
+        es.refuse_end_points(query, {sid: raw for sid, raw in given.items() if sid in steps})  # W5
         genes, rest = {}, {}
         for sid, raw in given.items():
             if not (isinstance(raw, dict) and 'gene' in raw):

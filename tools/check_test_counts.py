@@ -93,6 +93,7 @@ LABELS = {
     'test_store_partial': 'Execution-store partial matches (D61: induced sub-patterns, level-wise lattice, per-step counts) tests',
     'test_api': 'Public engine API facade (W3: pinned names, import rule, byte-identical answers) tests',
     'test_store_alternatives': 'Execution-store step alternatives (W4, Option W: compiled names, load-time tagging, union pruning) tests',
+    'test_store_end_points': 'Execution-store end points and durations (W5, Option W: with-end names, end-gap pruning, partial carry) tests',
 }
 
 

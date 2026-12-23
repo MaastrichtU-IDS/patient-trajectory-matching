@@ -58,6 +58,9 @@ CALLS = {'simplify': 0, 'facts_queries': 0, 'facts_hits': 0}
 # Planted defects (tools/d52_measure.py defects only): each must make the worlds harness fail a case.
 DEFECTS = ('drop_positive_min', 'drop_wider_concept', 'merge_positive_offset', 'exist_with_lower_bound',
            'exist_born_unchecked', 'exist_excluded_unchecked', 'exist_claims_unguarded')
+# W5's planted defects (tools/w5_measure.py only), kept out of `DEFECTS`, which d52's harness runs one by one: c1 and c3
+# ignoring an end point, and c2 merging into an end-read user step.
+W5_DEFECTS = ('simplify_drops_end_relation', 'merge_into_ended')
 _DEFECT = None
 # Per snapshot: each validated concept's descendants (`below`) and the concepts whose families meet its own (`meets`),
 # its excluded records per patient (`excluded`: least start, greatest start, how many; also read by the narrowing, review
@@ -116,6 +119,18 @@ def clear_cache():
     _FACTS.update(snapshot=None, concepts={}, linked=None)
 
 
+def _ended(query):
+    """W5: the end-read steps (`trajectory_graph.ended_steps`)."""
+    from patterns import trajectory_graph as tg
+    return tg.ended_steps(query)
+
+
+def _starts_only(r):
+    """W5: whether a relation reads only starts (no `"end"` point), as c1 and c3 require; an end point keeps every rewrite
+    from firing, which is sound (the hidden step stays `first`)."""
+    return 'end' not in (r.get('from_point'), r.get('to_point')) or _DEFECT == 'simplify_drops_end_relation'
+
+
 def _hidden(index):
     return [x['step'] for x in (index.get('start'), index.get('end')) if x] if index else []
 
@@ -146,7 +161,9 @@ def simplify(store, query, conditions, index, windows, found):
     `windows` are the narrowed windows ({patient id: {start, end} or None}) and `found` the narrowing's ranges
     (`index_hull.ranges`: {step: {patient id: (count, lo, hi)}}). `record` names what was done (`dropped`, c1; `merged`,
     c2; `existential` and `implied`, c3); `weak` the patients whose `possible` claims `apply` withdraws under c3. The
-    request given is not changed."""
+    request given is not changed. W5: c1 drops a relation only when both its points are starts; c2 never merges into an
+    end-read user step (it binds only courses, so it is not the hidden step's event); c3 does not fire when a relation
+    touching the hidden step names an end. Each rewrite stays sound by not firing."""
     CALLS['simplify'] += 1
     q = copy.deepcopy(query)
     steps = {s['id']: s for s in q['steps']}
@@ -164,6 +181,7 @@ def simplify(store, query, conditions, index, windows, found):
         for r in q['relations']:
             x = r.get('to')
             ok = (r.get('kind') == 'after' and r.get('from') == h and x in users and 'max' not in r
+                  and _starts_only(r)  # W5
                   and (r.get('min') is None or r['min'] <= 0 or _DEFECT == 'drop_positive_min')
                   and not _named(q, conditions, rid=r['id'])
                   and not ({'occurrence', 'relative'} & set(cond_steps.get(x, {})))
@@ -182,7 +200,8 @@ def simplify(store, query, conditions, index, windows, found):
             continue
         x = next((u for u in users if type(steps[u]['concept']) is str  # W4: a list is never merged
                   and steps[u]['concept'] == hs['concept'] and steps[u].get('occurrence') == hs['occurrence']
-                  and plain(u) and not _named(q, conditions, sid=u)), None)
+                  and plain(u) and not _named(q, conditions, sid=u)
+                  and (u not in _ended(q) or _DEFECT == 'merge_into_ended')), None)  # W5
         if x is None:
             continue
         renamed, ok = [], True
@@ -212,8 +231,8 @@ def simplify(store, query, conditions, index, windows, found):
         for r in q['relations']:
             if h not in (r.get('from'), r.get('to')):
                 continue
-            if r.get('kind') != 'after' or _named(q, conditions, rid=r['id']):
-                ok = False
+            if r.get('kind') != 'after' or _named(q, conditions, rid=r['id']) or not _starts_only(r):
+                ok = False  # W5: an end point keeps the hidden step first
             elif r['from'] == h and (r['to'] in users or r['to'] == 'END') and 'max' not in r:
                 upper.append(r)
                 if r['to'] in users:
