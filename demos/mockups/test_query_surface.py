@@ -474,7 +474,7 @@ class AgreementTests(unittest.TestCase):
 
 # --- W5: end points and durations in the schema, and the server's refusals ------------------------------------------------
 
-def w5_request(relation=None, duration=None):
+def w5_request(relation=None, duration=None, windows=None):
     """A request with no conditions: a carbamazepine course (A), then a seizure (B), with one relation and a duration on A."""
     a = {'id': 'A', 'concept': 'carbamazepine', 'occurrence': 'any'}
     if duration is not None:
@@ -482,7 +482,7 @@ def w5_request(relation=None, duration=None):
     return {'query': {'profile': P, 'scope': 'any', 'budget': '0', 'steps': [a, {'id': 'B', 'concept': 'seizure'}],
                       'relations': [{'id': 'r', 'kind': 'after', 'from': 'A', 'to': 'B', 'min': 0, **(relation or {})}],
                       'relaxations': []},
-            'conditions': None, 'windows': cohort_windows()}
+            'conditions': None, 'windows': cohort_windows() if windows is None else windows}
 
 
 # (relation keys or duration, schema accepts, refusal (code, by) or None): the schema is structural, the server semantic.
@@ -525,15 +525,15 @@ class W5SchemaTests(unittest.TestCase):
     def test_each_relation_form_as_the_schema_judges_it(self):
         for name, (relation, accepted, _) in W5_RELATIONS.items():
             with self.subTest(name):
-                self.assertEqual(self.v.is_valid(w5_request(relation)), accepted)
+                self.assertEqual(self.v.is_valid(w5_request(relation, windows={})), accepted)
 
     def test_each_duration_as_the_schema_judges_it(self):
         for name, (duration, accepted, _) in W5_DURATIONS.items():
             with self.subTest(name):
-                self.assertEqual(self.v.is_valid(w5_request(duration=duration)), accepted)
+                self.assertEqual(self.v.is_valid(w5_request(duration=duration, windows={})), accepted)
 
     def test_a_point_on_a_during_relation_is_rejected(self):
-        r = w5_request()
+        r = w5_request(windows={})
         r['query']['relations'] = [{'id': 'd', 'kind': 'during', 'from': 'A', 'to': 'B', 'from_point': 'end'}]
         self.assertFalse(self.v.is_valid(r))
 
