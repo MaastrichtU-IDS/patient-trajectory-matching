@@ -3266,6 +3266,13 @@ class EndPointTests(unittest.TestCase):
                                                        'concept': 'with-end:Z'}]))
         self.assertIs(tg.validate_query(widened), widened)
         self.assertEqual(tg.applied(widened, widened['relaxations'])[0], {'A': 'with-end:Z'})   # idempotent
+        # and requires it there: a query given the type but never compiled is refused, not left to bind nothing (nit 6)
+        for uncompiled in (query([{'id': 'A', 'concept': 'X', 'duration': {'min': 1}}]),
+                           query([{'id': 'A', 'concept': ['X', 'Y'], 'duration': {'min': 1}}]),
+                           query([{'id': 'A', 'concept': 'with-end:X', 'duration': {'min': 0}}],
+                                 relaxations=[{'id': 'w', 'kind': 'widen_concept', 'cost': 1, 'step': 'A', 'concept': 'Z'}])):
+            with self.subTest(uncompiled=uncompiled), self.assertRaisesRegex(tg.TrajectoryError, '^RESERVED_CONCEPT_PREFIX$'):
+                tg.validate_query(tg.CompiledQuery(uncompiled))
 
     def test_an_event_already_carrying_a_with_end_name_is_refused_and_a_malformed_patient_by_the_same_code(self):
         q = query([{'id': 'a', 'concept': 'x', 'duration': {'min': 0}}])

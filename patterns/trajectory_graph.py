@@ -127,7 +127,8 @@ class CompiledQuery(dict):
     """W5 (review finding 3): a query the store compiled (`es.compile_alternatives`, through `compiled_copy` and
     `engine_query`). Its `with-end:` names are the store's own, on end-read steps and their widenings, and the store tags the
     events at load, so `PreparedQuery` adds none. In a public query (a plain dict) that reads an end, the prefix is refused
-    everywhere (`RESERVED_CONCEPT_PREFIX`). JSON never produces it; a copy that drops the type (`{**q}`, a JSON round trip)
+    everywhere (`RESERVED_CONCEPT_PREFIX`); in a CompiledQuery every end-read step and every widening on one must name it
+    (the same code), so a query given the type without being compiled is refused, not left to bind nothing. JSON never produces it; a copy that drops the type (`{**q}`, a JSON round trip)
     is refused, never matched against points."""
 
 
@@ -217,6 +218,10 @@ def validate_query(query):
         named = [(s['id'], c) for s in steps for c in ([s['concept']] if type(s['concept']) is str else s['concept'])]
         named += [(x['step'], x['concept']) for x in query.get('relaxations', []) if x['kind'] == 'widen_concept']
         require(all(not c.startswith(ENDED_PREFIX) or (mine and sid in ends) for sid, c in named), 'RESERVED_CONCEPT_PREFIX')
+        # and a CompiledQuery names them on every end-read step and widening on one: one never compiled would bind nothing,
+        # since `PreparedQuery` adds no name for the type (review-core-1, nit 6)
+        require(not mine or all(c.startswith(ENDED_PREFIX) for sid, c in named if sid in ends) and
+                all(type(s['concept']) is str for s in steps if s['id'] in ends), 'RESERVED_CONCEPT_PREFIX')
     _cost(query.get('budget', 0))
     budget = query.get('search_budget', 40_000)
     require(type(budget) is int and 1 <= budget <= MAX_SEARCH_BUDGET, 'INVALID_SEARCH_BUDGET')
