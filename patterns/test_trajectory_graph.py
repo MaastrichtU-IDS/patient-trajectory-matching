@@ -2910,5 +2910,343 @@ class DeadEndTests(unittest.TestCase):
                 self.assertGreater(len(self.passovers(planted)[1]), 0)
 
 
+# --- W5: timing from an event's end, and durations ------------------------------------------------------------------------
+
+# The digest of `random_case`'s output (and the rng state it leaves) for 50 seeds of each shape, computed at 41eb70b (W5 plan
+# 3.2, finding 9): group W's w4-reference and w4-worlds draw through it, so W5 leaves its stream unchanged and draws after it.
+RANDOM_CASE_STREAM_41EB70B = '73353f2f82c79489fc0b585a5759833cc970d8d3ab4737f2059635c827a39b0e'
+
+
+def end_point_draws(rng, q, p):
+    """W5's draws on a `random_case`, from the same rng after it (the development form of S1's `with_w5`): an `"end"` point on
+    each non-anchor side of an `after` with probability 0.45, else sometimes an explicit `"start"` (anchors too); a duration
+    with probability 0.3; some events also carrying `any`, the widening's concept; alternatives on an end-read step; the
+    widening and `extend_max` moved onto an end-read step and an end-point relation. Concepts are carried by exposures and
+    points alike."""
+    q, p = deepcopy(q), deepcopy(p)
+    for r in q['relations']:
+        if r['kind'] != 'after':
+            continue
+        for side in ('from', 'to'):
+            if r[side] in tg.ANCHORS:
+                if rng.random() < 0.1:
+                    r[side + '_point'] = 'start'
+            elif rng.random() < 0.45:
+                r[side + '_point'] = 'end'
+            elif rng.random() < 0.15:
+                r[side + '_point'] = 'start'
+    for s in q['steps']:
+        if rng.random() < 0.3:
+            lo, hi = rng.choice([None, 0, 3, 10]), rng.choice([None, 5, 20, 40])
+            if lo is not None and hi is not None and hi < lo:
+                hi = None
+            s['duration'] = {**({} if lo is None else {'min': lo}), **({} if hi is None else {'max': hi})} or {'min': 0}
+    for e in p['events']:
+        if rng.random() < 0.5:
+            e['concepts'] = [*e['concepts'], 'any']
+    ends = sorted(tg.ended_steps(q))
+    if ends and rng.random() < 0.15:
+        pick = rng.choice(ends)
+        next(s for s in q['steps'] if s['id'] == pick)['concept'] = ['x', 'y']
+    for x in q['relaxations']:
+        if x['kind'] == 'widen_concept' and ends and rng.random() < 0.5:
+            x['step'] = rng.choice(ends)
+        if x['kind'] == 'extend_max' and rng.random() < 0.5:
+            pointed = [r for r in q['relations'] if r['kind'] == 'after' and r.get('max') is not None
+                       and 'end' in (r.get('from_point'), r.get('to_point'))]
+            if pointed:
+                r = rng.choice(pointed)
+                x['relation'], x['max'] = r['id'], r['max'] + 15
+    tg.validate_query(q)
+    tg.validate_patient(p)
+    return q, p
+
+
+def end_point_case(rng):
+    q, p = random_case(rng, rng.choice(['chain', 'tree', 'graph']), True)
+    return end_point_draws(rng, q, p)
+
+
+def end_point_features(q, p):
+    """Which of S1's floors a case counts toward (W5 plan 5, S1)."""
+    ends = tg.ended_steps(q)
+    step = {s['id']: s for s in q['steps']}
+    concepts = lambda sid: step[sid]['concept'] if type(step[sid]['concept']) is list else [step[sid]['concept']]
+    pairs = Counter(frozenset((r['from'], r['to'])) for r in q['relations'])
+    return {'from_end': any(r.get('from_point') == 'end' for r in q['relations']),
+            'to_end': any(r.get('to_point') == 'end' for r in q['relations']),
+            'explicit_start': any('start' in (r.get('from_point'), r.get('to_point')) for r in q['relations']),
+            'duration': any('duration' in s for s in q['steps']),
+            'ordered_end_read': any(step[s].get('occurrence', 'any') != 'any' for s in ends),
+            'restriction_excludes_a_point': any('end' not in e and set(concepts(s)) & set(e['concepts']) for s in ends
+                                                for e in p['events']),
+            'shared_variables': any('start_var' in e or 'end_var' in e for e in p['events']),
+            'while_taking': any(pairs[frozenset((r['from'], r['to']))] > 1 and 'end' in (r.get('from_point'), r.get('to_point'))
+                                for r in q['relations']),
+            'extend_on_end_relation': any(x['kind'] == 'extend_max' and 'end' in (
+                next(r for r in q['relations'] if r['id'] == x['relation']).get('from_point'),
+                next(r for r in q['relations'] if r['id'] == x['relation']).get('to_point')) for x in q['relaxations']),
+            'widen_on_end_read': any(x['kind'] == 'widen_concept' and x['step'] in ends for x in q['relaxations']),
+            'alternatives_on_end_read': any(type(step[s]['concept']) is list for s in ends)}
+
+
+def w5_tiny_case(rng):
+    """`tiny_case` with W5's draws: end points on `after` sides, durations, so that the worlds check can enumerate it."""
+    q, p = tiny_case(rng)
+    q, p = deepcopy(q), deepcopy(p)
+    for r in q['relations']:
+        if r['kind'] == 'after':
+            for side in ('from', 'to'):
+                if r[side] not in tg.ANCHORS and rng.random() < 0.5:
+                    r[side + '_point'] = 'end'
+    for s in q['steps']:
+        if rng.random() < 0.3:
+            s['duration'] = rng.choice([{'min': 0}, {'min': 1}, {'max': 1}, {'min': 1, 'max': 2}, {'max': 0}])
+    for x in q['relaxations']:
+        if x['kind'] == 'extend_max':
+            x['max'] = max(x['max'], next(r for r in q['relations'] if r['id'] == x['relation'])['max'])
+    tg.validate_query(q)
+    return q, p
+
+
+class EndPointTests(unittest.TestCase):
+    """W5: `after` reads either side's start or end, a step may carry a duration, and an end-read step binds only events with an
+    end of their own. The engine against the reference (S1 at development size) and the worlds check, with their planted misses;
+    the request's refusals; the reserved prefix and the store's `CompiledQuery`; byte-identity without W5's keys."""
+
+    CASES = 1500
+
+    @classmethod
+    def setUpClass(cls):
+        rng = random.Random('w5-dev-s1-tests')
+        cls.cases = [end_point_case(rng) for _ in range(cls.CASES)]
+
+    disagreements = AlternativesTests.disagreements
+
+    def test_random_case_stream_unchanged(self):
+        h = hashlib.sha256()
+        for shape in ('chain', 'tree', 'graph'):
+            for seed in range(50):
+                rng = random.Random(f'w5-stream-{shape}-{seed}')
+                q, p = random_case(rng, shape, True)
+                h.update(json.dumps([q, p, rng.random()], sort_keys=True).encode())
+        self.assertEqual(h.hexdigest(), RANDOM_CASE_STREAM_41EB70B)
+
+    def test_s1_the_engine_equals_the_reference_with_end_points_and_durations(self):
+        self.assertEqual(self.disagreements(self.cases), [])
+        features = Counter(k for q, p in self.cases for k, v in end_point_features(q, p).items() if v)
+        statuses = Counter(tg.match(q, p)['status'] for q, p in self.cases)
+        # S1's floors at about a tenth of the ruled size (20,000 cases)
+        for name, floor in (('from_end', 600), ('to_end', 200), ('duration', 300), ('ordered_end_read', 200),
+                            ('restriction_excludes_a_point', 200), ('shared_variables', 100), ('while_taking', 30),
+                            ('extend_on_end_relation', 30), ('widen_on_end_read', 30), ('alternatives_on_end_read', 30),
+                            ('explicit_start', 100)):
+            self.assertGreaterEqual(features[name], floor, (name, features))
+        self.assertTrue({'exact', 'possible', 'relaxed', 'none'} <= set(statuses), statuses)
+
+    def test_s1_fails_with_end_points_read_as_starts_and_with_points_kept(self):
+        real = tg.compile_constraints
+
+        def end_as_start(query, relations):
+            during = {r['id'] for r in relations if r['kind'] == 'during'}
+            return [tg.Constraint((c.x[0], 's') if c.x[1] == 'f' and c.source not in during and not c.source.startswith('duration:') else c.x,
+                                  (c.y[0], 's') if c.y[1] == 'f' and not c.source.startswith('duration:') else c.y, c.lo, c.hi, c.source)
+                    for c in real(query, relations)]
+        with mock.patch.object(tg, 'compile_constraints', end_as_start):
+            self.assertTrue(self.disagreements(self.cases, first=True), 'end_as_start')
+        real_applied = tg.applied
+
+        def points_kept(query, relaxations):
+            concepts, relations = real_applied(query, relaxations)
+            return {k: v[len(tg.ENDED_PREFIX):] if v.startswith(tg.ENDED_PREFIX) else v for k, v in concepts.items()}, relations
+        with mock.patch.object(tg, 'applied', points_kept):
+            self.assertTrue(self.disagreements(self.cases, first=True), 'points_kept')
+        no_duration = lambda query, relations: [c for c in real(query, relations) if not c.source.startswith('duration:')]
+        with mock.patch.object(tg, 'compile_constraints', no_duration):
+            self.assertTrue(self.disagreements(self.cases, first=True), 'duration_ignored')
+
+    def test_the_worlds_check_finds_no_violation_and_catches_end_as_start(self):
+        rng = random.Random('w5-dev-worlds-tests')
+        cases = [w5_tiny_case(rng) for _ in range(600)]
+        read = Counter()
+        for q, p in cases:
+            r = tg.match(q, p)
+            self.assertEqual(worlds.check(r, q, p), [], (q, p, r))
+            if not undecided(r) and not incomplete(r):
+                self.assertEqual(worlds.result_key(r), worlds.truth(q, p), (q, p, r))
+            read.update(k for k, v in (('end_read', bool(tg.ended_steps(q))), ('duration', any('duration' in s for s in q['steps'])))
+                        if v)
+        self.assertGreaterEqual(read['end_read'], 200, read)
+        self.assertGreaterEqual(read['duration'], 100, read)
+        real_applied = tg.applied
+
+        def points_kept(query, relaxations):
+            concepts, relations = real_applied(query, relaxations)
+            return {k: v[len(tg.ENDED_PREFIX):] if v.startswith(tg.ENDED_PREFIX) else v for k, v in concepts.items()}, relations
+        with mock.patch.object(tg, 'applied', points_kept):
+            self.assertTrue(any(worlds.check(tg.match(q, p), q, p) for q, p in cases), 'points_kept')
+
+    def test_an_explicit_start_point_is_the_request_without_it(self):
+        for q, p in self.cases[:400]:
+            plain = deepcopy(q)
+            for r in plain['relations']:
+                for side in ('from', 'to'):
+                    if r.get(side + '_point') == 'start':
+                        del r[side + '_point']
+            if plain != q:
+                self.assertEqual(tg.match(q, p), tg.match(plain, p))
+                self.assertEqual(tg.ended_steps(q), tg.ended_steps(plain))
+        anchored = query([{'id': 'a', 'concept': 'x'}],
+                         [{'id': 'r', 'kind': 'after', 'from': 'START', 'from_point': 'start', 'to': 'a', 'to_point': 'start', 'min': 0}])
+        self.assertEqual(tg.ended_steps(anchored), set())
+        self.assertEqual(tg.match(anchored, patient([event('e', 'x', (5, 5))])), tg.match(
+            query([{'id': 'a', 'concept': 'x'}], [{'id': 'r', 'kind': 'after', 'from': 'START', 'to': 'a', 'min': 0}]),
+            patient([event('e', 'x', (5, 5))])))
+
+    def test_a_stopped_course_and_not_a_point_binds_an_end_read_step(self):
+        # "a seizure within 7 days after valproate was stopped": the dispensing at 10 does not count, the course ending at 40 does
+        stopped = query([{'id': 'v', 'concept': 'vpa'}, {'id': 's', 'concept': 'seizure'}],
+                        [{'id': 'r', 'kind': 'after', 'from': 'v', 'from_point': 'end', 'to': 's', 'min': 0, 'max': 7}])
+        dispensing, course = event('d', 'vpa', (10, 10)), event('c', 'vpa', (20, 20), (40, 40))
+        self.assertEqual(tg.match(stopped, patient([dispensing, event('s1', 'seizure', (12, 12))]))['status'], 'none')
+        r = tg.match(stopped, patient([dispensing, course, event('s1', 'seizure', (12, 12)), event('s2', 'seizure', (45, 45))]))
+        self.assertEqual((r['status'], r['binding']), ('exact', {'v': 'c', 's': 's2'}))
+        # an ongoing course ends any time after its start: possible, never exact
+        ongoing = event('o', 'vpa', (20, 20), (20, None))
+        self.assertEqual(tg.match(stopped, patient([ongoing, event('s2', 'seizure', (45, 45))]))['status'], 'possible')
+        # first and last range over the courses only
+        first = query([{'id': 'v', 'concept': 'vpa', 'occurrence': 'first', 'duration': {'min': 0}}])
+        self.assertEqual(tg.match(first, patient([dispensing, course]))['binding'], {'v': 'c'})
+        # a widening on the step is restricted too
+        widened = query([{'id': 'v', 'concept': 'vpa', 'duration': {'min': 5}}], relaxations=[
+            {'id': 'w', 'kind': 'widen_concept', 'cost': 1, 'step': 'v', 'concept': 'asm'}], budget=1)
+        r = tg.match(widened, patient([event('p', 'asm', (3, 3)), event('l', 'asm', (8, 8), (30, 30))]))
+        self.assertEqual((r['status'], r['relaxations'], r['binding']), ('relaxed', ['w'], {'v': 'l'}))
+        self.assertEqual(tg.match(widened, patient([event('p', 'asm', (3, 3))]))['status'], 'none')
+        # a `during` from the step does not restrict it (its meaning is unchanged)
+        during = query([{'id': 'v', 'concept': 'vpa'}, {'id': 's', 'concept': 'seizure'}],
+                       [{'id': 'r', 'kind': 'during', 'from': 'v', 'to': 's', 'grace': 3}])
+        self.assertEqual(tg.match(during, patient([dispensing, event('s1', 'seizure', (12, 12))]))['status'], 'exact')
+        self.assertEqual(tg.PreparedQuery(during).ended, {})
+
+    def test_durations_and_end_to_end(self):
+        course = event('c', 'vpa', (0, 0), (90, 90))
+        for d, want in (({'min': 90}, 'exact'), ({'min': 91}, 'none'), ({'max': 89}, 'none'), ({'min': 10, 'max': 90}, 'exact')):
+            self.assertEqual(tg.match(query([{'id': 'v', 'concept': 'vpa', 'duration': d}]), patient([course]))['status'], want, d)
+        lasting = query([{'id': 'v', 'concept': 'vpa', 'duration': {'max': 90}}])
+        self.assertEqual(tg.match(lasting, patient([event('o', 'vpa', (0, 0), (0, None))]))['status'], 'possible')
+        self.assertEqual(tg.match(lasting, patient([event('p', 'vpa', (0, 0))]))['status'], 'none')     # a point has no course
+        # B ends 0 to 5 after A ends; meets is [0, 0] from an end: exact only on a shared variable
+        ends = query([{'id': 'a', 'concept': 'x'}, {'id': 'b', 'concept': 'y'}],
+                     [{'id': 'r', 'kind': 'after', 'from': 'a', 'from_point': 'end', 'to': 'b', 'to_point': 'end', 'min': 0, 'max': 5}])
+        self.assertEqual(tg.match(ends, patient([event('a1', 'x', (0, 0), (10, 10)), event('b1', 'y', (2, 2), (14, 14))]))['status'],
+                         'exact')
+        meets = query([{'id': 'a', 'concept': 'x'}, {'id': 'b', 'concept': 'y'}],
+                      [{'id': 'r', 'kind': 'after', 'from': 'a', 'from_point': 'end', 'to': 'b', 'min': 0, 'max': 0}])
+        shared = {**event('b1', 'y', (10, 10), (20, 20)), 'start_var': 'a1.f'}
+        self.assertEqual(tg.match(meets, patient([event('a1', 'x', (0, 0), (10, 10)), shared]))['status'], 'exact')
+        self.assertEqual(tg.match(meets, patient([event('a1', 'x', (0, 0), (9, 11)), event('b1', 'y', (10, 10), (20, 20))]))['status'],
+                         'possible')
+
+    def test_the_request_is_refused_by_name(self):
+        ok = [{'id': 'a', 'concept': 'x'}, {'id': 'b', 'concept': 'y'}]
+        after = {'id': 'r', 'kind': 'after', 'from': 'a', 'to': 'b'}
+        refused = (
+            (query(ok, [{**after, 'from_point': 'stop'}]), 'INVALID_RELATION_POINT'),
+            (query(ok, [{**after, 'to_point': None}]), 'INVALID_RELATION_POINT'),
+            (query(ok, [{**after, 'from': 'START', 'from_point': 'end'}]), 'POINT_ON_ANCHOR'),
+            (query(ok, [{**after, 'to': 'END', 'to_point': 'end'}]), 'POINT_ON_ANCHOR'),
+            (query(ok, [{'id': 'r', 'kind': 'during', 'from': 'a', 'to': 'b', 'to_point': 'end'}]), 'INVALID_RELATION_FIELDS'),
+            *((query([{'id': 'a', 'concept': 'x', 'duration': d}]), 'INVALID_DURATION')
+              for d in ({}, {'min': -1}, {'min': 5, 'max': 4}, {'min': 1.5}, {'max': True}, {'least': 1}, [1, 2], None, {'min': '1'})),
+        )
+        for q, code in refused:
+            with self.subTest(q=q), self.assertRaisesRegex(tg.TrajectoryError, f'^{code}$'):
+                tg.validate_query(q)
+        for q in (query(ok, [{**after, 'from_point': 'start', 'to_point': 'end'}]),
+                  query(ok, [{**after, 'from': 'START', 'from_point': 'start'}]),
+                  query([{'id': 'a', 'concept': 'x', 'duration': {'min': 0}}]),
+                  query([{'id': 'a', 'concept': 'x', 'duration': {'min': 3, 'max': 3}}])):
+            self.assertIs(tg.validate_query(q), q)
+
+    PREFIX = query([{'id': 'A', 'concept': 'with-end:X'}, {'id': 'B', 'concept': 'Y'}],
+                   [{'id': 'r', 'kind': 'after', 'from': 'A', 'from_point': 'end', 'to': 'B', 'min': 0, 'max': 5}])
+    PREFIX_PATIENT = patient([event('pt', 'with-end:X', (10, 10)), event('y', 'Y', (12, 12))], (0, 100))
+
+    def test_the_reserved_prefix_is_refused_on_the_facade_in_a_query_that_reads_an_end(self):
+        # the reviewer's probe (finding 3): a point carrying `with-end:X` would otherwise bind an end-read step
+        from . import api
+        for call in (lambda q: tg.match(q, self.PREFIX_PATIENT), lambda q: api.match_events(q, [self.PREFIX_PATIENT]),
+                     tg.PreparedQuery, tg.validate_query):
+            with self.assertRaisesRegex(tg.TrajectoryError, '^RESERVED_CONCEPT_PREFIX$'):
+                call(deepcopy(self.PREFIX))
+        for q in (query([{'id': 'A', 'concept': 'X', 'duration': {'min': 0}}, {'id': 'B', 'concept': ['Y', 'with-end:Z']}]),
+                  query([{'id': 'A', 'concept': 'X', 'duration': {'min': 0}}],
+                        relaxations=[{'id': 'w', 'kind': 'widen_concept', 'cost': 1, 'step': 'A', 'concept': 'with-end:Z'}])):
+            with self.subTest(q=q), self.assertRaisesRegex(tg.TrajectoryError, '^RESERVED_CONCEPT_PREFIX$'):
+                tg.validate_query(q)
+        plain = query([{'id': 'A', 'concept': 'with-end:X'}])       # reads no end: a concept like any other, matched literally
+        self.assertIs(tg.validate_query(plain), plain)
+        self.assertEqual(tg.match(plain, self.PREFIX_PATIENT)['status'], 'exact')
+        # the reference agrees that no point binds the step
+        self.assertEqual(ref.match(query([{'id': 'A', 'concept': 'X'}, {'id': 'B', 'concept': 'Y'}], self.PREFIX['relations']),
+                                   patient([event('pt', 'X', (10, 10)), event('y', 'Y', (12, 12))], (0, 100)))['status'], 'none')
+
+    def test_the_store_s_compiled_query_carries_its_names_and_a_copy_without_the_type_is_refused(self):
+        compiled = tg.CompiledQuery(deepcopy(self.PREFIX))
+        self.assertIs(tg.validate_query(compiled), compiled)
+        pq = tg.PreparedQuery(compiled)
+        self.assertEqual(pq.ended, {})                      # the store tagged its events at load
+        tagged = patient([event('c', 'X', (0, 0), (8, 8), 'with-end:X'), event('pt', 'X', (10, 10)), event('y', 'Y', (12, 12))],
+                         (0, 100))
+        self.assertEqual(tg.match_prepared(pq, tagged)['binding'], {'A': 'c', 'B': 'y'})
+        for lost in ({**compiled}, json.loads(json.dumps(compiled)), dict(compiled)):
+            with self.assertRaisesRegex(tg.TrajectoryError, '^RESERVED_CONCEPT_PREFIX$'):
+                tg.validate_query(lost)
+        # the type allows the prefix on an end-read step or its widening only
+        bad = tg.CompiledQuery(query([{'id': 'A', 'concept': 'X', 'duration': {'min': 0}}, {'id': 'B', 'concept': 'with-end:Y'}]))
+        with self.assertRaisesRegex(tg.TrajectoryError, '^RESERVED_CONCEPT_PREFIX$'):
+            tg.validate_query(bad)
+        widened = tg.CompiledQuery(query([{'id': 'A', 'concept': 'with-end:X', 'duration': {'min': 0}}],
+                                         relaxations=[{'id': 'w', 'kind': 'widen_concept', 'cost': 1, 'step': 'A',
+                                                       'concept': 'with-end:Z'}]))
+        self.assertIs(tg.validate_query(widened), widened)
+        self.assertEqual(tg.applied(widened, widened['relaxations'])[0], {'A': 'with-end:Z'})   # idempotent
+
+    def test_an_event_already_carrying_a_with_end_name_is_refused_and_a_malformed_patient_by_the_same_code(self):
+        q = query([{'id': 'a', 'concept': 'x', 'duration': {'min': 0}}])
+        with self.assertRaisesRegex(tg.TrajectoryError, '^ENDED_NAME_COLLISION$'):
+            tg.match(q, patient([event('e1', 'x', (5, 5), None, 'with-end:x')]))
+        good = event('e1', 'x', (5, 5))
+        for p in ([], 'p', None, {}, {'patient_id': ''}, {'patient_id': 'P', 'events': [{'id': 'e1'}]},
+                  {'patient_id': 'P', 'events': ['e']}, {'patient_id': 'P', 'events': [{**good, 'concepts': 'x'}]},
+                  {'patient_id': 'P', 'events': [{**good, 'start': [5]}]}, patient([good, good])):
+            codes = []
+            for qq in (query([{'id': 'a', 'concept': 'x'}]), q):
+                try:
+                    tg.match(qq, p)
+                    codes.append(None)
+                except tg.TrajectoryError as error:
+                    codes.append(str(error))
+            with self.subTest(p=p):
+                self.assertIsNotNone(codes[0])
+                self.assertEqual(codes[0], codes[1])
+
+    def test_a_query_that_reads_no_end_prepares_no_names_and_reads_ends_as_before(self):
+        rng = random.Random('w5-untouched')
+        for _ in range(50):
+            q, p = random_case(rng, rng.choice(['chain', 'tree', 'graph']), True)
+            pq = tg.PreparedQuery(q)
+            self.assertEqual((tg.ended_steps(q), pq.ended), (set(), {}))
+            self.assertEqual(pq.plan().during_from, {r['from'] for r in q['relations'] if r['kind'] == 'during'})
+            self.assertEqual(tg.applied(q, ())[0], {s['id']: s['concept'] for s in q['steps']})
+            with mock.patch.object(tg, 'with_ended', side_effect=AssertionError('called')):
+                tg.match(q, p)
+        q = query([{'id': 'a', 'concept': 'x', 'duration': {'min': 0}}, {'id': 'b', 'concept': 'y'}],
+                  [{'id': 'r', 'kind': 'after', 'from': 'b', 'to': 'a', 'to_point': 'end', 'min': 0}])
+        self.assertEqual(tg.PreparedQuery(q).plan().during_from, {'a'})
+        self.assertEqual(tg.ended_steps(q), {'a'})
+
+
 if __name__ == '__main__':
     unittest.main()

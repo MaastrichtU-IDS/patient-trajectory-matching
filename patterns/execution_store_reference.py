@@ -435,9 +435,15 @@ def exhaustive_match(ingest, query, windows, conditions=None):
 
     W4: a step listing alternatives is refused (`ALTERNATIVES_UNSUPPORTED`). This reference reads `tg.applied`, which would
     hand it the engine's synthetic name, and it is out of scope for W4's rules, whose references are
-    `trajectory_graph_reference` (native union) and the S′/U differential."""
+    `trajectory_graph_reference` (native union) and the S′/U differential.
+
+    W5: a request that reads an end (`tg.ended_steps` non-empty: an end point or a duration) is refused
+    (`END_POINT_UNSUPPORTED`), for the same reason: `tg.applied` would hand it the `with-end:` name, which no event
+    here carries. W5's references are `trajectory_graph_reference` and `trajectory_graph_worlds` (native restriction)."""
     if any(type(s.get('concept')) is not str for s in query.get('steps', []) if isinstance(s, dict)):
         raise ValueError('ALTERNATIVES_UNSUPPORTED')
+    if tg.ended_steps(query):
+        raise ValueError('END_POINT_UNSUPPORTED')
     if has_derived(conditions):
         return derived_exhaustive_match(ingest, query, windows, conditions)
     ancestors = ingest['closure']['ancestors']

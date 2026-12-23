@@ -32,6 +32,12 @@ is `SEARCH_BUDGET_EXHAUSTED`, claim only that their binding reaches `possible`, 
 (the search that would have found one may have stopped). Every other claim is read as before. The cleaner fix is a note
 from the engine (`EXACT_SEARCH_STOPPED` on the relaxed claim; D40's and D44's follow-up).
 
+W5: an `after` relation compares each side's start or end (`from_point`, `to_point`), and a step's `duration` bounds its
+end minus its start, in every world. A step whose end either reads (an *end-read* step) binds only events with an end of
+their own: its family, and so its `first` or `last` target, holds no point. All three are read here natively, from the
+request as written. An open end is capped at the horizon, which takes a margin for every bound that can compare an end
+(`_margin`), so capping loses no world that decides a claim.
+
 Small grids only: the number of worlds is the product of the variables' range widths.
 """
 from fractions import Fraction
@@ -114,6 +120,33 @@ def count_worlds(patient, horizon):
     return math.prod(max(0, hi - lo + 1) for lo, hi in ranges.values())
 
 
+def ended_steps(query):
+    """W5: the steps whose end an `after` point or a `duration` reads (written here again, not imported from the engine)."""
+    out = {s['id'] for s in query['steps'] if 'duration' in s}
+    for r in query.get('relations', []):
+        for side in ('from', 'to'):
+            if r.get(side + '_point') == 'end':
+                out.add(r[side])
+    return out
+
+
+def _margin(query):
+    """W5: how far past every recorded time an open end must be able to go so that every end-reading bound is decided
+    as it would be uncapped: the sum of the magnitudes of the finite bounds of each `after` relation that reads an end
+    (its relaxed `max` values included) and of each duration. 0 for a request that reads no end."""
+    total = 0
+    extended = {}
+    for x in query.get('relaxations', []):
+        if x['kind'] == 'extend_max':
+            extended.setdefault(x['relation'], []).append(x['max'])
+    for r in query.get('relations', []):
+        if r['kind'] == 'after' and 'end' in (r.get('from_point'), r.get('to_point')):
+            total += sum(abs(v) for v in [r.get('min'), r.get('max'), *extended.get(r['id'], [])] if v is not None)
+    for s in query['steps']:
+        total += sum(abs(v) for v in s.get('duration', {}).values())
+    return total
+
+
 def _plan(query, chosen):
     concept = {s['id']: s['concept'] for s in query['steps']}
     relations = {r['id']: dict(r) for r in query.get('relations', [])}
@@ -151,8 +184,36 @@ class _Question:
         self.steps = [s['id'] for s in query['steps']]
         self.occurrence = {s['id']: s.get('occurrence', 'any') for s in query['steps']}
         self.scope, self.events, self.worlds, self.window = query.get('scope', 'any'), events, all_worlds, window
-        self.family = {s: [e for e in events if self.concept[s] in e['concepts']] for s in self.steps}
+        self.ended = ended_steps(query)        # W5: these bind only events with an end of their own
+        self.duration = {s['id']: s['duration'] for s in query['steps'] if 'duration' in s}
+        self.family = {s: [e for e in events if self.concept[s] in e['concepts'] and not (s in self.ended and e['point'])]
+                       for s in self.steps}
         self.free = [s for s in self.steps if self.occurrence[s] == 'any']
+
+    def constraints_hold(self, t, bound, times):
+        """Every duration and relation in world t, each step's start at `times` and its end that of its event in `bound`
+        (W5: a relation's sides read the start or the end by its points)."""
+        anchor = {'START': self.window['start'], 'END': self.window['end']}
+
+        def value(x, point):
+            if x in anchor:
+                return anchor[x]
+            return t[bound[x]['fv']] if point == 'end' else times[x]
+        for s, d in self.duration.items():
+            span = t[bound[s]['fv']] - times[s]
+            if span < d.get('min', 0) or ('max' in d and span > d['max']):
+                return False
+        for r in self.relations:
+            b = value(r['to'], r.get('to_point', 'start'))
+            if r['kind'] == 'after':
+                a = value(r['from'], r.get('from_point', 'start'))
+                if (r.get('min') is not None and b - a < r['min']) or (r.get('max') is not None and b - a > r['max']):
+                    return False
+            else:
+                a, end = value(r['from'], 'start'), t[bound[r['from']]['fv']]
+                if b < a or b - end > r.get('grace', 0):
+                    return False
+        return True
 
     def target(self, step, t):
         family = self.family[step]
@@ -172,7 +233,6 @@ class _Question:
                     return False
                 bound[s] = e
         anchor = {'START': self.window['start'], 'END': self.window['end']}
-        start = lambda x: anchor[x] if x in anchor else t[bound[x]['sv']]
         for s in self.steps:
             v = t[bound[s]['sv']]
             if self.scope in ('from_start', 'within') and v < anchor['START']:
@@ -181,16 +241,7 @@ class _Question:
                 return False
             if self.scope == 'after' and v < anchor['END']:
                 return False
-        for r in self.relations:
-            a, b = start(r['from']), start(r['to'])
-            if r['kind'] == 'after':
-                if (r.get('min') is not None and b - a < r['min']) or (r.get('max') is not None and b - a > r['max']):
-                    return False
-            else:
-                end = t[bound[r['from']]['fv']]
-                if b < a or b - end > r.get('grace', 0):
-                    return False
-        return True
+        return self.constraints_hold(t, bound, {s: t[bound[s]['sv']] for s in self.steps})
 
     def choices(self):
         for events in product(*[self.family[s] for s in self.free]):
@@ -215,7 +266,7 @@ def check(result, query, patient, horizon=None, whole=False):
     if horizon is None:
         horizon = max([window['end']] + [v for e in patient['events'] for v in e['start'] + e.get('end', [])
                                          if v is not None]) + 1 + max(
-            [r.get('grace', 0) for r in query.get('relations', []) if r['kind'] == 'during'] + [0])
+            [r.get('grace', 0) for r in query.get('relations', []) if r['kind'] == 'during'] + [0]) + _margin(query)
     events, all_worlds = worlds(patient, horizon)
     by_id = {e['id']: e for e in events}
     sets = _sets(query)
@@ -223,7 +274,7 @@ def check(result, query, patient, horizon=None, whole=False):
     def certainty_holds(question, certainty, binding, settled=True):
         # `settled`: a `possible` certainty also claims that no binding of the set is exact (`claims_no_exact`)
         free = {s: by_id[binding[s]] for s in question.free}
-        if any(question.concept[s] not in free[s]['concepts'] for s in free):
+        if any(question.concept[s] not in free[s]['concepts'] or (s in question.ended and free[s]['point']) for s in free):
             return False
         if certainty == 'exact':
             return question.exact_for(free)
@@ -261,7 +312,7 @@ def check(result, query, patient, horizon=None, whole=False):
 def _horizon(query, patient):
     window = patient['window']
     return max([window['end']] + [v for e in patient['events'] for v in e['start'] + e.get('end', []) if v is not None]) \
-        + 1 + max([r.get('grace', 0) for r in query.get('relations', []) if r['kind'] == 'during'] + [0])
+        + 1 + max([r.get('grace', 0) for r in query.get('relations', []) if r['kind'] == 'during'] + [0]) + _margin(query)
 
 
 def truth(query, patient, horizon=None):
@@ -430,7 +481,6 @@ class _DerivedQuestion(_Question):
                 return False
             times[s] = t[bound[s]['sv']]
         anchor = {'START': self.window['start'], 'END': self.window['end']}
-        start = lambda x: anchor[x] if x in anchor else times[x]
         for s in self.steps:
             v = times[s]
             if self.scope in ('from_start', 'within') and v < anchor['START']:
@@ -439,16 +489,7 @@ class _DerivedQuestion(_Question):
                 return False
             if self.scope == 'after' and v < anchor['END']:
                 return False
-        for r in self.relations:
-            a, b = start(r['from']), start(r['to'])
-            if r['kind'] == 'after':
-                if (r.get('min') is not None and b - a < r['min']) or (r.get('max') is not None and b - a > r['max']):
-                    return False
-            else:
-                end = t[bound[r['from']]['fv']]
-                if b < a or b - end > r.get('grace', 0):
-                    return False
-        return True
+        return self.constraints_hold(t, bound, times)
 
 
 def check_derived(result, query, conditions, patient, mentions=frozenset(), horizon=None, readings=None, whole=False):
@@ -473,7 +514,7 @@ def check_derived(result, query, conditions, patient, mentions=frozenset(), hori
                  if 'count' in raw and raw['count']['within'] != 'window']
         horizon = max([window['end']] + [v for e in patient['events'] for v in e['start'] + e.get('end', [])
                                          if v is not None]) + 1 + max(
-            [r.get('grace', 0) for r in query.get('relations', []) if r['kind'] == 'during'] + [0] + spans)
+            [r.get('grace', 0) for r in query.get('relations', []) if r['kind'] == 'during'] + [0] + spans) + _margin(query)
     events, all_worlds = worlds(patient, horizon)
     by_id = {e['id']: e for e in events}
     sets = derived_sets(query, conditions)

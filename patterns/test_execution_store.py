@@ -2595,6 +2595,19 @@ class ReferenceAlternativesTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, '^ALTERNATIVES_UNSUPPORTED$'):
                 esr.exhaustive_match({'patients': [], 'closure': {'ancestors': {}}}, q, {}, conditions)
 
+    def test_the_store_reference_refuses_a_request_that_reads_an_end(self):
+        # W5: out of scope for W5's rules; `tg.applied` would hand it the `with-end:` name, which no event here carries
+        from . import execution_store_reference as esr
+        steps = [{'id': 'a', 'concept': 'x'}, {'id': 'b', 'concept': 'y'}]
+        for q in ({'profile': 'trajectory-graph-1.0', 'steps': steps,
+                   'relations': [{'id': 'r', 'kind': 'after', 'from': 'a', 'from_point': 'end', 'to': 'b', 'min': 0}]},
+                  {'profile': 'trajectory-graph-1.0', 'steps': [{**steps[0], 'duration': {'min': 1}}], 'relations': []}):
+            with self.assertRaisesRegex(ValueError, '^END_POINT_UNSUPPORTED$'):
+                esr.exhaustive_match({'patients': [], 'closure': {'ancestors': {}}}, q, {}, None)
+        explicit = {'profile': 'trajectory-graph-1.0', 'steps': steps,
+                    'relations': [{'id': 'r', 'kind': 'after', 'from': 'a', 'from_point': 'start', 'to': 'b', 'min': 0}]}
+        self.assertEqual(esr.exhaustive_match({'patients': [], 'closure': {'ancestors': {}}}, explicit, {}, None), [])
+
 
 if __name__ == '__main__':
     unittest.main()
