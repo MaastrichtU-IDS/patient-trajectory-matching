@@ -2005,9 +2005,13 @@ def d61_for_w5():
         return [s for s in real_anchor(query, conditions, hidden) if s not in ends]
 
     def truth(query, keep, anchors_):
+        # Every kept step the full request end-reads gets `duration: {min: 0}` unless it has a duration, whether or not the part
+        # still end-reads it: d61's `ask(keep, only)` filters the relations after this, so a step end-read only through a dropped
+        # relation (an anchor's `to_point: end`, say) would otherwise lose the restriction in a one-relation question (w5-core,
+        # 2026-12-23: the 6 partial failures at snapshot 1, request 7, patient 1-029). {min: 0} binds nothing else.
         out = real_truth(query, keep, anchors_)
-        full, part = ended_of(query), ended_of(out)
-        out['steps'] = [({**s, 'duration': {'min': 0}} if s['id'] in full and s['id'] not in part else s) for s in out['steps']]
+        full = ended_of(query)
+        out['steps'] = [({**s, 'duration': {'min': 0}} if s['id'] in full and 'duration' not in s else s) for s in out['steps']]
         return out
 
     def features(keep, query, conditions, anchors_, hsteps, coded, applied=()):
