@@ -79,7 +79,7 @@ An `after` relation may read a step's end (roadmap W5), and a step may carry a d
 - **Refusals.** `END_ON_CONDITIONED_STEP`: a step that reads an end has a condition entry (a value, a count, a rise or
   fall, a gene). An Nth step that reads an end is `NTH_STEP_HAS_NO_END`. `INDEX_END_UNSUPPORTED`: a hidden
   index step reads an end (mockup server). `END_POINT_UNSUPPORTED`: the reference store does not answer them. A concept
-  beginning `with-end:` in a request that reads an end is `RESERVED_CONCEPT_PREFIX`.
+  beginning `with-end:` in a request that reads an end is `RESERVED_CONCEPT_PREFIX`, and an event the engine is given that already carries a `with-end:` name is `ENDED_NAME_COLLISION` (`match_events` only).
 - **"Meets" is the same instant.** `min = max = 0` from an end asks end(A) = start(B) exactly. Day-precision records are
   ranges, so the store gives at best `possible` unless the two share a variable; minute-stamped data gives no match for a
   same-day switch. The trajectory page's "meets (same day)" is a different, coarser question: it writes `[0, 1439]` minutes,

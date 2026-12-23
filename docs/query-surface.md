@@ -61,7 +61,7 @@ sub-request refusal is prefixed `PARTIAL_` (`store_trajectory.py:467-471`).
 | Non-index relations above 40 (8 hosted) | TOO_MANY_RELATIONS | `server.py:579-582` |
 | `index:` relations above 3·steps−1 | TOO_MANY_INDEX_RELATIONS | `server.py:583-584` |
 | Relaxations above 40 (6 hosted) | TOO_MANY_RELAXATIONS | `server.py:585-586` |
-| A step's `duration` bound that is not a whole number of minutes (W5) | TIME_MUST_BE_WHOLE_MINUTES | `store_trajectory.py` `check_request` |
+| A step's `duration` bound that is not a whole number of minutes (W5) | TIME_MUST_BE_WHOLE_MINUTES | `store_trajectory.py:164-169` |
 | Hosted only: a step listing more than 8 alternatives, or a request more than 16 in all (W4) | TOO_MANY_ALTERNATIVES | `server.py:619-623` |
 | Hosted only: cost budget above 1 (and `search_budget` clamped to 1,000); a negative cost no longer buys past it, the engine refuses it (INVALID_COST, F5) | RELAXATION_BUDGET_ABOVE_HOSTED_MAX | `server.py:616-633` |
 | Query without a `relations` key | RELATIONS_REQUIRED | `store_trajectory.py:152` |
@@ -374,41 +374,43 @@ column of every row is named.
   "or" step.
 
 **Q23, relation end points (W5).**
-- B to GC: `from_point` and `to_point` are read by `tg.compile_constraints` (the constraint's terms take the step's start or
-  end) and by `tg.ended_steps`, the one predicate for "this request reads an end". A step whose end is read binds only
-  events that have an end (an exposure, stopped or ongoing; never a point record): the store compiles the restriction to a
-  name, `with-end:<concept>` for the concept and for each widening, in W4's `alternatives` map (`es.compile_alternatives`),
-  and tags the loaded events that have an end (`es.with_alternative_names`), while the engine's own copy reads the events
-  natively. The store's compiled query is a `tg.CompiledQuery`, which only the store makes; a public query naming
-  `with-end:` is RESERVED_CONCEPT_PREFIX. A condition entry on the step (a value, a count, a rise or fall, a gene) is
-  END_ON_CONDITIONED_STEP (`es.refuse_end_points`, run by `rc`, `cc` and `gc` as `refuse_alternatives` is); an Nth step
-  keeps NTH_STEP_HAS_NO_END (`es._derived_spec`), in B and the profiles that take Nth steps. `"end"` on `START` or `END` is
-  POINT_ON_ANCHOR, any other point INVALID_RELATION_POINT. Pruning reads the end summaries only where both ends are
-  stored, so it rarely prunes; it is sound either way.
+- B to GC: `from_point` and `to_point` are read by `tg:432` (`compile_constraints`: the constraint's terms take the step's
+  start or end) and `tg:109` (`ended_steps`, the one predicate for "this request reads an end"). A step whose end is read
+  binds only events that have an end (an exposure, stopped or ongoing; never a point record): the store compiles the
+  restriction to a name, `with-end:<concept>` for the concept and for each widening, in W4's `alternatives` map
+  (`es:1672-1726`, `es:1469`), tags the loaded events that have an end (`es:1728`), and marks the compiled query a
+  `tg.CompiledQuery` (`tg:126`), which only the store makes; a public query naming `with-end:` is RESERVED_CONCEPT_PREFIX
+  (`tg:214-224`, `sc:63`), and an event the engine is given that carries one is ENDED_NAME_COLLISION (`tg:2329-2334`). A
+  condition entry on the step (a value, a count, a rise or fall, a gene) is END_ON_CONDITIONED_STEP (`es:1641`, run by
+  `rc:131`, `cc:104`, `gc:330` and `es:1797`); an Nth step keeps NTH_STEP_HAS_NO_END (`es:1943`). `"end"` on `START` or
+  `END` is POINT_ON_ANCHOR, any other point INVALID_RELATION_POINT (`tg:182-183`). Pruning reads the end summaries only where
+  both ends are stored (`es:2543`), so it rarely prunes; it is sound either way.
 - CNT: the post-pass builds the routed module's `Request` from the compiled query; a count on the step itself is refused as
   in B.
-- PT: a part keeps a relation only when both its ends are kept, and `store_partial.restrict` marks a kept step that the whole
-  request end-reads and the part does not, so it still binds courses only; `anchor_identical` never fixes an end-read step as
-  the period's own event.
-- IX: a hidden step may not be end-read, INDEX_END_UNSUPPORTED (`hull.hidden_steps`); the simplifier's rewrites do not fire
-  on an end-read user step (`simp`).
+- PT: a part keeps a relation only when both its ends are kept, and `restrict` marks a kept step that the whole request
+  end-reads and the part does not (`sp:98-121`), so it still binds courses only; `anchor_identical` never fixes an end-read
+  step as the period's own event (`sp:66-81`).
+- IX: a hidden step may not be end-read, INDEX_END_UNSUPPORTED (`hull:87-116`); the simplifier's rewrites do not fire on an
+  end-read user step or on a relation that names an end (`simp:122-130, 184, 204, 235`).
 - BR: A. A medicine step's relation can read the stop (`fromPoint`, `toPoint` on the edge; the editor's "starts / stops"
-  choice and its "meets (same day)" and "before" presets), compiled by `app:compile` as the end term of the step's candidate,
-  and the page's medicine candidates are courses, so the restriction to events with an end holds by construction. An ongoing
-  course ends at the last contact or later here (`app:candidates`), where the store allows any end after the start: the
-  declared `medication-records` cause (§6; the result's drawer says "the stop is not recorded"). NO for a step that is not a
-  medicine or an anchor (`analyse`: "only a medicine has a stop"), and for a count step: `analyse` refuses it, as the store
-  does (END_ON_CONDITIONED_STEP). The translator refuses an end-read Nth step by name, NTH_STEP_HAS_NO_END (`sr:storeRefusals`).
+  choice and its "meets (same day)" and "before" presets, `app:1175`), compiled by `app:314` (`compile`) as the end term of
+  the step's candidate, and the page's medicine candidates are courses (`app:252`), so the restriction to events with an
+  end holds by construction. An ongoing course ends at the last contact or later here, where the store allows any end after
+  the start: the declared `medication-records` cause (§6; the result's drawer says "the stop is not recorded",
+  `app:1358`). NO for a step that is not a medicine or an anchor (`analyse`, `app:121`: "only a medicine has a stop"), and
+  for a count step: `analyse` refuses it, as the store does (END_ON_CONDITIONED_STEP). The translator refuses an end-read Nth
+  step by name, NTH_STEP_HAS_NO_END (`sr:116`), and writes "meets (same day)" as `[0, 1439]` minutes (`sr:160-173`).
 
 **Q24, step duration (W5).**
-- B to GC: a duration is one constraint from the step's start to its end (`tg.compile_constraints`); the step is end-read
-  as in Q23, with the same refusals. `store_parity.to_micros` and `check_request` take its bounds in whole minutes. A
-  duration is not relaxed. An ongoing course has an end anywhere after its start in the store, so "lasting at most N days"
-  is `possible` for it however long it has run.
+- B to GC: a duration is one constraint from the step's start to its end (`tg:432`); the step is end-read as in Q23, with
+  the same refusals (INVALID_DURATION, `tg:161-163`). `check_request` takes the bounds in whole minutes (`st:164-169`) and
+  `store_parity.to_micros` converts them (`demos/mockups/store_parity.py:95-111`). A duration is not
+  relaxed. An ongoing course has an end anywhere after its start in the store, so "lasting at most N days" is `possible`
+  for it however long it has run, and a stopped course shorter than the bound is `exact`.
 - CNT, PT and IX: as Q23.
 - BR: A. A medicine node's `lasts` ("lasting … to …" in the editor) is one constraint from the course's start to its end
-  (`app:compile`), sent as the step's `duration` in grid minutes (`app:engineRequest`, `sr:baseRequest`). NO for a step that
-  is not a medicine and for a count step (`analyse`). No relaxation widens a duration.
+  (`app:314`), sent as the step's `duration` in grid minutes (`app:495`, `sr:160`). NO for a step that is not a medicine and
+  for a count step (`analyse`). No relaxation widens a duration.
 <!-- evidence:end -->
 
 ## 5. Findings: answered wrongly today

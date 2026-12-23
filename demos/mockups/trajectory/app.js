@@ -690,6 +690,7 @@ const STORE_REFUSAL = {
   INVALID_DURATION: 'a duration needs a shortest at most the longest, neither below 0',
   INVALID_RELATION_POINT: 'a relation reads a start or a stop',
   POINT_ON_ANCHOR: 'the index start and end have no stop',
+  ENDED_NAME_COLLISION: 'a record already carries the name the store gives events that have an end',
   RELATIVE_CONDITION_UNSUPPORTED: 'rises and falls were not sent to the store',
   VALUE_NOT_A_PLAIN_DECIMAL: 'a threshold or factor is not a plain decimal number',
   STORE_UNREACHABLE: 'the store could not be reached',

@@ -19,6 +19,7 @@ accept grows.
 - A step that reads an end may not carry a condition entry, and an Nth step may not read an end.
 - New refusal codes: `INVALID_RELATION_POINT`, `POINT_ON_ANCHOR`, `INVALID_DURATION`, `END_ON_CONDITIONED_STEP`,
   `INDEX_END_UNSUPPORTED` (the index block's hidden step) and `END_POINT_UNSUPPORTED` (the reference store).
+- `ENDED_NAME_COLLISION`: a patient event the engine is given already carries a `with-end:` name (`match_events`, the public path).
 - Codes with a new trigger: `RESERVED_CONCEPT_PREFIX` (a concept beginning `with-end:`, in a request that reads an end) and
   `NTH_STEP_HAS_NO_END` (an Nth step whose end is read, not only one a `during` starts from).
 - The served request's schema says so (`x-api-version` 1.2.0). A request without these keys is answered as in 1.1.0, byte for
