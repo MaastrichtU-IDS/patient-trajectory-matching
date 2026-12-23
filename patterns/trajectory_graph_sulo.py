@@ -406,6 +406,9 @@ def validate_request(request):
             'INVALID_WINDOWS')
     require('window' not in request or isinstance(request['window'], dict), 'INVALID_WINDOW')
     tg.validate_query(request['query'])
+    # W5: end points and durations are not on this route: `engine_query` scales relation bounds, not a step's duration,
+    # and `_bound` reads evidence under the base concept, not the `with-end:` name. Refused until the route supports them.
+    require(not tg.ended_steps(request['query']), 'END_POINT_UNSUPPORTED')
     return request
 
 

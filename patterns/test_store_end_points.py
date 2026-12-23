@@ -176,6 +176,7 @@ W5_BRANCHES = {
     'patterns/store_partial.py': ('_ended_steps', 'anchor_identical', 'restrict'),
     'patterns/execution_store_reference.py': ('refuse_end_points', 'exhaustive_match'),
     'patterns/prepared_reference.py': ('match',),
+    'patterns/trajectory_graph_sulo.py': ('validate_request',),
     'demos/mockups/index_hull.py': ('hidden_steps',),
     'demos/mockups/index_simplify.py': ('_ended', 'simplify'),
 }
