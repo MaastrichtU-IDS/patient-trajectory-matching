@@ -90,7 +90,9 @@ class PreparedReference:
         return out
 
     def match(self, query, windows, conditions=None):
-        """`execution_store_reference.exhaustive_match(ingest, query, windows, conditions)`, from the prepared inputs."""
+        """`execution_store_reference.exhaustive_match(ingest, query, windows, conditions)`, from the prepared inputs; a
+        request that reads an end is refused as it refuses it (W5, `END_POINT_UNSUPPORTED`)."""
+        ref.refuse_end_points(query)
         if ref.has_derived(conditions):
             return self.derived_match(query, windows, conditions)
         value = None if conditions is None else ref.ValueQuery(self.ingest, query, conditions)

@@ -174,11 +174,12 @@ W5_BRANCHES = {
     'patterns/execution_store.py': ('refuse_end_points', '_needs_compiling', 'compile_alternatives', '_derived_spec'),
     'patterns/store_conditions.py': ('reserved_concepts',),
     'patterns/store_partial.py': ('_ended_steps', 'anchor_identical', 'restrict'),
-    'patterns/execution_store_reference.py': ('exhaustive_match',),
+    'patterns/execution_store_reference.py': ('refuse_end_points', 'exhaustive_match'),
+    'patterns/prepared_reference.py': ('match',),
     'demos/mockups/index_hull.py': ('hidden_steps',),
     'demos/mockups/index_simplify.py': ('_ended', 'simplify'),
 }
-LOCAL_HELPERS = ('_ended_steps', '_ended', '_starts_only', '_needs_compiling')
+LOCAL_HELPERS = ('_ended_steps', '_ended', '_starts_only', '_needs_compiling', 'refuse_end_points', 'ref.refuse_end_points')
 
 
 class GatePredicateTests(unittest.TestCase):
