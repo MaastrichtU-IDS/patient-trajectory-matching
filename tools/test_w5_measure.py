@@ -492,7 +492,7 @@ class CommandTableTests(unittest.TestCase):
 
     def test_this_tool_s_commands_parse(self):
         p = wm.parser()
-        for argv in (['reference', '--ruled', '--label', 'w5-rule', '--cases', '20000'],
+        for argv in (['reference', '--ruled', '--label', 'w5-rule', '--cases', '60000'],
                      ['served', '--ruled', '--cohorts', 'page,8001-8030', '--extension', '8031-8060'],
                      ['pruning', '--ruled', '--cohorts', 'page,8001-8010'], ['worlds', '--ruled', '--label', 'w5-rule', '--partial-cases', '200'],
                      ['stress', '--ruled', '--label', 'w5-stress-rule'], ['defects', '--ruled', '--label', 'w5-defects-rule',

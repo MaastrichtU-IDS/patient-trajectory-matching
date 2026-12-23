@@ -685,7 +685,8 @@ def plant_of(args, rule):
 
 # --- S1 (`reference`) and B3: the engine and the facade against the exhaustive reference -------------------------------------
 
-S1_FLOORS = {'cases': 20000, 'a from_point end': 8000, 'a to_point end': 2000, 'a duration': 4000,
+# 'cases': the ruled size, 60,000 (coordinator, after review-core-1 finding 3: the thinnest D30/D31 mutant gave 10 at 20,000)
+S1_FLOORS = {'cases': 60000, 'a from_point end': 8000, 'a to_point end': 2000, 'a duration': 4000,
              'first or last on an end-read step': 2000, 'the restriction excludes a point': 2000, 'shared variables': 1000,
              'the while-taking class': 500, 'extend_max on an end-point relation': 300, 'widen_concept on an end-read step': 300,
              'alternatives on an end-read step': 300, 'an ordered plain step beside an any end-read step of its concept': 1000,
