@@ -1181,10 +1181,12 @@ PROBE_MEDICINES = ('carbamazepine', 'lamotrigine', 'prednisolone', 'phenytoin') 
 def index_probes(cohort):
     """S2's own index requests (named): the page never writes a relation from a hidden step to a user step's end, nor a user step
     identical to an end-read hidden concept, so c1's and c2's W5 gates are not observable through the census. For each census request
-    with an index block placed by a hidden first or last step H (offset 0) and an end-read user step X: (a) with a relation H -> X's
-    end, min 0, no max, and the start a year earlier (c1's gate); (b) with H's concept a medicine recorded both as dispensings (points) and
-    as courses, a user step M of that concept and H's occurrence, end-read by a duration {min: 0}, and a relation H -> M, min 0
-    (c2's gate: merged, M would bind H's event, a dispensing)."""
+    with an index block placed by a hidden first or last step H (offset 0) and an end-read user step X: (a) when H is `first` and
+    some user step Y reads no end and has no condition entry, Y given H's concept (so c1's "every event carries H's concept" holds),
+    its relaxations dropped, and a relation H -> Y's end, min 0, no max: Y's only end read, so dropping it (c1 reading it as a
+    start) would let Y bind points (c1's gate; a relation to an end is implied in time, never in the restriction); (b) with H's
+    concept a medicine recorded both as dispensings (points) and as courses, a user step M of that concept and H's occurrence,
+    end-read by a duration {min: 0}, and a relation H -> M, min 0 (c2's gate: merged, M would bind H's event, a dispensing)."""
     out = []
     for case in cohort.cases:
         ix = case.get('index') or {}
@@ -1196,13 +1198,22 @@ def index_probes(cohort):
         if h.get('occurrence') not in ('first', 'last') or type(h.get('concept')) is not str:
             continue
         hidden = {x['step'] for x in (ix.get('start'), ix.get('end')) if x}
-        users = [sid for sid in sorted(ended_of(case['query'])) if sid not in hidden]
+        ends = ended_of(case['query'])
+        users = [sid for sid in sorted(ends) if sid not in hidden]
         if not users:
             continue
-        q = copy.deepcopy(case['query'])
-        q['relations'].append({'id': 'w5:c1', 'kind': 'after', 'from': h['id'], 'to': users[0], 'min': 0, 'to_point': 'end'})
-        out.append({**case, 'name': case['name'] + ' [c1 probe: H to X\'s end, start a year earlier]', 'query': q, 'probe': True,
-                    'index': {**ix, 'start': {**start, 'offset': -w4.YEAR_MINUTES}}})
+        conditioned = set(((case.get('conditions') or {}).get('steps') or {}))
+        plain = [sid for sid in sorted(steps) if sid not in hidden and sid not in ends and sid not in conditioned]
+        if h['occurrence'] == 'first' and plain:
+            y = plain[0]
+            q = copy.deepcopy(case['query'])
+            for st in q['steps']:
+                if st['id'] == y:
+                    st['concept'] = h['concept']
+                    st.pop('occurrence', None)
+            q['relaxations'] = [x for x in q.get('relaxations', []) if x.get('step') != y]
+            q['relations'].append({'id': 'w5:c1', 'kind': 'after', 'from': h['id'], 'to': y, 'min': 0, 'to_point': 'end'})
+            out.append({**case, 'name': case['name'] + f' [c1 probe: H to {y}\'s end, {y} of H\'s concept]', 'query': q, 'probe': True})
         q = copy.deepcopy(case['query'])
         medicine = PROBE_MEDICINES[len(out) // 2 % len(PROBE_MEDICINES)]
         next(s for s in q['steps'] if s['id'] == h['id'])['concept'] = medicine
@@ -1213,9 +1224,12 @@ def index_probes(cohort):
 
 
 def partial_sample(cases):
-    """S2's partial checks: the requests with two or more user steps that read an end, a fixed sample by the digest of the name."""
-    pool = [c for c in cases if len([s for s in c['query']['steps'] if not s['id'].startswith('@')]) >= 2 and reads_end(c['query'])]
-    pool.sort(key=lambda c: hashlib.sha256(c['name'].encode()).hexdigest())
+    """S2's partial checks: the requests with two or more user steps that read an end and no derived step (S2 skips those), a fixed
+    sample by the digest of the name, the requests without an index block first (a simplified index block is never part-checked,
+    and on the page every sampled index request was simplified)."""
+    pool = [c for c in cases if len([s for s in c['query']['steps'] if not s['id'].startswith('@')]) >= 2 and reads_end(c['query'])
+            and not w4.is_derived(c.get('conditions'))]
+    pool.sort(key=lambda c: (c.get('index') is not None, hashlib.sha256(c['name'].encode()).hexdigest()))
     return {c['name'] for c in pool[:PARTIAL_PER_COHORT]}
 
 
@@ -1243,6 +1257,12 @@ def served_cohort(cohort, tally, fails, examples):
             continue
         if answer is None:
             tally['requests refused (C1)'] += 1
+            if want is None and got not in REFUSAL_BY:
+                # a refusal W5 does not add (census's reading): the request's start twin (no W5 key) is refused alike
+                _, twin_got = served_safely(cohort, spec_twin(spec), fails, examples, case['name'] + ' (twin)')
+                if twin_got == got:
+                    tally[f'requests refused as their start twin ({got})'] += 1
+                    continue
             if want is None:
                 fails['a request predicted answered is refused'] += 1
                 examples.append([cohort.name, case['name'], 'refused', got])
@@ -1314,8 +1334,32 @@ def served_cohort(cohort, tally, fails, examples):
                                                                                points_too=True), trusted=True)
                 if w4.key_of(u, True) != w4.key_of(e, True):
                     tally['patient-results where the unrestricted engine differs'] += 1
-        if case['name'] in sample and not changed:
-            served_parts(cohort, spec, answer, tally, fails, examples, case['name'])
+        if case['name'] in sample:
+            # a simplified index block is never part-checked (the sub-request would be the simplified one); its request without the
+            # block is (`unindexed`): on the page every sampled request has a block and the store simplified each
+            served_parts(cohort, spec if not changed else unindexed(spec), answer if not changed else None, tally, fails, examples,
+                         case['name'] + ('' if not changed else ' [without its index block]'))
+
+
+def unindexed(spec):
+    """The request without its index block: no `index`, no hidden step (an `@` id), and no relation, relaxation or condition entry
+    naming one. The user steps keep their scope relations."""
+    q = copy.deepcopy(spec['query'])
+    hidden = {s['id'] for s in q['steps'] if s['id'].startswith('@')}
+    q['steps'] = [s for s in q['steps'] if s['id'] not in hidden]
+    q['relations'] = [r for r in q.get('relations', []) if r['from'] not in hidden and r['to'] not in hidden]
+    q['relaxations'] = [x for x in q.get('relaxations', []) if x.get('step') not in hidden
+                        and x.get('relation') in (None, *(r['id'] for r in q['relations']))]
+    out = {k: v for k, v in spec.items() if k not in ('index', 'index_anchor')}
+    out['query'] = q
+    if spec.get('conditions'):
+        c = copy.deepcopy(spec['conditions'])
+        c['steps'] = {k: v for k, v in (c.get('steps') or {}).items() if k not in hidden}
+        c['relaxations'] = [x for x in c.get('relaxations') or [] if x.get('step') not in hidden]
+        if not c['relaxations']:
+            del c['relaxations']
+        out['conditions'] = c
+    return out
 
 
 def served_parts(cohort, spec, answer, tally, fails, examples, name):
