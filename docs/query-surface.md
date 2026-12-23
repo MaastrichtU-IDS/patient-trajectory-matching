@@ -37,7 +37,7 @@ bridged to the surface or retired under roadmap W10.
 **The schema.** `schemas/served-request.schema.json` (JSON Schema 2020-12) describes the request's structure. It is
 structural only: it does not check that ids exist, that bounds are in order, that a concept is known, the one-relaxation-per-
 step rule, or that a relaxation widens. The server refuses those by name. The query's `relations` key is required, because the
-server cannot answer without it (F6). Its `x-api-version` (1.1.0 since W4's step alternatives) moves with the facade's `API_VERSION` (roadmap W3), and W4 to
+server cannot answer without it (F6). Its `x-api-version` (1.2.0 since W5's end points and durations; 1.1.0 was W4's step alternatives) moves with the facade's `API_VERSION` (roadmap W3), and W4 to
 W7 bump both together. The wheel carries it under `patterns/_contracts/schemas/`; the server does not read it.
 
 **The path.** The served routes (`server.py:386-399, 448-452`) reach `TrajectoryStore.match` (`store_trajectory.py:389-440`):
@@ -61,6 +61,7 @@ sub-request refusal is prefixed `PARTIAL_` (`store_trajectory.py:467-471`).
 | Non-index relations above 40 (8 hosted) | TOO_MANY_RELATIONS | `server.py:579-582` |
 | `index:` relations above 3·steps−1 | TOO_MANY_INDEX_RELATIONS | `server.py:583-584` |
 | Relaxations above 40 (6 hosted) | TOO_MANY_RELAXATIONS | `server.py:585-586` |
+| A step's `duration` bound that is not a whole number of minutes (W5) | TIME_MUST_BE_WHOLE_MINUTES | `store_trajectory.py` `check_request` |
 | Hosted only: a step listing more than 8 alternatives, or a request more than 16 in all (W4) | TOO_MANY_ALTERNATIVES | `server.py:619-623` |
 | Hosted only: cost budget above 1 (and `search_budget` clamped to 1,000); a negative cost no longer buys past it, the engine refuses it (INVALID_COST, F5) | RELAXATION_BUDGET_ABOVE_HOSTED_MAX | `server.py:616-633` |
 | Query without a `relations` key | RELATIONS_REQUIRED | `store_trajectory.py:152` |
@@ -139,10 +140,12 @@ tests; edit it only together with the evidence and the tests.
 | Q20 | `index_anchor` (point-window marker) | — | — | — | — | — | — | — | — | — |
 | Q21 | `partial: true` | A | A | A | A | A | A↑ | A | A | NC |
 | Q22 | step alternatives (`concept` a list) | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A | A · R:INDEX_ALTERNATIVES_UNSUPPORTED@hidden-step | A · NO@gene-or-measure · NO@count-or-nth |
+| Q23 | relation end points (`from_point`, `to_point`) | A · R:END_ON_CONDITIONED_STEP@condition-on-step · R:NTH_STEP_HAS_NO_END@nth-step | A · R:END_ON_CONDITIONED_STEP@condition-on-step | A · R:END_ON_CONDITIONED_STEP@condition-on-step | A · R:END_ON_CONDITIONED_STEP@gene-step | A · R:END_ON_CONDITIONED_STEP@gene-step | A · R:END_ON_CONDITIONED_STEP@count-step | A | A · R:INDEX_END_UNSUPPORTED@hidden-step | NO |
+| Q24 | step duration | A · R:END_ON_CONDITIONED_STEP@condition-on-step | A · R:END_ON_CONDITIONED_STEP@condition-on-step | A · R:END_ON_CONDITIONED_STEP@condition-on-step | A · R:END_ON_CONDITIONED_STEP@gene-step | A · R:END_ON_CONDITIONED_STEP@gene-step | A · R:END_ON_CONDITIONED_STEP@count-step | A | A · R:INDEX_END_UNSUPPORTED@hidden-step | NO |
 <!-- composition:end -->
 
 <!-- composition-counts:start -->
-Parsed by `test_query_surface.py`: 22 rows, 198 cells, 251 verdicts (53 sub-cases beyond each cell's first): 158 `A`, 12 `A↑`, 58 `R:CODE`, 2 `S`, 4 `D`, 1 `NC`, 4 `NO`, 12 `—`, 0 findings.
+Parsed by `test_query_surface.py`: 24 rows, 216 cells, 284 verdicts (68 sub-cases beyond each cell's first): 174 `A`, 12 `A↑`, 73 `R:CODE`, 2 `S`, 4 `D`, 1 `NC`, 6 `NO`, 12 `—`, 0 findings.
 <!-- composition-counts:end -->
 
 **How the cells are run** (`test_query_surface.py`, item 4). Every triple in columns B to IX has a request, run in process
@@ -369,6 +372,35 @@ column of every row is named.
   translator writes the sorted list. NO for a gene or a measurement step, and for a count or an Nth beyond the first on an
   "or" step: `analyse` refuses them, as the store does (ALTERNATIVES_WITH_CONDITION). There is no `node:` relaxation on an
   "or" step.
+
+**Q23, relation end points (W5).**
+- B to GC: `from_point` and `to_point` are read by `tg.compile_constraints` (the constraint's terms take the step's start or
+  end) and by `tg.ended_steps`, the one predicate for "this request reads an end". A step whose end is read binds only
+  events that have an end (an exposure, stopped or ongoing; never a point record): the store compiles the restriction to a
+  name, `with-end:<concept>` for the concept and for each widening, in W4's `alternatives` map (`es.compile_alternatives`),
+  and tags the loaded events that have an end (`es.with_alternative_names`), while the engine's own copy reads the events
+  natively. The store's compiled query is a `tg.CompiledQuery`, which only the store makes; a public query naming
+  `with-end:` is RESERVED_CONCEPT_PREFIX. A condition entry on the step (a value, a count, a rise or fall, a gene) is
+  END_ON_CONDITIONED_STEP (`es.refuse_end_points`, run by `rc`, `cc` and `gc` as `refuse_alternatives` is); an Nth step
+  keeps NTH_STEP_HAS_NO_END (`es._derived_spec`), in B and the profiles that take Nth steps. `"end"` on `START` or `END` is
+  POINT_ON_ANCHOR, any other point INVALID_RELATION_POINT. Pruning reads the end summaries only where both ends are
+  stored, so it rarely prunes; it is sound either way.
+- CNT: the post-pass builds the routed module's `Request` from the compiled query; a count on the step itself is refused as
+  in B.
+- PT: a part keeps a relation only when both its ends are kept, and `store_partial.restrict` marks a kept step that the whole
+  request end-reads and the part does not, so it still binds courses only; `anchor_identical` never fixes an end-read step as
+  the period's own event.
+- IX: a hidden step may not be end-read, INDEX_END_UNSUPPORTED (`hull.hidden_steps`); the simplifier's rewrites do not fire
+  on an end-read user step (`simp`).
+- BR: NO, the page's editor offers no end points yet (roadmap W5, the page commit).
+
+**Q24, step duration (W5).**
+- B to GC: a duration is one constraint from the step's start to its end (`tg.compile_constraints`); the step is end-read
+  as in Q23, with the same refusals. `store_parity.to_micros` and `check_request` take its bounds in whole minutes. A
+  duration is not relaxed. An ongoing course has an end anywhere after its start in the store, so "lasting at most N days"
+  is `possible` for it however long it has run.
+- CNT, PT and IX: as Q23.
+- BR: NO, the page's editor offers no duration yet (roadmap W5, the page commit).
 <!-- evidence:end -->
 
 ## 5. Findings: answered wrongly today
@@ -453,6 +485,14 @@ that matcher does with each feature. It is not a route of the store: where it an
 is named in `test_store_parity.cjs` (`EXPECTED`), and `test_query_surface.cjs` checks the column against the page's code. The
 matcher tries relaxation sets of one or two at a total cost up to 1, with a fixed search budget, so a served request can
 reach answers the page alone does not.
+
+**Ongoing courses (W5).** A medicine course with no recorded stop is read differently by the two routes. The store gives an
+ongoing course an end at any time after its start, so "after it was stopped" and "lasting at most N days" are `possible` at
+best for it. The page's own matcher ends an ongoing course at the last contact or later, so only events at or after the last
+contact can match "after it stopped". The same question can then give different answers depending on which route answers; the
+page says "the stop is not recorded" where a result rests on an ongoing course. This is the declared `medication-records`
+cause in `test_store_parity.cjs`. "Meets" is the same instant on the server (`min = max = 0` from an end) and the same day on
+the page, which writes `[0, 1439]` minutes for it ([api.md](api.md)).
 
 ## 7. Other profiles, side by side
 

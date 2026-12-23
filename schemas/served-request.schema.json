@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/MaastrichtU-IDS/patient-trajectory-matching/schemas/served-request.schema.json",
   "title": "The served request: the project's one query surface (docs/query-surface.md)",
-  "x-api-version": "1.1.0",
+  "x-api-version": "1.2.0",
   "description": "POST /api/trajectory-store/match and /api/datasets/{id}/match for a synthetic-trajectory dataset (demos/mockups/store_trajectory.py check_request). Every time is a whole number of minutes from the patient's birth. The schema is structural: what the server checks semantically (step ids that exist, bounds in order, concepts the snapshot holds, one relaxation per step) it refuses by name, as docs/query-surface.md lists.",
   "type": "object",
   "additionalProperties": false,
@@ -51,7 +51,12 @@
         "concept": {"oneOf": [{"$ref": "#/$defs/id"},
                               {"type": "array", "minItems": 2, "maxItems": 64, "uniqueItems": true, "items": {"$ref": "#/$defs/id"},
                                "description": "Step alternatives (API 1.1.0, W4): an event carrying any of them, through the closure, is a candidate for the step. Hosted, at most 8 per step and 16 per request (TOO_MANY_ALTERNATIVES)."}]},
-        "occurrence": {"enum": ["any", "first", "last"]}
+        "occurrence": {"enum": ["any", "first", "last"]},
+        "duration": {
+          "type": "object", "additionalProperties": false, "minProperties": 1,
+          "properties": {"min": {"allOf": [{"$ref": "#/$defs/minutes"}, {"minimum": 0}]},
+                         "max": {"allOf": [{"$ref": "#/$defs/minutes"}, {"minimum": 0}]}},
+          "description": "How long the step's event lasts (API 1.2.0, W5): end minus start, in whole minutes, within [min, max]; either bound may be absent. A step that carries a duration binds only events that have an end of their own (an exposure, stopped or ongoing), never a point record. Refused by name when min is above max (INVALID_DURATION), on a step with a condition entry (END_ON_CONDITIONED_STEP, NTH_STEP_HAS_NO_END for an Nth step), or on a hidden index step (INDEX_END_UNSUPPORTED)."}
       }
     },
     "endpoint": {"$ref": "#/$defs/id"},
@@ -60,6 +65,8 @@
         {"type": "object", "additionalProperties": false, "required": ["id", "kind", "from", "to"],
          "properties": {"id": {"$ref": "#/$defs/id"}, "kind": {"const": "after"},
                         "from": {"$ref": "#/$defs/endpoint"}, "to": {"$ref": "#/$defs/endpoint"},
+                        "from_point": {"enum": ["start", "end"], "description": "Which point of the `from` step the gap is read from (API 1.2.0, W5); default \"start\". \"end\" on START or END is refused POINT_ON_ANCHOR."},
+                        "to_point": {"enum": ["start", "end"], "description": "Which point of the `to` step the gap is read to (API 1.2.0, W5); default \"start\". The relation reads value(to, to_point) - value(from, from_point) in [min, max]. A step whose end is read binds only events that have an end."},
                         "min": {"$ref": "#/$defs/minutes"}, "max": {"$ref": "#/$defs/minutes"}}},
         {"type": "object", "additionalProperties": false, "required": ["id", "kind", "from", "to"],
          "properties": {"id": {"$ref": "#/$defs/id"}, "kind": {"const": "during"},

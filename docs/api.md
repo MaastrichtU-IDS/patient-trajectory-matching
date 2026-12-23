@@ -1,7 +1,7 @@
 # Public engine API
 
 What other code may call, in place of reaching into the engine's internals. It is one module, `patterns/api.py`, version
-**1.1.0** (roadmap W3; 1.1.0 adds step alternatives, W4). Changes are recorded in [api-changelog.md](api-changelog.md).
+**1.2.0** (roadmap W3; 1.1.0 adds step alternatives, W4; 1.2.0 adds end points and durations, W5). Changes are recorded in [api-changelog.md](api-changelog.md).
 
 ```python
 from patterns import api
@@ -27,7 +27,7 @@ then made together with `API_VERSION` and the changelog.
 
 | Name | Signature | Calls, at call time |
 |---|---|---|
-| `API_VERSION` | `'1.1.0'` | none. Semver; equal to the `x-api-version` of `schemas/served-request.schema.json` |
+| `API_VERSION` | `'1.2.0'` | none. Semver; equal to the `x-api-version` of `schemas/served-request.schema.json` |
 | `engine_profile()` | | `trajectory_graph.PROFILE_ID` |
 | `conditions_profiles()` | | `store_conditions.profiles()` |
 | `match_events(query, patients)` | | `trajectory_graph.run`. The engine's form: each patient is `{patient_id, window, events}` |
@@ -61,6 +61,54 @@ accept it. A request without a list is unchanged, byte for byte.
 The mockup server adds `TOO_MANY_ALTERNATIVES` hosted (at most 8 per step and 16 per request, `GET /api/limits`) and
 `INDEX_ALTERNATIVES_UNSUPPORTED` for a step an index block names.
 
+## End points and durations (1.2.0)
+
+An `after` relation may read a step's end (roadmap W5), and a step may carry a duration. Both are in the engine's query, so
+`match_events` and `match` accept them; a request without them is unchanged, byte for byte.
+
+- **Points.** `from_point` and `to_point` are each `"start"` (default) or `"end"`. The relation holds when
+  value(`to`, `to_point`) − value(`from`, `from_point`) ∈ [`min`, `max`]. `"end"` on the anchors `START` and `END` is
+  `POINT_ON_ANCHOR`; any other value is `INVALID_RELATION_POINT`; a point on `during` is refused by the existing
+  allowed-key check (`INVALID_RELATION_FIELDS`). `"start"` is accepted anywhere, including on an anchor.
+- **Durations.** A step's `duration: {min?, max?}` reads end − start ∈ [`min`, `max`] ("lasting at least 180 days"). Anything
+  malformed, or `min` above `max`, is `INVALID_DURATION`. A duration is not relaxed; `extend_max` still widens any `after`,
+  end points included.
+- **Only events with an end bind a step whose end is read.** An exposure (stopped or ongoing) can; a point record cannot,
+  because a point's end is its start. So "a seizure within 7 days after valproate was stopped" does not match a seizure after a
+  valproate dispensing or a mention. A `widen_concept` on that step binds the wider concept's exposures only.
+- **Refusals.** `END_ON_CONDITIONED_STEP`: a step that reads an end has a condition entry (a value, a count, a rise or
+  fall, a gene). An Nth step that reads an end is `NTH_STEP_HAS_NO_END`. `INDEX_END_UNSUPPORTED`: a hidden
+  index step reads an end (mockup server). `END_POINT_UNSUPPORTED`: the reference store does not answer them. A concept
+  beginning `with-end:` in a request that reads an end is `RESERVED_CONCEPT_PREFIX`.
+- **"Meets" is the same instant.** `min = max = 0` from an end asks end(A) = start(B) exactly. Day-precision records are
+  ranges, so the store gives at best `possible` unless the two share a variable; minute-stamped data gives no match for a
+  same-day switch. The trajectory page's "meets (same day)" is a different, coarser question: it writes `[0, 1439]` minutes,
+  the same calendar day as the page's day grid reads it. "Before" is `min` 1 from an end.
+- **Ongoing courses.** The store gives an ongoing exposure an end at any time after its start, so "after it was stopped" and
+  "lasting at most N days" are at best `possible` for a course still going, however long it has run. The page's own matcher
+  ends an ongoing course at the last contact or later, so the two routes can differ on the same question.
+
+**Allen's thirteen relations** are conjunctions of such constraints. Write them all from one step to the other, so that the
+relation graph has no cycle (the page refuses two relations of one pair in opposite directions). With `A.s`, `A.f` the start
+and end of A, all constraints from A to B (or all from B to A):
+
+| Allen | `after` constraints |
+|---|---|
+| A before B | A.f → B.s, `min` 1 |
+| A meets B | A.f → B.s, [0, 0] |
+| A overlaps B | A.s → B.s, `min` 1; A.f → B.s, `max` −1; A.f → B.f, `min` 1 |
+| A starts B | A.s → B.s, [0, 0]; A.f → B.f, `min` 1 |
+| A during B (strict) | B.s → A.s, `min` 1; B.f → A.f, `max` −1 |
+| A finishes B | B.s → A.s, `min` 1; B.f → A.f, [0, 0] |
+| A equals B | A.s → B.s, [0, 0]; A.f → B.f, [0, 0] |
+
+The six inverses swap A and B, and "after" is "before" inverted. The relation kind `during` keeps its own meaning (the start
+inside the exposure, plus a grace) and is not Allen's. A minimum overlap is not a convex constraint and is not expressible.
+
+**A switch between two steps of one concept can bind one course twice.** Two steps may bind the same event, and an ongoing
+course's end can be at its start, so "A meets C" with A and C both "an anti-seizure drug" is `possible` for every patient with
+one ongoing course. Use two different medicines for a switch.
+
 ## The store's clock
 
 The converter (`demos/mockups/store_parity.py`) is not public, so `match` takes this form:
@@ -73,7 +121,8 @@ The converter (`demos/mockups/store_parity.py`) is not public, so `match` takes 
   - relation `min`, `max` and `grace` (`to_micros`, `store_parity.py:94-105`);
   - relaxation `max` and `grace`;
   - a count's `within.span`;
-  - a relative condition's `baseline.within` (`conditions_micros`, `store_parity.py:108-120`).
+  - a relative condition's `baseline.within` (`conditions_micros`, `store_parity.py:108-120`);
+  - a step's `duration` bounds (`min`, `max`; 1.2.0).
 - Everything else is unchanged.
 - `index`, `index_anchor` and `partial` belong to the mockup server and have no facade form in 1.0.
 
