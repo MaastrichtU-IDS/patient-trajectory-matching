@@ -1111,7 +1111,11 @@ def _point_forest(step_ids, adjacency, domains, unary, binary, times):
         for e in domains[s]:
             lo, hi = times.dom[e.sv]
             for c in unary[s]:
-                if c.x[0] not in ANCHORS and c.y[0] not in ANCHORS:  # W5: a duration, the constant lo <= 0 <= hi on a point, which the domain filter applies
+                if c.x[0] not in ANCHORS and c.y[0] not in ANCHORS:
+                    # W5: a duration (a one-step constraint naming no anchor). Unreachable while the restriction holds: its step
+                    # is end-read, so it binds only events with an end of their own, and this programme runs only when every
+                    # candidate is a point. A skip, not an assert, so that a broken restriction (S1's `points_kept` plant)
+                    # gives a wrong answer for the differential and the worlds check to catch, not a crash.
                     continue
                 if c.x[0] in ANCHORS:  # t - anchor in [lo, hi]
                     a = times.window['start'] if c.x[0] == 'START' else times.window['end']
