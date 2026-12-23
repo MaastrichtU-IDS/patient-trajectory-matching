@@ -47,6 +47,11 @@ Pre-freeze corrections (the coordinator's record, 2026-12-23):
   derived requests, takes unindexed ones first, and part-checks a simplified request without its block; (iii) c1's probe was
   vacuous (a relation to an end is implied in time; only the restriction shows a drop): it now targets a step whose only end read
   is H -> its end.
+- STOP 7 (development inputs): S6 names two differences re-coding makes by design, not barred: the same complete `none` proved by
+  the candidate filter on S'' only (the prune reads a with-end name through its base summaries), and end-read steps uncovered on S''
+  only (coverage reads base concepts, points included). S5 (iii) also writes min 0 into a duration without one; S5 (iv) also asks a
+  boundary twin (a B start at or just past A's end + grace). B1 reads a step listing alternatives as never anchor-identical (d61's
+  pair lookup cannot hash a list). L2 lists a request refused like its start twin instead of barring it.
 """
 from __future__ import annotations
 
@@ -2172,6 +2177,8 @@ def with_zero_duration(query):
     for s in q['steps']:
         if s['id'] in ends and 'duration' not in s:
             s['duration'] = {'min': 0}
+        elif 'duration' in s and 'min' not in s['duration']:
+            s['duration'] = {'min': 0, **s['duration']}       # a duration's absent min is 0: writing it changes nothing
     return q
 
 
@@ -2194,8 +2201,9 @@ def metamorphic_cohort(cohort, tally, fails, examples):
         tally['(i) requests asked with explicit starts'] += 1
         if other is None or other['results'] != answer['results'] or other.get('counts') != answer.get('counts'):
             fail('(i) explicit "start" points change the answer', case, None)
-        # (iii) a duration {min: 0} on each end-read step without one: identical
-        if any('duration' not in s for s in spec['query']['steps'] if s['id'] in ended_of(spec['query'])):
+        # (iii) a duration {min: 0} on each end-read step without one, and min 0 written into each duration without a min: identical
+        if any('duration' not in s for s in spec['query']['steps'] if s['id'] in ended_of(spec['query'])) or \
+                any('min' not in s.get('duration', {'min': 0}) for s in spec['query']['steps']):
             zero, _ = served_safely(cohort, {**spec, 'query': with_zero_duration(spec['query'])}, fails, examples, case['name'] + ' [iii]')
             tally['(iii) requests asked'] += 1
             if zero is None or zero['results'] != answer['results'] or zero.get('counts') != answer.get('counts'):
@@ -2229,7 +2237,7 @@ def during_pairs(label, cases, tally, fails, examples):
     """S5(iv), engine level: S1's draws (`random_case`, then `with_w5`) holding a `during` from A to B, the events with no end of the A
     concept, or of a concept A widens to, dropped from the patient (so every event that can bind A has an end); `during(A, B, g)` against the pair `after(A start ->
     B start, min 0)` and `after(A end -> B start, max g)`, an `extend_grace` read as the pair's `extend_max`: status, binding and
-    relaxations equal."""
+    relaxations equal; on the patient and on its boundary twin (`grace_edge`: a B start just at or just past an A end + g)."""
     T = code('patterns.test_trajectory_graph')
     TG = tg()
     rng = random.Random(f'w5/s5iv/{label}')
@@ -2253,20 +2261,49 @@ def during_pairs(label, cases, tally, fails, examples):
         for x in twin['relaxations']:
             if x.get('kind') == 'extend_grace' and x.get('relation') == r0['id']:
                 x.update(kind='extend_max', relation=r0['id'] + ':end', max=x.pop('grace'))
-        try:
-            a, b = TG.match(q, patient), TG.match(twin, patient)
-        except ValueError as error:
-            fails['(iv) refused'] += 1
-            examples.append(['engine', k, '(iv) refused', refusal_of(error)])
-            continue
-        if 'SEARCH_BUDGET_EXHAUSTED' in (a.get('reason'), b.get('reason')):
-            tally['(iv) skipped: budget-unresolved'] += 1
-            continue
-        tally['(iv) patients compared'] += 1
-        if T.differential_view(a) != T.differential_view(b):
-            fails['(iv) during differs from its start-and-end pair'] += 1
-            if len(examples) < 30:
-                examples.append(['engine', k, '(iv)', T.differential_view(a), T.differential_view(b), q, patient])
+        for which, pat in (('', patient), (' (boundary)', grace_edge(random.Random(f'w5/s5iv-edge/{label}/{k}'), patient, drop,
+                                                                       carriers(next(s for s in q['steps'] if s['id'] == r0['to'])['concept']),
+                                                                       r0.get('grace', 0)))):
+            if pat is None:
+                continue
+            try:
+                a, b = TG.match(q, pat), TG.match(twin, pat)
+            except ValueError as error:
+                fails['(iv) refused'] += 1
+                examples.append(['engine', k, '(iv) refused' + which, refusal_of(error)])
+                continue
+            if 'SEARCH_BUDGET_EXHAUSTED' in (a.get('reason'), b.get('reason')):
+                tally['(iv) skipped: budget-unresolved'] += 1
+                continue
+            tally['(iv) patients compared' + which] += 1
+            if T.differential_view(a) != T.differential_view(b):
+                fails['(iv) during differs from its start-and-end pair'] += 1
+                if len(examples) < 30:
+                    examples.append(['engine', k, '(iv)' + which, T.differential_view(a), T.differential_view(b), q, pat])
+
+
+def grace_edge(rng, patient, a_concepts, b_concepts, grace):
+    """S5(iv)'s boundary patient: an event that can bind A gets a certain end x, and another event carrying B's concept starts at
+    exactly x + grace + 1 (just outside the grace) or x + grace (just inside), so an off-by-one in the grace shows. None when no such
+    pair, or when any event names a shared variable."""
+    if any(k.endswith('_var') for e in patient['events'] for k in e):
+        return None
+    out = copy.deepcopy(patient)
+    froms = [e for e in out['events'] if 'end' in e and set(e['concepts']) & a_concepts]
+    if not froms:
+        return None
+    a = rng.choice(froms)
+    tos = [e for e in out['events'] if e is not a and set(e['concepts']) & b_concepts]
+    if not tos:
+        return None
+    b = rng.choice(tos)
+    x = max(a['end'][0], a['start'][1])
+    a['end'] = [x, x]
+    v = x + grace + rng.choice((1, 1, 0))
+    b['start'] = [v, v]
+    if 'end' in b and b['end'][0] < v:
+        b['end'] = [v, None if b['end'][1] is None else max(v, b['end'][1])]
+    return out
 
 
 def metamorphic(args):
@@ -2455,6 +2492,19 @@ def differential_cohort(name, path, per_route, tally, fails, examples, node, tmp
                 if any(x.get(k) != y.get(k) for k in S6_KEYS):
                     if 'not_comparable' in (x['status'], y['status']) and x.get('reason') != y.get('reason'):
                         tally['not_comparable differences named (re-coding removed a source\'s last record of the concept)'] += 1
+                        continue
+                    extra = set(y.get('uncovered_steps') or ()) - set(x.get('uncovered_steps') or ())
+                    if ([k for k in S6_KEYS if x.get(k) != y.get(k)] == ['uncovered_steps'] and extra and extra <= ended_of(query)
+                            and set(x.get('uncovered_steps') or ()) <= set(y['uncovered_steps'])):
+                        # coverage reads an end-read step by its base concepts (S3), points included: on S'' a source whose
+                        # only records of the concept were the re-coded points no longer covers it
+                        tally['uncovered on S\'\' only, end-read steps (re-coding removed a source\'s points of the concept)'] += 1
+                        continue
+                    if ([k for k in S6_KEYS if x.get(k) != y.get(k)] == ['reason'] and x['status'] == 'none'
+                            and x.get('reason') is None and y.get('reason') == 'FILTERED'):
+                        # the same complete `none`, proved on S'' by the candidate filter: the prune reads a with-end name through
+                        # its base concepts' summaries (conservative), and S'' no longer has the re-coded points they counted
+                        tally['none on both, FILTERED on S\'\' only (the prune\'s base summary counted the re-coded points)'] += 1
                         continue
                     fails['the request on S differs from the same request on S\'\''] += 1
                     if len(examples) < 20:
@@ -2824,9 +2874,18 @@ def unchanged(args):
             paths = {name: str(served.store.cohort_path) for name, served, _ in items}
             total = 0
             budgets = (('own_budget', None),) if reduced else (('own_budget', None), ('hosted_budget', HOSTED_SEARCH_BUDGET))
+            from unittest import mock
+            real_anchor = d61.anchor_steps
+
+            def anchor_steps(query, conditions, hidden):
+                # W4's alternatives requests list concepts, which d61's anchor-identical reading (a pair lookup) cannot hash; a
+                # step listing alternatives is never anchor-identical (c2 needs H's own concept), so it is read as a tuple
+                steps = [{**st, 'concept': tuple(st['concept'])} if type(st['concept']) is list else st for st in query['steps']]
+                return real_anchor({**query, 'steps': steps}, conditions, hidden)
             for key, budget in budgets:
                 digests = d61.base_digests(base_root, {name: cases for name, _, cases in items}, paths, budget)
-                report[key] = d61.unchanged_of(items, digests, budget)
+                with mock.patch.object(d61, 'anchor_steps', anchor_steps):
+                    report[key] = d61.unchanged_of(items, digests, budget)
                 total += report[key]['failure_total']
             report['names_in_tables'] = {name: names_in_tables(served.store._wait()) for name, served, _ in census.items}
         finally:

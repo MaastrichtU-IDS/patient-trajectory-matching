@@ -692,6 +692,17 @@ class SpeedTests(unittest.TestCase):
         l2 = wm.l2_of(e, {'l2': {'g | partial': [[40, 201.5, 160]] * 3}}, {'g | partial': {'min': 100}}, wm.K_G)
         self.assertEqual(l2['rows']['g | partial']['partial_ms_median'], 160)
 
+    def test_s5_writes_an_absent_min_and_builds_a_grace_boundary_twin(self):
+        q = {'steps': [{'id': 'A', 'concept': 'x', 'duration': {'max': 90}}, {'id': 'B', 'concept': 'y'}], 'relations': []}
+        self.assertEqual(wm.with_zero_duration(q)['steps'][0]['duration'], {'min': 0, 'max': 90})
+        p = {'events': [{'id': 'a', 'concepts': ['x'], 'start': [1, 3], 'end': [10, 20]}, {'id': 'b', 'concepts': ['y'], 'start': [50, 50]}]}
+        out = wm.grace_edge(random.Random(3), p, {'x'}, {'y'}, 5)
+        a, b = out['events']
+        self.assertEqual(a['end'], [10, 10])
+        self.assertIn(b['start'][0] - 10, (5, 6))
+        self.assertEqual(p['events'][0]['end'], [10, 20])                     # the patient given is not changed
+        self.assertIsNone(wm.grace_edge(random.Random(3), {'events': [p['events'][0]]}, {'x'}, {'y'}, 5))
+
     def test_a_request_refused_like_its_start_twin_is_listed_not_barred(self):
         yard = {'p': {'base': None, 'branch': None, 'min': None}, 'd': {'base': 50, 'branch': 50, 'min': 50}}
         l2 = wm.l2_of(self.E, {'l2': {'p': [None] * 3, 'd': [None] * 3}}, yard, wm.K_G)
