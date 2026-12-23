@@ -638,5 +638,58 @@ class IndependenceTests(unittest.TestCase):
         self.assertEqual(missing, [])
 
 
+# W5 (review-core-1, finding 1): the streams group W draws, digested at 41eb70b. `s1_case` (w4-reference) reaches
+# `random_case` with intervals off 40% of the time and `proper_case` 30%; w4-worlds draws through d52's tiny patients and
+# periods, d61's `worlds_base` and `with_alternatives_drawn`. A W5 edit that moves any of them fails here, not in B2.
+GROUP_W_STREAMS_41EB70B = {
+    's1_case': '36ea4a388ac730de353c6b2b44b933bd017c94dfcae5755600fbe3f05e36fd7d',
+    'random_case_points': 'ea6e769246ff1384065892faffa8b8d17067f602de2b25efa9f57837f5046662',
+    'proper_case': '2446d480b981678c8323af5fbb7cc09831b927dd670fa73345cecd7f176d7003',
+    'worlds': '3ab8c03513e1134e2bacfc2cab12c8a553c4d16d4c164d68c7705e371e961d60',
+}
+
+
+def group_w_stream_digests(n=100):
+    """{stream: sha256} over draws from non-ruled string seeds, each ending with the rng's next value."""
+    import hashlib
+    import random
+    from patterns import test_trajectory_graph as T
+    import d52_measure as d52
+    import d61_measure as d61
+    out = {}
+    h = hashlib.sha256()
+    rng = random.Random('w5/pin/s1_case')
+    for _ in range(3 * n):
+        h.update(json.dumps(wm.s1_case(rng), sort_keys=True).encode())
+    h.update(repr(rng.random()).encode())
+    out['s1_case'] = h.hexdigest()
+    for name, draw in (('random_case_points', lambda rng, s: T.random_case(rng, s, False)), ('proper_case', T.proper_case)):
+        h = hashlib.sha256()
+        for shape in ('chain', 'tree', 'graph'):
+            for seed in range(n // 2):
+                rng = random.Random(f'w5/pin/{name}/{shape}/{seed}')
+                h.update(json.dumps([draw(rng, shape), rng.random()], sort_keys=True).encode())
+        out[name] = h.hexdigest()
+    h = hashlib.sha256()
+    for k in range(4):
+        rng = random.Random(f'w5/pin/worlds/{k}')
+        ingest, statics = d52.tiny_ingest(rng, f'{k}', 30, k % 4 == 3)
+        d61.augment_measurements(random.Random(f'w5/pin/worlds-v/{k}'), ingest)
+        h.update(json.dumps([ingest, statics], sort_keys=True, default=str).encode())
+        for _ in range(20):
+            shape, start, end, hsteps = d52.tiny_spec(rng, k % 4 == 3)
+            query, conditions, _ = d61.worlds_base(rng, rng.random() < 0.5, hsteps)
+            listed = wm.with_alternatives_drawn(rng, query, conditions)
+            h.update(json.dumps([shape, start, end, hsteps, query, conditions, listed], sort_keys=True, default=str).encode())
+        h.update(repr(rng.random()).encode())
+    out['worlds'] = h.hexdigest()
+    return out
+
+
+class GroupWStreamTests(unittest.TestCase):
+    def test_the_streams_group_w_draws_are_unchanged_since_41eb70b(self):
+        self.assertEqual(group_w_stream_digests(), GROUP_W_STREAMS_41EB70B)
+
+
 if __name__ == '__main__':
     unittest.main()
