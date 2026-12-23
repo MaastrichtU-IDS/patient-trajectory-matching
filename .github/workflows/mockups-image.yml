@@ -321,6 +321,108 @@ jobs:
           assert all(store['snapshot_id'] in cmd for cmd in cmds.values()), ('M1 (1) after the rotation', cmds)
           print('M1: every check passed')
           PY
+          # W5 M1 (plan 5), after W4's: (1) every match worker is still pinned to the server's snapshot; (3) the four stated templates
+          # and the four W5 shapes (`w5_rule_requests.cjs --set hosted`: Sequence "after it stops", Tree with a duration, Graph with an
+          # end point, asked with and without `partial: true`, and the switch between two different medicines) are posted in two
+          # rounds, the active worker rotated between them by W4's kill, then every worker is at or under 360 MiB VmPeak; (4) each W5
+          # shape answers 200 and its digest (`w4_measure.answer_digest`) equals the in-process one in verification/w5-speed-report.json
+          # (`hosted_digests`); Graph with an end point and `partial: true` answers 200, never MATCH_TIME_LIMIT, its main digest
+          # compared and its partial digest (`d61_measure.partial_digest`) unless it stopped; (5) one request per new store refusal
+          # (`w5_measure.m1_refusals`) answers 400 with its code and `by`; (6) W4's 6-step kill shape stays as it is (503
+          # MATCH_TIME_LIMIT, then 200): W5 adds no shape the caps refuse first. Until the ruled run writes the speed report, (4)
+          # fails by name.
+          node demos/mockups/w5_rule_requests.cjs --cohort cohort.json --set hosted > hosted5.json
+          NAME="$name" python3 - <<'PY'
+          import json, os, subprocess, sys, time, urllib.error, urllib.request
+          sys.path.insert(0, 'tools')
+          import w4_measure as w4
+          import w5_measure as w5
+          from d61_measure import partial_digest, strip_partial
+          name = os.environ['NAME']
+          def post(body):
+              request = urllib.request.Request('http://localhost:8080/api/trajectory-store/match', json.dumps(body).encode(),
+                                               {'Content-Type': 'application/json'})
+              try:
+                  with urllib.request.urlopen(request, timeout=60) as response:
+                      return response.status, json.load(response)
+              except urllib.error.HTTPError as error:
+                  return error.code, json.load(error)
+          def get(path):
+              with urllib.request.urlopen('http://localhost:8080' + path, timeout=60) as response:
+                  return json.load(response)
+          def workers():
+              text = subprocess.run(['docker', 'exec', name, 'sh', '-c', 'for p in /proc/[0-9]*; do [ -r "$p/cmdline" ] || continue; '
+                                     'c=$(tr "\\000" " " < "$p/cmdline"); case "$c" in *match_worker*) case "$c" in *--store-query*) ;; '
+                                     '*) echo "${p#/proc/} $c"; v=$(grep -E "^VmPeak:" "$p/status" | tr -s " " | cut -d" " -f2); '
+                                     'echo "VmPeak ${p#/proc/} $v";; esac;; esac; done'], check=True, capture_output=True, text=True).stdout
+              cmds, peaks = {}, {}
+              for line in text.splitlines():
+                  if line.startswith('VmPeak '):
+                      _, pid, kb = line.split(' ', 2)
+                      peaks[int(pid)] = int(kb) // 1024 if kb.strip().isdigit() else None
+                  else:
+                      pid, _, cmd = line.partition(' ')
+                      cmds[int(pid)] = cmd
+              return cmds, peaks
+          spec = lambda c: {k: c[k] for k in ('query', 'conditions', 'windows', 'index', 'index_anchor') if c.get(k) is not None}
+          store = get('/api/trajectory-store/status')
+          cmds, _ = workers()
+          assert len(cmds) >= 2 and all(store['snapshot_id'] in cmd for cmd in cmds.values()), ('W5 M1 (1)', store['snapshot_id'], cmds)
+          templates = [c for c in json.load(open('templates.json'))['cases'] if c['name'].endswith('stated findings')]
+          hosted = {c['name']: c for c in json.load(open('hosted5.json'))['cases']}
+          assert len(templates) == 4 and sorted(hosted) == sorted(w5.HOSTED_W5), ('W5 M1 (3)', len(templates), sorted(hosted))
+          speed_report = 'verification/w5-speed-report.json'
+          assert os.path.isfile(speed_report), 'W5 M1 (4): ' + speed_report + ' is missing: the ruled run writes it; until then this step fails'
+          recorded = json.load(open(speed_report))['hosted_digests']['shapes']
+          windows = templates[0]['windows']
+          killer = w4.adversarial_request(windows, steps=6, relaxations=5)       # (6): W4's kill shape, within the hosted caps
+          answers, stops, problems = {}, [], []
+          for round_ in (1, 2):
+              for c in templates:
+                  status, answer = post(spec(c))
+                  if status != 200 or not answer.get('results'):
+                      problems.append(('W5 M1 (3) template', round_, c['name'], status, str(answer)[:200]))
+              for n in w5.HOSTED_W5:
+                  status, answer = post(spec(hosted[n]))
+                  if status != 200 or not answer.get('results'):
+                      problems.append(('W5 M1 (4) shape', round_, n, status, str(answer)[:200]))
+                      continue
+                  answers[(round_, n)] = answer
+              status, answer = post({**spec(hosted[w5.GRAPH_END]), 'partial': True})
+              if status != 200 or answer.get('error') == 'MATCH_TIME_LIMIT' or 'partial_counts' not in answer:
+                  problems.append(('W5 M1 (4) Graph with an end point and partial', round_, status, str(answer)[:200]))
+              else:
+                  answers[(round_, 'partial')] = answer
+                  stops.append((round_, answer.get('partial_stopped'), answer.get('partial_stopped_level'), answer.get('partial_ms')))
+              if round_ == 1:          # (6) and the rotation: the kill, then the next request answered by the spare
+                  status, answer = post(killer)
+                  if (status, answer.get('error')) != (503, 'MATCH_TIME_LIMIT'):
+                      problems.append(('W5 M1 (6) the kill', status, str(answer)[:200]))
+                  status, answer = post(spec(templates[0]))
+                  if status != 200:
+                      problems.append(('W5 M1 (6) the request after the kill', status, str(answer)[:200]))
+                  time.sleep(5)
+          for (round_, n), answer in sorted(answers.items(), key=str):
+              if n == 'partial':
+                  key = w5.GRAPH_END + ' | partial'
+                  if w4.answer_digest(strip_partial(answer)) != recorded[key]['main_digest']:
+                      problems.append(('W5 M1 (4) Graph with an end point and partial: the main answer differs from the in-process one', round_))
+                  if not answer.get('partial_stopped') and partial_digest(answer) != recorded[key]['digest']:
+                      problems.append(('W5 M1 (4) Graph with an end point and partial: the partial differs from the in-process one', round_))
+              elif w4.answer_digest(answer) != recorded[n]['digest']:
+                  problems.append(('W5 M1 (4) the hosted answer differs from the in-process one', round_, n))
+          for code, (body, want, by) in w5.m1_refusals(windows).items():
+              status, answer = post(body)
+              if (status, answer.get('error', '').split(':')[0], answer.get('by')) != (400, want, by):
+                  problems.append(('W5 M1 (5)', code, status, answer))
+          cmds, peaks = workers()
+          print('W5 M1 Graph with an end point and partial: (round, partial_stopped, level, partial_ms)', stops)
+          print('W5 M1 workers VmPeak (MiB):', peaks)
+          assert not problems, problems
+          assert len(peaks) >= 2 and all(v is not None and v <= 360 for v in peaks.values()), ('W5 M1 (3): a worker VmPeak above 360 MiB', peaks)
+          assert all(store['snapshot_id'] in cmd for cmd in cmds.values()), ('W5 M1 (1) after the rotation', cmds)
+          print('W5 M1: every check passed')
+          PY
           docker exec "$name" env | grep -E '^PTM_MATCH_WORKER_MAX_MIB=' || echo "PTM_MATCH_WORKER_MAX_MIB unset (server default)"
           curl -sS localhost:8080/api/trajectory-store/status | python3 -c "import json,sys; d=json.load(sys.stdin); print('trajectory store:', {k: d.get(k) for k in ('available', 'mention_link', 'mention_time', 'patients', 'built_s')})" || true
           curl -fsS localhost:8080/api/datasets | python3 -c "import json,sys; d=json.load(sys.stdin); assert [x['id'] for x in d['datasets']]==['synthetic-paediatric-rare'], d; assert not d['caller']['owner'], d"

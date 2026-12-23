@@ -158,6 +158,19 @@ PRODUCERS = {
     'verification/w4-speed-report.json': {'entries': ['tools/w4_measure.py'], 'how': 'table (W4: REPORTS, one per subcommand)', 'path_template': 'verification/w4-{k}-report.json', 'profile_template': 'w4-{k}-1.0'},
     'verification/w4-unchanged-report.json': {'entries': ['tools/w4_measure.py'], 'how': 'table (W4: REPORTS, one per subcommand)', 'path_template': 'verification/w4-{k}-report.json', 'profile_template': 'w4-{k}-1.0'},
     'verification/w4-worlds-report.json': {'entries': ['tools/w4_measure.py'], 'how': 'table (W4: REPORTS, one per subcommand)', 'path_template': 'verification/w4-{k}-report.json', 'profile_template': 'w4-{k}-1.0'},
+    'verification/w5-census-report.json': {'entries': ['tools/w5_measure.py'], 'how': 'table (W5: REPORTS, one per subcommand; U1 and U2 in census)', 'path_template': 'verification/w5-{k}-report.json', 'profile_template': 'w5-{k}-1.0'},
+    'verification/w5-coverage-report.json': {'entries': ['tools/w5_measure.py'], 'how': 'table (W5: REPORTS, one per subcommand; U1 and U2 in census)', 'path_template': 'verification/w5-{k}-report.json', 'profile_template': 'w5-{k}-1.0'},
+    'verification/w5-defects-report.json': {'entries': ['tools/w5_measure.py'], 'how': 'table (W5: REPORTS, one per subcommand; U1 and U2 in census)', 'path_template': 'verification/w5-{k}-report.json', 'profile_template': 'w5-{k}-1.0'},
+    'verification/w5-differential-report.json': {'entries': ['tools/w5_measure.py'], 'how': 'table (W5: REPORTS, one per subcommand; U1 and U2 in census)', 'path_template': 'verification/w5-{k}-report.json', 'profile_template': 'w5-{k}-1.0'},
+    'verification/w5-metamorphic-report.json': {'entries': ['tools/w5_measure.py'], 'how': 'table (W5: REPORTS, one per subcommand; U1 and U2 in census)', 'path_template': 'verification/w5-{k}-report.json', 'profile_template': 'w5-{k}-1.0'},
+    'verification/w5-pruning-report.json': {'entries': ['tools/w5_measure.py'], 'how': 'table (W5: REPORTS, one per subcommand; U1 and U2 in census)', 'path_template': 'verification/w5-{k}-report.json', 'profile_template': 'w5-{k}-1.0'},
+    'verification/w5-reference-report.json': {'entries': ['tools/w5_measure.py'], 'how': 'table (W5: REPORTS, one per subcommand; U1 and U2 in census)', 'path_template': 'verification/w5-{k}-report.json', 'profile_template': 'w5-{k}-1.0'},
+    'verification/w5-regeneration-report.json': {'entries': ['tools/w5_measure.py'], 'how': 'table (W5: REPORTS, one per subcommand; U1 and U2 in census)', 'path_template': 'verification/w5-{k}-report.json', 'profile_template': 'w5-{k}-1.0'},
+    'verification/w5-served-report.json': {'entries': ['tools/w5_measure.py'], 'how': 'table (W5: REPORTS, one per subcommand; U1 and U2 in census)', 'path_template': 'verification/w5-{k}-report.json', 'profile_template': 'w5-{k}-1.0'},
+    'verification/w5-speed-report.json': {'entries': ['tools/w5_measure.py'], 'how': 'table (W5: REPORTS, one per subcommand; U1 and U2 in census)', 'path_template': 'verification/w5-{k}-report.json', 'profile_template': 'w5-{k}-1.0'},
+    'verification/w5-stress-report.json': {'entries': ['tools/w5_measure.py'], 'how': 'table (W5: REPORTS, one per subcommand; U1 and U2 in census)', 'path_template': 'verification/w5-{k}-report.json', 'profile_template': 'w5-{k}-1.0'},
+    'verification/w5-unchanged-report.json': {'entries': ['tools/w5_measure.py'], 'how': 'table (W5: REPORTS, one per subcommand; U1 and U2 in census)', 'path_template': 'verification/w5-{k}-report.json', 'profile_template': 'w5-{k}-1.0'},
+    'verification/w5-worlds-report.json': {'entries': ['tools/w5_measure.py'], 'how': 'table (W5: REPORTS, one per subcommand; U1 and U2 in census)', 'path_template': 'verification/w5-{k}-report.json', 'profile_template': 'w5-{k}-1.0'},
 }
 
 # Rule 2: the bound reports with no producer in the tree, exactly these two.

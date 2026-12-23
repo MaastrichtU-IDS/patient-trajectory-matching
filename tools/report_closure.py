@@ -72,6 +72,14 @@ DYNAMIC = {
                                 'patterns/test_gene_steps.py', 'patterns/test_trajectory_graph.py', 'patterns/trajectory_graph.py',
                                 'patterns/trajectory_graph_reference.py', 'patterns/trajectory_graph_worlds.py',
                                 'tools/e0_measure.py'],
+    # W5's rule tool loads the code under test by name at run time (`code(name)`, every call with a literal name; the plants'
+    # loop over three literal names included).
+    'tools/w5_measure.py:212': ['demos/mockups/index_hull.py', 'demos/mockups/index_simplify.py', 'demos/mockups/store_parity.py',
+                                'demos/mockups/store_trajectory.py', 'patterns/api.py', 'patterns/execution_store.py',
+                                'patterns/store_conditions.py', 'patterns/store_conditions_coded.py', 'patterns/store_conditions_counts.py',
+                                'patterns/store_conditions_gene.py', 'patterns/store_conditions_relative.py', 'patterns/store_partial.py',
+                                'patterns/test_gene_steps.py', 'patterns/test_trajectory_graph.py', 'patterns/trajectory_graph.py',
+                                'patterns/trajectory_graph_reference.py', 'patterns/trajectory_graph_worlds.py', 'tools/e0_measure.py'],
     # The trajectory-graph test loads its pre-kernel fixture by its path.
     'patterns/test_trajectory_graph.py:908': ['patterns/fixtures/trajectory_graph_before_kernel.py'],
 }
