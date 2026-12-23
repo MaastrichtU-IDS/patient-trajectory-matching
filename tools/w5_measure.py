@@ -2940,7 +2940,11 @@ def m1_refusals(windows):
 # C2's planted miss: the page's own matcher reads a stop as a start. The swaps are written against the page's compile once it
 # exists (W5's page commit); the preload writes `W5_PLANT_MARKER` when every swap applied, so that a swap no longer matching is
 # a crash of the plant (not caught), never a catch by an error.
-PAGE_STOP_AS_START_SWAPS = []
+PAGE_STOP_AS_START_SWAPS = [
+    # the page's matcher (app.js, the `after` edge's constraint): a stop on either side read as the step's start
+    ["C(ref(e.from, edgePoint(e, 'from') === 'end' ? 'f' : 's'), ref(e.to, edgePoint(e, 'to') === 'end' ? 'f' : 's'),",
+     "C(ref(e.from, 's'), ref(e.to, 's'),"],
+]
 PAGE_STOP_AS_START = r"""
 // w5_measure --plant page_stop_as_start: the page's own matcher reads a stop as a start (C2's planted miss).
 const fs = require('fs');
