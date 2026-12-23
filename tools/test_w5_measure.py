@@ -692,6 +692,16 @@ class SpeedTests(unittest.TestCase):
         l2 = wm.l2_of(e, {'l2': {'g | partial': [[40, 201.5, 160]] * 3}}, {'g | partial': {'min': 100}}, wm.K_G)
         self.assertEqual(l2['rows']['g | partial']['partial_ms_median'], 160)
 
+    def test_a_request_refused_like_its_start_twin_is_listed_not_barred(self):
+        yard = {'p': {'base': None, 'branch': None, 'min': None}, 'd': {'base': 50, 'branch': 50, 'min': 50}}
+        l2 = wm.l2_of(self.E, {'l2': {'p': [None] * 3, 'd': [None] * 3}}, yard, wm.K_G)
+        self.assertEqual(l2['refused_as_their_start_twin (not barred)'], ['p'])
+        self.assertEqual(l2['refused_untimed'], ['d'])                 # its twin answered: W5's refusal, a failure
+        self.assertFalse(wm.l2_bars(l2)['L2_every_request_timed'])
+        ok = wm.l2_of(self.E[:1], {'l2': {'p': [None] * 3}}, yard, wm.K_G)
+        self.assertEqual((ok['requests'], ok['refused_untimed']), (0, []))
+        self.assertTrue(all(v is not False for v in wm.l2_bars(ok).values()))
+
     def test_the_plant_is_shown_per_class_only_by_a_member_passing_unplanted_and_failing_planted(self):
         yard = {'p': {'min': 10}, 'd': {'min': 50}}
         plain = wm.l2_of(self.E, {'l2': {'p': self.times(12), 'd': self.times(60)}}, yard)

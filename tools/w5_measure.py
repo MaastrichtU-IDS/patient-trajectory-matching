@@ -3424,13 +3424,18 @@ def l2_of(entries, extra, yardstick, k_g=None):
     """L2 per request: (a) the median main elapsed_ms at most 190 ms; (b) the median timed value (the call's wall time, sub-millisecond)
     at most k_g x its twin's
     min(merge base, branch) median, k_g by the request's class (`K_G`; without it, (b) is reported, not barred, with each class's
-    proposed k_g = 1.5 x its largest ratio). A refused request (untimed) fails. Empty classes are reported as empty."""
-    rows, by_class = {}, {g: [] for g in L2_CLASSES}
+    proposed k_g = 1.5 x its largest ratio). A refused request (untimed) fails, unless its start twin is refused alike on both trees
+    (a refusal W5 does not add, as S2 and C1 read it: listed, not barred; STOP 7 found 40, the page's "diary rises x1" and narrowing
+    value sweeps). Empty classes are reported as empty."""
+    rows, by_class, alike = {}, {g: [] for g in L2_CLASSES}, []
     for e in entries:
         name = e['name']
         values = extra['l2'].get(name)
         med_main, med = _median(values, 0), _median(values, 1)
         y = yardstick.get(name) or {}
+        if med is None and y.get('min') is None:      # refused, and its start twin refused alike on both trees: not W5's refusal
+            alike.append(name)
+            continue
         ratio = round(med / y['min'], 3) if med is not None and y.get('min') else None
         g = class_of(e)
         row = {'class': g, 'median_ms': med_main, 'timed_median_ms': med, 'p95_ms': w4.percentile([v[0] for v in values or [] if v], 0.95),
@@ -3461,7 +3466,8 @@ def l2_of(entries, extra, yardstick, k_g=None):
     return {'requests': len(rows), 'bar_ms': L2_BAR_MS, 'k_g_frozen': k_g is not None, 'classes': classes,
             'over_190_ms': over_a, 'over_k_g_times_twin': over_b if k_g is not None else [],
             'over_proposed_k_g (not barred)': over_b if k_g is None else [],
-            'refused_untimed': sorted(n for n, r in rows.items() if r['median_ms'] is None), 'rows': rows}
+            'refused_untimed': sorted(n for n, r in rows.items() if r['median_ms'] is None),
+            'refused_as_their_start_twin (not barred)': sorted(alike), 'rows': rows}
 
 
 def l2_bars(l2):
