@@ -159,7 +159,38 @@ vm.runInContext(fs.readFileSync(path.join(here, 'shared/core.js'), 'utf8') + '\n
     'a value-conditioned step beside an "or" step': {scope: 'from_start', window, freeText: 'off',
       nodes: [{id: 'A', concept: 'dravet', or: ['febrile_seizure'], occ: 'first'}, {id: 'B', concept: 'seizure_frequency', cond: 'above', param: 8}],
       edges: [{from: 'A', to: 'B', rel: 'after', min: 0, max: 60, unit: 'day'}]},
+    // W5: timing from a medicine's stop, and durations. The store binds a step whose end is read to the events that have an end
+    // (exposures, stopped or ongoing); the page's medicine candidates are courses. An ongoing course ends at the last contact or
+    // later on the page, at any time after its start in the store (the declared medication-records cause).
+    'a seizure within 30 days after carbamazepine stops': {scope: 'any', window,
+      nodes: [{id: 'A', concept: 'carbamazepine', occ: 'any'}, {id: 'B', concept: 'seizure', occ: 'any'}],
+      edges: [{from: 'A', to: 'B', rel: 'after', fromPoint: 'end', min: 0, max: 30, unit: 'day'}]},
+    'the first phenytoin stops, then a seizure within a year': {scope: 'any', window: {start: {kind: 'birth'}, end: {kind: 'age', amount: 6, unit: 'year'}},
+      nodes: [{id: 'A', concept: 'phenytoin', occ: 'first'}, {id: 'B', concept: 'seizure', occ: 'any'}],
+      edges: [{from: 'A', to: 'B', rel: 'after', fromPoint: 'end', min: 0, max: 12, unit: 'month'}]},
+    'a seizure, then carbamazepine stops': {scope: 'any', window: {start: {kind: 'birth'}, end: {kind: 'age', amount: 6, unit: 'year'}},
+      nodes: [{id: 'A', concept: 'seizure', occ: 'any'}, {id: 'B', concept: 'carbamazepine', occ: 'any'}],
+      edges: [{from: 'A', to: 'B', rel: 'after', toPoint: 'end', min: 0, max: 36, unit: 'month'}]},
+    'carbamazepine lasting at most 90 days, then a seizure': {scope: 'any', window: {start: {kind: 'birth'}, end: {kind: 'age', amount: 6, unit: 'year'}},
+      nodes: [{id: 'A', concept: 'carbamazepine', occ: 'any', lasts: {max: 90, unit: 'day'}}, {id: 'B', concept: 'seizure', occ: 'any'}],
+      edges: [{from: 'A', to: 'B', rel: 'after', min: 0, max: 36, unit: 'month'}]},
+    'an anti-seizure course lasting at least 6 months, then a seizure': {scope: 'any', window: {start: {kind: 'birth'}, end: {kind: 'age', amount: 6, unit: 'year'}},
+      nodes: [{id: 'A', concept: 'antiseizure', occ: 'any', lasts: {min: 6, unit: 'month'}}, {id: 'B', concept: 'seizure', occ: 'any'}],
+      edges: [{from: 'A', to: 'B', rel: 'after', min: 0, max: 36, unit: 'month'}]},
+    'a blocker meets (same day) lamotrigine': {scope: 'any', window: {start: {kind: 'birth'}, end: {kind: 'age', amount: 6, unit: 'year'}},
+      nodes: [{id: 'A', concept: 'sodium_channel_blocker', occ: 'any'}, {id: 'B', concept: 'lamotrigine', occ: 'any'}],
+      edges: [{from: 'A', to: 'B', rel: 'after', fromPoint: 'end', toPoint: 'start', min: 0, max: 0, unit: 'day'}]},
+    'carbamazepine before lamotrigine': {scope: 'any', window: {start: {kind: 'birth'}, end: {kind: 'age', amount: 6, unit: 'year'}},
+      nodes: [{id: 'A', concept: 'carbamazepine', occ: 'any'}, {id: 'B', concept: 'lamotrigine', occ: 'any'}],
+      edges: [{from: 'A', to: 'B', rel: 'after', fromPoint: 'end', toPoint: 'start', min: 1, max: null, unit: 'day'}]},
+    'carbamazepine or phenytoin stops, then the last seizure': {scope: 'any', window: {start: {kind: 'birth'}, end: {kind: 'age', amount: 6, unit: 'year'}},
+      nodes: [{id: 'A', concept: 'carbamazepine', or: ['phenytoin'], occ: 'any'}, {id: 'B', concept: 'seizure', occ: 'last'}],
+      edges: [{from: 'A', to: 'B', rel: 'after', fromPoint: 'end', min: -6, max: 24, unit: 'month'}]},
   };
+  var W5_CASES = ['a seizure within 30 days after carbamazepine stops', 'the first phenytoin stops, then a seizure within a year',
+    'a seizure, then carbamazepine stops', 'carbamazepine lasting at most 90 days, then a seizure',
+    'an anti-seizure course lasting at least 6 months, then a seizure', 'a blocker meets (same day) lamotrigine',
+    'carbamazepine before lamotrigine', 'carbamazepine or phenytoin stops, then the last seizure'];
   // Each case's free-text setting: the page's own default (stated findings) unless the case says otherwise.
   var withFreeText = function (name, fn) {
     const before = state.freeText;
@@ -175,12 +206,12 @@ vm.runInContext(fs.readFileSync(path.join(here, 'shared/core.js'), 'utf8') + '\n
       // (D39) and gene steps under it as the joint profile (D42) are all the translator's defaults since D49.
       const {query, conditions, windows, index} = storeRequest(def, state.freeText, pids);
       const own = (conditions || {steps: {}}).steps;
-      const wanted = {};
-      for (const n of def.nodes) wanted['step:' + n.id] = {concept: hasOr(n) ? [...new Set(stepConcepts(n))].sort() : n.concept, ...(own[n.id] && own[n.id].unit ? {condition: own[n.id]} : {}),
+      const wanted = {}, ended = storeEndRead(def);
+      for (const n of def.nodes) wanted['step:' + n.id] = {...(ended.has(n.id) ? {ended: true} : {}), concept: hasOr(n) ? [...new Set(stepConcepts(n))].sort() : n.concept, ...(own[n.id] && own[n.id].unit ? {condition: own[n.id]} : {}),
         ...(own[n.id] && own[n.id].relative ? {relative: own[n.id].relative} : {}), ...(own[n.id] && own[n.id].gene ? {gene: true} : {})};
       // D52: the hidden steps that place an event's period (the replay binds them as the store does).
       for (const st of query.steps) if (st.id.startsWith('@index_')) wanted['step:' + st.id] = {concept: st.concept};
-      for (const x of query.relaxations) if (x.kind === 'widen_concept') wanted[x.id] = {concept: x.concept};
+      for (const x of query.relaxations) if (x.kind === 'widen_concept') wanted[x.id] = {...(ended.has(x.step) ? {ended: true} : {}), concept: x.concept};
       for (const x of (conditions || {}).relaxations || []) {
         if (x.kind === 'widen_value') wanted[x.id] = {concept: byId[x.step].concept, condition: x.condition};
         else if (x.kind === 'widen_factor') wanted[x.id] = {concept: byId[x.step].concept, relative: {...own[x.step].relative, factor: x.factor}};
@@ -345,6 +376,15 @@ function causes(name, pid, pageStatus, storeResult, storeCands, pageReason, ir, 
   }
   if (anchor) out.add('index-anchor');
   return out.size ? [...out].sort() : ['UNEXPLAINED'];
+}
+
+// W5: the end-point and duration cases need the engine of feature/w5-end-points (and its store); against one without
+// `ended_steps` they are left out and said to be, and the coordinator runs this file again after the rebase.
+const W5_ENGINE = run(['-c', 'from patterns import trajectory_graph as t; print(hasattr(t, "ended_steps"))']).trim() === 'True';
+const W5_CASES = [...vm.runInContext('W5_CASES', context)];
+if (!W5_ENGINE) {
+  vm.runInContext('for (const k of W5_CASES) delete CASES[k]', context);
+  console.log(`W5 end points and durations: ${W5_CASES.length} store cases SKIPPED, the engine has no \`ended_steps\` (needs feature/w5-end-points; run after the rebase).`);
 }
 
 // The store: built once into a scratch directory.
@@ -1023,6 +1063,64 @@ const EXPECTED = {
     C047: "index-anchor+measurement-observability+record-reconciliation: page not_comparable, store none",
     C048: "coverage: page none, store not_comparable",
   },
+  // W5: end points and durations. Each difference is a declared class; the medication-records ones are the ongoing-course
+  // reading (the page ends a course still being taken at the last contact or later, the store at any time after its start).
+  "a seizure within 30 days after carbamazepine stops": {
+    C001: "index-anchor+letter-mentions+medication-records+record-reconciliation: page possible, store none",
+    C004: "index-anchor+letter-mentions+medication-records+record-reconciliation: page none, store possible",
+    C008: "index-anchor+letter-mentions+record-reconciliation: page none, store relaxed possible node:A",
+    C016: "index-anchor: page excluded, store none",
+    C023: "index-anchor+letter-mentions+medication-records+record-reconciliation: page none, store relaxed possible node:A",
+    C024: "index-anchor: page excluded, store none",
+    C036: "index-anchor+letter-mentions+medication-records+record-reconciliation: page none, store relaxed possible node:A",
+    C037: "index-anchor: page excluded, store none",
+    C038: "index-anchor+letter-mentions+medication-records+record-reconciliation: page none, store relaxed possible node:A",
+    C044: "index-anchor+letter-mentions+medication-records+record-reconciliation: page none, store relaxed possible node:A",
+    C045: "index-anchor+letter-mentions: page none, store possible",
+  },
+  "the first phenytoin stops, then a seizure within a year": {
+    C001: "letter-mentions+medication-records+record-reconciliation: page relaxed possible node:A, store none",
+    C045: "letter-mentions: page none, store relaxed possible node:A",
+  },
+  "a seizure, then carbamazepine stops": {
+    C001: "letter-mentions+medication-records+record-reconciliation: page exact, store none",
+  },
+  "carbamazepine lasting at most 90 days, then a seizure": {
+    C001: "letter-mentions+medication-records+record-reconciliation: page exact, store none",
+    C004: "letter-mentions+medication-records+record-reconciliation: page exact, store none",
+    C015: "letter-mentions+medication-records+record-reconciliation: page exact, store none",
+    C036: "letter-mentions+medication-records+record-reconciliation: page relaxed exact node:A, store none",
+  },
+  "an anti-seizure course lasting at least 6 months, then a seizure": {
+    C001: "letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C003: "letter-mentions+medication-records+record-reconciliation: page none, store possible",
+    C005: "letter-mentions+medication-records+record-reconciliation: page none, store possible",
+    C017: "letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C018: "letter-mentions+medication-records+record-reconciliation: page none, store possible",
+    C020: "letter-mentions+medication-records: page exact, store possible",
+    C022: "letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C029: "letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C030: "letter-mentions+medication-records: page exact, store possible",
+    C032: "letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C033: "letter-mentions+medication-records: page exact, store possible",
+    C034: "letter-mentions+medication-records+record-reconciliation: page none, store possible",
+    C040: "letter-mentions+medication-records: page exact, store possible",
+    C047: "letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C048: "letter-mentions+medication-records: page exact, store possible",
+  },
+  "a blocker meets (same day) lamotrigine": {
+    C001: "letter-mentions+medication-records: page relaxed possible node:B, store none",
+    C045: "letter-mentions+medication-records: page none, store relaxed possible node:B",
+  },
+  "carbamazepine before lamotrigine": {
+    C001: "letter-mentions+medication-records: page relaxed possible node:B, store none",
+    C045: "letter-mentions+medication-records: page none, store relaxed possible node:B",
+  },
+  "carbamazepine or phenytoin stops, then the last seizure": {
+    C001: "letter-mentions+medication-records+record-reconciliation: page exact, store none",
+    C015: "letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C045: "letter-mentions+record-reconciliation: page exact, store possible",
+  },
 };
 
 
@@ -1033,7 +1131,7 @@ for (const name of names) {
   // The tables come from the sandbox's realm, so compare their contents.
   if (!DEV_COHORT) assert.deepEqual(JSON.parse(JSON.stringify(found[name])), EXPECTED[name], `${name}: the differences changed`);
 }
-if (!DEV_COHORT) assert.deepEqual(Object.keys(EXPECTED).sort(), [...names].sort());
+if (!DEV_COHORT) assert.deepEqual(Object.keys(EXPECTED).filter(k => W5_ENGINE || !W5_CASES.includes(k)).sort(), [...names].sort());
 assert.ok(matched > 0, 'nothing matched in the store: the comparison would be vacuous');
 // Every cause comes from the closed list the D32 rules fix.
 const CAUSES = ['coverage', 'letter-mentions', 'record-reconciliation', 'medication-records', 'measurement-records',
@@ -1046,6 +1144,7 @@ const REFUSALS = vm.runInContext(`(() => {
   const nthDuring = {...defaultDef(), nodes: [{id: 'A', concept: 'sodium_channel_blocker', occ: 'nth', n: 2}, {id: 'B', concept: 'seizure'}],
                      edges: [{from: 'A', to: 'B', rel: 'during', grace: 0, unit: 'day'}]};
   const huge = {...defaultDef(), nodes: [{id: 'A', concept: 'seizure_frequency', cond: 'above', param: 1e21}], edges: []};
+  const stop = (nodes, edges) => ({...defaultDef(), nodes, edges});
   return {
     'rise (sequence template)': refusalOf(d('sequence'), 'present'),
     'rise (sequence template), coded only': refusalOf(d('sequence'), 'off'),
@@ -1089,6 +1188,18 @@ const REFUSALS = vm.runInContext(`(() => {
     'an "or" on a 2nd occurrence': refusalOf({...defaultDef(), nodes: [{id: 'A', concept: 'seizure', or: ['dravet'], occ: 'nth', n: 2}], edges: []}, 'off'),
     'an "or" on a medicine, first': refusalOf({...defaultDef(), nodes: [{id: 'A', concept: 'valproate', or: ['levetiracetam'], occ: 'first'}], edges: []}, 'off'),
     'an "or" on a 1st occurrence': refusalOf({...defaultDef(), nodes: [{id: 'A', concept: 'seizure', or: ['dravet'], occ: 'nth', n: 1}], edges: []}, 'off'),
+    // W5: a stop or a duration is read on a plain medicine step. The page's analyse refuses the other shapes first; the translator
+    // refuses them by name too (the 2nd start has no end in the store; a measurement, a gene or a count has no single course).
+    'a seizure after the 2nd blocker stops': refusalOf(stop([{id: 'A', concept: 'sodium_channel_blocker', occ: 'nth', n: 2}, {id: 'B', concept: 'seizure'}],
+      [{from: 'A', to: 'B', rel: 'after', fromPoint: 'end', min: 0, max: 30, unit: 'day'}]), 'off'),
+    'the 2nd blocker lasting a year': refusalOf(stop([{id: 'A', concept: 'sodium_channel_blocker', occ: 'nth', n: 2, lasts: {min: 1, unit: 'year'}}], []), 'off'),
+    'a seizure after the 1st blocker stops': refusalOf(stop([{id: 'A', concept: 'sodium_channel_blocker', occ: 'nth', n: 1}, {id: 'B', concept: 'seizure'}],
+      [{from: 'A', to: 'B', rel: 'after', fromPoint: 'end', min: 0, max: 30, unit: 'day'}]), 'off'),
+    'a stop read from a measurement': refusalOf(stop([{id: 'A', concept: 'weight', cond: 'above', param: 10}, {id: 'B', concept: 'seizure'}],
+      [{from: 'A', to: 'B', rel: 'after', fromPoint: 'end', min: 0, max: 30, unit: 'day'}]), 'off'),
+    'a duration on a count': refusalOf(stop([{id: 'A', concept: 'seizure', occ: 'count', n: 2, within: 'period', lasts: {min: 1, unit: 'day'}}], []), 'off'),
+    'a stop with an "or" on a medicine': refusalOf(stop([{id: 'A', concept: 'valproate', or: ['levetiracetam'], occ: 'first'}, {id: 'B', concept: 'seizure'}],
+      [{from: 'A', to: 'B', rel: 'after', fromPoint: 'end', min: 0, max: 30, unit: 'day'}]), 'off'),
   };
 })()`, context);
 assert.deepEqual(JSON.parse(JSON.stringify(REFUSALS)), {
@@ -1139,7 +1250,56 @@ assert.deepEqual(JSON.parse(JSON.stringify(REFUSALS)), {
   'an "or" on a 2nd occurrence': 'ALTERNATIVES_WITH_CONDITION',
   'an "or" on a medicine, first': null,
   'an "or" on a 1st occurrence': null,
+  // W5: end points and durations on plain medicine steps are translated; what the store cannot read is refused by name.
+  'a seizure after the 2nd blocker stops': 'NTH_STEP_HAS_NO_END',
+  'the 2nd blocker lasting a year': 'NTH_STEP_HAS_NO_END',
+  'a seizure after the 1st blocker stops': null,  // the 1st occurrence is the engine's first
+  'a stop read from a measurement': 'END_ON_CONDITIONED_STEP',
+  'a duration on a count': 'END_ON_CONDITIONED_STEP',
+  'a stop with an "or" on a medicine': null,
 });
+/* W5: the translator writes a stop as `from_point`/`to_point`, a duration as the step's `duration` in grid minutes, and
+   "meets (same day)" as the page's same calendar day ([0, 1439] minutes, where the server's own [0, 0] is the same instant).
+   Needs no engine. A request without these has none of the keys, and a meets edge has no relaxation to widen. */
+{
+  const W5_T = JSON.parse(JSON.stringify(vm.runInContext(`(() => {
+    const pids = [...state.patients.keys()].slice(0, 2), w = {start: {kind: 'birth'}, end: {kind: 'age', amount: 6, unit: 'year'}};
+    const req = (nodes, edges) => { const r = storeRequest({...defaultDef(), window: w, nodes, edges}, 'present', pids, {indexAnchor: false});
+      return {steps: r.query.steps, relations: r.query.relations, relaxations: r.query.relaxations}; };
+    const A = {id: 'A', concept: 'carbamazepine', occ: 'any'}, B = {id: 'B', concept: 'seizure', occ: 'any'}, L = {id: 'B', concept: 'lamotrigine', occ: 'any'};
+    return {
+      stop: req([A, B], [{from: 'A', to: 'B', rel: 'after', fromPoint: 'end', min: 0, max: 30, unit: 'day'}]),
+      toStop: req([B, {...A, id: 'C'}], [{from: 'B', to: 'C', rel: 'after', toPoint: 'end', min: 0, max: 3, unit: 'month'}]),
+      meets: req([A, L], [{from: 'A', to: 'B', rel: 'after', fromPoint: 'end', toPoint: 'start', min: 0, max: 0, unit: 'day'}]),
+      notMeets: req([A, L], [{from: 'A', to: 'B', rel: 'after', fromPoint: 'end', toPoint: 'start', min: 0, max: 1, unit: 'day'}]),
+      startToStart: req([A, L], [{from: 'A', to: 'B', rel: 'after', min: 0, max: 0, unit: 'day'}]),
+      before: req([A, L], [{from: 'A', to: 'B', rel: 'after', fromPoint: 'end', toPoint: 'start', min: 1, max: null, unit: 'day'}]),
+      lasts: req([{...A, lasts: {min: 6, max: 12, unit: 'month'}}], []),
+      lastsOne: req([{...A, lasts: {max: 90, unit: 'day'}}], []),
+      plain: req([A, B], [{from: 'A', to: 'B', rel: 'after', min: 0, max: 30, unit: 'day'}]),
+      month: toGrid(toDays(6, 'month')), year: toGrid(toDays(12, 'month')),
+    };
+  })()`, context)));
+  const rel = x => x.relations[0], day = 1440;
+  assert.equal(rel(W5_T.stop).from_point, 'end');  assert.equal('to_point' in rel(W5_T.stop), false);
+  assert.deepEqual([rel(W5_T.stop).min, rel(W5_T.stop).max], [0, 30 * day]);
+  assert.equal(rel(W5_T.toStop).to_point, 'end');  assert.equal('from_point' in rel(W5_T.toStop), false);
+  assert.deepEqual([rel(W5_T.meets).min, rel(W5_T.meets).max], [0, 1439], 'meets (same day) is [0, 1439] minutes');
+  assert.equal(rel(W5_T.meets).from_point, 'end');
+  const edgeRelax = x => x.relaxations.filter(r => r.id.startsWith('edge:'));
+  assert.deepEqual(edgeRelax(W5_T.meets), [], 'a meets edge has nothing to widen');
+  assert.equal(rel(W5_T.notMeets).max, day, 'only gaps 0 to 0 are the same day');
+  assert.equal(edgeRelax(W5_T.notMeets).length, 1, 'an end-point edge with a latest gap is relaxed as any other');
+  assert.equal(rel(W5_T.startToStart).max, 0, 'a start-to-start gap of 0 to 0 is unchanged');
+  assert.equal(rel(W5_T.before).min, day);  assert.equal('max' in rel(W5_T.before), false);
+  assert.deepEqual(W5_T.lasts.steps[0].duration, {min: W5_T.month, max: W5_T.year}, 'a duration in months is grid minutes');
+  assert.deepEqual(W5_T.lastsOne.steps[0].duration, {max: 90 * day});
+  for (const key of ['plain']) {
+    const text = JSON.stringify(W5_T[key]);
+    assert.ok(!/from_point|to_point|duration/.test(text), 'a request without a stop or a duration carries none of the keys');
+  }
+  console.log('W5 translation: a stop is from_point/to_point, a duration the step\'s grid minutes, "meets (same day)" [0, 1439]; plain requests carry none of them.');
+}
 /* D52: the index period as a hidden step (rewritten), or, for a shape the rewrite cannot write, D49's point window with
    its reason (review, S2; the page then says the anchor's uncertainty is not accounted for). */
 const POINTS = vm.runInContext(`(() => {

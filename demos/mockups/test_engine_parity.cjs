@@ -19,6 +19,11 @@ const post = body => JSON.parse(execFileSync(python, ['-c',
   "import json,sys; from patterns import trajectory_graph as t; d=json.load(sys.stdin); print(json.dumps(t.run(d['query'], d['patients'])))"],
   {cwd: root, input: JSON.stringify(body), encoding: 'utf8', maxBuffer: 1 << 28}));
 
+// W5: end points and durations need the engine of feature/w5-end-points; against an engine without `ended_steps` the END
+// trajectories below are skipped (and said to be), and the coordinator runs this file again after the rebase.
+const W5_ENGINE = execFileSync(python, ['-c', 'from patterns import trajectory_graph as t; print(hasattr(t, "ended_steps"))'],
+  {cwd: root, encoding: 'utf8'}).trim() === 'True';
+
 const stub = {addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; }};
 const context = vm.createContext({document: stub, addEventListener() {}, console, structuredClone, POST: post,
                                   DATA: fs.readFileSync(path.join(here, 'data/synthetic-paediatric-rare.json'), 'utf8')});
@@ -47,9 +52,37 @@ vm.runInContext(fs.readFileSync(path.join(here, 'shared/core.js'), 'utf8') + '\n
     'any of three, alone': {nodes: [{id: 'A', concept: 'status_epilepticus', or: ['febrile_seizure', 'dravet'], occ: 'any'}], edges: [{from: 'START', to: 'A', rel: 'after', min: 0, max: 24, unit: 'month'}]},
     'the sequence template with its blocker step as "or"': {nodes: TEMPLATES.sequence.nodes.map(n => n.id === 'B' ? {...n, or: ['stiripentol']} : n), edges: TEMPLATES.sequence.edges},
   };
-  var parity = function () {
+  // W5: timing from a medicine's stop, and durations. The page binds a step whose end is read to courses (its medicine
+  // candidates are courses), the engine to the events it is given that have an end; the two must agree. An ongoing course ends
+  // at the last contact or later on both. The cohort has stopped courses of carbamazepine, lamotrigine, phenytoin and prednisolone.
+  var seizure = id => ({id, concept: 'seizure', occ: 'any'}), med = (id, concept, extra) => ({id, concept, occ: 'any', ...extra});
+  var END = {
+    'a seizure within 30 days after carbamazepine stops': {nodes: [med('A', 'carbamazepine'), seizure('B')],
+      edges: [{from: 'A', to: 'B', rel: 'after', fromPoint: 'end', min: 0, max: 30, unit: 'day'}]},
+    'the first phenytoin stops, then a seizure within a year': {nodes: [med('A', 'phenytoin', {occ: 'first'}), seizure('B')],
+      edges: [{from: 'A', to: 'B', rel: 'after', fromPoint: 'end', min: 0, max: 12, unit: 'month'}]},
+    'a seizure, then carbamazepine stops 0 to 36 months later': {nodes: [seizure('A'), med('B', 'carbamazepine')],
+      edges: [{from: 'A', to: 'B', rel: 'after', toPoint: 'end', min: 0, max: 36, unit: 'month'}]},
+    'lamotrigine stops 0 to 24 months after carbamazepine stops': {nodes: [med('A', 'carbamazepine'), med('B', 'lamotrigine')],
+      edges: [{from: 'A', to: 'B', rel: 'after', fromPoint: 'end', toPoint: 'end', min: 0, max: 24, unit: 'month'}]},
+    'carbamazepine lasting at most 90 days, then a seizure': {nodes: [med('A', 'carbamazepine', {lasts: {max: 90, unit: 'day'}}), seizure('B')],
+      edges: [{from: 'A', to: 'B', rel: 'after', min: 0, max: 36, unit: 'month'}]},
+    'an anti-seizure course lasting at least 6 months, then a seizure': {nodes: [med('A', 'antiseizure', {lasts: {min: 6, unit: 'month'}}), seizure('B')],
+      edges: [{from: 'A', to: 'B', rel: 'after', min: 0, max: 36, unit: 'month'}]},
+    'valproate lasting 1 to 4 years': {nodes: [med('A', 'valproate', {lasts: {min: 1, max: 4, unit: 'year'}})],
+      edges: [{from: 'START', to: 'A', rel: 'after', min: 0, max: 18, unit: 'year'}]},
+    'a blocker meets (same day) lamotrigine': {nodes: [med('A', 'sodium_channel_blocker'), med('B', 'lamotrigine')],
+      edges: [{from: 'A', to: 'B', rel: 'after', fromPoint: 'end', toPoint: 'start', min: 0, max: 0, unit: 'day'}]},
+    'carbamazepine before lamotrigine': {nodes: [med('A', 'carbamazepine'), med('B', 'lamotrigine')],
+      edges: [{from: 'A', to: 'B', rel: 'after', fromPoint: 'end', toPoint: 'start', min: 1, max: null, unit: 'day'}]},
+    'carbamazepine or phenytoin stops, then the last seizure': {nodes: [med('A', 'carbamazepine', {or: ['phenytoin']}), {id: 'B', concept: 'seizure', occ: 'last'}],
+      edges: [{from: 'A', to: 'B', rel: 'after', fromPoint: 'end', min: -6, max: 24, unit: 'month'}]},
+    'an end point and a while-taking beside it': {nodes: [med('A', 'carbamazepine'), seizure('B'), med('C', 'valproate')],
+      edges: [{from: 'A', to: 'B', rel: 'after', fromPoint: 'end', min: 0, max: 12, unit: 'month'}, {from: 'C', to: 'B', rel: 'during', grace: 30, unit: 'day'}]},
+  };
+  var parity = function (withEnd) {
     const out = [];
-    const defs = [...Object.entries(TEMPLATES), ...Object.entries(HEAVY), ...Object.entries(ALTERNATIVES)].map(([name, t]) => [name, {...defaultDef(), ...clone(t)}]);
+    const defs = [...Object.entries(TEMPLATES), ...Object.entries(HEAVY), ...Object.entries(ALTERNATIVES), ...(withEnd ? Object.entries(END) : [])].map(([name, t]) => [name, {...defaultDef(), ...clone(t)}]);
     const key = x => x.status + (x.certainty ? '/' + x.certainty : '') + (x.relaxKeys ? ' ' + [...x.relaxKeys].sort().join('+') : '');
     for (const [name, def] of defs) {
       const a = analyse(def);
@@ -67,7 +100,7 @@ vm.runInContext(fs.readFileSync(path.join(here, 'shared/core.js'), 'utf8') + '\n
     return out;
   };`, context);
 
-const results = vm.runInContext('parity()', context);
+const results = vm.runInContext(`parity(${W5_ENGINE})`, context);
 let matched = 0, patients = 0;
 for (const {name, tally, diffs} of results) {
   // The arrays come from the sandbox's realm, so compare their contents, not their prototypes.
@@ -77,6 +110,13 @@ for (const {name, tally, diffs} of results) {
 }
 assert.ok(matched > 0, 'no trajectory matched anyone: the comparison would be vacuous');
 console.log(`Trajectory page: engine and in-page search agree on ${patients} patient results over ${results.length} trajectories (${matched} matches).`);
+if (W5_ENGINE) {
+  // W5: the END trajectories are non-vacuous: some match, and some patient is decided by a stop or a duration.
+  const end = vm.runInContext('Object.keys(END)', context);
+  const hit = results.filter(r => end.includes(r.name) && Object.keys(r.tally).some(k => /^(exact|possible|relaxed)/.test(k)));
+  assert.ok(hit.length >= 6, `only ${hit.length} of ${end.length} end-point and duration trajectories matched anyone`);
+  console.log(`W5 end points and durations: ${end.length} trajectories, ${hit.length} with matches, engine and page agree on each.`);
+} else console.log('W5 end points and durations: SKIPPED, the engine has no `ended_steps` (needs feature/w5-end-points; run after the rebase).');
 
 /* D46: index periods are placed over the index view (shared/core.js, rule reconcile_v1), which reads no truth. Every
    window under the twelve period rules and three free-text settings is the same with every truth field removed from the

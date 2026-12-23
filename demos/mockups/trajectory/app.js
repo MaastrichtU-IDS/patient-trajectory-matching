@@ -97,6 +97,27 @@ const nodeById = def => Object.fromEntries(def.nodes.map(n => [n.id, n]));
 const isAnchor = id => id in ANCHORS;
 const finite = v => v !== '' && v != null && Number.isFinite(+v);
 
+/* W5: timing from a medicine's stop, and how long it lasted. An `after` edge has `fromPoint` and `toPoint` ('start', the
+   default, or 'end'); a medicine step may have `lasts: {min, max, unit}`. Only a medicine has a stop. A step whose end is read
+   binds courses only: the page's medicine candidates are courses, so the store's "events that have an end" holds here by
+   construction. */
+const edgePoint = (e, side) => (side === 'from' ? e.fromPoint : e.toPoint) === 'end' ? 'end' : 'start';
+const lastsOf = n => {
+  const l = n.lasts;
+  if (!l || !(finite(l.min) || finite(l.max))) return null;
+  return {min: finite(l.min) ? toDays(+l.min, l.unit || 'day') : null, max: finite(l.max) ? toDays(+l.max, l.unit || 'day') : null};
+};
+const endRead = def => new Set([
+  ...def.edges.filter(e => e.rel === 'after').flatMap(e => [edgePoint(e, 'from') === 'end' && !isAnchor(e.from) ? e.from : null, edgePoint(e, 'to') === 'end' ? e.to : null]),
+  ...def.nodes.filter(n => lastsOf(n)).map(n => n.id)].filter(Boolean));
+// The editor's two ready-made timings between a medicine and the next step (written as ordinary `after` edges).
+const MEETS = {fromPoint: 'end', toPoint: 'start', min: 0, max: 0, unit: 'day'};
+const BEFORE = {fromPoint: 'end', toPoint: 'start', min: 1, max: null, unit: 'day'};
+const presetOf = e => e.rel !== 'after' || edgePoint(e, 'from') !== 'end' || edgePoint(e, 'to') !== 'start' ? e.rel
+  : +e.min === 0 && e.min !== '' && e.min != null && +e.max === 0 && finite(e.max) ? 'meets'
+  : +e.min === 1 && !finite(e.max) ? 'before' : e.rel;
+const isMeets = e => e.rel === 'after' && presetOf(e) === 'meets';
+
 function analyse(def) {
   const errors = [], warnings = [];
   const ids = def.nodes.map(n => n.id), byId = nodeById(def);
@@ -110,6 +131,15 @@ function analyse(def) {
     else if (new Set(all.map(conceptKind)).size > 1) errors.push(`Step ${n.id}: the alternatives must be of one kind (findings and diagnoses, or medicines and drug classes).`);
     if (kind === 'gene' || kind === 'measure') errors.push(`Step ${n.id}: "or" is not offered for a ${kind === 'gene' ? 'gene' : 'measurement'} step.`);
     if (n.occ === 'count' || (['nth', 'nth_last'].includes(n.occ) && +n.n > 1)) errors.push(`Step ${n.id}: "or" cannot be combined with a count or an Nth occurrence; choose any, first or last.`);
+  });
+  // W5: a duration belongs to a medicine course; it cannot be negative or backwards.
+  def.nodes.forEach(n => {
+    const l = n.lasts;
+    if (!l || !(finite(l.min) || finite(l.max))) return;
+    if (stepKind(n) !== 'medicine') errors.push(`Step ${n.id}: only a medicine has a duration.`);
+    else if (n.occ === 'count') errors.push(`Step ${n.id} counts several records, so it has no single course to read a duration from.`);
+    if ((finite(l.min) && +l.min < 0) || (finite(l.max) && +l.max < 0)) errors.push(`Step ${n.id}: a duration cannot be negative.`);
+    if (finite(l.min) && finite(l.max) && +l.max < +l.min) errors.push(`Step ${n.id}: the longest duration is smaller than the shortest.`);
   });
   // The most alternatives this server takes (the engine's 64 a step; hosted, /api/limits' 8 a step and 16 a request).
   {
@@ -125,6 +155,12 @@ function analyse(def) {
     if (e.from === e.to) errors.push(`${name} relates ${e.to} to itself.`);
     if (e.rel === 'during' && (isAnchor(e.from) || stepKind(byId[e.from] || {}) !== 'medicine')) errors.push(`${name}: "while taking" needs a medicine as its first step, because only a medicine has an end.`);
     if (e.rel === 'after' && finite(e.max) && finite(e.min) && +e.max < +e.min) errors.push(`${name}: the latest gap is smaller than the earliest.`);
+    if (e.rel === 'after') for (const [id, side] of [[e.from, 'from'], [e.to, 'to']]) {
+      if (edgePoint(e, side) !== 'end') continue;
+      if (isAnchor(id)) errors.push(`${name}: the ${ANCHORS[id].toLowerCase()} has no stop to time from.`);
+      else if (id in byId && stepKind(byId[id]) !== 'medicine') errors.push(`${name}: only a medicine has a stop, and step ${id} is not one.`);
+      else if (id in byId && byId[id].occ === 'count') errors.push(`${name}: step ${id} counts several records, so it has no single course to read a stop from.`);
+    }
   });
   const indeg = Object.fromEntries(ids.map(id => [id, 0])), outdeg = {...indeg}, adj = Object.fromEntries(ids.map(id => [id, []]));
   for (const e of inner) if (e.from in adj && e.to in adj && e.from !== e.to) { adj[e.from].push(e.to); indeg[e.to] += 1; outdeg[e.from] += 1; }
@@ -155,7 +191,8 @@ function nodeText(n) {
   if (kind === 'medicine') {
     const one = c => state.concepts[c]?.kind === 'drug_class' ? `any ${c === 'sodium_channel_blocker' ? 'sodium-channel blocker' : label(c).toLowerCase()}` : label(c).toLowerCase();
     const what = hasOr(n) ? stepConcepts(n).map(c => c ? one(c) : 'unset').join(' or ') : state.concepts[n.concept].kind === 'drug_class' ? `any ${n.concept === 'sodium_channel_blocker' ? 'sodium-channel blocker' : name}` : name;
-    return n.occ && n.occ !== 'any' ? `${occurrenceText(n.occ, n.n)} start of ${what}` : `${what} started`;
+    const lasting = lastsOf(n) ? `, lasting ${lastsText(n.lasts)}` : '';
+    return (n.occ && n.occ !== 'any' ? `${occurrenceText(n.occ, n.n)} start of ${what}` : `${what} started`) + lasting;
   }
   if (kind === 'gene') return `${label(n.concept)} variant reported`;
   if (kind === 'measure') return `${name} ${CONDITIONS[n.cond]}${relative(n.cond) ? '' : ' '}${n.param}${relative(n.cond) ? '' : ' ' + (MEASURE_UNIT[n.concept] || '')}`;
@@ -163,15 +200,23 @@ function nodeText(n) {
 }
 
 const gapText = (e, v) => amountText(v, e.unit || 'day');
+function lastsText(l) {
+  const unit = l.unit || 'day', lo = finite(l.min) ? +l.min : null, hi = finite(l.max) ? +l.max : null;
+  if (lo != null && hi != null) return `${lo}–${hi} ${unit}s`;
+  return lo != null ? `at least ${amountText(lo, unit)}` : `at most ${amountText(hi, unit)}`;
+}
 
 function edgeText(e) {
   if (e.rel === 'during') return `while taking ${e.from}${+e.grace ? ` (or within ${gapText(e, e.grace)} after it stops)` : ''}`;
   const lo = finite(e.min) ? +e.min : null, hi = finite(e.max) ? +e.max : null, unit = `${e.unit || 'day'}s`;
-  const ref = isAnchor(e.from) ? `the ${ANCHORS[e.from].toLowerCase()}` : e.from;
-  if (lo != null && hi != null) return `${lo}–${hi} ${unit} after ${ref}`;
-  if (lo != null) return `at least ${gapText(e, lo)} after ${ref}`;
-  if (hi != null) return `at most ${gapText(e, hi)} after ${ref}`;
-  return `any time after ${ref}`;
+  const ref = (isAnchor(e.from) ? `the ${ANCHORS[e.from].toLowerCase()}` : e.from) + (edgePoint(e, 'from') === 'end' ? ' stops' : '');
+  const preset = presetOf(e);
+  const text = preset === 'meets' ? `the same day ${ref}`
+    : preset === 'before' ? `at least ${gapText(e, 1)} after ${ref}`
+    : lo != null && hi != null ? `${lo}–${hi} ${unit} after ${ref}`
+    : lo != null ? `at least ${gapText(e, lo)} after ${ref}`
+    : hi != null ? `at most ${gapText(e, hi)} after ${ref}` : `any time after ${ref}`;
+  return edgePoint(e, 'to') === 'end' ? `stops ${text}` : text;
 }
 
 function reading(def, a) {
@@ -185,6 +230,7 @@ function reading(def, a) {
       const e = def.edges.find(x => x.from === id);
       if (!e) break;
       parts.push(e.rel === 'during' ? `then, while taking ${id}, ${e.to} (${nodeText(byId[e.to])})`
+        : edgePoint(e, 'from') === 'end' || edgePoint(e, 'to') === 'end' ? `then ${e.to} (${nodeText(byId[e.to])}): ${edgeText(e)}`
         : `then ${edgeText(e).replace(/ after \w+$/, ' later')} ${e.to} (${nodeText(byId[e.to])})`);
       id = e.to;
     }
@@ -287,12 +333,17 @@ function compile(def, win, bind, relax) {
     if (def.scope === 'within') C(term[id].s, 'END', 0, Infinity, 'scope');
     if (def.scope === 'after') C('END', term[id].s, 0, Infinity, 'scope');
   }
+  // W5: a duration is end minus start of the step's own course.
+  for (const n of def.nodes) {
+    const l = lastsOf(n);
+    if (l && bind.has(n.id) && !bind.get(n.id).point) C(term[n.id].s, term[n.id].f, l.min ?? -Infinity, l.max ?? Infinity, 'duration');
+  }
   def.edges.forEach((e, k) => {
     const ok = id => isAnchor(id) || bind.has(id);
     if (!ok(e.from) || !ok(e.to)) return;
     if (e.rel === 'after') {
       const hi = finite(e.max) ? toDays(e.max, e.unit) * (relax.has(`edge:${k}`) ? 1.5 : 1) : Infinity;
-      C(ref(e.from, 's'), ref(e.to, 's'), finite(e.min) ? toDays(e.min, e.unit) : -Infinity, hi, k);
+      C(ref(e.from, edgePoint(e, 'from') === 'end' ? 'f' : 's'), ref(e.to, edgePoint(e, 'to') === 'end' ? 'f' : 's'), finite(e.min) ? toDays(e.min, e.unit) : -Infinity, hi, k);
     } else {
       C(ref(e.from, 's'), ref(e.to, 's'), 0, Infinity, k);
       C(ref(e.from, 'f'), ref(e.to, 's'), -Infinity, toDays(+e.grace || 0, e.unit) + (relax.has(`edge:${k}`) ? 30 : 0), k);
@@ -373,7 +424,7 @@ function relaxOptions(def) {
     if (kind === 'measure') out.push({key: `node:${n.id}`, cost: 0.5, text: `${n.id} ${CONDITIONS[n.cond]}${relative(n.cond) ? '' : ' '}${relaxedParam(n)}`});
   });
   def.edges.forEach((e, k) => {
-    if (e.rel === 'after' && finite(e.max)) out.push({key: `edge:${k}`, cost: 0.25, text: `${e.from}→${e.to} up to ${gapText(e, +(+e.max * 1.5).toFixed(1))}`});
+    if (e.rel === 'after' && finite(e.max) && !(isMeets(e) && +e.max === 0)) out.push({key: `edge:${k}`, cost: 0.25, text: `${e.from}→${e.to} up to ${gapText(e, +(+e.max * 1.5).toFixed(1))}`});
     if (e.rel === 'during') out.push({key: `edge:${k}`, cost: 0.25, text: `${e.from}→${e.to} up to 30 more days after stopping`});
   });
   return out;
@@ -438,11 +489,15 @@ const toGrid = d => Number.isFinite(d) ? Math.round(d * GRID) : (d < 0 ? -1e15 :
 const withoutNodes = (def, ids) => ({...def, nodes: def.nodes.filter(n => !ids.has(n.id)),
   edges: def.edges.filter(e => !ids.has(e.from) && !ids.has(e.to))});
 
+// A duration's bounds in grid minutes (either may be absent).
+const durationGrid = l => ({...(l.min != null ? {min: toGrid(l.min)} : {}), ...(l.max != null ? {max: toGrid(l.max)} : {})});
+
 function engineRequest(def, pids, relax = true) {
   const opts = relax ? relaxOptions(def) : [];
   const lookup = new Map(), windows = new Map();
   const relations = def.edges.map((e, k) => e.rel === 'after'
     ? {id: `edge:${k}`, kind: 'after', from: e.from, to: e.to,
+       ...(edgePoint(e, 'from') === 'end' ? {from_point: 'end'} : {}), ...(edgePoint(e, 'to') === 'end' ? {to_point: 'end'} : {}),
        ...(finite(e.min) ? {min: toGrid(toDays(e.min, e.unit))} : {}), ...(finite(e.max) ? {max: toGrid(toDays(e.max, e.unit))} : {})}
     : {id: `edge:${k}`, kind: 'during', from: e.from, to: e.to, grace: toGrid(toDays(+e.grace || 0, e.unit))});
   const relaxations = opts.map(o => {
@@ -473,7 +528,7 @@ function engineRequest(def, pids, relax = true) {
     }
     return {patient_id: pid, window: {start: toGrid(win.start), end: toGrid(win.end)}, events};
   });
-  const query = {profile: 'trajectory-graph-1.0', scope: def.scope || 'any', steps: def.nodes.map(n => ({id: n.id, concept: n.id})),
+  const query = {profile: 'trajectory-graph-1.0', scope: def.scope || 'any', steps: def.nodes.map(n => ({id: n.id, concept: n.id, ...(lastsOf(n) ? {duration: durationGrid(lastsOf(n))} : {})})),
                  relations, relaxations, budget: relax ? '1' : '0', search_budget: SEARCH_BUDGET};
   return {body: {query, patients}, lookup, windows, opts};
 }
@@ -628,7 +683,13 @@ const STORE_REFUSAL = {
   FREE_TEXT_CODED_ONLY_UNSUPPORTED: 'the store was asked to answer "Coded records only" without leaving clinical notes out, which it can do only when every step is an Nth occurrence, a count or a measurement',
   // D49: unreachable from the page since the flip (gene steps under "Coded records only" are the joint profile); kept for a caller that asks for the refusal.
   GENE_WITH_CODED_ONLY_UNSUPPORTED: 'a gene step under "Coded records only" needs the store\'s own coded-only reading, which this query did not use',
-  NTH_STEP_HAS_NO_END: '"while taking" reads a course\'s end, and an Nth start has none in the store',
+  NTH_STEP_HAS_NO_END: '"while taking", a stop or a duration reads a course\'s end, and an Nth start has none in the store',
+  // W5: the store's own words for the shapes the page does not send (analyse refuses them first) or cannot fold into a request.
+  END_ON_CONDITIONED_STEP: 'the store reads a stop or a duration only on a step with no condition of its own',
+  INDEX_END_UNSUPPORTED: 'the store places an index period by an event\'s start, not by a stop or a duration',
+  INVALID_DURATION: 'a duration needs a shortest at most the longest, neither below 0',
+  INVALID_RELATION_POINT: 'a relation reads a start or a stop',
+  POINT_ON_ANCHOR: 'the index start and end have no stop',
   RELATIVE_CONDITION_UNSUPPORTED: 'rises and falls were not sent to the store',
   VALUE_NOT_A_PLAIN_DECIMAL: 'a threshold or factor is not a plain decimal number',
   STORE_UNREACHABLE: 'the store could not be reached',
@@ -1089,24 +1150,34 @@ function renderTrajectory() {
       <td><button class="btn small" data-action="remove-node" data-i="${i}" aria-label="Remove step ${esc(n.id)}">Remove</button></td></tr>`).join('')}</tbody></table>
     <div class="actions"><button class="btn small" data-action="add-node">Add step</button></div>
     <p class="hint">Search by name or by code in any terminology the table holds, for example <code>G40</code>, <code>84757009</code>, <code>HP:0001250</code> or <code>N03AF01</code>. A concept also matches its narrower concepts, through every coding.</p>`;
+  const byIdUi = nodeById(def), hasStop = id => id in byIdUi && stepKind(byIdUi[id]) === 'medicine';
   const ends = [...def.nodes.map(n => [n.id, `${n.id} · ${nodeText(n)}`])];
   const froms = [...Object.entries(ANCHORS), ...ends];
   const sel = (list, value, i, f) => `<select data-action="edge-field" data-i="${i}" data-f="${f}">${list.map(([k, t]) => `<option value="${k}" ${k === value ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   $('#edges').innerHTML = `<table class="tj-table"><thead><tr><th>Later step</th><th>Relation</th><th>Earlier step</th><th>Gap</th><th></th></tr></thead><tbody>${def.edges.map((e, i) => `<tr>
-      <td>${sel(ends, e.to, i, 'to')}</td>
-      <td><select data-action="edge-field" data-i="${i}" data-f="rel"><option value="after" ${e.rel === 'after' ? 'selected' : ''}>starts after</option><option value="during" ${e.rel === 'during' ? 'selected' : ''}>happens while taking</option></select></td>
-      <td>${sel(froms, e.from, i, 'from')}</td>
+      <td>${sel(ends, e.to, i, 'to')}${e.rel === 'after' && hasStop(e.to) ? pointSelect(e, i, 'toPoint') : ''}</td>
+      <td><select data-action="edge-field" data-i="${i}" data-f="rel">${relationOptions(e, hasStop(e.from))}</select></td>
+      <td>${sel(froms, e.from, i, 'from')}${e.rel === 'after' && hasStop(e.from) ? pointSelect(e, i, 'fromPoint') : ''}</td>
       <td>${e.rel === 'after' ? `<span class="inline"><input type="number" step="any" value="${e.min ?? ''}" data-action="edge-field" data-i="${i}" data-f="min" aria-label="Earliest gap">–<input type="number" step="any" value="${e.max ?? ''}" placeholder="∞" data-action="edge-field" data-i="${i}" data-f="max" aria-label="Latest gap">${unitSelect(e.unit || 'day', `data-action="edge-field" data-i="${i}" data-f="unit"`)}</span>`
         : `<span class="inline">or up to <input type="number" step="any" min="0" value="${e.grace ?? 0}" data-action="edge-field" data-i="${i}" data-f="grace" aria-label="Time after stopping">${unitSelect(e.unit || 'day', `data-action="edge-field" data-i="${i}" data-f="unit"`)} after stopping</span>`}</td>
       <td><button class="btn small" data-action="remove-edge" data-i="${i}" aria-label="Remove constraint ${i + 1}">Remove</button></td></tr>`).join('')}</tbody></table>
     <div class="actions"><button class="btn small" data-action="add-edge" ${def.nodes.length ? '' : 'disabled'}>Add constraint</button></div>
-    <p class="hint">Leave the latest gap empty for no upper limit. A negative earliest gap allows the later step to start up to that many days before. Constraints from the index start or end tie a step to each patient's own period.</p>`;
+    <p class="hint">Leave the latest gap empty for no upper limit. A negative earliest gap allows the later step to start up to that many days before. Constraints from the index start or end tie a step to each patient's own period. For a medicine you can time from when it stopped (choose "stops"), or ask how long it lasted. "Meets (same day)" is the next step starting on the day the first stops (the server's own "meets" is the same instant, so this page sends the same day to it); "before" is a stop at least a day before the next start. A medicine still being taken has no recorded stop: this page assumes it continued to the last visit or later, while the store accepts any stop after its start, so the two can answer differently.</p>`;
   $('#evidence-options').innerHTML = `<div class="options">${Object.entries(EVIDENCE_OPTIONS).map(([v, t]) =>
     `<label><input type="radio" name="freetext" value="${v}" data-action="freetext" ${state.freeText === v ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>
     <p class="hint">${esc(EVIDENCE_HINT)}</p>`;
 }
 
 /* Any, first, last, Nth or Nth from last; N is shared with "at least N times". */
+// W5: which point of a medicine a relation reads (start by default), and the editor's relation choices.
+const pointSelect = (e, i, f) => `<select data-action="edge-field" data-i="${i}" data-f="${f}" aria-label="${f === 'fromPoint' ? 'Earlier' : 'Later'} step: start or stop"><option value="start" ${e[f] !== 'end' ? 'selected' : ''}>starts</option><option value="end" ${e[f] === 'end' ? 'selected' : ''}>stops</option></select>`;
+function relationOptions(e, medicineFirst) {
+  const now = presetOf(e);
+  const opts = [['after', 'starts after'], ['during', 'happens while taking']];
+  if (medicineFirst) opts.push(['meets', 'meets (same day)'], ['before', 'before (stops at least a day earlier)']);
+  return opts.map(([k, text]) => `<option value="${k}" ${now === k ? 'selected' : ''}>${text}</option>`).join('');
+}
+
 function occurrenceSelect(n, i, extra, noun = 'occurrence') {
   // An "or" step takes any, first or last: a count or an Nth beyond the first is refused, here and by the store.
   const options = hasOr(n) ? [['any', `any ${noun}`], ['first', `first ${noun}`], ['last', `last recorded ${noun}`]]
@@ -1142,7 +1213,11 @@ function conditionEditor(n, i) {
       ${w === 'span' ? `${field('within-amount', n.within.amount, 'aria-label="Span"')}${unitSelect(n.within.unit, `data-action="node-field" data-i="${i}" data-f="within-unit"`)}` : ''}</span>
       <div class="hint">The step happens when the count is reached, at the Nth event.</div>`;
   }
-  if (kind === 'medicine') return occurrenceSelect(n, i, [], 'start');
+  if (kind === 'medicine') {
+    const l = n.lasts || {};
+    // W5: how long the course lasted (a course, stopped or ongoing; a single dispensing or letter mention is not one).
+    return occurrenceSelect(n, i, [], 'start') + ` <span class="inline">lasting ${field('lasts-min', l.min ?? '', 'min="0" placeholder="any" aria-label="Shortest duration"')}–${field('lasts-max', l.max ?? '', 'min="0" placeholder="any" aria-label="Longest duration"')}${unitSelect(l.unit || 'day', `data-action="node-field" data-i="${i}" data-f="lasts-unit"`)}</span>`;
+  }
   if (kind === 'gene') return '<span class="hint">first report that is not negative</span>';
   if (kind === 'measure') {
     return `<select data-action="node-field" data-i="${i}" data-f="cond" aria-label="Condition">${Object.entries(CONDITIONS).map(([k, t]) => `<option value="${k}" ${n.cond === k ? 'selected' : ''}>${esc(t.replace(/[×÷]$/, '').trim())}${relative(k) ? (k === 'rise' ? ' × previous' : ' ÷ previous') : ''}</option>`).join('')}</select>
@@ -1278,6 +1353,15 @@ function renderMatches() {
   }).join('') || `<p class="hint">${state.filter.size ? 'No patients with the selected results.' : 'Select at least one result type.'}</p>`;
 }
 
+// W5: a step whose end is read and whose bound course has no recorded stop. The two matchers read it differently.
+function stopNotes(def, bind, store) {
+  const ended = endRead(def), out = [];
+  for (const [id, c] of bind) if (ended.has(id) && !c.point && c.fl === Infinity)
+    out.push(store ? `Step ${id}: the stop is not recorded, so the store allows any stop after the start; a result that rests on it is at best possible.`
+      : `Step ${id}: the stop is not recorded (still taking it at the last contact). This page assumed the medicine continued to the last visit or later; the store would allow any stop after the start.`);
+  return out;
+}
+
 function renderDetail() {
   const drawer = $('#detail');
   const r = state.results.find(x => x.pid === state.selected);
@@ -1314,6 +1398,7 @@ function renderDetail() {
       + (def.scope !== 'any' ? `<tr><td>Every step falls ${esc(SCOPES[def.scope])}</td><td>${verdict('scope')}</td></tr>` : '')
       + '</tbody></table>');
   }
+  if (r.best && r.backend !== 'store') for (const note of stopNotes(def, r.best.bind, false)) out.push(`<p class="hint">${esc(note)}</p>`);
   out.push(`<div class="actions"><a class="btn" href="../patient-first/">Open the record view</a></div>`);
   $('#detail-body').innerHTML = out.join('');
 }
@@ -1333,6 +1418,7 @@ function storeDetail(r) {
         return `<tr><td><span class="tj-id">${esc(n.id)}</span> ${esc(nodeText(n))}</td><td>${esc(c?.what || '—')}</td><td>${recorded}</td><td>${c && c.at != null ? esc(ageText(c.at)) : ''}</td></tr>`;
       }).join('')
       + '</tbody></table>');
+    for (const note of stopNotes(state.def, bind, true)) out.push(`<p class="hint">${esc(note)}</p>`);
     out.push(`<p class="hint">Recorded is each record's own time range in the store (a letter mention ranges from birth to its letter); an Nth occurrence is a point the store derives, which no record holds, so it has only a witness; a gene step is the time its result's first report that is not negative was recorded. The witness is one choice of times that satisfies every constraint. The store decides certainty over every choice of times; this page does not re-check it. On the timeline, a bound record is marked on this page\'s own event that holds it, at this page\'s time for that event, which can differ from the store\'s range.${r.unverified ? ' An unverified match is a binding the search found whose standing the store could not settle (which event is first or last, or an Nth occurrence shared with another step, is uncertain), so the status stays undecided.' : ''}</p>`);
   }
   if (r.indexed) {
@@ -1429,6 +1515,10 @@ function handle(action, el) {
       else if (f === 'within-unit') n.within.unit = el.value;
       else if (f === 'occ') { n.occ = el.value; n.n = n.n || 2; if (n.occ === 'count' && !n.within) n.within = {amount: 1, unit: 'month'}; }
       else if (f === 'n') n.n = Math.max(1, Math.round(+el.value || 1));
+      else if (f === 'lasts-min' || f === 'lasts-max') {
+        n.lasts = {unit: 'day', ...n.lasts, [f.slice(6)]: el.value === '' ? null : +el.value};
+        if (n.lasts.min == null && n.lasts.max == null) delete n.lasts;
+      } else if (f === 'lasts-unit') n.lasts = {...n.lasts, unit: el.value};
       else if (f === 'cond') { n.cond = el.value; n.param = relative(n.cond) ? 2 : (n.param || 10); }
       else n[f] = +el.value || 0;
       break;
@@ -1441,7 +1531,15 @@ function handle(action, el) {
     case 'remove-edge': def.edges.splice(i, 1); break;
     case 'edge-field': {
       const e = def.edges[i], f = el.dataset.f;
-      if (f === 'rel') { e.rel = el.value; if (e.rel === 'during') { e.grace = e.grace ?? 0; } else { e.min = e.min ?? 0; e.max = e.max ?? 12; } }
+      if (f === 'rel' && (el.value === 'meets' || el.value === 'before')) {
+        // W5: the ready-made timings are ordinary `after` edges from the stop to the next start.
+        for (const k of ['grace']) delete e[k];
+        Object.assign(e, {rel: 'after'}, el.value === 'meets' ? MEETS : BEFORE);
+      } else if (f === 'rel') {
+        e.rel = el.value;
+        if (e.rel === 'during') { e.grace = e.grace ?? 0; delete e.fromPoint; delete e.toPoint; } else { e.min = e.min ?? 0; e.max = e.max ?? 12; delete e.fromPoint; delete e.toPoint; }
+      }
+      else if (f === 'fromPoint' || f === 'toPoint') { if (el.value === 'end') e[f] = 'end'; else delete e[f]; }
       else if (f === 'min' || f === 'max') e[f] = el.value === '' ? null : +el.value;
       else if (f === 'grace') e.grace = Math.max(0, +el.value || 0);
       else if (f === 'unit') e.unit = el.value;

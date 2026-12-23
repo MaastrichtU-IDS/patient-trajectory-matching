@@ -140,12 +140,12 @@ tests; edit it only together with the evidence and the tests.
 | Q20 | `index_anchor` (point-window marker) | — | — | — | — | — | — | — | — | — |
 | Q21 | `partial: true` | A | A | A | A | A | A↑ | A | A | NC |
 | Q22 | step alternatives (`concept` a list) | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A | A · R:INDEX_ALTERNATIVES_UNSUPPORTED@hidden-step | A · NO@gene-or-measure · NO@count-or-nth |
-| Q23 | relation end points (`from_point`, `to_point`) | A · R:END_ON_CONDITIONED_STEP@condition-on-step · R:NTH_STEP_HAS_NO_END@nth-step | A · R:END_ON_CONDITIONED_STEP@condition-on-step | A · R:END_ON_CONDITIONED_STEP@condition-on-step | A · R:END_ON_CONDITIONED_STEP@gene-step | A · R:END_ON_CONDITIONED_STEP@gene-step | A · R:END_ON_CONDITIONED_STEP@count-step | A | A · R:INDEX_END_UNSUPPORTED@hidden-step | NO |
-| Q24 | step duration | A · R:END_ON_CONDITIONED_STEP@condition-on-step | A · R:END_ON_CONDITIONED_STEP@condition-on-step | A · R:END_ON_CONDITIONED_STEP@condition-on-step | A · R:END_ON_CONDITIONED_STEP@gene-step | A · R:END_ON_CONDITIONED_STEP@gene-step | A · R:END_ON_CONDITIONED_STEP@count-step | A | A · R:INDEX_END_UNSUPPORTED@hidden-step | NO |
+| Q23 | relation end points (`from_point`, `to_point`) | A · R:END_ON_CONDITIONED_STEP@condition-on-step · R:NTH_STEP_HAS_NO_END@nth-step | A · R:END_ON_CONDITIONED_STEP@condition-on-step | A · R:END_ON_CONDITIONED_STEP@condition-on-step | A · R:END_ON_CONDITIONED_STEP@gene-step | A · R:END_ON_CONDITIONED_STEP@gene-step | A · R:END_ON_CONDITIONED_STEP@count-step | A | A · R:INDEX_END_UNSUPPORTED@hidden-step | A · NO@non-medicine · NO@count-step |
+| Q24 | step duration | A · R:END_ON_CONDITIONED_STEP@condition-on-step | A · R:END_ON_CONDITIONED_STEP@condition-on-step | A · R:END_ON_CONDITIONED_STEP@condition-on-step | A · R:END_ON_CONDITIONED_STEP@gene-step | A · R:END_ON_CONDITIONED_STEP@gene-step | A · R:END_ON_CONDITIONED_STEP@count-step | A | A · R:INDEX_END_UNSUPPORTED@hidden-step | A · NO@non-medicine · NO@count-step |
 <!-- composition:end -->
 
 <!-- composition-counts:start -->
-Parsed by `test_query_surface.py`: 24 rows, 216 cells, 284 verdicts (68 sub-cases beyond each cell's first): 174 `A`, 12 `A↑`, 73 `R:CODE`, 2 `S`, 4 `D`, 1 `NC`, 6 `NO`, 12 `—`, 0 findings.
+Parsed by `test_query_surface.py`: 24 rows, 216 cells, 288 verdicts (72 sub-cases beyond each cell's first): 176 `A`, 12 `A↑`, 73 `R:CODE`, 2 `S`, 4 `D`, 1 `NC`, 8 `NO`, 12 `—`, 0 findings.
 <!-- composition-counts:end -->
 
 **How the cells are run** (`test_query_surface.py`, item 4). Every triple in columns B to IX has a request, run in process
@@ -392,7 +392,13 @@ column of every row is named.
   the period's own event.
 - IX: a hidden step may not be end-read, INDEX_END_UNSUPPORTED (`hull.hidden_steps`); the simplifier's rewrites do not fire
   on an end-read user step (`simp`).
-- BR: NO, the page's editor offers no end points yet (roadmap W5, the page commit).
+- BR: A. A medicine step's relation can read the stop (`fromPoint`, `toPoint` on the edge; the editor's "starts / stops"
+  choice and its "meets (same day)" and "before" presets), compiled by `app:compile` as the end term of the step's candidate,
+  and the page's medicine candidates are courses, so the restriction to events with an end holds by construction. An ongoing
+  course ends at the last contact or later here (`app:candidates`), where the store allows any end after the start: the
+  declared `medication-records` cause (§6; the result's drawer says "the stop is not recorded"). NO for a step that is not a
+  medicine or an anchor (`analyse`: "only a medicine has a stop"), and for a count step: `analyse` refuses it, as the store
+  does (END_ON_CONDITIONED_STEP). The translator refuses an end-read Nth step by name, NTH_STEP_HAS_NO_END (`sr:storeRefusals`).
 
 **Q24, step duration (W5).**
 - B to GC: a duration is one constraint from the step's start to its end (`tg.compile_constraints`); the step is end-read
@@ -400,7 +406,9 @@ column of every row is named.
   duration is not relaxed. An ongoing course has an end anywhere after its start in the store, so "lasting at most N days"
   is `possible` for it however long it has run.
 - CNT, PT and IX: as Q23.
-- BR: NO, the page's editor offers no duration yet (roadmap W5, the page commit).
+- BR: A. A medicine node's `lasts` ("lasting … to …" in the editor) is one constraint from the course's start to its end
+  (`app:compile`), sent as the step's `duration` in grid minutes (`app:engineRequest`, `sr:baseRequest`). NO for a step that
+  is not a medicine and for a count step (`analyse`). No relaxation widens a duration.
 <!-- evidence:end -->
 
 ## 5. Findings: answered wrongly today
