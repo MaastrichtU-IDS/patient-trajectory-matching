@@ -35,6 +35,18 @@ Data. Development: the page cohort, seeds 4601 and 5201-5203, the labels `w5-dev
 never the implementer's): seeds 8001-8030, extended in order through 8060 while a floor is unmet, and the labels `w5-rule`,
 `w5-defects-rule` and `w5-stress-rule`; refused without `--ruled`, and only `--ruled` writes under `verification/`. The spent ruled
 blocks of D61, the reserve and W4, and the ruled labels of D61 and W4, are refused in every mode.
+
+Pre-freeze corrections (the coordinator's record, 2026-12-23):
+- S1 also draws review-core-1 finding 3's shape (an ordered plain step beside an `any` end-read step, overlapping starts), and its
+  ruled size is 60,000. `coupled_ignores_ended` is S1's; S4 reports it but is not relied on (1 of 8,000), and S4 is not an
+  independent guard for D30/D31.
+- S4's truth query keeps the restriction through d61's one-relation question (`duration: {min: 0}` on every kept end-read step).
+- L2 (b) is timed with perf_counter around the call (sub-millisecond), never the whole-millisecond elapsed_ms; k_g frozen at STOP 5.
+- S2 on the real page requests: (i) a refusal W5 does not add (the start twin refused alike) is counted, as census counts it, not
+  failed; (ii) the partial check never ran on the page (every sampled request derived or index-simplified): the sample leaves out
+  derived requests, takes unindexed ones first, and part-checks a simplified request without its block; (iii) c1's probe was
+  vacuous (a relation to an end is implied in time; only the restriction shows a drop): it now targets a step whose only end read
+  is H -> its end.
 """
 from __future__ import annotations
 
