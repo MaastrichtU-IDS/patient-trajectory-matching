@@ -2920,9 +2920,9 @@ RANDOM_CASE_STREAM_41EB70B = '73353f2f82c79489fc0b585a5759833cc970d8d3ab4737f205
 def end_point_draws(rng, q, p):
     """W5's draws on a `random_case`, from the same rng after it (the development form of S1's `with_w5`): an `"end"` point on
     each non-anchor side of an `after` with probability 0.45, else sometimes an explicit `"start"` (anchors too); a duration
-    with probability 0.3; some events also carrying `any`, the widening's concept; alternatives on an end-read step; the
-    widening and `extend_max` moved onto an end-read step and an end-point relation. Concepts are carried by exposures and
-    points alike."""
+    with probability 0.3; `any`, the widening's concept, taken off some events, so a widening covers some courses and not
+    others; alternatives on an end-read step; the widening and `extend_max` moved onto an end-read step and an end-point
+    relation. Concepts are carried by exposures and points alike."""
     q, p = deepcopy(q), deepcopy(p)
     for r in q['relations']:
         if r['kind'] != 'after':
@@ -2941,9 +2941,9 @@ def end_point_draws(rng, q, p):
             if lo is not None and hi is not None and hi < lo:
                 hi = None
             s['duration'] = {**({} if lo is None else {'min': lo}), **({} if hi is None else {'max': hi})} or {'min': 0}
-    for e in p['events']:
-        if rng.random() < 0.5:
-            e['concepts'] = [*e['concepts'], 'any']
+    for e in p['events']:  # `random_case` gives every event `any`, the widening's concept: take it off some (review nit 8)
+        if rng.random() < 0.3:
+            e['concepts'] = [c for c in e['concepts'] if c != 'any']
     ends = sorted(tg.ended_steps(q))
     if ends and rng.random() < 0.15:
         pick = rng.choice(ends)
@@ -3000,6 +3000,9 @@ def end_point_features(q, p):
                 next(r for r in q['relations'] if r['id'] == x['relation']).get('from_point'),
                 next(r for r in q['relations'] if r['id'] == x['relation']).get('to_point')) for x in q['relaxations']),
             'widen_on_end_read': any(x['kind'] == 'widen_concept' and x['step'] in ends for x in q['relaxations']),
+            'widening_covers_some_courses': any(x['kind'] == 'widen_concept' and x['step'] in ends
+                                                and {x['concept'] in e['concepts'] for e in p['events'] if 'end' in e} == {True, False}
+                                                for x in q['relaxations']),
             'alternatives_on_end_read': any(type(step[s]['concept']) is list for s in ends),
             'ordered_plain_beside_end_read': any(sid not in ends and s.get('occurrence', 'any') != 'any' and type(s['concept']) is str
                                                  and any(step[u]['concept'] == s['concept'] and step[u].get('occurrence', 'any') == 'any'
@@ -3056,7 +3059,8 @@ class EndPointTests(unittest.TestCase):
         for name, floor in (('from_end', 600), ('to_end', 200), ('duration', 300), ('ordered_end_read', 200),
                             ('restriction_excludes_a_point', 200), ('shared_variables', 100), ('while_taking', 30),
                             ('extend_on_end_relation', 30), ('widen_on_end_read', 30), ('alternatives_on_end_read', 30),
-                            ('explicit_start', 100), ('ordered_plain_beside_end_read', 100)):
+                            ('explicit_start', 100), ('ordered_plain_beside_end_read', 100),
+                            ('widening_covers_some_courses', 100)):
             self.assertGreaterEqual(features[name], floor, (name, features))
         self.assertTrue({'exact', 'possible', 'relaxed', 'none'} <= set(statuses), statuses)
 
