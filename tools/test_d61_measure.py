@@ -1897,6 +1897,60 @@ class W4Amendment(unittest.TestCase):
         self.assertIs(m.COMMANDS['scope_w4'], m.scope_w4)
 
 
+class W5GroupB(unittest.TestCase):
+    """W5's group B and G1 (W5 plan 3.2.1): `ruled_w5` is `ruled_w4` with `scope_w5` and its own profile; `scope_w5_of` names
+    every path W5 may change. Nothing here spends a ruled seed."""
+
+    def test_w5s_scope_names_every_path_and_needs_the_engine_and_the_store(self):
+        ok = [*m.ALLOWED_CHANGES_W5, *m.PATTERNS_W5, *m.W5_REPORTS, *m.RERUN_W5, *m.RERUN_W4, *m.REPORTS.values(),
+              *(v[2] for v in m.REGENERATED.values()), 'patterns/test_trajectory_graph.py', 'tools/test_w5_measure.py',
+              'demos/mockups/test_store_parity.cjs']
+        self.assertEqual(m.scope_w5_of(ok)['failure_total'], 0, m.scope_w5_of(ok))
+        # W5 plan 3.2: 27 + 5 + 9 (W4's groups C-H) + 7 (group W) = 48 reruns; the four frozen W4 records are not among them
+        self.assertEqual(len(m.REGENERATED) + len(m.REPORTS) + len(m.RERUN_W4) + len(m.RERUN_W5), 48)
+        self.assertFalse(set(m.FROZEN_W5) & set(m.RERUN_W5))
+        self.assertIn('verification/w4-unchanged-report.json', m.RERUN_W5)
+        bad = m.scope_w5_of(['patterns/trajectory_graph.py', 'patterns/execution_store.py', 'patterns/trajectory_times.py',
+                             'patterns/temporal_stn.py', 'patterns/a_new_module.py', 'patterns/store_conditions_counts.py',
+                             'demos/mockups/server.py', 'demos/mockups/match_worker.py', 'tools/w4_measure.py',
+                             'demos/mockups/w4_requests.cjs', 'demos/mockups/alternatives_sweep.js', 'tools/e3d_measure.py',
+                             *m.FROZEN_W5])
+        self.assertEqual(sorted(bad['untouched_changed']), ['demos/mockups/alternatives_sweep.js', 'demos/mockups/match_worker.py',
+                                                          'demos/mockups/server.py', 'demos/mockups/w4_requests.cjs',
+                                                          'patterns/a_new_module.py', 'patterns/store_conditions_counts.py',
+                                                          'patterns/temporal_stn.py', 'patterns/trajectory_times.py',
+                                                          'tools/w4_measure.py'])
+        self.assertEqual(bad['not_allowed'], ['tools/e3d_measure.py', *m.FROZEN_W5])
+        self.assertEqual(bad['failure_total'], 14)
+        vacuous = m.scope_w5_of(['tools/d61_measure.py', 'patterns/trajectory_graph.py'])
+        self.assertEqual((vacuous['served_changes_missing'], vacuous['failure_total']), (['patterns/execution_store.py'], 1))
+
+    def test_ruled_w5_is_ruled_w4_with_its_scope_and_profile(self):
+        seen = {}
+
+        def fake_ruled_w4(args, commands=None, profile='w4-d61-compare-1.0'):
+            seen.update(args=args, commands=commands, profile=profile)
+            return 0
+        args = types.SimpleNamespace(node='node', output='/tmp/w5-d61.json')
+        with patch.object(m, 'ruled_w4', fake_ruled_w4):
+            self.assertEqual(m.ruled_w5(args), 0)
+        self.assertIs(seen['args'], args)
+        self.assertIs(seen['commands']['scope'], m.scope_w5)
+        self.assertEqual(seen['profile'], 'w5-d61-compare-1.0')
+        self.assertEqual({k: v for k, v in seen['commands'].items() if k != 'scope'},
+                         {k: v for k, v in m.COMMANDS.items() if k != 'scope'})
+        import inspect
+        self.assertEqual(inspect.signature(m.ruled_w4).parameters['profile'].default, 'w4-d61-compare-1.0')   # W4's unchanged
+
+    def test_ruled_w5_and_scope_w5_are_not_run_by_accident(self):
+        for argv in (['ruled_w5'], ['ruled_w5', '--ruled'], ['ruled_w5', '--ruled', '--output', str(m.ROOT / 'verification/x.json')],
+                     ['scope_w5']):
+            with self.assertRaises(SystemExit):
+                m.main(argv)
+        self.assertIs(m.COMMANDS['ruled_w5'], m.ruled_w5)
+        self.assertIs(m.COMMANDS['scope_w5'], m.scope_w5)
+
+
 class RegenerateTable(unittest.TestCase):
     """Every command of `regenerate`'s table parses against its own tool, without running a measurement."""
 
