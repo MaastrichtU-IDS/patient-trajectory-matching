@@ -8,6 +8,7 @@ data only; nothing here runs a ruled seed or label, `regenerate` against `verifi
 replaced). Tests that need W5's engine (`trajectory_graph.ended_steps`) skip before it exists; those that read the generated
 cohort skip without it, and CI runs them after generating it."""
 import argparse
+from collections import Counter
 import hashlib
 import io
 import json
@@ -174,6 +175,23 @@ class SeedTests(unittest.TestCase):
 class StreamTests(unittest.TestCase):
     RANDOM_CASE_DIGEST = 'b71f943e8e7ba7e0b072c228d9497d0cc842c0b5d5f39cd458e51e440d6ab17e'    # computed at 41eb70b
 
+    def test_the_coupled_shape_is_drawn_and_recognised(self):
+        # Review-core-1 finding 3: an ordered plain step beside an `any` end-read step of its concept, their starts overlapping.
+        q = {'steps': [{'id': 'A', 'concept': 'y', 'occurrence': 'first'}, {'id': 'B', 'concept': 'y', 'occurrence': 'any'}],
+             'relations': [{'id': 'r', 'kind': 'after', 'from': 'A', 'to': 'B', 'to_point': 'end'}], 'relaxations': []}
+        self.assertTrue(wm.coupled_shape(q))
+        self.assertFalse(wm.coupled_shape({**q, 'steps': [q['steps'][0], {**q['steps'][1], 'concept': 'x'}]}))
+        p = {'events': [{'id': 'e0', 'concepts': ['y', 'any'], 'start': [1, 1]}, {'id': 'e1', 'concepts': ['y', 'any'], 'start': [50, 52]}]}
+        out = wm.overlap_starts(random.Random(1), p, 'y')
+        (a, b) = sorted(out['events'], key=lambda e: 'end' not in e)
+        self.assertLessEqual(b['start'][0], a['start'][1])
+        self.assertGreater(a['end'][0], max(a['start'][1], b['start'][1]))
+        self.assertNotIn('end', p['events'][0])                                    # the patient given is not changed
+        shared = {'events': [{**p['events'][0], 'start_var': 'e1.s'}, p['events'][1]]}
+        self.assertEqual(wm.overlap_starts(random.Random(1), shared, 'y'), shared)
+        drawn = Counter(wm.coupled_shape(wm.s1_case(random.Random(f'w5-dev-shape-{k}'))[0]) for k in range(400))
+        self.assertGreater(drawn[True], 40)
+
     def test_random_case_stream_unchanged(self):
         """Plan 3.2 (finding 9): group W's w4-reference and w4-worlds reproduce only if `random_case`'s output and stream use are
         unchanged; W5 draws after it (`with_w5`). 50 fixed seeds x the three shapes, each case and the next draw digested."""
@@ -244,11 +262,11 @@ class PlantTests(unittest.TestCase):
         self.assertEqual(wm.plant_of(argparse.Namespace(plant='coverage_by_name', any_rule=True), 'served'), 'coverage_by_name')
 
     def test_the_plan_s_planted_misses_are_all_registered(self):
-        plan = {'reference': ('end_as_start', 'points_kept', 'duration_ignored', 'end_low_from_start'),
+        plan = {'reference': ('end_as_start', 'points_kept', 'duration_ignored', 'end_low_from_start', 'coupled_ignores_ended'),
                 'served': ('ended_name_on_points', 'ended_name_not_loaded', 'prune_name_unmapped', 'widening_name_unmapped',
                            'simplify_drops_end_relation', 'merge_into_ended', 'partial_drops_restriction'),
                 'pruning': ('end_gap_sense_flipped', 'end_low_from_end_high'), 'coverage': ('coverage_by_name', 'exclusions_by_name'),
-                'worlds': ('anchor_identical_ended', 'simplify_drops_end_relation', 'merge_into_ended'),
+                'worlds': ('anchor_identical_ended', 'simplify_drops_end_relation', 'merge_into_ended', 'coupled_ignores_ended'),
                 'metamorphic': ('explicit_start_as_end', 'duration_max_open', 'min_zero_strict', 'during_twin_off_by_grace'),
                 'differential': ('coupling_without_ended_name', 'witness_family_unnamed'),
                 'unresolved': ('search_budget_one', 'order_certain_never'), 'stress': ('search_budget_tenth',),
@@ -260,7 +278,7 @@ class PlantTests(unittest.TestCase):
                 with self.subTest(rule=rule, plant=name):
                     self.assertIn(rule, wm.PLANTS[name][1])
                     pairs += 1
-        self.assertEqual(pairs, 34)                        # plan 5.D: 34 planted runs
+        self.assertEqual(pairs, 36)                        # plan 5.D's 34 planted runs, and review-core-1 finding 3's two
         self.assertIn('worlds', wm.PLANTS['anchor_identical_ended'][2])       # "must fail S4"
         self.assertEqual(set(wm.PLANTS), {n for names in plan.values() for n in names})
 

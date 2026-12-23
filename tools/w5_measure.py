@@ -335,6 +335,9 @@ PLANTS = {
     # S3
     'coverage_by_name': ('coverage looked up under the with-end name, not its base concepts', ('coverage',), ('coverage',)),
     'exclusions_by_name': ('the excluded-records rule reads the with-end name, not its base concepts', ('coverage',), ('coverage',)),
+    # S1 and S4 (review-core-1 finding 3)
+    'coupled_ignores_ended': ('D30\'s `_coupled` never counts an `any` end-read step (a with-end name) as able to bind an ordered '
+                              'step\'s event (engine)', ('reference', 'worlds'), ('reference', 'worlds')),
     # S4
     'anchor_identical_ended': ('store_partial.anchor_identical fixes an end-read step as the period\'s own event', ('worlds',),
                                ('worlds',)),
@@ -462,6 +465,16 @@ def planted(name):
             concepts, relations = real(query, relaxations)
             return {k: strip_ended(v) for k, v in concepts.items()}, relations
         patch(TG, 'applied', applied)
+    elif name == 'coupled_ignores_ended':
+        if not hasattr(TG, '_coupled'):
+            raise SystemExit('coupled_ignores_ended: trajectory_graph has no `_coupled`; bind the plant')
+        real = TG._coupled
+
+        def coupled(plan, s, targets, step_ids):
+            kept = [t for t in step_ids if not (plan.occurrence[t] == 'any' and type(plan.concepts[t]) is str
+                                                and plan.concepts[t].startswith(ENDED_PREFIX_TEXT))]
+            return real(plan, s, targets, kept)
+        patch(TG, '_coupled', coupled)
     elif name == 'end_low_from_start':
         real = TG.certain
 
@@ -675,7 +688,8 @@ def plant_of(args, rule):
 S1_FLOORS = {'cases': 20000, 'a from_point end': 8000, 'a to_point end': 2000, 'a duration': 4000,
              'first or last on an end-read step': 2000, 'the restriction excludes a point': 2000, 'shared variables': 1000,
              'the while-taking class': 500, 'extend_max on an end-point relation': 300, 'widen_concept on an end-read step': 300,
-             'alternatives on an end-read step': 300}
+             'alternatives on an end-read step': 300, 'an ordered plain step beside an any end-read step of its concept': 1000,
+             'a first or last step whose end only its duration reads': 1000}
 PREFIX_EVERY = 25         # B3: every 25th case is also asked with a public `with-end:` concept on an end-read step
 
 
@@ -684,7 +698,11 @@ def with_w5(rng, q, p):
     unchanged, so W4's group W reproduces): a point "end" on each non-anchor side of an `after` with probability 0.45, else an explicit
     "start" with 0.1 (an anchor side "start" with 0.05); a duration with 0.3 (probe 1's bounds); then, on the end-read steps,
     alternatives (0.15 each), a `widen_concept` to the other concept (moved there, or added, 0.5), and an `extend_max` on an end-point
-    relation with a max (0.3, when the case has none). Concepts are carried by exposures and points alike (random_case's events)."""
+    relation with a max (0.3, when the case has none). Before the alternatives (review-core-1 finding 3), with 0.25: a plain step
+    moved onto an `any` end-read step's concept and made `first` or `last`, and two of that concept's events given overlapping
+    start ranges, one of them with an end (`overlap_starts`), so the ordered step's target is uncertain and the end-read step can
+    bind one of its possible targets. Then, with 0.15, a step made `first` or `last` with a duration (kept if it has one) and its
+    concept's starts overlapped the same way (D30's end-read test reached through a duration alone). Concepts are carried by exposures and points alike (random_case's events)."""
     q = copy.deepcopy(q)
     for r in q['relations']:
         if r['kind'] != 'after':
@@ -704,6 +722,20 @@ def with_w5(rng, q, p):
                 hi = None
             s['duration'] = {**({} if lo is None else {'min': lo}), **({} if hi is None else {'max': hi})} or {'min': 0}
     ends = sorted(ended_of(q))
+    if rng.random() < 0.25:
+        by_id = {s['id']: s for s in q['steps']}
+        anys = [s for s in ends if by_id[s].get('occurrence', 'any') == 'any']
+        plains = sorted(s for s in by_id if s not in ends)
+        if anys and plains:
+            e, o = rng.choice(anys), rng.choice(plains)
+            by_id[o].update(concept=by_id[e]['concept'], occurrence=rng.choice(('first', 'last')))
+            p = overlap_starts(rng, p, by_id[e]['concept'])
+    if rng.random() < 0.15:
+        o = rng.choice(q['steps'])
+        o['occurrence'] = rng.choice(('first', 'last'))
+        o.setdefault('duration', {'min': rng.choice((0, 0, 3))})
+        p = overlap_starts(rng, p, o['concept'])
+        ends = sorted(ended_of(q))
     for s in q['steps']:
         if s['id'] in ends and rng.random() < 0.15:
             s['concept'] = ['x', 'y']
@@ -725,6 +757,27 @@ def with_w5(rng, q, p):
     return q, p
 
 
+def overlap_starts(rng, p, concept):
+    """A copy of patient p in which two events carrying `concept` get overlapping start ranges
+    [s, s+6] and [s+d, s+d+6] (d in 0-5), the first with a recorded end after both (D30's uncertain order, beside an event an
+    end-read step can bind). p unchanged when fewer than two such events, or when any event names a shared variable (moving a
+    range could leave one empty)."""
+    if any(k.endswith('_var') for e in p['events'] for k in e):
+        return p
+    p = copy.deepcopy(p)
+    pool = [e for e in p['events'] if concept in e['concepts']]
+    if len(pool) < 2:
+        return p
+    a, b = rng.sample(pool, 2)
+    s, d = rng.randint(0, 70), rng.randint(0, 5)
+    a['start'], b['start'] = [s, s + 6], [s + d, s + d + 6]
+    end = s + 12 + rng.randint(0, 20)
+    a['end'] = [end, rng.choice([end, end + 5, None])]
+    if 'end' in b and b['end'][0] < s + d + 6:
+        del b['end']
+    return p
+
+
 def s1_case(rng):
     """One draw: `random_case(rng, shape, True)` unchanged, then `with_w5` from the same stream."""
     T = code('patterns.test_trajectory_graph')
@@ -735,6 +788,17 @@ def s1_case(rng):
 
 def carriers(concept):
     return set(concept) if type(concept) is list else {concept}
+
+
+def coupled_shape(q):
+    """Review-core-1 finding 3's shape: a `first` or `last` step that reads no end beside an `any` end-read step sharing a concept."""
+    ends = ended_of(q)
+    shared = set()
+    for s in q['steps']:
+        if s['id'] in ends and s.get('occurrence', 'any') == 'any':
+            shared |= carriers(s['concept'])
+    return any(s['id'] not in ends and s.get('occurrence', 'any') in ('first', 'last') and carriers(s['concept']) & shared
+               for s in q['steps'])
 
 
 def s1_features(q, p):
@@ -759,6 +823,10 @@ def s1_features(q, p):
                                                        for x in q['relaxations']),
             'widen_concept on an end-read step': any(x['kind'] == 'widen_concept' and x['step'] in ends for x in q['relaxations']),
             'alternatives on an end-read step': any(type(steps[s]['concept']) is list for s in ends),
+            'an ordered plain step beside an any end-read step of its concept': coupled_shape(q),
+            'a first or last step whose end only its duration reads': any(
+                s.get('occurrence', 'any') != 'any' and 'duration' in s and s['id'] not in ended_of({**q, 'steps': [
+                    {k: v for k, v in x.items() if k != 'duration'} for x in q['steps']]}) for s in q['steps']),
             'explicit start points (reported)': any('start' in (r.get('from_point'), r.get('to_point')) for r in q['relations']),
             'a during beside an end read (reported)': bool(ends) and any(r['kind'] == 'during' for r in q['relations'])}
 
@@ -1574,6 +1642,7 @@ def coverage(args):
 
 S4_FLOORS = {'cases': 8000, 'decided claims on end-read steps': 2000, 'under an index block': 500, 'coded only': 500,
              'a duration': 300, 'first or last on an end-read step': 300, 'with an Nth or count step elsewhere': 300,
+             'an ordered plain step beside an any end-read step of its concept': 300,
              'partial: index-block cases with an end-read user step of the hidden step\'s concept and occurrence': 100}
 
 
@@ -1581,7 +1650,8 @@ def with_w5_world(rng, query, conditions):
     """D61's tiny request (`d61_measure.worlds_base`) with W5's draws on its steps without a condition entry: a point "end" on each
     such side of an `after` (0.4), a duration of 0-3 units (0.25 each step), and the anchor-identical step P end-read by a duration
     {min: 0} half the time (so the partial claims see an end-read step of the hidden step's concept and occurrence). When no step is
-    end-read, the first eligible step gets a duration {min: 0}. Returns the end-read steps."""
+    end-read, the first eligible step gets a duration {min: 0}. Then, with 0.3 (review-core-1 finding 3), a plain eligible step
+    other than P moved onto an `any` end-read step's concept and made `first` or `last`. Returns the end-read steps."""
     conditioned = set(((conditions or {}).get('steps') or {}))
     eligible = [s for s in query['steps'] if s['id'] not in conditioned]
     ids = {s['id'] for s in eligible}
@@ -1600,6 +1670,13 @@ def with_w5_world(rng, query, conditions):
             s['duration'] = {**({} if lo is None else {'min': lo}), **({} if hi is None else {'max': hi})} or {'min': 0}
     if not ended_of(query) and eligible:
         eligible[0]['duration'] = {'min': 0}
+    ends = ended_of(query)
+    if rng.random() < 0.3:
+        anys = [s for s in eligible if s['id'] in ends and s['id'] != 'P' and s.get('occurrence', 'any') == 'any']
+        plains = [s for s in eligible if s['id'] not in ends and s['id'] != 'P']
+        if anys and plains:
+            e, o = rng.choice(anys), rng.choice(plains)
+            o.update(concept=e['concept'], occurrence=rng.choice(('first', 'last')))
     return ended_of(query)
 
 
@@ -1891,6 +1968,7 @@ def worlds_snapshot(root, label, k, patients=30, requests=20):
                     features['an end point'] += has_end_point(query)
                     features['first or last on an end-read step'] += ordered
                     features['with an Nth or count step elsewhere'] += elsewhere
+                    features['an ordered plain step beside an any end-read step of its concept'] += coupled_shape(query)
                 if wrong:
                     fails.append({'snapshot': k, 'request': j, 'patient': pid, 'shape': shape, 'status': r['status'], 'wrong': wrong})
     return fails, features, cases, statuses
