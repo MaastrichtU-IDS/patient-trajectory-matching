@@ -335,9 +335,10 @@ PLANTS = {
     # S3
     'coverage_by_name': ('coverage looked up under the with-end name, not its base concepts', ('coverage',), ('coverage',)),
     'exclusions_by_name': ('the excluded-records rule reads the with-end name, not its base concepts', ('coverage',), ('coverage',)),
-    # S1 and S4 (review-core-1 finding 3)
+    # S1 (review-core-1 finding 3). S1 at 60,000 is its catching rule; S4 reports it but is not relied on (1 failing case of 8,000 on
+    # 798f0fc), and S4 is not an independent guard for D30/D31 (coordinator, 2026-12-23).
     'coupled_ignores_ended': ('D30\'s `_coupled` never counts an `any` end-read step (a with-end name) as able to bind an ordered '
-                              'step\'s event (engine)', ('reference', 'worlds'), ('reference', 'worlds')),
+                              'step\'s event (engine)', ('reference',), ('reference',)),
     # S4
     'anchor_identical_ended': ('store_partial.anchor_identical fixes an end-read step as the period\'s own event', ('worlds',),
                                ('worlds',)),
@@ -2067,6 +2068,10 @@ def worlds_of(cases, label, quiet=True, patients=30, requests=20, partial_cases=
 
 
 def worlds(args):
+    """S4. Not an independent guard for D30/D31's order and envelope rules (review-core-1 finding 3): on 798f0fc the plant
+    `coupled_ignores_ended` fails 1 case of 8,000 here, and the reviewer's D30/D31 mutants changed no main claim on the prototype store.
+    S4 carries the shape's floor; the plant runs here only by hand (`--plant coupled_ignores_ended --any-rule`), outside the defects
+    pairs; S1 at 60,000 is its catching rule."""
     started = time.perf_counter()
     label = check_label(args.label, args.ruled, (RULED_LABEL, DEFECTS_LABEL))
     cases = args.cases or (S4_FLOORS['cases'] if args.ruled else 2000)

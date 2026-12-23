@@ -266,7 +266,7 @@ class PlantTests(unittest.TestCase):
                 'served': ('ended_name_on_points', 'ended_name_not_loaded', 'prune_name_unmapped', 'widening_name_unmapped',
                            'simplify_drops_end_relation', 'merge_into_ended', 'partial_drops_restriction'),
                 'pruning': ('end_gap_sense_flipped', 'end_low_from_end_high'), 'coverage': ('coverage_by_name', 'exclusions_by_name'),
-                'worlds': ('anchor_identical_ended', 'simplify_drops_end_relation', 'merge_into_ended', 'coupled_ignores_ended'),
+                'worlds': ('anchor_identical_ended', 'simplify_drops_end_relation', 'merge_into_ended'),
                 'metamorphic': ('explicit_start_as_end', 'duration_max_open', 'min_zero_strict', 'during_twin_off_by_grace'),
                 'differential': ('coupling_without_ended_name', 'witness_family_unnamed'),
                 'unresolved': ('search_budget_one', 'order_certain_never'), 'stress': ('search_budget_tenth',),
@@ -278,7 +278,8 @@ class PlantTests(unittest.TestCase):
                 with self.subTest(rule=rule, plant=name):
                     self.assertIn(rule, wm.PLANTS[name][1])
                     pairs += 1
-        self.assertEqual(pairs, 36)                        # plan 5.D's 34 planted runs, and review-core-1 finding 3's two
+        self.assertEqual(pairs, 35)                        # plan 5.D's 34 planted runs, and review-core-1 finding 3's S1 one
+        self.assertEqual(wm.PLANTS['coupled_ignores_ended'][1:], (('reference',), ('reference',)))   # S4 not relied on (1 in 8,000)
         self.assertIn('worlds', wm.PLANTS['anchor_identical_ended'][2])       # "must fail S4"
         self.assertEqual(set(wm.PLANTS), {n for names in plan.values() for n in names})
 
