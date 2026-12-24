@@ -4,13 +4,14 @@
 
      node demos/mockups/w5_rule_requests.cjs --cohort FILE --set point|hosted|slow
 
-   - `point`: every definition of the census's `endpointSweepDefinitions()` under a window from birth to 18 years of age, so with no
-     index block (`anchor_mode` none), under the three evidence settings. The generated seeds take it beside the census.
+   - `point`: every definition of the census's `endpointSweepDefinitions()` under a window from birth to 2 years of age, so with no
+     index block (`anchor_mode` none), under the three evidence settings. Every patient of the page cohort is followed to 2 years (a
+     window to 18 years left every window null, review-rules 4). The seeds take it beside the census; L2 samples it per class.
    - `hosted`: M1's four W5 shapes (W5 plan 5 M1), stated findings: Sequence "after it stops" (the template with an end point on its
      medicine step), Tree with a duration (its blocker lasting at least 30 days), Graph with an end point (asked with
      `partial: true` as well), and the switch between two different medicines (the second starts the day the first stops).
    - `slow`: L2's slow set, stated findings: "while taking" chains via ends (the seizure after the medicine's start and before its
-     stop) of 3 and 5 steps, with first and any, and their index-window forms.
+     stop) of 3 and 5 steps, with first and any, and their index-window forms (the others on the point set's window).
 
    Prints {definitions, cases, refusals, rejected: {}} as `w5_requests.cjs` does. Each definition goes through `analyse`, and only
    those it accepts are translated. Synthetic data only. */
@@ -18,9 +19,9 @@ const fs = require('node:fs');
 const {pageContext, inContext, translate, SETTINGS} = require('./w5_requests.cjs');
 
 const RULE_DEFINITIONS = `
-  var w5Point = {start: {kind: 'birth'}, end: {kind: 'age', amount: 18, unit: 'year'}};
+  var w5Point = {start: {kind: 'birth'}, end: {kind: 'age', amount: 2, unit: 'year'}};
   function w5PointDefinitions() {
-    return endpointSweepDefinitions().map(({name, def}) => ({name: 'from birth to 18 years: ' + name, def: {...clone(def), window: clone(w5Point)}}))
+    return endpointSweepDefinitions().map(({name, def}) => ({name: 'from birth to 2 years: ' + name, def: {...clone(def), window: clone(w5Point)}}))
       .filter(({def}) => !analyse({...defaultDef(), ...def}).errors.length);
   }
   function w5Must(name, def) {
