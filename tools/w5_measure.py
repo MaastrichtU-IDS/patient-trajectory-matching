@@ -62,6 +62,8 @@ Pre-freeze corrections (the coordinator's record, 2026-12-23):
 - K_G re-ruled (coordinator, 2026-12-24) by the plan's formula, 1.5 x each class's largest development ratio in this tool's own
   unplanted `speed` run without K_G (speed-b2.json, result_sha256 7cbadc7b74837f55c758ab7ba8f62754767255c5181860fc8244c9821328dade):
   plain end point 1.74, duration 1.675, while taking via ends 1.567, first/last end-read 1.70, index window 2.325, partial 2.103.
+- review-rules R1 (re-check): the defects job runs S6 at 120 drawn requests per route (was 20; 7 caught at 60), so `witness_family_unnamed` is
+  caught with margin on the three defects seeds.
 """
 from __future__ import annotations
 
@@ -4035,7 +4037,7 @@ def scope(args):
 
 def reduced_args(args, rule, label, names):
     """Plan 5.D's reduced input of each rule: S1 60,000 cases (review-rules 6: `coupled_ignores_ended`, S1's alone, at the ruled size); S4 2,000; S2, S2b, S3, U1 and U2 the page and the first three seeds;
-    S5, C1/C2 and B1 the page (B1 at its own budget); S6 the seeds only; U3 200 per cell; L2 3 repeats."""
+    S5, C1/C2 and B1 the page (B1 at its own budget); S6 the seeds only, 120 per route (review-rules R1: `witness_family_unnamed` was caught by 2-3 cases at 20, 7 at 60); U3 200 per cell; L2 3 repeats."""
     seeds = [n for n in names if n != 'page'][:3]
     cohorts = {'served': ['page', *seeds], 'pruning': ['page', *seeds], 'coverage': ['page', *seeds], 'unresolved': ['page', *seeds],
                'metamorphic': ['page'], 'census': ['page'], 'unchanged': ['page'], 'differential': seeds or ['page']}.get(rule, names)
@@ -4043,7 +4045,7 @@ def reduced_args(args, rule, label, names):
         'node': getattr(args, 'node', None), 'ruled': args.ruled, 'any_rule': False, 'output': None, '_nowrite': True,
         '_reduced': True, 'label': label, 'cases': {'reference': 60000, 'worlds': 2000, 'metamorphic': 500}.get(rule, args.cases),
         'cohorts': ','.join(map(str, cohorts)), 'extension': None, 'base': getattr(args, 'base', None),
-        'per_route': getattr(args, 'per_route', None) or 20, 'per': STRESS_PER, 'repeats': 3, 'partial_cases': None})
+        'per_route': getattr(args, 'per_route', None) or 120, 'per': STRESS_PER, 'repeats': 3, 'partial_cases': None})
 
 
 def defects(args):
