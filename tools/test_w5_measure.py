@@ -154,6 +154,40 @@ class SeedTests(unittest.TestCase):
                 mock.patch('sys.stderr', io.StringIO()), self.assertRaises(SystemExit):
             wm.main(['speed', '--ruled'])
 
+    def test_u3_s_frozen_counts_are_stop_2_s(self):
+        # review-rules 7: the 48 barred cells of ~/ptm-local/w5/core/stop2_u3.json, keys converted (the values pinned here too, so
+        # that the test runs in CI without the file)
+        barred = [f'{n} | n={k} | budget {b}' for n in wm.STRESS_SHAPES if n.startswith('W5 ') for k in wm.STRESS_NS
+                  for b in wm.STRESS_BUDGETS]
+        self.assertEqual(sorted(wm.U3_DEV_COUNTS), sorted(barred))
+        cyclic = 'W5 cycle: B while A, C starts after A stops and before B+60'
+        self.assertEqual({k: v for k, v in wm.U3_DEV_COUNTS.items() if v},
+                         {f'{cyclic} | n=40 | budget 1000': 14, f'{cyclic} | n=80 | budget 1000': 12})
+        stop2 = Path.home() / 'ptm-local/w5/core/stop2_u3.json'
+        if stop2.is_file():
+            cells = json.loads(stop2.read_text())['cells']
+            for key, v in cells.items():
+                if v.get('barred'):
+                    n, shape, budget = [x.strip() for x in key.split('|')]
+                    mine = f'{shape} | {n} | {budget}'
+                    self.assertEqual(wm.U3_DEV_COUNTS[mine], v['budget_unresolved'], key)
+                    self.assertEqual(wm.cell_bar(v['budget_unresolved'])[1], v['fails_at'], key)
+
+    def test_a_ruled_run_takes_the_ruled_cohorts_and_writes_its_own_path_only(self):
+        # review-rules 10
+        with self.assertRaises(SystemExit):
+            wm.check_cohorts(wm.cohorts_of('page,4601,5201-5203'), ruled=True)
+        self.assertEqual(wm.check_cohorts(wm.cohorts_of('page,8001-8030'), ruled=True)[-1], 8030)
+        with self.assertRaises(SystemExit):
+            wm.check_extension(wm.cohorts_of('8021-8030'), ruled=True)
+        self.assertEqual(len(wm.check_extension(wm.cohorts_of('8031-8060'), ruled=True)), 30)
+        args = argparse.Namespace(output=str(ROOT / 'verification/w5-census-report.json'), ruled=True)
+        with self.assertRaises(SystemExit):
+            wm.output_for(args, 'served')
+        self.assertTrue(wm.output_for(argparse.Namespace(output=str(ROOT / wm.REPORTS['served']), ruled=True), 'served'))
+        with self.assertRaises(SystemExit):
+            wm.main(['served', '--ruled', '--output', str(ROOT / wm.REPORTS['served'])])      # the development cohorts by default
+
     def test_only_the_ruled_run_writes_under_verification(self):
         args = argparse.Namespace(output=str(ROOT / 'verification/w5-served-report.json'), ruled=False)
         with self.assertRaises(SystemExit):
@@ -271,14 +305,15 @@ class PlantTests(unittest.TestCase):
                 'differential': ('coupling_without_ended_name', 'witness_family_unnamed'),
                 'unresolved': ('search_budget_one', 'order_certain_never'), 'stress': ('search_budget_tenth',),
                 'unchanged': ('ended_always', 'during_reads_as_ended', 'context_key_always'),
-                'census': ('simplify_drops_end_relation', 'ended_name_on_points', 'page_stop_as_start'), 'speed': ('end_path_slowed',)}
+                'census': ('ended_name_on_points', 'page_stop_as_start'), 'speed': ('end_path_slowed',)}
         pairs = 0
         for rule, names in plan.items():
             for name in names:
                 with self.subTest(rule=rule, plant=name):
                     self.assertIn(rule, wm.PLANTS[name][1])
                     pairs += 1
-        self.assertEqual(pairs, 35)                        # plan 5.D's 34 planted runs, and review-core-1 finding 3's S1 one
+        self.assertEqual(pairs, 34)                        # plan 5.D's 34, review-core-1 finding 3's S1 one, less C1's simplify run
+        self.assertIn('census', wm.PLANTS['ended_name_on_points'][2])        # review-rules 9: C1 must catch it
         self.assertEqual(wm.PLANTS['coupled_ignores_ended'][1:], (('reference',), ('reference',)))   # S4 not relied on (1 in 8,000)
         self.assertIn('worlds', wm.PLANTS['anchor_identical_ended'][2])       # "must fail S4"
         self.assertEqual(set(wm.PLANTS), {n for names in plan.values() for n in names})
@@ -610,6 +645,13 @@ class CensusTests(unittest.TestCase):
         self.assertTrue(point and not any(c.get('index') for c in point))
         slow = wm.requests_of(COHORT, NODE, 'slow')['cases']
         self.assertTrue(all(wm.while_taking_pairs(c['query']) for c in slow))
+        # review-rules 4: every point and slow case has a window its patients are followed to
+        for c in point + slow:
+            self.assertTrue(any((c.get('windows') or {}).values()), c['name'])
+        # review-rules 2: the point set gives every non-partial L2 class real members without an index block
+        classes = Counter(wm.class_of({'spec': d61.spec_of(c), 'partial': False}) for c in point)
+        for g in ('plain end point', 'duration', 'while taking via ends', 'first/last end-read'):
+            self.assertGreaterEqual(classes[g], wm.L2_POINT_PER_CLASS, g)
 
 
 class StressTests(unittest.TestCase):
@@ -636,7 +678,7 @@ class SpeedTests(unittest.TestCase):
             out = Path(tmp) / 'speed.json'
             args = wm.parser().parse_args(['speed', '--output', str(out), '--base', tmp])
             with mock.patch.object(w4, 'alternatives_requests', lambda *a: {'cases': []}), \
-                    mock.patch.object(wm, 'l2_entries', lambda node: ([], [])), \
+                    mock.patch.object(wm, 'l2_entries', lambda node: ([], [], {})), \
                     mock.patch('e3d_measure.requests_of', lambda *a: {'cases': []}), mock.patch('sys.stderr', io.StringIO()):
                 self.assertEqual(wm.speed(args, child=never, load=lambda: 3.5), wm.SPEED_REFUSED)
             self.assertFalse(out.exists())
@@ -679,17 +721,17 @@ class SpeedTests(unittest.TestCase):
 
     def test_l2_b_is_timed_below_the_millisecond_against_the_frozen_k_g(self):
         # The coordinator's ruling on STOP 5: the call's perf_counter wall time decides (b), never the whole-ms elapsed_ms.
-        self.assertEqual(wm.K_G, {'plain end point': 1.90, 'duration': 1.88, 'while taking via ends': 1.83,
-                                  'first/last end-read': 1.90, 'index window': 2.25, 'partial: true': 2.25})
-        self.assertEqual(set(wm.K_G), set(wm.L2_CLASSES))
+        K = {'plain end point': 1.90, 'duration': 1.88, 'while taking via ends': 1.83, 'first/last end-read': 1.90,
+             'index window': 2.25, 'partial: true': 2.25}      # a stand-in: K_G is withdrawn until the coordinator re-rules it
+        self.assertIsNone(wm.K_G)
         self.assertEqual(wm._timed({'elapsed_ms': 12, 'partial_ms': None}, 8.4567891), [12, 8.457, None])
         self.assertIsNone(wm._timed(None, 3.0))
         yard = {'p': {'min': 8.2}}
-        l2 = wm.l2_of(self.E[:1], {'l2': {'p': [[12, 9.1, None]] * 3}}, yard, wm.K_G)
+        l2 = wm.l2_of(self.E[:1], {'l2': {'p': [[12, 9.1, None]] * 3}}, yard, K)
         self.assertEqual((l2['rows']['p']['median_ms'], l2['rows']['p']['ratio_to_twin']), (12, 1.11))
         self.assertTrue(l2['rows']['p']['passes'])
         e = [{'name': 'g | partial', 'spec': self.E[0]['spec'], 'partial': True}]
-        l2 = wm.l2_of(e, {'l2': {'g | partial': [[40, 201.5, 160]] * 3}}, {'g | partial': {'min': 100}}, wm.K_G)
+        l2 = wm.l2_of(e, {'l2': {'g | partial': [[40, 201.5, 160]] * 3}}, {'g | partial': {'min': 100}}, K)
         self.assertEqual(l2['rows']['g | partial']['partial_ms_median'], 160)
 
     def test_s5_writes_an_absent_min_and_builds_a_grace_boundary_twin(self):
@@ -704,12 +746,13 @@ class SpeedTests(unittest.TestCase):
         self.assertIsNone(wm.grace_edge(random.Random(3), {'events': [p['events'][0]]}, {'x'}, {'y'}, 5))
 
     def test_a_request_refused_like_its_start_twin_is_listed_not_barred(self):
+        K = {g: 2.0 for g in wm.L2_CLASSES}
         yard = {'p': {'base': None, 'branch': None, 'min': None}, 'd': {'base': 50, 'branch': 50, 'min': 50}}
-        l2 = wm.l2_of(self.E, {'l2': {'p': [None] * 3, 'd': [None] * 3}}, yard, wm.K_G)
+        l2 = wm.l2_of(self.E, {'l2': {'p': [None] * 3, 'd': [None] * 3}}, yard, K)
         self.assertEqual(l2['refused_as_their_start_twin (not barred)'], ['p'])
         self.assertEqual(l2['refused_untimed'], ['d'])                 # its twin answered: W5's refusal, a failure
         self.assertFalse(wm.l2_bars(l2)['L2_every_request_timed'])
-        ok = wm.l2_of(self.E[:1], {'l2': {'p': [None] * 3}}, yard, wm.K_G)
+        ok = wm.l2_of(self.E[:1], {'l2': {'p': [None] * 3}}, yard, K)
         self.assertEqual((ok['requests'], ok['refused_untimed']), (0, []))
         self.assertTrue(all(v is not False for v in wm.l2_bars(ok).values()))
 
@@ -741,7 +784,7 @@ class SpeedTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             args = wm.parser().parse_args(['speed', '--plant', 'end_path_slowed', '--output', str(Path(tmp) / 's.json'), '--base', tmp])
             with mock.patch.object(w4, 'alternatives_requests', lambda *a: {'cases': []}), \
-                    mock.patch.object(wm, 'l2_entries', lambda node: (self.E, [])), \
+                    mock.patch.object(wm, 'l2_entries', lambda node: (self.E, [], {})), \
                     mock.patch('e3d_measure.requests_of', lambda *a: {'cases': []}), mock.patch('sys.stderr', io.StringIO()):
                 report = wm.speed(args, child=child, load=lambda: 1.0)
         self.assertEqual(seen, [('1-base-twins', None, False, True, False), ('2-branch-twins', None, False, True, False),

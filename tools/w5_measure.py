@@ -52,6 +52,13 @@ Pre-freeze corrections (the coordinator's record, 2026-12-23):
   only (coverage reads base concepts, points included). S5 (iii) also writes min 0 into a duration without one; S5 (iv) also asks a
   boundary twin (a B start at or just past A's end + grace). B1 reads a step listing alternatives as never anchor-identical (d61's
   pair lookup cannot hash a list). L2 lists a request refused like its start twin instead of barring it.
+- The rule review (review-rules.md, all eleven accepted): L2 leaves out a request refused like its start twin (`l2_entries`, served
+  once before timing) and samples the point set per class so that no class is empty; K_G is withdrawn for re-ruling on this tool's
+  own entries. The point set and the slow set's non-index half use a window from birth to 2 years (every page patient followed),
+  with an S2 floor on decided results without an index block. S5 (ii) skips excluded patients and asks a request that is not
+  all-any and unrelaxed in its all-any unrelaxed form without its index block (`ii_form`). S2b asks a negative median as "at most k
+  after", no min. `defects` runs S1 at 60,000. U3_DEV_COUNTS are STOP 2's. C1 must catch `ended_name_on_points`. `--ruled` takes
+  the page and 8001-8060 only and writes only its own report's path. S1's cases floor counts drawn cases.
 """
 from __future__ import annotations
 
@@ -130,7 +137,19 @@ def check_cohorts(cohorts, ruled=False):
         raise SystemExit(f'seeds {spent} belong to a spent ruled block of an earlier increment; W5 never runs them')
     if not ruled and any(is_ruled_seed(c) for c in cohorts):
         raise SystemExit('seeds 8001-8060 are W5\'s ruled seeds; they run only with --ruled')
+    if ruled:          # review-rules 10: a ruled run takes the page and W5's ruled seeds only (never a development seed)
+        other = [c for c in cohorts if c != 'page' and not is_ruled_seed(c)]
+        if other:
+            raise SystemExit(f'--ruled takes the page and seeds 8001-8060 only, not {other}')
     return cohorts
+
+
+def check_extension(extension, ruled=False):
+    """The extension seeds: with --ruled, 8031-8060 only (review-rules 10)."""
+    out = check_cohorts(extension, ruled)
+    if ruled and any(c not in RULED_EXTENSION for c in out):
+        raise SystemExit(f'--ruled extends through 8031-8060 only, not {[c for c in out if c not in RULED_EXTENSION]}')
+    return out
 
 
 def check_label(label, ruled=False, allowed=None):
@@ -153,6 +172,8 @@ def output_for(args, name):
         inside = Path(out).resolve().is_relative_to((ROOT / 'verification').resolve())
         if inside and not ruled:
             raise SystemExit(f'{name}: writing under verification/ needs --ruled')
+        if inside and Path(out).resolve() != (ROOT / REPORTS[name]).resolve():
+            raise SystemExit(f'{name}: under verification/ a ruled run writes {REPORTS[name]} only (review-rules 10)')
         return out
     if ruled:
         return str(ROOT / REPORTS[name])
@@ -335,14 +356,14 @@ PLANTS = {
     'end_low_from_start': ('certainty reads an end\'s low as its start\'s low (engine, `certain`)', ('reference',), ('reference',)),
     # S2
     'ended_name_on_points': ('the store tags a with-end name on every event carrying the base, points included (the tag ignores '
-                             '"has an end")', ('served', 'census'), ('served',)),
+                             '"has an end")', ('served', 'census'), ('served', 'census')),     # C1 must catch it (review-rules 9)
     'ended_name_not_loaded': ('the store never adds a with-end name at load (end-read steps bind nothing)', ('served',), ('served',)),
     'prune_name_unmapped': ('execution_store._prune gives a with-end name no posting summary (every candidate pruned)', ('served',),
                             ('served',)),
     'widening_name_unmapped': ('41eb70b\'s _step_concepts: a widening on an end-read step is appended raw (with-end:<class>)',
                                ('served',), ('served',)),
     'simplify_drops_end_relation': ('index_simplify reads a hidden step\'s relation to a user step\'s end as one to its start (c1 '
-                                    'may drop it)', ('served', 'worlds', 'census'), ('served',)),
+                                    'may drop it)', ('served', 'worlds'), ('served',)),
     'merge_into_ended': ('index_simplify c2 merges a hidden step into an end-read user step', ('served', 'worlds'), ('served',)),
     'partial_drops_restriction': ('store_partial.restrict does not carry the restriction to a part (no duration {min: 0} on a kept '
                                   'step the full request end-reads)', ('served',), ('served',)),
@@ -917,7 +938,7 @@ def reference_of(cases, label, quiet=True):
         if not quiet and (k + 1) % 5000 == 0:
             print(f'reference: {k + 1} cases, {len(fails)} failing', file=sys.stderr, flush=True)
     decided = cases - sum(skipped.values())
-    features['cases'] = decided
+    features['cases'] = cases          # review-rules 11: drawn cases (W4's reading); the budget skips are reported beside it
     floors, short = floors_of(features, S1_FLOORS)
     return {'label': label, 'cases': cases, 'compared': decided, 'skipped': dict(skipped), 'statuses': dict(sorted(statuses.items())),
             'features': dict(sorted(features.items())), 'floors': floors, 'floors_short': short,
@@ -949,7 +970,7 @@ REQUEST_SETS = {'page': ('census',), 'seed': ('census', 'point')}
 def requests_of(path, node, which):
     """The W5 requests of a cohort, as the page sends them: `census` (C1, `w5_requests.cjs`: the end-point and duration variants of
     the census definitions, the templates with an end point, the Blank chains via ends, the Allen forms and presets, the index
-    shape, the refusals), or from `w5_rule_requests.cjs`: `point` (the census definitions under a window from birth to 18 years, so
+    shape, the refusals), or from `w5_rule_requests.cjs`: `point` (the census definitions under a window from birth to 2 years, so
     with no index block), `hosted` (M1's four shapes) or `slow` (L2's "while taking" chains via ends). Each answered case but the
     refusal probes reads an end (checked by the evaluator's own `ended_of`)."""
     script = 'w5_requests.cjs' if which == 'census' else 'w5_rule_requests.cjs'
@@ -1073,7 +1094,7 @@ def predicted(spec):
 
 S2_FLOORS = {'decided patient-results': 5000, 'exact with an end point': 500, 'exact with a duration': 300, 'relaxed': 200,
              'decided with widen_concept on an end-read step, stated': 100, 'decided with widen_concept on an end-read step, coded': 100,
-             'under an index block': 200, 'on the no-conditions path': 100, 'parts that dropped an end relation': 200,
+             'under an index block': 200, 'decided without an index block': 200, 'on the no-conditions path': 100, 'parts that dropped an end relation': 200,
              'patient-results where the unrestricted engine differs': 200}
 PARTIAL_PER_COHORT = 40        # S2's partial checks: requests per cohort with `partial: true` (a fixed sample, by name)
 UNRESTRICTED_UNTIL = 2         # the unrestricted engine is run until its floor is reached this many times over (a non-vacuity count)
@@ -1334,6 +1355,7 @@ def served_cohort(cohort, tally, fails, examples):
                 tally['decided patient-results'] += 1
                 tally[f'status {r["status"]}'] += 1
                 tally['under an index block'] += index
+                tally['decided without an index block'] += not index        # the point set's (review-rules 4)
                 tally['on the no-conditions path'] += no_conditions
                 tally['exact with an end point'] += r['status'] == 'exact' and endpoint
                 tally['exact with a duration'] += r['status'] == 'exact' and duration
@@ -1420,7 +1442,7 @@ def served_parts(cohort, spec, answer, tally, fails, examples, name):
 def served(args):
     started = time.perf_counter()
     names = check_cohorts(cohorts_of(args.cohorts), args.ruled)
-    extension = check_cohorts(cohorts_of(args.extension), args.ruled) if args.extension else []
+    extension = check_extension(cohorts_of(args.extension), args.ruled) if args.extension else []
     tally, fails, examples = Counter(), Counter(), []
     short = lambda: bool(floors_of(tally, S2_FLOORS)[1])     # noqa: E731
     with planted(plant_of(args, 'served')):
@@ -1449,8 +1471,8 @@ def aimed_requests(cohort):
     """S2b's aimed requests (finding 13), by the evaluator's own SQL: for each concept A with recorded stops (the AIMED_A with the
     most candidates: patients none of whose events carrying A is ongoing, and some of which has an end), and each of the AIMED_B
     concepts most patients carry outside A's family, "B starts within k after A stops", k the median over A's candidates carrying B
-    of min_start_lo(B) - max_end_hi(A) (an event without an end counting its start), rounded up to a minute; pairs whose median
-    is negative are left out. Windows: birth to 18 years. ([case], {A: candidates})."""
+    of min_start_lo(B) - max_end_hi(A) (an event without an end counting its start), rounded up to a minute; a negative median is
+    asked with no min (review-rules 5). Windows: birth to 18 years (the store's own windows, no follow-up rule). ([case], {A: candidates})."""
     snap = cohort.snap
     rows = defaultdict(lambda: defaultdict(list))
     for idx, events in snap.events.items():
@@ -1482,15 +1504,15 @@ def aimed_requests(cohort):
                 continue
             gaps.sort()
             k = gaps[len(gaps) // 2]
-            if k < 0:
-                continue
             k_min = -(-k // MINUTE)
+            # a negative median (B usually starts before A stops) is asked as "B starts at most k after A stops", no min, as STOP 5's
+            # attainability probe asked it (review-rules 5); a non-negative one keeps its min 0
+            relation = {'id': 'r', 'kind': 'after', 'from': 'A', 'from_point': 'end', 'to': 'B', 'max': k_min, **({'min': 0} if k >= 0 else {})}
             query = {'profile': 'trajectory-graph-1.0', 'scope': 'any',
                      'steps': [{'id': 'A', 'concept': a, 'occurrence': 'any'}, {'id': 'B', 'concept': b, 'occurrence': 'any'}],
-                     'relations': [{'id': 'r', 'kind': 'after', 'from': 'A', 'from_point': 'end', 'to': 'B', 'min': 0, 'max': k_min}],
-                     'relaxations': [], 'budget': '0', 'search_budget': HOSTED_SEARCH_BUDGET}
-            out.append({'name': f'S2b aimed: {b} within {k_min} min after {a} stops', 'query': query, 'windows': windows,
-                        'aimed': True, 'stopped_concept': a})
+                     'relations': [relation], 'relaxations': [], 'budget': '0', 'search_budget': HOSTED_SEARCH_BUDGET}
+            what = f'within {k_min} min after {a} stops' if k >= 0 else f'at most {k_min} min after {a} stops (before it, by {-k_min} min)'
+            out.append({'name': f'S2b aimed: {b} {what}', 'query': query, 'windows': windows, 'aimed': True, 'stopped_concept': a})
     return out, {a: len(stopped[a]) for a in tops}
 
 
@@ -1685,7 +1707,7 @@ def coverage_cohort(cohort, tally, fails, examples, closure):
 def coverage(args):
     started = time.perf_counter()
     names = check_cohorts(cohorts_of(args.cohorts), args.ruled)
-    extension = check_cohorts(cohorts_of(args.extension), args.ruled) if args.extension else []
+    extension = check_extension(cohorts_of(args.extension), args.ruled) if args.extension else []
     tally, fails, examples, closure = Counter(), Counter(), [], {}
     short = lambda: bool(floors_of(tally, S3_FLOORS)[1])     # noqa: E731
     with planted(plant_of(args, 'coverage')):
@@ -2171,6 +2193,23 @@ def all_any_unrelaxed(spec):
             and not (cond.get('steps') or {}))
 
 
+def ii_form(spec):
+    """S5(ii)'s form of a request that is not all-any and unrelaxed (review-rules 3: on the page none is, its hidden index steps
+    being first or last): without its index block (`unindexed`), every step `any`, no relaxation. None for a request with a
+    condition entry (a derived step: S6's) or one that reads no end."""
+    if (spec.get('conditions') or {}).get('steps') or not reads_end(spec['query']):
+        return None
+    out = unindexed(spec)
+    q = out['query']
+    for s in q['steps']:
+        s['occurrence'] = 'any'
+    q['relaxations'] = []
+    q['budget'] = '0'
+    if out.get('conditions'):
+        out['conditions'] = {k: v for k, v in out['conditions'].items() if k != 'relaxations'}
+    return out
+
+
 def with_zero_duration(query):
     q = copy.deepcopy(query)
     ends = ended_of(q)
@@ -2208,17 +2247,32 @@ def metamorphic_cohort(cohort, tally, fails, examples):
             tally['(iii) requests asked'] += 1
             if zero is None or zero['results'] != answer['results'] or zero.get('counts') != answer.get('counts'):
                 fail('(iii) a duration {min: 0} on an end-read step changes the answer', case, None)
-        # (ii) wider bounds, all-any and unrelaxed: exact is never lost; a complete none under the wider is none under the narrower
+        # (ii) wider bounds, all-any and unrelaxed: exact is never lost; a complete none under the wider is none under the narrower.
+        # A request with an index block whose hidden steps are first or last is asked without its block (`unindexed`), review-rules 3
+        base, narrow_answer = None, None
         if all_any_unrelaxed(spec):
-            wide, _ = served_safely(cohort, {**spec, 'query': wider(spec['query'])}, fails, examples, case['name'] + ' [ii]')
+            base, narrow_answer = spec, answer
+        elif ii_form(spec) is not None:
+            base = ii_form(spec)
+            narrow_answer, _ = served_safely(cohort, base, fails, examples, case['name'] + ' [ii, all-any unrelaxed form]')
+            if narrow_answer is None:
+                tally['(ii) skipped: its all-any unrelaxed form refused'] += 1
+                base = None
+            else:
+                tally['(ii) requests asked in their all-any unrelaxed form'] += 1
+        if base is not None:
+            wide, _ = served_safely(cohort, {**base, 'query': wider(base['query'])}, fails, examples, case['name'] + ' [ii]')
             if wide is None:
                 fail('(ii) the wider request is refused', case, None)
                 continue
             tally['(ii) requests all-any, unrelaxed'] += 1
-            narrow, broad = w4.by_patient(answer), w4.by_patient(wide)
+            narrow, broad = w4.by_patient(narrow_answer), w4.by_patient(wide)
             for pid, r in narrow.items():
                 u = broad.get(pid)
                 if u is None:
+                    continue
+                if 'excluded' in (r['status'], u['status']):         # windowless: nothing compared (review-rules 3)
+                    tally['(ii) skipped: excluded on either side'] += 1
                     continue
                 if 'not_comparable' in (r['status'], u['status']):
                     tally['(ii) skipped: not_comparable on either side'] += 1
@@ -2527,7 +2581,7 @@ def differential_cohort(name, path, per_route, tally, fails, examples, node, tmp
 def differential(args):
     started = time.perf_counter()
     names = check_cohorts(cohorts_of(args.cohorts), args.ruled)
-    extension = check_cohorts(cohorts_of(args.extension), args.ruled) if args.extension else []
+    extension = check_extension(cohorts_of(args.extension), args.ruled) if args.extension else []
     tally, fails, examples = Counter(), Counter(), []
     short = lambda: bool(floors_of(tally, S6_FLOORS)[1])     # noqa: E731
     per_route = args.per_route or 40
@@ -2628,8 +2682,58 @@ STRESS_PER = 200
 STRESS_BUDGETS = (1000, 40000)
 U3_CONFIDENCE, U3_ALPHA = 0.95, 0.001
 # U3's development counts per cell (label w5-stress-dev, 200 patients, the final code), fixed at STOP 2 and frozen in the freeze
-# record before any ruled run: {'<shape> | n=<n> | budget <b>': count}. None until then: `stress --ruled` refuses to rule without them.
-U3_DEV_COUNTS = None
+# record before any ruled run: {'<shape> | n=<n> | budget <b>': count}. Without them `stress --ruled` refuses to rule.
+U3_DEV_COUNTS = {   # review-rules 7: ~/ptm-local/w5/core/stop2_u3.json (STOP 2, w5-stress-dev, 200 per cell), its 48 barred cells,
+    # keys converted from 'n=<n> | <shape> | budget <b>' to `stress_of`'s '<shape> | n=<n> | budget <b>'
+    'W5 chain 4 nested while taking + switch | n=10 | budget 1000': 0,
+    'W5 chain 4 nested while taking + switch | n=10 | budget 40000': 0,
+    'W5 chain 4 nested while taking + switch | n=20 | budget 1000': 0,
+    'W5 chain 4 nested while taking + switch | n=20 | budget 40000': 0,
+    'W5 chain 4 nested while taking + switch | n=40 | budget 1000': 0,
+    'W5 chain 4 nested while taking + switch | n=40 | budget 40000': 0,
+    'W5 chain 4 nested while taking + switch | n=80 | budget 1000': 0,
+    'W5 chain 4 nested while taking + switch | n=80 | budget 40000': 0,
+    'W5 cycle: B while A, C starts after A stops and before B+60 | n=10 | budget 1000': 0,
+    'W5 cycle: B while A, C starts after A stops and before B+60 | n=10 | budget 40000': 0,
+    'W5 cycle: B while A, C starts after A stops and before B+60 | n=20 | budget 1000': 0,
+    'W5 cycle: B while A, C starts after A stops and before B+60 | n=20 | budget 40000': 0,
+    'W5 cycle: B while A, C starts after A stops and before B+60 | n=40 | budget 1000': 14,
+    'W5 cycle: B while A, C starts after A stops and before B+60 | n=40 | budget 40000': 0,
+    'W5 cycle: B while A, C starts after A stops and before B+60 | n=80 | budget 1000': 12,
+    'W5 cycle: B while A, C starts after A stops and before B+60 | n=80 | budget 40000': 0,
+    'W5 duration >= 180 and seizure while taking | n=10 | budget 1000': 0,
+    'W5 duration >= 180 and seizure while taking | n=10 | budget 40000': 0,
+    'W5 duration >= 180 and seizure while taking | n=20 | budget 1000': 0,
+    'W5 duration >= 180 and seizure while taking | n=20 | budget 40000': 0,
+    'W5 duration >= 180 and seizure while taking | n=40 | budget 1000': 0,
+    'W5 duration >= 180 and seizure while taking | n=40 | budget 40000': 0,
+    'W5 duration >= 180 and seizure while taking | n=80 | budget 1000': 0,
+    'W5 duration >= 180 and seizure while taking | n=80 | budget 40000': 0,
+    'W5 first drug stopped, seizure within 30 | n=10 | budget 1000': 0,
+    'W5 first drug stopped, seizure within 30 | n=10 | budget 40000': 0,
+    'W5 first drug stopped, seizure within 30 | n=20 | budget 1000': 0,
+    'W5 first drug stopped, seizure within 30 | n=20 | budget 40000': 0,
+    'W5 first drug stopped, seizure within 30 | n=40 | budget 1000': 0,
+    'W5 first drug stopped, seizure within 30 | n=40 | budget 40000': 0,
+    'W5 first drug stopped, seizure within 30 | n=80 | budget 1000': 0,
+    'W5 first drug stopped, seizure within 30 | n=80 | budget 40000': 0,
+    'W5 seizure within 7 after drug stopped | n=10 | budget 1000': 0,
+    'W5 seizure within 7 after drug stopped | n=10 | budget 40000': 0,
+    'W5 seizure within 7 after drug stopped | n=20 | budget 1000': 0,
+    'W5 seizure within 7 after drug stopped | n=20 | budget 40000': 0,
+    'W5 seizure within 7 after drug stopped | n=40 | budget 1000': 0,
+    'W5 seizure within 7 after drug stopped | n=40 | budget 40000': 0,
+    'W5 seizure within 7 after drug stopped | n=80 | budget 1000': 0,
+    'W5 seizure within 7 after drug stopped | n=80 | budget 40000': 0,
+    'W5 while taking via end (2 steps) | n=10 | budget 1000': 0,
+    'W5 while taking via end (2 steps) | n=10 | budget 40000': 0,
+    'W5 while taking via end (2 steps) | n=20 | budget 1000': 0,
+    'W5 while taking via end (2 steps) | n=20 | budget 40000': 0,
+    'W5 while taking via end (2 steps) | n=40 | budget 1000': 0,
+    'W5 while taking via end (2 steps) | n=40 | budget 40000': 0,
+    'W5 while taking via end (2 steps) | n=80 | budget 1000': 0,
+    'W5 while taking via end (2 steps) | n=80 | budget 40000': 0,
+}
 
 
 def stress_patient(rng, n, pid):
@@ -3314,10 +3418,10 @@ def census(args):
 SPEED_ORDER = ('base', 'branch', 'branch', 'base')
 SPEED_WARMUP = 1
 L2_CLASSES = ('plain end point', 'duration', 'while taking via ends', 'first/last end-read', 'index window', 'partial: true')
-# {class: k_g}: 1.5 x the largest development ratio in the class, fixed at STOP 5 and frozen (plan 5 L2; the coordinator's ruling
-# on w5-core's ~/ptm-local/w5/core/stop5_l2.json, 2026-12-23). Applied to the sub-millisecond timing (`_speed`'s perf_counter).
-K_G = {'plain end point': 1.90, 'duration': 1.88, 'while taking via ends': 1.83, 'first/last end-read': 1.90,
-       'index window': 2.25, 'partial: true': 2.25}
+# {class: k_g}: 1.5 x the largest development ratio in the class, fixed at STOP 5 and frozen (plan 5 L2). None: the STOP 5 values
+# (w5-core's stop5_l2.json, 24 hand-made requests in whole ms) are withdrawn (review-rules 2); the coordinator re-rules K_G from this
+# tool's own L2 entries, timed with perf_counter, and a ruled `speed` refuses until then.
+K_G = None
 K_G_FACTOR = 1.5
 K_G_ASK_ABOVE = 5      # a k_g above 5 goes to the coordinator before the freeze
 HOSTED_W5 = tuple(f'hosted: {n} | stated findings' for n in ('sequence after it stops', 'tree with a duration', 'graph with an end point',
@@ -3342,15 +3446,28 @@ def class_of(entry):
     return 'plain end point'
 
 
+L2_POINT_PER_CLASS = 12     # L2's sample of the point set (no index block) per class, by the digest of the name (review-rules 2)
+
+
 def l2_entries(node):
-    """L2's requests: every C1 request (page cohort) inside the hosted caps and predicted answered, the hosted shapes, the slow set;
-    and with `partial: true`, Graph with an end point and each template with an end point. [{name, spec, partial}] at 1,000."""
+    """L2's requests: every C1 request (page cohort) inside the hosted caps and predicted answered, the hosted shapes, the slow set,
+    and a fixed sample of the point set (no index block, a window every page patient is followed to) of L2_POINT_PER_CLASS per class,
+    so that the plain end point, duration and while-taking classes have real members (review-rules 2); with `partial: true`, Graph
+    with an end point and each template with an end point. A request the store refuses with the same code as its start twin is left
+    out and reported by name (S2's and C1's reading of a refusal W5 does not add, review-rules 1): served once on the page cohort
+    here, before any timing. ([{name, spec, partial}] at 1,000, [above the hosted caps], {name: refusal code})."""
     import d61_measure as d61
-    cases = []
+    cases, sample = [], []
     for which in ('census', 'hosted', 'slow'):
         cases += [c for c in requests_of(page_cohort(), node, which)['cases'] if not c.get('probe')]
+    by_class = defaultdict(list)
+    for c in requests_of(page_cohort(), node, 'point')['cases']:
+        by_class[class_of({'spec': d61.spec_of(c), 'partial': False})].append(c)
+    for g, members in sorted(by_class.items()):
+        members.sort(key=lambda c: hashlib.sha256(c['name'].encode()).hexdigest())
+        sample += members[:L2_POINT_PER_CLASS]
     out, above = [], []
-    for c in cases:
+    for c in cases + sample:
         spec = d61.clamp_budget(d61.spec_of(c), HOSTED_SEARCH_BUDGET)
         if w4.hosted_refusal(spec):
             above.append(c['name'])
@@ -3360,7 +3477,23 @@ def l2_entries(node):
         out.append({'name': c['name'], 'spec': spec, 'partial': False})
         if c['name'] == GRAPH_END or c['name'].startswith(tuple(f'{t} template with an end point' for t in TEMPLATES_W5)):
             out.append({'name': c['name'] + ' | partial', 'spec': spec, 'partial': True})
-    return out, above
+    alike = {}
+    with tempfile.TemporaryDirectory(prefix='w5-l2-') as tmp:
+        [cohort] = load_cohorts(['page'], node, tmp, sets=('hosted',))
+        try:
+            kept = []
+            for e in out:
+                spec = {**e['spec'], **({'partial': True} if e['partial'] else {})}
+                answer, got = cohort.served(spec)
+                if answer is None:
+                    _, twin_got = cohort.served({**spec_twin(e['spec']), **({'partial': True} if e['partial'] else {})})
+                    if twin_got == got:
+                        alike[e['name']] = got
+                        continue
+                kept.append(e)
+        finally:
+            cohort.close()
+    return kept, above, alike
 
 
 def _timed(answer, wall_ms):
@@ -3591,7 +3724,7 @@ def speed(args, child=None, load=None):
     node = node_of(args)
     plant = plant_of(args, 'speed')
     l1_cases = e3d.requests_of(e3d.SERVED, node, 'census')['cases'] + w4.alternatives_requests(page_cohort(), node, 'census')['cases']
-    entries, above = l2_entries(node)
+    entries, above, alike = l2_entries(node)
     hosted = [n for n in HOSTED_W5 if any(e['name'] == n for e in entries)]
     payload = {'cohort': str(page_cohort()), 'l1': l1_cases, 'warmup': SPEED_WARMUP, 'repeats': args.repeats, 'twins': entries}
     l2_payload = {**payload, 'l1': [], 'twins': [], 'l2': entries, 'hosted': hosted}
@@ -3630,12 +3763,14 @@ def speed(args, child=None, load=None):
                   'planted': {'bars': l2_bars(slowed), 'classes': slowed['classes']}, 'demonstration': shown,
                   'medians': {n: {'unplanted': r['timed_median_ms'], 'planted': slowed['rows'][n]['timed_median_ms'],
                                   'class': r['class']} for n, r in plain['rows'].items()}}
+        report['requests_refused_as_their_start_twin'] = alike
         report['caught_on_every_class_with_members'] = plant_caught(shown)
         report['failure_total'] = sum(1 for g in shown.values() if g['status'] == 'caught')
         return finish(args, 'speed', report, started)
     l1 = l1_of(sides)
     l2 = l2_of(entries, extra, yardstick, K_G)
     l2['requests_above_the_hosted_caps'] = above
+    l2['requests_refused_as_their_start_twin'] = alike
     bars = {'L1_elapsed_ratio_at_most_1.05': l1['elapsed_ratio'] is not None and l1['elapsed_ratio'] <= L1_BAR,
             'L1_partial_ratio_at_most_1.05': l1['partial_ratio'] is None or l1['partial_ratio'] <= L1_BAR, **l2_bars(l2)}
     report = {'base': base, 'order': list(SPEED_ORDER), 'loads_1min': loads, 'load_max': LOAD_MAX, 'repeats': args.repeats,
@@ -3895,14 +4030,14 @@ def scope(args):
 # --- the planted misses (`defects`): each paired, its rule unplanted and planted on the same reduced input, in one run -------------
 
 def reduced_args(args, rule, label, names):
-    """Plan 5.D's reduced input of each rule: S1 5,000 cases; S4 2,000; S2, S2b, S3, U1 and U2 the page and the first three seeds;
+    """Plan 5.D's reduced input of each rule: S1 60,000 cases (review-rules 6: `coupled_ignores_ended`, S1's alone, at the ruled size); S4 2,000; S2, S2b, S3, U1 and U2 the page and the first three seeds;
     S5, C1/C2 and B1 the page (B1 at its own budget); S6 the seeds only; U3 200 per cell; L2 3 repeats."""
     seeds = [n for n in names if n != 'page'][:3]
     cohorts = {'served': ['page', *seeds], 'pruning': ['page', *seeds], 'coverage': ['page', *seeds], 'unresolved': ['page', *seeds],
                'metamorphic': ['page'], 'census': ['page'], 'unchanged': ['page'], 'differential': seeds or ['page']}.get(rule, names)
     return argparse.Namespace(**{
         'node': getattr(args, 'node', None), 'ruled': args.ruled, 'any_rule': False, 'output': None, '_nowrite': True,
-        '_reduced': True, 'label': label, 'cases': {'reference': 5000, 'worlds': 2000, 'metamorphic': 500}.get(rule, args.cases),
+        '_reduced': True, 'label': label, 'cases': {'reference': 60000, 'worlds': 2000, 'metamorphic': 500}.get(rule, args.cases),
         'cohorts': ','.join(map(str, cohorts)), 'extension': None, 'base': getattr(args, 'base', None),
         'per_route': getattr(args, 'per_route', None) or 20, 'per': STRESS_PER, 'repeats': 3, 'partial_cases': None})
 
