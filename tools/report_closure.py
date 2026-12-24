@@ -74,7 +74,7 @@ DYNAMIC = {
                                 'tools/e0_measure.py'],
     # W5's rule tool loads the code under test by name at run time (`code(name)`, every call with a literal name; the plants'
     # loop over three literal names included).
-    'tools/w5_measure.py:250': ['demos/mockups/index_hull.py', 'demos/mockups/index_simplify.py', 'demos/mockups/store_parity.py',
+    'tools/w5_measure.py:253': ['demos/mockups/index_hull.py', 'demos/mockups/index_simplify.py', 'demos/mockups/store_parity.py',
                                 'demos/mockups/store_trajectory.py', 'patterns/api.py', 'patterns/execution_store.py',
                                 'patterns/store_conditions.py', 'patterns/store_conditions_coded.py', 'patterns/store_conditions_counts.py',
                                 'patterns/store_conditions_gene.py', 'patterns/store_conditions_relative.py', 'patterns/store_partial.py',

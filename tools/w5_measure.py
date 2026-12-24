@@ -59,6 +59,9 @@ Pre-freeze corrections (the coordinator's record, 2026-12-23):
   all-any and unrelaxed in its all-any unrelaxed form without its index block (`ii_form`). S2b asks a negative median as "at most k
   after", no min. `defects` runs S1 at 60,000. U3_DEV_COUNTS are STOP 2's. C1 must catch `ended_name_on_points`. `--ruled` takes
   the page and 8001-8060 only and writes only its own report's path. S1's cases floor counts drawn cases.
+- K_G re-ruled (coordinator, 2026-12-24) by the plan's formula, 1.5 x each class's largest development ratio in this tool's own
+  unplanted `speed` run without K_G (speed-b2.json, result_sha256 7cbadc7b74837f55c758ab7ba8f62754767255c5181860fc8244c9821328dade):
+  plain end point 1.74, duration 1.675, while taking via ends 1.567, first/last end-read 1.70, index window 2.325, partial 2.103.
 """
 from __future__ import annotations
 
@@ -3418,10 +3421,11 @@ def census(args):
 SPEED_ORDER = ('base', 'branch', 'branch', 'base')
 SPEED_WARMUP = 1
 L2_CLASSES = ('plain end point', 'duration', 'while taking via ends', 'first/last end-read', 'index window', 'partial: true')
-# {class: k_g}: 1.5 x the largest development ratio in the class, fixed at STOP 5 and frozen (plan 5 L2). None: the STOP 5 values
-# (w5-core's stop5_l2.json, 24 hand-made requests in whole ms) are withdrawn (review-rules 2); the coordinator re-rules K_G from this
-# tool's own L2 entries, timed with perf_counter, and a ruled `speed` refuses until then.
-K_G = None
+# {class: k_g}: 1.5 x the largest development ratio in the class (plan 5 L2), frozen. The STOP 5 values (w5-core's stop5_l2.json, 24
+# hand-made requests in whole ms) were withdrawn (review-rules 2); the coordinator re-ruled K_G on 2026-12-24 from this tool's own L2
+# entries timed with perf_counter (speed-b2.json, result_sha256 7cbadc7b...; the module docstring records it in full).
+K_G = {'plain end point': 1.74, 'duration': 1.675, 'while taking via ends': 1.567, 'first/last end-read': 1.70,
+       'index window': 2.325, 'partial: true': 2.103}
 K_G_FACTOR = 1.5
 K_G_ASK_ABOVE = 5      # a k_g above 5 goes to the coordinator before the freeze
 HOSTED_W5 = tuple(f'hosted: {n} | stated findings' for n in ('sequence after it stops', 'tree with a duration', 'graph with an end point',

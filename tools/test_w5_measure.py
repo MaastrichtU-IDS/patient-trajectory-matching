@@ -719,11 +719,17 @@ class SpeedTests(unittest.TestCase):
                          ('partial: true', 40, 200, 2.0, 160))
         self.assertTrue(row['passes'])
 
+    def test_k_g_is_the_coordinators_re_ruling(self):
+        # 2026-12-24: 1.5 x each class's largest ratio in speed-b2.json (result_sha256 7cbadc7b...), every class, all under 5.
+        self.assertEqual(wm.K_G, {'plain end point': 1.74, 'duration': 1.675, 'while taking via ends': 1.567,
+                                  'first/last end-read': 1.70, 'index window': 2.325, 'partial: true': 2.103})
+        self.assertEqual(set(wm.K_G), set(wm.L2_CLASSES))
+        self.assertTrue(all(v <= wm.K_G_ASK_ABOVE for v in wm.K_G.values()))
+        self.assertIn('7cbadc7b74837f55c758ab7ba8f62754767255c5181860fc8244c9821328dade', wm.__doc__)
+
     def test_l2_b_is_timed_below_the_millisecond_against_the_frozen_k_g(self):
         # The coordinator's ruling on STOP 5: the call's perf_counter wall time decides (b), never the whole-ms elapsed_ms.
-        K = {'plain end point': 1.90, 'duration': 1.88, 'while taking via ends': 1.83, 'first/last end-read': 1.90,
-             'index window': 2.25, 'partial: true': 2.25}      # a stand-in: K_G is withdrawn until the coordinator re-rules it
-        self.assertIsNone(wm.K_G)
+        K = wm.K_G
         self.assertEqual(wm._timed({'elapsed_ms': 12, 'partial_ms': None}, 8.4567891), [12, 8.457, None])
         self.assertIsNone(wm._timed(None, 3.0))
         yard = {'p': {'min': 8.2}}
