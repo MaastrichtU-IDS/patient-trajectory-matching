@@ -494,6 +494,7 @@ _ABSENCE_SPLIT_GATE = True    # D35's split is refused when a split step's famil
 _DROP_DEAD = True             # S5 (i): an absence whose X has no record in the patient (and reads no end) is dropped for it
 _UNARY_FILTER = True          # S4: records outside the endpoints' domains are dropped before any check
 _PER_ABSENCE_BOXES = True     # S4: with several absences, each one's ways to hold are checked alone before the product
+_UNARY_BOXES = True           # STOP 2: a way to hold whose bounds f's and t's own ranges cannot meet is left out unchecked
 _DROP_VACUOUS = True          # S5 (iv): an absence an `after` of the request forces empty is dropped
 _DROP_FIRST_OWN = True        # an absence of a plain `first` step's own concept from START to it is dropped
 _FIRST_OWN_GUARD = True       # ... only when the step's family is every record of X (no duration, no end read)
@@ -572,6 +573,39 @@ def _period_records(times, key, binding, f, t):
     return [e for e in records if e.id not in own]
 
 
+def _x_index(times, keys, end_var, given=None):
+    """The records of X of each live absence (by concept key, in candidate order), the same sorted by earliest end, each
+    record's components, and whether its components hold no other record of X of any live absence (B2). Patient-level,
+    so kept on `times` per list of keys (`given`, the records already chosen per absence, is never kept)."""
+    cache = {}
+    if given is None:  # a scenario view (D35) copies the patient's __dict__ with its own `dom`: never share the cache
+        owner = times.__dict__.get('_w6_index')
+        if owner is None or owner[0] is not times.dom:
+            owner = times._w6_index = (times.dom, {})
+        cache = owner[1]
+    tag = (tuple(keys), end_var(_ENDS_PROBE))
+    if tag not in cache:
+        comp = times.component
+        recs = given if given is not None else [_x_records(times, key) for key in keys]
+        holders, cs_of = {}, {}
+        for group in recs:
+            for e in group:
+                cs_of[e.id] = cs = frozenset((comp[e.sv], comp[e.fv]))
+                for c in cs:
+                    holders.setdefault(c, set()).add(e.id)
+        alone = {i: all(holders[c] == {i} for c in cs) for i, cs in cs_of.items()}
+        by_end = [sorted(group, key=lambda e: times.dom[end_var(e)][0]) for group in recs]
+        cache[tag] = (recs, by_end, cs_of, alone)
+    return cache[tag]
+
+
+class _EndsProbe:
+    sv, fv = 's', 'f'
+
+
+_ENDS_PROBE = _EndsProbe()
+
+
 def _pseudo(binding, e, k):
     """The binding with record e under a name of its own, so a network over it names e's variables."""
     name = '\x00x' + str(k)
@@ -631,21 +665,17 @@ def _absence_feasible(binding, base, plan, times, meter):
     bvars = {v for e in binding.values() for v in (e.sv, e.fv)}
     comp = times.component
     bcomps = {comp[v] for v in bvars if v in comp}
-    per, holders = [], {}
-    for f, t, key, _ in live:
-        recs = _period_records(times, key, binding, f, t)
-        for e in recs:
-            for c in {comp[e.sv], comp[e.fv]}:
-                holders.setdefault(c, set()).add(e.id)
-        per.append((f, t, recs))
-    ws = times.dom[('anchor', 'START')][0]
     end_var = (lambda e: e.sv) if _DEFECT == 'starts_only' else (lambda e: e.fv)
+    index = _x_index(times, [a[2] for a in live], end_var, None if _DEFECT != 'endpoint_records_exempt' else
+                     [_period_records(times, a[2], binding, *a[:2]) for a in live])
+    per = [(f, t, index[0][j], index[1][j]) for j, (f, t, _, _) in enumerate(live)]
+    cs_of, alone = index[2], index[3]
+    ws = times.dom[('anchor', 'START')][0]
 
     def independent(e):
-        cs = {comp[e.sv], comp[e.fv]}
         if not _STAIRCASE_COMPONENTS:
             return not any(times.linked(v, w) for v in (e.sv, e.fv) for w in bvars)
-        return not (cs & bcomps) and all(holders[c] == {e.id} for c in cs)
+        return alone[e.id] and not (cs_of[e.id] & bcomps)
     stopped = [False]
     if _STOPPED_AS_NONE:  # the plant: a private copy of what is left, never charged back, its stop read as no world
         meter = Budget(max(0, meter.limit - meter.steps))
@@ -667,15 +697,20 @@ def _absence_feasible(binding, base, plan, times, meter):
         return Constraint(t, (n, 's'), 1 - g, INF, 'w6:after')
 
     def ways(j):
-        """Absence j's ways to hold, in order: (constraints, linked records still to place)."""
-        f, t, recs = per[j]
-        out = [([empty(f, t)], [])] if _DEFECT != 'empty_period_violates' else []
+        """Absence j's ways to hold, in order: (constraints, linked records still to place). A way whose unary bounds
+        f's and t's own ranges cannot meet is left out at no cost (`_UNARY_BOXES`): its network check could only fail."""
+        f, t, recs, by_end = per[j]
+        (flo, fhi), (tlo, thi) = times.dom[_var(f, binding)], times.dom[_var(t, binding)]
+        out = []
+        if _DEFECT != 'empty_period_violates' and not (_UNARY_BOXES and tlo > fhi + g - 1):
+            out.append(([empty(f, t)], []))
+        if _UNARY_BOXES and flo + g > thi:
+            return out  # no non-empty period in any world
         nonempty = Constraint(f, t, g, INF, 'w6:nonempty')
-        if _UNARY_FILTER:  # S4: a record every world puts before f's earliest or after t's latest costs nothing
-            flo, thi = times.dom[_var(f, binding)][0], times.dom[_var(t, binding)][1]
-            recs = [e for e in recs if not (times.dom[end_var(e)][1] <= flo - (1 - g) or times.dom[e.sv][0] >= thi + (1 - g))]
-        ind = sorted((e for e in recs if independent(e)), key=lambda e: times.dom[end_var(e)][0])
-        linked = [e for e in recs if not independent(e)]
+        kept = (lambda e: not (times.dom[end_var(e)][1] <= flo - (1 - g) or times.dom[e.sv][0] >= thi + (1 - g))) \
+            if _UNARY_FILTER else (lambda e: True)  # S4: a record every world puts before f or after t costs nothing
+        ind = [e for e in by_end if kept(e) and independent(e)]   # sorted by earliest end (`_x_index`)
+        linked = [e for e in recs if kept(e) and not independent(e)]
         suffix = [INF] * (len(ind) + 1)
         for i in range(len(ind) - 1, -1, -1):
             suffix[i] = min(times.dom[ind[i].sv][1], suffix[i + 1])
@@ -686,6 +721,8 @@ def _absence_feasible(binding, base, plan, times, meter):
             if (lo_f, hi_t) in seen:
                 continue
             seen.add((lo_f, hi_t))
+            if _UNARY_BOXES and (lo_f > fhi or hi_t < tlo or max(lo_f, flo) + g > min(hi_t, thi)):
+                continue
             box = [nonempty]
             if lo_f != -INF:
                 box.append(Constraint(('START', None), f, lo_f - ws, INF, 'w6:before'))
@@ -695,7 +732,7 @@ def _absence_feasible(binding, base, plan, times, meter):
         return out
 
     if _DEFECT == 'possible_per_record':  # the plant: each record placed alone, never jointly with the others
-        for j, (f, t, recs) in enumerate(per):
+        for j, (f, t, recs, _) in enumerate(per):
             if _DEFECT != 'empty_period_violates' and check(binding, base + [empty(f, t)]) is not None:
                 continue
             nonempty = Constraint(f, t, g, INF, 'w6:nonempty')

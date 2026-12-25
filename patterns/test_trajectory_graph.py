@@ -3316,7 +3316,8 @@ class EndPointTests(unittest.TestCase):
 
 # W6: absences ("no X recorded between A and B"). S1's draw at development size: `random_case`'s stream unchanged, then
 # from the same rng one of seven families (plan v3 section 5 S1; family V at 15%, raised at STOP 1 so that its plant
-# reaches 30 catches in 6,000 cases), and small search budgets on 15% of draws.
+# reaches 30 catches in 6,000 cases), and small search budgets on 15% of draws (80% of family W's, raised at STOP 2 for
+# `stopped_absence_as_none` once the absence search spent fewer checks).
 W6_ANCHORS = ('START', 'END')
 
 
@@ -3460,7 +3461,7 @@ def absence_case(rng):
               else 'E' if u < 0.68 else 'G')
     make = {'O': _w6_minimal_o, 'R': _w6_end_read_ordered, 'L': _w6_linked_records, 'W': _w6_witness, 'V': _w6_vacuous}
     q, p = make[family](rng) if family in make else _w6_general(rng, family)
-    small = rng.random() < 0.15
+    small = rng.random() < (0.8 if family == 'W' else 0.15)  # W at 80% (STOP 2): `stopped_absence_as_none`'s aim
     if small:
         q['search_budget'] = rng.choice([rng.randint(1, 5), rng.randint(5, 40), rng.randint(40, 200)])
     return family, small, q, p
@@ -3504,6 +3505,8 @@ def absence_failures(q, p, small, engine=None, oracle=None):
     out = []
     if small and e['status'] == 'none' and r['status'] != 'none':
         out.append('none where the reference is not none')
+    elif small and (e['status'], e.get('note'), r['status']) == ('possible', 'EXACT_SEARCH_STOPPED', 'exact'):
+        return out, 'small_exact_stopped'   # a stopped exact search claims nothing about exactness
     elif e['status'] != r['status'] or (e['status'] == 'relaxed' and (e['relaxations'], e['certainty']) !=
                                         (r['relaxations'], r['certainty'])):
         out.append(f"status {e['status']} vs reference {r['status']}")
@@ -3820,6 +3823,31 @@ class AbsenceTests(unittest.TestCase):
                     mock.patch.object(tg, '_absence_certain', side_effect=AssertionError('called')):
                 self.assertIs(tg.live_prepared(pq, tg.patient_times(p, False)), pq)
                 tg.match(q, p)
+
+    def test_two_absences_over_dense_x_stay_within_the_hosted_budget(self):
+        # STOP 2 (U3): 160 records of X, two absences, budget 1,000. Without `_UNARY_BOXES` the boxes of the period
+        # before a seizure outrun the budget for most patients; with them every patient is decided, the same way
+        rng = random.Random('w6-dev-u3-test')
+        def patient(k):
+            ev = [{'id': f'x{i}', 'concepts': ['asm'], 'start': [s, s + rng.choice([0, 0, 1, 7])]}
+                  for i, s in enumerate(rng.randint(0, 3000) for _ in range(160))]
+            ev += [{'id': f's{i}', 'concepts': ['seizure'], 'start': [s, s + rng.choice([0, 2, 30])]}
+                   for i, s in enumerate(rng.randint(0, 3400) for _ in range(20))]
+            ev += [{'id': f'e{i}', 'concepts': ['status_epilepticus'], 'start': [s, s + 1]}
+                   for i, s in enumerate(rng.randint(200, 3600) for _ in range(3))]
+            return {'patient_id': f'P{k}', 'window': {'start': 0, 'end': 3650}, 'events': ev}
+        q = {'profile': tg.PROFILE_ID, 'search_budget': 1000,
+             'steps': [{'id': 'A', 'concept': 'seizure'}, {'id': 'B', 'concept': 'status_epilepticus'}],
+             'relations': [{'id': 'r', 'kind': 'after', 'from': 'A', 'to': 'B', 'min': 1},
+                           {'id': 'm', 'kind': 'absent', 'from': 'START', 'to': 'A', 'concept': 'asm'},
+                           {'id': 'n', 'kind': 'absent', 'from': 'A', 'to': 'B', 'concept': 'asm'}]}
+        ps = [patient(k) for k in range(12)]
+        got = [tg.match(q, p) for p in ps]
+        self.assertFalse([r for r in got if r['status'] == 'unresolved'])
+        with mock.patch.object(tg, '_UNARY_BOXES', False):
+            plain = [tg.match(q, p) for p in ps]
+        self.assertTrue([r for r in plain if r.get('reason') == 'SEARCH_BUDGET_EXHAUSTED'])
+        self.assertEqual([r for r in got], [r if r['status'] != 'unresolved' else g for r, g in zip(plain, got)])
 
 
 if __name__ == '__main__':

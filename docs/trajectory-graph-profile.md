@@ -146,7 +146,8 @@ world.
     of X placed before (e ≤ f) or after (s ≥ t) the period. A record every world puts before f's earliest value or after
     t's latest is dropped first. A record is *independent* when the components of its two variables hold no variable of
     the binding and no other record of X; for those the records placed before form a prefix by earliest end, so there are
-    at most k + 1 boxes of two unary bounds each. The others are branched on, before or after. With several absences each
+    at most k + 1 boxes of two unary bounds each. A box, or the empty period, that f's and t's own ranges cannot meet is
+    left out unchecked. The others are branched on, before or after. With several absences each
     one's ways to hold are checked alone first, and only the survivors enter the product. Every check spends one step of
     the search budget; a spent budget leaves the result `unresolved` (`SEARCH_BUDGET_EXHAUSTED`), never `none`. The
     witness is read from the network that proved the absences.
