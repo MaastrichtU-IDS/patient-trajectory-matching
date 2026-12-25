@@ -1,0 +1,153 @@
+{
+ "label": "w5-rule",
+ "cases": 60000,
+ "compared": 60000,
+ "skipped": {},
+ "statuses": {
+  "exact": 6493,
+  "none": 43579,
+  "possible": 5475,
+  "relaxed": 4238,
+  "unresolved": 215
+ },
+ "features": {
+  "a duration": 41658,
+  "a during beside an end read (reported)": 36135,
+  "a first or last step whose end only its duration reads": 18121,
+  "a from_point end": 30404,
+  "a to_point end": 34408,
+  "alternatives on an end-read step": 14796,
+  "an ordered plain step beside an any end-read step of its concept": 13227,
+  "cases": 60000,
+  "explicit start points (reported)": 10306,
+  "extend_max on an end-point relation": 21768,
+  "first or last on an end-read step": 40836,
+  "shared variables": 19382,
+  "the restriction excludes a point": 52307,
+  "the while-taking class": 4762,
+  "widen_concept on an end-read step": 38027
+ },
+ "floors": {
+  "cases": {
+   "got": 60000,
+   "bar": 60000
+  },
+  "a from_point end": {
+   "got": 30404,
+   "bar": 8000
+  },
+  "a to_point end": {
+   "got": 34408,
+   "bar": 2000
+  },
+  "a duration": {
+   "got": 41658,
+   "bar": 4000
+  },
+  "first or last on an end-read step": {
+   "got": 40836,
+   "bar": 2000
+  },
+  "the restriction excludes a point": {
+   "got": 52307,
+   "bar": 2000
+  },
+  "shared variables": {
+   "got": 19382,
+   "bar": 1000
+  },
+  "the while-taking class": {
+   "got": 4762,
+   "bar": 500
+  },
+  "extend_max on an end-point relation": {
+   "got": 21768,
+   "bar": 300
+  },
+  "widen_concept on an end-read step": {
+   "got": 38027,
+   "bar": 300
+  },
+  "alternatives on an end-read step": {
+   "got": 14796,
+   "bar": 300
+  },
+  "an ordered plain step beside an any end-read step of its concept": {
+   "got": 13227,
+   "bar": 1000
+  },
+  "a first or last step whose end only its duration reads": {
+   "got": 18121,
+   "bar": 1000
+  }
+ },
+ "floors_short": [],
+ "s1_failing_cases": 0,
+ "examples": [],
+ "b3_prefix_probes": {
+  "asked": 2162
+ },
+ "b3_facade_failing_cases": 0,
+ "b3_facade_examples": [],
+ "failure_total": 0,
+ "b3_test_api_census": {
+  "module": "demos/mockups/test_api_census.py",
+  "run": 1,
+  "skipped": 0,
+  "failures": 0,
+  "ok": true
+ },
+ "profile": "w5-reference-1.0",
+ "plant": null,
+ "seconds": 114,
+ "met": true,
+ "artifacts": {
+  "tools/w5_measure.py": "c7e2ef8a31748d684948a6bf269b6bcad6550eea66130a7ef1cda73a4aced04f",
+  "tools/w4_measure.py": "08440f2032212f5289627f7c92508037b3ca2fbab8553c1436db3ba42f76952c",
+  "tools/d61_measure.py": "922dafe2b75815e955e0966014618f2ab59ca7e0d8d295d40b300b2fb7186aa0",
+  "tools/d52_measure.py": "b7db89596b66fb97a504804d5f3749a7bfad970a9a378905ca5bb7f62fbd7dbb",
+  "tools/e3d_measure.py": "d43c156d1c8e0800b66fc6f44fbb0648173f3ebbaa5995c7663d61771a033362",
+  "tools/e0_measure.py": "9986b0f31d78a605dd45bc5eba7cf198e874fb7bbf302c440fa3820ed6f67300",
+  "demos/mockups/w5_requests.cjs": "a4bd229f840a45e9a88d4b95dc9f0b1de59c8dea5e036519285ecebaf12cd874",
+  "demos/mockups/w5_rule_requests.cjs": "da82751eee0bab29c74d0b8dd43b6d014a4eb945bb975f313fb6d999f03f7077",
+  "demos/mockups/endpoint_sweep.js": "51b8997a40cd4728d3f79cce279381d82b3759949d27cd1ca6a2489891ff054b",
+  "demos/mockups/w4_requests.cjs": "0ba2009d1d22ec6ae911eaeb51305457e04087116c97ed8fa994901c9b15b0fc",
+  "demos/mockups/alternatives_sweep.js": "6226aaefd7e07148827d4ddcd1300c64a3c9f21875ff37e367f59e89df179be9",
+  "demos/mockups/option_sweep.js": "b4b66e9e323b17fb4909cdc6e47d5832e497e639d6c23b9aa871814d3be6616c",
+  "demos/mockups/e3d_requests.cjs": "661af01445c831160de0fa05a55ae4aef6bece673b0fa48eb62518f112917285",
+  "demos/mockups/trajectory/app.js": "264b9b6cccd65be215cbc2cb2bcfd87a39c13dd301edce2fd50f9bf8208f3865",
+  "demos/mockups/trajectory/store_request.js": "b6e821e7cf317b10df844865e8c73fa10414fa5b9aaed39f3dc91958c41a3ce5",
+  "demos/mockups/shared/core.js": "fdb71a31b6dfd43282ee607587d583a418b45042f0310d27d513430308b809cc",
+  "demos/mockups/store_trajectory.py": "52911192f636aafbe626360c5f5e3af6b819e1a101a181157f75c211333160e5",
+  "demos/mockups/store_served.py": "930ced9e7ec31336b4ccc88198e272cd796bd4d92f725dabbae255db0db052f9",
+  "demos/mockups/store_parity.py": "28d01202f700cda0c0240fa1e60be8a2c4fbfc935da03f901c70d27c478471b6",
+  "demos/mockups/index_hull.py": "6714fe84a6fa924e9c379e2b721a5e0dcbc3d72c7a741a608888f1fec748bec2",
+  "demos/mockups/index_simplify.py": "0ccd30593e602e173d4c858d6a91b13e8900d0bbd9c56df665338ee05ee6eed3",
+  "demos/mockups/index_anchor_reference.py": "2be2df4c11654b0f0a375fa0f614ddbeba7608c47b9ffc8f9598b726e9e60991",
+  "demos/mockups/server.py": "504044e8e7223b1a0c21a57fda527718249a6f348512e06a4d3726d42d95ff8b",
+  "demos/mockups/match_worker.py": "81de7fbf0b00f71a8f30adbc11d32180bb60fefa02467dd36f133a1f651ffbe3",
+  "demos/mockups/synthetic/generate.py": "4a26cfa1f3f7fc17a1c58f8d1ea527a3e306ef11d26b4f1239da4cb11b8d3804",
+  "patterns/trajectory_graph.py": "b6db6c6d4e496e37072df80f4089f760b4079e97ce873e9bc5ee31dcdcae6d52",
+  "patterns/trajectory_graph_reference.py": "abe8b253cdfa620ce1a0f51bdb04fcc9860150a87039aaa8de455eac0be57c8c",
+  "patterns/trajectory_graph_worlds.py": "6f4c86f7ad6be0dc172644e356600315b935c695c298665ffc799583bf79b3ab",
+  "patterns/trajectory_times.py": "07e01e290f48839a89bb15b0fad041c9021c1cec709d8dd128b15ecee375233b",
+  "patterns/temporal_stn.py": "e0daa63c5c10fab8bcc089e0fa615c2d48f177bdc38b8057e27a2f480ddafe9e",
+  "patterns/execution_store.py": "92cd5ecc0e4de3447afb4ac274bd8a7a90982bfac56b366998f8c843c3f51a31",
+  "patterns/store_conditions.py": "37d3d96a2239b170358665c0053ce40b0d5d1b8c2c83e9b0a41f596455ab271b",
+  "patterns/store_conditions_relative.py": "32b8f1603730a1fdadb1d7f3cd6d08306be24f83b2c0af2cf04e65183df9c9dc",
+  "patterns/store_conditions_coded.py": "cbab614ade9a52dc8f348b0d1ca79fb10fc628388dca02f09de0b8166717ddda",
+  "patterns/store_conditions_gene.py": "fefa78f04e72ea07d1a6d0f80c246224ce14ab51f6f1b9c1c7507905e7b6e2de",
+  "patterns/store_conditions_counts.py": "db08318aeb4050f71bb372356b05b8eb433c62a0fcd50938c8ba1df3dcbb9fcf",
+  "patterns/store_partial.py": "1ae0ebde279c8bb7dc584217ccc05430d3326c503c9435704e9a30dcda9aefb0",
+  "patterns/series_values.py": "6c0ed200c4271b29d1601fedd188391e0442b9ed739d0e68a1893db2b5baf2ab",
+  "patterns/api.py": "a473883cbed0b71f91d25a5f529c25437d5bde56832f4dbf5c1d94bb4cc2b782",
+  "patterns/_resources.py": "67a4d20bd213c4dfd624c94e4a34c3bc6740917342d66b532f28d442dd06faf5",
+  "patterns/__init__.py": "4dca8a0a2001bcdbd2a0d0134815985beb9eb03d21148141cf4a6ebdcd3d960f",
+  "patterns/synthetic_ingest.py": "d378756c60efcac713b3ad7283511f7f7bdb63c797e225aa1b364279dc015108",
+  "patterns/test_trajectory_graph.py": "0657c58fe6bfdef792d64210287df32dd39acc233a75f369b2fb9e6c81499325",
+  "patterns/test_gene_steps.py": "2fde0a9d58a23a02d2fa91cb8e974f447b5ac1e8ea9bf5f2d73b0092cf3ff8dc",
+  "schemas/served-request.schema.json": "3d8dce7b49bcbf741596e32d34bf327fc7ff2b9811eb65c3f35d12ec1e9ec81e",
+  "schemas/execution-store-manifest.schema.json": "70c85f458538863fb1ffe4601ee866c28b362a393e8d01b0351ff2f9a0299f12"
+ },
+ "result_sha256": "049f6a18705722965ccb2610ba1445b515dec4b0ace8336ea97909f6f313ec4a"
+}
