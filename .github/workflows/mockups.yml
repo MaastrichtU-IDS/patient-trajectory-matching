@@ -47,5 +47,7 @@ jobs:
         run: node demos/mockups/test_absence_page.cjs
       - name: Query surface, in-browser matcher column (W2a)
         run: node demos/mockups/test_query_surface.cjs
+      - name: Every place the page's code reads a relation's kind is reviewed for absences (W6, N3)
+        run: node demos/mockups/test_relation_kinds.cjs
       - name: The pages' sign-in (PKCE, tokens in memory and the tab's storage), with the browser stubbed
         run: node demos/mockups/test_auth_page.cjs

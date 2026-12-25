@@ -63,3 +63,6 @@ jobs:
       - run: python -m unittest -v tools.test_w4_measure
       # W5: end points and durations, and the tool that measures them; its cohort-reading tests read the generated cohort above.
       - run: python -m unittest -v tools.test_w5_measure
+      # W6: "No X recorded between A and B" (absences), and the tool that measures them; its cohort-reading tests read the
+      # generated cohort above.
+      - run: python -m unittest -v tools.test_w6_measure

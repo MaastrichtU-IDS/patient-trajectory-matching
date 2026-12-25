@@ -423,6 +423,65 @@ jobs:
           assert all(store['snapshot_id'] in cmd for cmd in cmds.values()), ('W5 M1 (1) after the rotation', cmds)
           print('W5 M1: every check passed')
           PY
+          # W6 M1 (plan 5), after W5's: (1) each W6 shape (`w6_requests.cjs --set hosted`: Sequence with no rescue medicine between,
+          # Tree with no status epilepticus between, Graph with two absences, asked with and without `partial: true`, and no seizure
+          # while taking a medicine) answers 200 with results, and its digest (`w4_measure.answer_digest`) equals the in-process one in
+          # verification/w6-speed-report.json (`hosted_digests`); Graph with two absences and `partial: true` answers 200, never
+          # MATCH_TIME_LIMIT; (2) three absences are refused 400 TOO_MANY_ABSENCES by the server, and one request per new refusal
+          # (`w6_measure.m1_refusals`) answers 400 with its code and `by`; (3) W4's 6-step kill shape stays as it is (503
+          # MATCH_TIME_LIMIT, then 200). Until the ruled run writes the speed report, (1) fails by name.
+          node demos/mockups/w6_requests.cjs --cohort cohort.json --set hosted > hosted6.json
+          python3 - <<'PY'
+          import json, os, sys, time, urllib.error, urllib.request
+          sys.path.insert(0, 'tools')
+          import w4_measure as w4
+          import w6_measure as w6
+          from d61_measure import strip_partial
+          def post(body):
+              request = urllib.request.Request('http://localhost:8080/api/trajectory-store/match', json.dumps(body).encode(),
+                                               {'Content-Type': 'application/json'})
+              try:
+                  with urllib.request.urlopen(request, timeout=60) as response:
+                      return response.status, json.load(response)
+              except urllib.error.HTTPError as error:
+                  return error.code, json.load(error)
+          spec = lambda c: {k: c[k] for k in ('query', 'conditions', 'windows', 'index', 'index_anchor') if c.get(k) is not None}
+          hosted = {c['name']: c for c in json.load(open('hosted6.json'))['cases']}
+          assert sorted(hosted) == sorted(w6.HOSTED_W6), ('W6 M1 (1)', sorted(hosted))
+          assert all(any(r.get('kind') == 'absent' for r in c['query']['relations']) for c in hosted.values()), 'W6 M1 (1): a shape without an absence'
+          speed_report = 'verification/w6-speed-report.json'
+          assert os.path.isfile(speed_report), 'W6 M1 (1): ' + speed_report + ' is missing: the ruled run writes it; until then this step fails'
+          recorded = json.load(open(speed_report))['hosted_digests']['shapes']
+          windows = hosted[w6.HOSTED_W6[0]]['windows']
+          problems = []
+          for n in w6.HOSTED_W6:
+              status, answer = post(spec(hosted[n]))
+              if status != 200 or not answer.get('results'):
+                  problems.append(('W6 M1 (1) shape', n, status, str(answer)[:200]))
+              elif w4.answer_digest(answer) != recorded[n]['digest']:
+                  problems.append(('W6 M1 (1) the hosted answer differs from the in-process one', n))
+          status, answer = post({**spec(hosted[w6.GRAPH_TWO]), 'partial': True})
+          if status != 200 or answer.get('error') == 'MATCH_TIME_LIMIT' or 'partial_counts' not in answer:
+              problems.append(('W6 M1 (1) Graph with two absences and partial', status, str(answer)[:200]))
+          elif w4.answer_digest(strip_partial(answer)) != recorded[w6.GRAPH_TWO + ' | partial']['main_digest']:
+              problems.append(('W6 M1 (1) Graph with two absences and partial: the main answer differs from the in-process one',))
+          refusals = w6.m1_refusals(windows)
+          assert refusals['TOO_MANY_ABSENCES'][1:] == ('TOO_MANY_ABSENCES', 'server'), 'W6 M1 (2): three absences'
+          for code, (body, want, by) in refusals.items():
+              status, answer = post(body)
+              if (status, answer.get('error', '').split(':')[0], answer.get('by')) != (400, want, by):
+                  problems.append(('W6 M1 (2)', code, status, answer))
+          killer = w4.adversarial_request(windows, steps=6, relaxations=5)       # (3): W4's kill shape, within the hosted caps
+          status, answer = post(killer)
+          if (status, answer.get('error')) != (503, 'MATCH_TIME_LIMIT'):
+              problems.append(('W6 M1 (3) the kill', status, str(answer)[:200]))
+          time.sleep(5)
+          status, answer = post(spec(hosted[w6.HOSTED_W6[0]]))
+          if status != 200:
+              problems.append(('W6 M1 (3) the request after the kill', status, str(answer)[:200]))
+          assert not problems, problems
+          print('W6 M1: every check passed')
+          PY
           docker exec "$name" env | grep -E '^PTM_MATCH_WORKER_MAX_MIB=' || echo "PTM_MATCH_WORKER_MAX_MIB unset (server default)"
           curl -sS localhost:8080/api/trajectory-store/status | python3 -c "import json,sys; d=json.load(sys.stdin); print('trajectory store:', {k: d.get(k) for k in ('available', 'mention_link', 'mention_time', 'patients', 'built_s')})" || true
           curl -fsS localhost:8080/api/datasets | python3 -c "import json,sys; d=json.load(sys.stdin); assert [x['id'] for x in d['datasets']]==['synthetic-paediatric-rare'], d; assert not d['caller']['owner'], d"

@@ -1373,6 +1373,11 @@ def derived_question():
 
     class AnchoredDerived(tw._DerivedQuestion):
         def __init__(self, query, conditions, events, all_worlds, spec, statics, mentions=frozenset(), values=None):
+            # W6 (plan v3, N4): this harness reads starts only, for every relation (it draws no W5 point), so an absence that reads
+            # an end is refused by name; such absences are judged by `trajectory_graph_worlds` cases only.
+            for r in query.get('relations', ()):
+                if r.get('kind') == 'absent' and 'end' in (r.get('from_point'), r.get('to_point')):
+                    raise ValueError('ABSENCE_END_POINT_UNSUPPORTED_IN_ANCHORED_HARNESS')
             super().__init__(query, conditions, (), events, all_worlds, None, mentions)
             self.anch = Anchored(query, (), events, all_worlds, spec, statics, mentions)
             # A threshold condition (D28) keeps the events with a reading in its unit inside its bounds; it reads no time.
@@ -1429,7 +1434,14 @@ def derived_question():
                 if r['kind'] == 'after':
                     if (r.get('min') is not None and b - a < r['min']) or (r.get('max') is not None and b - a > r['max']):
                         return False
-                else:
+                elif r['kind'] == 'absent':
+                    # W6 (plan v3, N4): no record of X lies inside the open period (a, b): a record with start s and end e (a point
+                    # has e = s) lies inside when a < b, s < b and e > a. Every record of X counts (the patient's events carrying
+                    # one of X's concepts through the closure, the endpoints' own included), both its variables read.
+                    wanted = set(r['concept']) if isinstance(r['concept'], list) else {r['concept']}
+                    if a < b and any(wanted & set(e['concepts']) and t[e['sv']] < b and t[e['fv']] > a for e in self.events):
+                        return False
+                elif r['kind'] == 'during':
                     if b < a or b - t[bound[r['from']]['fv']] > r.get('grace', 0):
                         return False
             return True
@@ -2974,6 +2986,95 @@ def ruled_w5(args, commands=None):
     return ruled_w4(args, commands=dict(commands) if commands else {**COMMANDS, 'scope': scope_w5}, profile='w5-d61-compare-1.0')
 
 
+# --- W6: "no X recorded between A and B". Its scope (G1) and the D61 reports' rerun (group B), on W5's pattern ------------------
+
+# G1 (`scope_w6`): what W6 may change from its merge base (W6 plan v1 3.1, 3.2.1, 10; v2's four checkers that refuse `absent` by
+# name). As W5's: `patterns/` and the generator by prefix, with the modules W6 edits and the package's tests named as the exceptions;
+# every other path by name; every report by exact path. Here, not in `tools/w6_measure.py`, so that `ruled_w6`'s closure stays inside
+# `ruled_c`'s and the five D61 reports bind no new file.
+PATTERNS_W6 = ('patterns/trajectory_graph.py', 'patterns/trajectory_graph_reference.py', 'patterns/trajectory_graph_worlds.py',
+               'patterns/trajectory_graph_sulo.py', 'patterns/execution_store.py', 'patterns/execution_store_reference.py',
+               'patterns/prepared_reference.py', 'patterns/store_conditions.py', 'patterns/store_conditions_relative.py',
+               'patterns/store_conditions_coded.py', 'patterns/store_conditions_gene.py', 'patterns/store_conditions_counts.py',
+               'patterns/store_partial.py', 'patterns/api.py',
+               # v2 (review S8): the checkers that refuse `absent` by name (no rerun cost: the union stays 61)
+               'patterns/count_narrowing_cases.py', 'patterns/verify_mimic_store_ingest.py',
+               'patterns/fixtures/trajectory_graph_before_kernel.py')
+# Named as untouched (W6 plan v1 3.1 and the brief), some also inside the prefixes: listed so that the report says which rule a change
+# broke. W4's and W5's tools and request sets stay as committed so that groups W and V reproduce.
+UNTOUCHED_W6 = ('patterns/trajectory_times.py', 'patterns/temporal_stn.py', 'patterns/__init__.py',
+                'demos/mockups/match_worker.py', 'demos/mockups/synthetic/generate.py',
+                'tools/w4_measure.py', 'demos/mockups/w4_requests.cjs', 'demos/mockups/w4_rule_requests.cjs',
+                'demos/mockups/alternatives_sweep.js', 'tools/w5_measure.py', 'demos/mockups/w5_requests.cjs',
+                'demos/mockups/w5_rule_requests.cjs', 'demos/mockups/endpoint_sweep.js', 'demos/mockups/e3d_requests.cjs',
+                'demos/mockups/option_sweep.js')
+ALLOWED_CHANGES_W6 = (
+    # the served path, the page and the surface
+    'demos/mockups/server.py', 'demos/mockups/store_trajectory.py', 'demos/mockups/store_parity.py', 'demos/mockups/index_hull.py',
+    'demos/mockups/index_simplify.py', 'demos/mockups/index_anchor_reference.py', 'demos/mockups/trajectory/app.js',
+    'demos/mockups/trajectory/store_request.js', 'demos/mockups/trajectory/index.html', 'demos/mockups/shared/core.js',
+    'demos/mockups/shared/limits.js', 'demos/mockups/shared/style.css', 'schemas/served-request.schema.json',
+    'schemas/mockup-server.openapi.json',
+    # the page's hand-built absence cases, read only by its tests (`test_absence_page.cjs`, `test_engine_parity.cjs`,
+    # `test_relation_kinds.cjs`); not named `test_*`, so `is_test_w4` does not cover it (STOP 6 rule review, finding 1)
+    'demos/mockups/w6_cases.cjs',
+    # W6's tool, its request sets, and the tools W6 amends
+    'tools/w6_measure.py', 'demos/mockups/w6_requests.cjs', 'demos/mockups/absence_sweep.js',
+    'tools/d61_measure.py', 'tools/check_report_closure.py', 'tools/check_report_provenance.py', 'tools/report_closure.py',
+    'tools/check_test_counts.py',
+    # docs and CI
+    'docs/api.md', 'docs/api-changelog.md', 'docs/query-surface.md', 'docs/trajectory-graph-profile.md', 'docs/execution-store.md',
+    'docs/design.md', 'docs/architecture.md', 'docs/issues.md', 'docs/README.md', 'docs/status.md', 'docs/roadmap.md',
+    'docs/decisions/engine-increment-log.md', 'demos/mockups/README.md', '.github/workflows/mockups-image.yml',
+    '.github/workflows/mockups.yml', '.github/workflows/execution-store.yml', '.github/scripts/expected-wheel-files.json',
+    # the ledger and the test counts
+    'verification/closure-bindings.json', 'verification/test-count-report.json')
+# The reports W6 writes or reruns, by exact path: its own rule reports, the five D61 reports (`ruled_w6`, group B), D61's 27
+# (`REGENERATED`, group A), W4's groups C-H (`RERUN_W4`), group W (`RERUN_W5`: W4's seven) and group V (`RERUN_W6`: W5's nine
+# reproducible reports, w5-unchanged included). The four frozen W5 records (w5-speed, -defects, -census, -regeneration) and the
+# four frozen W4 records stay byte-identical and are not listed.
+W6_REPORTS = tuple(f'verification/w6-{k}-report.json' for k in (
+    'reference', 'served', 'exclusions', 'worlds', 'metamorphic', 'derived', 'stress', 'unchanged', 'census', 'speed', 'defects',
+    'regeneration'))
+RERUN_W6 = tuple(f'verification/w5-{k}-report.json' for k in (
+    'reference', 'served', 'pruning', 'coverage', 'worlds', 'metamorphic', 'differential', 'stress', 'unchanged'))
+FROZEN_W6 = tuple(f'verification/w5-{k}-report.json' for k in ('speed', 'defects', 'census', 'regeneration'))
+SERVED_CHANGES_W6 = SERVED_CHANGES_W4
+
+
+def scope_w6_of(paths):
+    """G1 for W6, as `scope_w5_of`: no untouched path changed (`patterns/` and the generator by prefix, bar `PATTERNS_W6` and the
+    tests; the named untouched files); every other changed path allowed by name, a report by exact path (a frozen W4 or W5 record is
+    not allowed to change); and, so that the rule is not vacuous, the engine and the store among the changed paths."""
+    allowed = {*ALLOWED_CHANGES_W6, *PATTERNS_W6, *W6_REPORTS, *RERUN_W6, *RERUN_W5, *RERUN_W4, *REPORTS.values(),
+               *(v[2] for v in REGENERATED.values())}
+    untouched = [p for p in paths if p in UNTOUCHED_W6 or (p.startswith(UNTOUCHED_W4_PREFIXES) and p not in PATTERNS_W6
+                                                            and not is_test_w4(p))]
+    stray = [p for p in paths if p not in untouched and p not in allowed and not is_test_w4(p)]
+    missing = [p for p in SERVED_CHANGES_W6 if p not in paths]
+    return {'changed': len(paths), 'untouched_changed': untouched, 'not_allowed': stray,
+            'verification_changed': [p for p in paths if p.startswith('verification/')],
+            'served_changes_missing': missing, 'failure_total': len(untouched) + len(stray) + len(missing)}
+
+
+def scope_w6(args):
+    base, why = merge_base()
+    if base is None:
+        raise SystemExit(f'scope_w6: {why}')
+    report = {'profile': 'w6-scope-1.0', 'base': base, **scope_w6_of(changed_paths(base))}
+    write(args.output, report)
+    return report
+
+
+def ruled_w6(args, commands=None):
+    """W6's group B (W6 plan v1 3.2.1): `ruled_w4` with W6's scope `scope_w6` in place of D61's rule 13 and its own profile. The same
+    seeds, labels and fixture as D61, W4 and W5 (spent again: the coordinator runs it, never the implementer); runs no provenance
+    gate; the comparison is written to `--output`, outside verification/, for `w6_measure.py regenerate` to fold in. Pre-stated (W6
+    plan v1 3.2.1): d61-census's `/failure_total` and `/rule_13_scope` differ from the committed values by construction (rule 13 is
+    `scope_w6`), which W6's VOLATILE lists."""
+    return ruled_w4(args, commands=dict(commands) if commands else {**COMMANDS, 'scope': scope_w6}, profile='w6-d61-compare-1.0')
+
+
 # --- arms (rules 5, 6, 7 and R4) and rule 8 with R2: the generator's truth, in tools/d61_arms.py -----------------------------
 
 def stops_of(cohorts):
@@ -3101,14 +3202,14 @@ def main(argv=None):
     common(c, cohorts=False)
     c = sub.add_parser('scope_b')
     common(c, cohorts=False)
-    for name in ('ruled_c', 'scope_c', 'speed_c', 'rule_5_after', 'ruled_w4', 'scope_w4', 'ruled_w5', 'scope_w5'):
+    for name in ('ruled_c', 'scope_c', 'speed_c', 'rule_5_after', 'ruled_w4', 'scope_w4', 'ruled_w5', 'scope_w5', 'ruled_w6', 'scope_w6'):
         c = sub.add_parser(name)
         common(c, cohorts=False)
     args = p.parse_args(argv)
-    if args.command in ('ruled', 'ruled_b', 'ruled_c', 'ruled_w4', 'ruled_w5'):
+    if args.command in ('ruled', 'ruled_b', 'ruled_c', 'ruled_w4', 'ruled_w5', 'ruled_w6'):
         if not args.ruled:
             raise SystemExit(f'{args.command}: pass --ruled (it spends the ruled seeds and labels, once)')
-        if args.command in ('ruled_w4', 'ruled_w5') and (not args.output or Path(args.output).resolve().is_relative_to(ROOT / 'verification')):
+        if args.command in ('ruled_w4', 'ruled_w5', 'ruled_w6') and (not args.output or Path(args.output).resolve().is_relative_to(ROOT / 'verification')):
             raise SystemExit(f'{args.command}: pass --output FILE, outside verification/ (the comparison the B2 report folds in)')
     elif args.command == 'census':
         if not args.ruled and not args.output:
@@ -3135,7 +3236,7 @@ COMMANDS = {'census': census, 'structure': structure, 'step_counts': step_counts
             'worlds': worlds, 'defects': defects, 'latency': latency, 'arms': arms, 'budget': budget, 'scope': scope,
             'regenerate': regenerate, 'ruled': ruled, 'scope_b': scope_b, 'ruled_b': ruled_b, 'scope_c': scope_c, 'ruled_c': ruled_c,
             'speed_c': speed_c, 'rule_5_after': rule_5_after, 'scope_w4': scope_w4, 'ruled_w4': ruled_w4,
-            'scope_w5': scope_w5, 'ruled_w5': ruled_w5}
+            'scope_w5': scope_w5, 'ruled_w5': ruled_w5, 'scope_w6': scope_w6, 'ruled_w6': ruled_w6}
 
 
 if __name__ == '__main__':
