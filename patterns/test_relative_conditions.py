@@ -770,7 +770,7 @@ class ModuleBoundaryTests(unittest.TestCase):
     # The store's originals the module carries a copy of (with D33's relative branches): if one changes, the copy must
     # be brought in line (D36 review). Each is pinned by the sha256 of its source.
     COPIED = {
-        'Request.__init__': '6384c6bd88a13201235a678b35701df6f280926e80e8da67a955f6842453e261',
+        'Request.__init__': '9bc274bf07cc58e2801e411d8dd5a6dff1fc891525bf831939e24fdd2476e3c6',
         'Request.describe_derived': '01c6fc50aa200b8401fee62c11852d97c235e9c890285e1301df8cc41158c9c8',
         'derive_patient': '74d2ea8be91cecc51b3fcc4773d334f592ab39c4ec9e95587cd2d635742c6e68',
         'match_derived': '2e59d41b761cb05b69c03683b31d92a31347a903453ed5fc1a7646fddbcacb01',

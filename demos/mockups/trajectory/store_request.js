@@ -21,7 +21,10 @@
    - FREE_TEXT_COUNT_UNSUPPORTED: an Nth occurrence (N > 1) or a count asked over stated free text. The store counts and
      ranks coded records only (a letter mention ranges from birth to its letter, D30, which would leave almost every
      count and rank uncertain), so these need the page's "coded only" setting;
-   - NTH_STEP_HAS_NO_END: "while taking" from an Nth step (its time is a start; its end belongs to no known record);
+   - NTH_STEP_HAS_NO_END: "while taking" from an Nth step (its time is a start; its end belongs to no known record), and
+     since W5 an Nth step whose stop or duration a relation reads;
+   - END_ON_CONDITIONED_STEP (W5, defensive: the page's `analyse` refuses these first): a step whose stop or duration is
+     read and that is a measurement, a gene or a count, which the store refuses too;
    - FREE_TEXT_CODED_ONLY_UNSUPPORTED (D37): "coded records only" on a query with a step that is neither derived (an Nth
      with N > 1, a count) nor a measurement. The store reads the converter's letter mentions for every such step, so the
      option would silently become "also stated findings" there. `options.codedOnly: 'derived'` keeps D32's reading
@@ -47,6 +50,10 @@
      is not smaller, since it would relax nothing). The store reads the diary's monthly counts as periods, ordered by
      their start, as the page does by their earliest day; it reads every record, not one per happening, and decides
      a rise as certain or only possible over the records' times (the two-pass rule);
+   - W5: a relation's `fromPoint`/`toPoint` ('end') are `from_point`/`to_point`, and a medicine's `lasts` is the step's
+     `duration` in grid minutes. "Meets (same day)" (a stop to a start, gaps 0 to 0) is written as the same calendar day,
+     `[0, 1439]` minutes: the page's day grid reads a gap of 0 days as the same day, where the server's own `[0, 0]` is the same
+     instant (docs/api.md);
    - the rest as before D32: concepts, a parent concept or a drug class as `widen_concept`, absolute value conditions
      with a literal unit and their relaxation as `widen_value`, the page's relations and their relaxations.
    On the store, counts and occurrences are over recorded events, not over the page's reconciled happenings; the page
@@ -85,6 +92,16 @@ const STORE_GENE_CODED_ONLY = true;
 const GENE_CODED_PROFILE = 'execution-store-conditions-gene-coded-1.0';
 const jointGenes = options => codedOnlyMode(options) === 'store'
   && (options.geneCodedOnly === undefined ? STORE_GENE_CODED_ONLY : options.geneCodedOnly);
+// W5: the translator's own copies of app.js's end-point helpers (see the W4 note below).
+const storeEndRead = def => new Set([...def.edges.filter(e => e.rel === 'after')
+  .flatMap(e => [e.fromPoint === 'end' && !(e.from in ANCHORS) ? e.from : null, e.toPoint === 'end' ? e.to : null]),
+  ...def.nodes.filter(n => n.lasts && (finite(n.lasts.min) || finite(n.lasts.max))).map(n => n.id)].filter(Boolean));
+const storeDuration = n => {
+  const l = n.lasts;
+  if (!l || !(finite(l.min) || finite(l.max))) return null;
+  return {...(finite(l.min) ? {min: toGrid(toDays(+l.min, l.unit || 'day'))} : {}), ...(finite(l.max) ? {max: toGrid(toDays(+l.max, l.unit || 'day'))} : {})};
+};
+const SAME_DAY = 1439;
 const derivedOcc = n => (n.occ === 'nth' || n.occ === 'nth_last') && Math.max(1, +n.n || 1) > 1;
 // W4: the translator's own copies of app.js's alternatives helpers. Producers that pair this file with main's
 // app.js (d46_windows, d47_page, d52_anchor) must still load it; distinct names avoid a redeclaration beside app.js.
@@ -100,6 +117,7 @@ function storeRefusals(def, freeText, options = {}) {
   if (freeText === 'possible') throw new StoreRefusal('FREE_TEXT_HEDGED_UNSUPPORTED');
   const rises = options.rises === undefined ? STORE_RISES : options.rises;
   const genes = options.genes === undefined ? STORE_GENES : options.genes;
+  const ended = storeEndRead(def);
   for (const n of def.nodes) {
     const kind = stepKind(n);
     // W4: an "or" step is a plain list of concepts. The page's `analyse` refuses these shapes first; the store refuses them too.
@@ -113,6 +131,10 @@ function storeRefusals(def, freeText, options = {}) {
       throw new StoreRefusal('FREE_TEXT_COUNT_UNSUPPORTED', n.id);
     if (derivedOcc(n) && kind !== 'measure' && def.edges.some(e => e.rel === 'during' && e.from === n.id))
       throw new StoreRefusal('NTH_STEP_HAS_NO_END', n.id);
+    if (ended.has(n.id)) {
+      if (derivedOcc(n) && kind !== 'measure') throw new StoreRefusal('NTH_STEP_HAS_NO_END', n.id);
+      if (kind === 'measure' || kind === 'gene' || n.occ === 'count' || derivedOcc(n)) throw new StoreRefusal('END_ON_CONDITIONED_STEP', n.id);
+    }
   }
   // D37: without D39's exclusion the store reads letter mentions for every step that is not derived, so "coded only"
   // cannot be honoured there.
@@ -144,8 +166,11 @@ function baseRequest(def, freeText, pids, options) {
     // W4: only here is the array written: the sorted distinct alternatives (the store reads a list as a set).
     // A list only when at least two distinct alternatives remain; otherwise the step's own concept, as a string.
     const alts = [...new Set(storeStepConcepts(n).filter(Boolean))].sort();
-    return {id: n.id, concept: alts.length >= 2 ? alts : n.concept, occurrence};
+    const duration = storeDuration(n);
+    return {id: n.id, concept: alts.length >= 2 ? alts : n.concept, occurrence, ...(duration ? {duration} : {})};
   });
+  // W5: "meets (same day)": a stop to a start with gaps 0 to 0 is the same calendar day on the page's day grid.
+  for (const r of q.relations) if (r.kind === 'after' && r.from_point === 'end' && r.to_point === undefined && r.min === 0 && r.max === 0) r.max = SAME_DAY;
   const steps11 = {}, relax11 = [], relaxations = [], valueRelax = [];
   for (const n of def.nodes) {
     if (stepKind(n) === 'measure' && relative(n.cond)) {

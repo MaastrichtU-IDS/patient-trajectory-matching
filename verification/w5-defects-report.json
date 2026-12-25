@@ -1,0 +1,1349 @@
+{
+ "label": "w5-defects-rule",
+ "cohorts": [
+  "page",
+  "8001",
+  "8002",
+  "8003"
+ ],
+ "plants": {
+  "end_as_start": {
+   "what": "every relation point \"end\" compiled as a start (engine)",
+   "rules": [
+    "reference"
+   ],
+   "must_catch": [
+    "reference"
+   ]
+  },
+  "points_kept": {
+   "what": "the restriction left out: an end-read step keeps its base concept, so points bind (engine and store)",
+   "rules": [
+    "reference"
+   ],
+   "must_catch": [
+    "reference"
+   ]
+  },
+  "duration_ignored": {
+   "what": "a step's duration compiles to no constraint (engine)",
+   "rules": [
+    "reference"
+   ],
+   "must_catch": [
+    "reference"
+   ]
+  },
+  "end_low_from_start": {
+   "what": "certainty reads an end's low as its start's low (engine, `certain`)",
+   "rules": [
+    "reference"
+   ],
+   "must_catch": [
+    "reference"
+   ]
+  },
+  "ended_name_on_points": {
+   "what": "the store tags a with-end name on every event carrying the base, points included (the tag ignores \"has an end\")",
+   "rules": [
+    "served",
+    "census"
+   ],
+   "must_catch": [
+    "served",
+    "census"
+   ]
+  },
+  "ended_name_not_loaded": {
+   "what": "the store never adds a with-end name at load (end-read steps bind nothing)",
+   "rules": [
+    "served"
+   ],
+   "must_catch": [
+    "served"
+   ]
+  },
+  "prune_name_unmapped": {
+   "what": "execution_store._prune gives a with-end name no posting summary (every candidate pruned)",
+   "rules": [
+    "served"
+   ],
+   "must_catch": [
+    "served"
+   ]
+  },
+  "widening_name_unmapped": {
+   "what": "41eb70b's _step_concepts: a widening on an end-read step is appended raw (with-end:<class>)",
+   "rules": [
+    "served"
+   ],
+   "must_catch": [
+    "served"
+   ]
+  },
+  "simplify_drops_end_relation": {
+   "what": "index_simplify reads a hidden step's relation to a user step's end as one to its start (c1 may drop it)",
+   "rules": [
+    "served",
+    "worlds"
+   ],
+   "must_catch": [
+    "served"
+   ]
+  },
+  "merge_into_ended": {
+   "what": "index_simplify c2 merges a hidden step into an end-read user step",
+   "rules": [
+    "served",
+    "worlds"
+   ],
+   "must_catch": [
+    "served"
+   ]
+  },
+  "partial_drops_restriction": {
+   "what": "store_partial.restrict does not carry the restriction to a part (no duration {min: 0} on a kept step the full request end-reads)",
+   "rules": [
+    "served"
+   ],
+   "must_catch": [
+    "served"
+   ]
+  },
+  "end_gap_sense_flipped": {
+   "what": "_prune_plan tests each end gap with its sense flipped",
+   "rules": [
+    "pruning"
+   ],
+   "must_catch": [
+    "pruning"
+   ]
+  },
+  "end_low_from_end_high": {
+   "what": "_prune_plan reads an end's missing low as max_end_hi (the min half tested)",
+   "rules": [
+    "pruning"
+   ],
+   "must_catch": [
+    "pruning"
+   ]
+  },
+  "coverage_by_name": {
+   "what": "coverage looked up under the with-end name, not its base concepts",
+   "rules": [
+    "coverage"
+   ],
+   "must_catch": [
+    "coverage"
+   ]
+  },
+  "exclusions_by_name": {
+   "what": "the excluded-records rule reads the with-end name, not its base concepts",
+   "rules": [
+    "coverage"
+   ],
+   "must_catch": [
+    "coverage"
+   ]
+  },
+  "coupled_ignores_ended": {
+   "what": "D30's `_coupled` never counts an `any` end-read step (a with-end name) as able to bind an ordered step's event (engine)",
+   "rules": [
+    "reference"
+   ],
+   "must_catch": [
+    "reference"
+   ]
+  },
+  "anchor_identical_ended": {
+   "what": "store_partial.anchor_identical fixes an end-read step as the period's own event",
+   "rules": [
+    "worlds"
+   ],
+   "must_catch": [
+    "worlds"
+   ]
+  },
+  "explicit_start_as_end": {
+   "what": "an explicit \"start\" point compiled as an end (engine)",
+   "rules": [
+    "metamorphic"
+   ],
+   "must_catch": [
+    "metamorphic"
+   ]
+  },
+  "duration_max_open": {
+   "what": "a duration with a max and no min compiles with no upper bound (engine)",
+   "rules": [
+    "metamorphic"
+   ],
+   "must_catch": [
+    "metamorphic"
+   ]
+  },
+  "min_zero_strict": {
+   "what": "a duration min of 0 compiles as 1 (engine)",
+   "rules": [
+    "metamorphic"
+   ],
+   "must_catch": [
+    "metamorphic"
+   ]
+  },
+  "during_twin_off_by_grace": {
+   "what": "`during` compiles its grace one unit wider (engine)",
+   "rules": [
+    "metamorphic"
+   ],
+   "must_catch": [
+    "metamorphic"
+   ]
+  },
+  "coupling_without_ended_name": {
+   "what": "derive_patient re-tags with-end names by base concept, points included (the derived routes' documents ignore \"has an end\")",
+   "rules": [
+    "differential"
+   ],
+   "must_catch": [
+    "differential"
+   ]
+  },
+  "witness_family_unnamed": {
+   "what": "the counts post-pass reads a first or last step's family by its base concept (points included)",
+   "rules": [
+    "differential"
+   ],
+   "must_catch": [
+    "differential"
+   ]
+  },
+  "search_budget_one": {
+   "what": "every request that reads an end runs at search budget 1 (served)",
+   "rules": [
+    "unresolved"
+   ],
+   "must_catch": [
+    "unresolved"
+   ]
+  },
+  "order_certain_never": {
+   "what": "every end-read first or last target is treated as order-uncertain (served)",
+   "rules": [
+    "unresolved"
+   ],
+   "must_catch": [
+    "unresolved"
+   ]
+  },
+  "search_budget_tenth": {
+   "what": "every request that reads an end gets a tenth of its search budget (engine)",
+   "rules": [
+    "stress"
+   ],
+   "must_catch": [
+    "stress"
+   ]
+  },
+  "ended_always": {
+   "what": "every step is treated as end-read (trajectory_graph.ended_steps)",
+   "rules": [
+    "unchanged"
+   ],
+   "must_catch": [
+    "unchanged"
+   ]
+  },
+  "during_reads_as_ended": {
+   "what": "a `during` source gets the restriction (trajectory_graph.ended_steps)",
+   "rules": [
+    "unchanged"
+   ],
+   "must_catch": [
+    "unchanged"
+   ]
+  },
+  "context_key_always": {
+   "what": "the match context gains a key on every answer",
+   "rules": [
+    "unchanged"
+   ],
+   "must_catch": [
+    "unchanged"
+   ]
+  },
+  "page_stop_as_start": {
+   "what": "the page's own matcher reads a stop as a start",
+   "rules": [
+    "census"
+   ],
+   "must_catch": [
+    "census"
+   ]
+  },
+  "end_path_slowed": {
+   "what": "a request that reads an end runs its match three times (store_conditions.match)",
+   "rules": [
+    "speed"
+   ],
+   "must_catch": [
+    "speed"
+   ]
+  }
+ },
+ "unplanted": {
+  "reference": {
+   "failure_total": 0,
+   "error": null,
+   "seconds": 79,
+   "failures": null
+  },
+  "served": {
+   "failure_total": 0,
+   "error": null,
+   "seconds": 154,
+   "failures": null
+  },
+  "census": {
+   "failure_total": 0,
+   "error": null,
+   "seconds": 138,
+   "failures": null
+  },
+  "worlds": {
+   "failure_total": 0,
+   "error": null,
+   "seconds": 13,
+   "failures": null
+  },
+  "pruning": {
+   "failure_total": 0,
+   "error": null,
+   "seconds": 176,
+   "failures": null
+  },
+  "coverage": {
+   "failure_total": 0,
+   "error": null,
+   "seconds": 67,
+   "failures": null
+  },
+  "metamorphic": {
+   "failure_total": 0,
+   "error": null,
+   "seconds": 31,
+   "failures": null
+  },
+  "differential": {
+   "failure_total": 0,
+   "error": null,
+   "seconds": 131,
+   "failures": null
+  },
+  "unresolved": {
+   "failure_total": 0,
+   "error": null,
+   "seconds": 64,
+   "failures": null
+  },
+  "stress": {
+   "failure_total": 0,
+   "error": null,
+   "seconds": 18,
+   "failures": []
+  },
+  "unchanged": {
+   "failure_total": 0,
+   "error": null,
+   "seconds": 204,
+   "failures": {
+    "own_budget": {}
+   }
+  }
+ },
+ "table": {
+  "end_as_start": {
+   "reference": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 12952,
+    "seconds": 81,
+    "error": null,
+    "failures": null
+   }
+  },
+  "points_kept": {
+   "reference": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 23875,
+    "seconds": 81,
+    "error": null,
+    "failures": null
+   }
+  },
+  "duration_ignored": {
+   "reference": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 9662,
+    "seconds": 81,
+    "error": null,
+    "failures": null
+   }
+  },
+  "end_low_from_start": {
+   "reference": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 5228,
+    "seconds": 80,
+    "error": null,
+    "failures": null
+   }
+  },
+  "ended_name_on_points": {
+   "served": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 14846,
+    "seconds": 420,
+    "error": null,
+    "failures": {
+     "served differs from the engine over the reduction": 12808,
+     "a served binding under a simplified index block is no match of the request as sent": 1648,
+     "a served part's binding is no match of its sub-request (the restriction carried)": 390
+    }
+   },
+   "census": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 1392,
+    "seconds": 140,
+    "error": null,
+    "failures": {
+     "an end-read step binds an event with no end": 1392
+    }
+   }
+  },
+  "ended_name_not_loaded": {
+   "served": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 12887,
+    "seconds": 138,
+    "error": null,
+    "failures": {
+     "served differs from the engine over the reduction": 12887
+    }
+   }
+  },
+  "prune_name_unmapped": {
+   "served": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 12887,
+    "seconds": 122,
+    "error": null,
+    "failures": {
+     "served differs from the engine over the reduction": 12887
+    }
+   }
+  },
+  "widening_name_unmapped": {
+   "served": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 1670,
+    "seconds": 89,
+    "error": null,
+    "failures": {
+     "a request predicted answered is refused": 1670
+    }
+   }
+  },
+  "simplify_drops_end_relation": {
+   "served": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 5781,
+    "seconds": 146,
+    "error": null,
+    "failures": {
+     "served differs from the engine over the reduction": 5781
+    }
+   },
+   "worlds": {
+    "caught": false,
+    "passes_unplanted": true,
+    "failure_total": 0,
+    "seconds": 12,
+    "error": null,
+    "failures": 0
+   }
+  },
+  "merge_into_ended": {
+   "served": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 496,
+    "seconds": 179,
+    "error": null,
+    "failures": {
+     "a served binding under a simplified index block is no match of the request as sent": 420,
+     "served differs from the engine over the reduction": 76
+    }
+   },
+   "worlds": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 9,
+    "seconds": 12,
+    "error": null,
+    "failures": 9
+   }
+  },
+  "partial_drops_restriction": {
+   "served": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 340,
+    "seconds": 144,
+    "error": null,
+    "failures": {
+     "a served part's binding is no match of its sub-request (the restriction carried)": 340
+    }
+   }
+  },
+  "end_gap_sense_flipped": {
+   "pruning": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 1220,
+    "seconds": 169,
+    "error": null,
+    "failures": {
+     "results differ between pruning on, end gaps off and pruning off": 1220
+    }
+   }
+  },
+  "end_low_from_end_high": {
+   "pruning": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 178,
+    "seconds": 174,
+    "error": null,
+    "failures": {
+     "results differ between pruning on, end gaps off and pruning off": 178
+    }
+   }
+  },
+  "coverage_by_name": {
+   "coverage": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 164545,
+    "seconds": 70,
+    "error": null,
+    "failures": {
+     "served coverage or exclusion differs from the evaluator": 164545
+    }
+   }
+  },
+  "exclusions_by_name": {
+   "coverage": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 3316,
+    "seconds": 70,
+    "error": null,
+    "failures": {
+     "served coverage or exclusion differs from the evaluator": 3316
+    }
+   }
+  },
+  "coupled_ignores_ended": {
+   "reference": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 44,
+    "seconds": 80,
+    "error": null,
+    "failures": null
+   }
+  },
+  "anchor_identical_ended": {
+   "worlds": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 160,
+    "seconds": 15,
+    "error": null,
+    "failures": 160
+   }
+  },
+  "explicit_start_as_end": {
+   "metamorphic": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 252,
+    "seconds": 31,
+    "error": null,
+    "failures": {
+     "(i) explicit \"start\" points change the answer": 252
+    }
+   }
+  },
+  "duration_max_open": {
+   "metamorphic": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 121,
+    "seconds": 31,
+    "error": null,
+    "failures": {
+     "(iii) a duration {min: 0} on an end-read step changes the answer": 85,
+     "(ii) exact under the narrower request, not under the wider": 36
+    }
+   }
+  },
+  "min_zero_strict": {
+   "metamorphic": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 6,
+    "seconds": 31,
+    "error": null,
+    "failures": {
+     "(iii) a duration {min: 0} on an end-read step changes the answer": 6
+    }
+   }
+  },
+  "during_twin_off_by_grace": {
+   "metamorphic": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 11,
+    "seconds": 30,
+    "error": null,
+    "failures": {
+     "(iv) during differs from its start-and-end pair": 11
+    }
+   }
+  },
+  "coupling_without_ended_name": {
+   "differential": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 2805,
+    "seconds": 139,
+    "error": null,
+    "failures": {
+     "the request on S differs from the same request on S''": 2805
+    }
+   }
+  },
+  "witness_family_unnamed": {
+   "differential": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 12,
+    "seconds": 141,
+    "error": null,
+    "failures": {
+     "the request on S differs from the same request on S''": 12
+    }
+   }
+  },
+  "search_budget_one": {
+   "unresolved": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 1199,
+    "seconds": 63,
+    "error": null,
+    "failures": {
+     "U1: a request over 5% or 1 patient": 1198,
+     "U1: pooled SEARCH_BUDGET_EXHAUSTED over 1%": 1
+    }
+   }
+  },
+  "order_certain_never": {
+   "unresolved": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 1,
+    "seconds": 63,
+    "error": null,
+    "failures": {
+     "U2: pooled OCCURRENCE_ORDER_UNCERTAIN over 5%": 1
+    }
+   }
+  },
+  "search_budget_tenth": {
+   "stress": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 2,
+    "seconds": 18,
+    "error": null,
+    "failures": [
+     "W5 cycle: B while A, C starts after A stops and before B+60 | n=10 | budget 1000",
+     "W5 cycle: B while A, C starts after A stops and before B+60 | n=20 | budget 1000"
+    ]
+   }
+  },
+  "ended_always": {
+   "unchanged": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 1921,
+    "seconds": 106,
+    "error": null,
+    "failures": {
+     "own_budget": {
+      "refused here, not at the merge base": 1609,
+      "the answer differs from the merge base's": 62,
+      "the partial differs from the merge base's": 70
+     }
+    }
+   }
+  },
+  "during_reads_as_ended": {
+   "unchanged": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 192,
+    "seconds": 204,
+    "error": null,
+    "failures": {
+     "own_budget": {
+      "the answer differs from the merge base's": 70,
+      "the partial differs from the merge base's": 80,
+      "stopped here, not at the merge base": 2
+     }
+    }
+   }
+  },
+  "context_key_always": {
+   "unchanged": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 1605,
+    "seconds": 205,
+    "error": null,
+    "failures": {
+     "own_budget": {
+      "the answer differs from the merge base's": 1605
+     }
+    }
+   }
+  },
+  "page_stop_as_start": {
+   "census": {
+    "caught": true,
+    "passes_unplanted": true,
+    "failure_total": 2,
+    "seconds": 125,
+    "error": null,
+    "failures": {
+     "C2: test_engine_parity.cjs fails": 1,
+     "C2: test_query_surface.cjs fails": 1
+    }
+   }
+  },
+  "end_path_slowed": {
+   "speed": {
+    "caught": true,
+    "seconds": 341,
+    "error": null,
+    "demonstration": {
+     "plain end point": {
+      "requests": 12,
+      "passing_unplanted": 12,
+      "k_g": 1.74,
+      "status": "caught",
+      "passing_unplanted_failing_planted": [
+       [
+        "from birth to 2 years: allen before (preset: stops at least a day before the next starts) / valproate then carbamazepine / A any | coded only",
+        1.109,
+        3.287,
+        1.74
+       ],
+       [
+        "from birth to 2 years: allen meets (preset: same day) / sodium_channel_blocker then prednisolone / A any | stated findings",
+        1.001,
+        2.925,
+        1.74
+       ],
+       [
+        "from birth to 2 years: allen before (preset: stops at least a day before the next starts) / carbamazepine then lamotrigine / A any | coded only",
+        1.088,
+        3.246,
+        1.74
+       ],
+       [
+        "from birth to 2 years: a relation from its stop: sweep: any blocker start / and a febrile seizure up to 2 years either side / present | coded only",
+        1.035,
+        3.09,
+        1.74
+       ],
+       [
+        "from birth to 2 years: a relation from its stop: sweep: any blocker start / then a febrile seizure within 12 months / present | stated findings",
+        1.083,
+        3.136,
+        1.74
+       ],
+       [
+        "from birth to 2 years: allen meets (preset: same day) / carbamazepine then lamotrigine / A any | coded only",
+        1.117,
+        3.251,
+        1.74
+       ],
+       [
+        "from birth to 2 years: graph template with an end point on D | stated findings",
+        0.928,
+        2.709,
+        1.74
+       ],
+       [
+        "from birth to 2 years: a relation from its stop: sweep: any blocker start / then a febrile seizure within 12 months / present | coded only",
+        1.065,
+        3.046,
+        1.74
+       ],
+       [
+        "from birth to 2 years: allen before (preset: stops at least a day before the next starts) / sodium_channel_blocker then prednisolone / A any | coded only",
+        1.009,
+        2.921,
+        1.74
+       ],
+       [
+        "from birth to 2 years: allen meets (preset: same day) / carbamazepine then lamotrigine / A any | stated findings",
+        1.146,
+        3.34,
+        1.74
+       ],
+       [
+        "from birth to 2 years: a relation from its stop: sweep: any blocker start / then a febrile seizure at least a day later / present | coded only",
+        1.047,
+        3.031,
+        1.74
+       ],
+       [
+        "from birth to 2 years: a relation from its stop: sweep: any blocker start / then a febrile seizure at least a day later / present | stated findings",
+        1.026,
+        3.007,
+        1.74
+       ]
+      ],
+      "count": 12
+     },
+     "duration": {
+      "requests": 12,
+      "passing_unplanted": 12,
+      "k_g": 1.675,
+      "status": "caught",
+      "passing_unplanted_failing_planted": [
+       [
+        "from birth to 2 years: lasting at most 90 days: sweep: any blocker start / and a seizure while taking it, or 30 days after / present | coded only",
+        1.032,
+        3.036,
+        1.675
+       ],
+       [
+        "from birth to 2 years: lasting at least 30 days: sweep: any blocker start / alone / present | stated findings",
+        1.115,
+        3.257,
+        1.675
+       ],
+       [
+        "from birth to 2 years: lasting at most 90 days: sweep: any blocker start / within 6 months of the period start / present | coded only",
+        1.03,
+        3.042,
+        1.675
+       ],
+       [
+        "from birth to 2 years: lasting at most 90 days: sweep: any blocker start / and a febrile seizure up to 2 years either side / present | stated findings",
+        1.063,
+        3.112,
+        1.675
+       ],
+       [
+        "from birth to 2 years: lasting at least 30 days: sweep: any blocker start / then a febrile seizure at least a day later / present | coded only",
+        1.066,
+        3.206,
+        1.675
+       ],
+       [
+        "from birth to 2 years: lasting at most 90 days: sweep: any blocker start / and a febrile seizure up to 2 years either side / present | coded only",
+        1.042,
+        3.057,
+        1.675
+       ],
+       [
+        "from birth to 2 years: lasting at least 30 days: sweep: any blocker start / within a year either side of the period end / present | coded only",
+        1.031,
+        3.038,
+        1.675
+       ],
+       [
+        "from birth to 2 years: lasting at most 90 days: sweep: any blocker start / then a febrile seizure within 12 months / present | coded only",
+        1.046,
+        3.076,
+        1.675
+       ],
+       [
+        "from birth to 2 years: lasting at most 90 days: sweep: any blocker start / within a year either side of the period end / present | stated findings",
+        1.036,
+        3.014,
+        1.675
+       ],
+       [
+        "from birth to 2 years: lasting at least 30 days: sweep: any blocker start / within a year either side of the period end / present | stated findings",
+        1.056,
+        3.117,
+        1.675
+       ],
+       [
+        "from birth to 2 years: lasting at least 30 days: sweep: any blocker start / alone / present | coded only",
+        1.102,
+        3.264,
+        1.675
+       ],
+       [
+        "from birth to 2 years: lasting at most 90 days: sweep: any blocker start / within 6 months of the period start / present | stated findings",
+        1.019,
+        2.985,
+        1.675
+       ]
+      ],
+      "count": 12
+     },
+     "while taking via ends": {
+      "requests": 8,
+      "passing_unplanted": 8,
+      "k_g": 1.567,
+      "status": "caught",
+      "passing_unplanted_failing_planted": [
+       [
+        "l2 slow: while taking via ends, 3 steps, A any | stated findings",
+        0.998,
+        2.905,
+        1.567
+       ],
+       [
+        "from birth to 2 years: allen equals / carbamazepine then lamotrigine / A any | stated findings",
+        0.998,
+        2.905,
+        1.567
+       ],
+       [
+        "from birth to 2 years: allen starts / sodium_channel_blocker then prednisolone / A any | stated findings",
+        1.007,
+        2.926,
+        1.567
+       ],
+       [
+        "from birth to 2 years: allen starts / sodium_channel_blocker then prednisolone / A any | coded only",
+        1.01,
+        2.983,
+        1.567
+       ],
+       [
+        "from birth to 2 years: allen equals / sodium_channel_blocker then prednisolone / A any | coded only",
+        1.012,
+        2.947,
+        1.567
+       ],
+       [
+        "from birth to 2 years: allen starts / carbamazepine then lamotrigine / A any | coded only",
+        0.966,
+        2.811,
+        1.567
+       ],
+       [
+        "from birth to 2 years: allen equals / valproate then carbamazepine / A any | stated findings",
+        0.661,
+        1.927,
+        1.567
+       ],
+       [
+        "from birth to 2 years: allen finishes / sodium_channel_blocker then prednisolone / A any | coded only",
+        1.021,
+        3.01,
+        1.567
+       ]
+      ],
+      "count": 8
+     },
+     "first/last end-read": {
+      "requests": 160,
+      "passing_unplanted": 160,
+      "k_g": 1.7,
+      "status": "caught",
+      "passing_unplanted_failing_planted": [
+       [
+        "a relation from its stop: sweep: 2 febrile seizures in the period / after the first blocker, within 60 days / present | coded only",
+        1.096,
+        3.201,
+        1.7
+       ],
+       [
+        "lasting at least 30 days: sweep: 2 febrile seizures in the period / after the first blocker, within 60 days / present | coded only",
+        1.094,
+        3.22,
+        1.7
+       ],
+       [
+        "lasting at most 90 days: sweep: 2 febrile seizures in the period / after the first blocker, within 60 days / present | coded only",
+        1.044,
+        3.055,
+        1.7
+       ],
+       [
+        "meets (same day): sweep: 2 febrile seizures in the period / after the first blocker, within 60 days / present | coded only",
+        1.038,
+        3.09,
+        1.7
+       ],
+       [
+        "a relation from its stop: sweep: a blocker then the diary rising / any / birth to 6 years | coded only",
+        1.017,
+        3.026,
+        1.7
+       ],
+       [
+        "a relation from its stop: sweep: a blocker then the diary rising / any / birth to 6 years | stated findings",
+        1.03,
+        2.988,
+        1.7
+       ],
+       [
+        "lasting at least 30 days: sweep: a blocker then the diary rising / any / birth to 6 years | coded only",
+        0.996,
+        2.963,
+        1.7
+       ],
+       [
+        "lasting at least 30 days: sweep: a blocker then the diary rising / any / birth to 6 years | stated findings",
+        1.009,
+        3.002,
+        1.7
+       ],
+       [
+        "lasting at most 90 days: sweep: a blocker then the diary rising / any / birth to 6 years | coded only",
+        1.001,
+        2.98,
+        1.7
+       ],
+       [
+        "lasting at most 90 days: sweep: a blocker then the diary rising / any / birth to 6 years | stated findings",
+        1.01,
+        3.518,
+        1.7
+       ],
+       [
+        "meets (same day): sweep: a blocker then the diary rising / any / birth to 6 years | coded only",
+        1.028,
+        3.092,
+        1.7
+       ],
+       [
+        "meets (same day): sweep: a blocker then the diary rising / any / birth to 6 years | stated findings",
+        1.022,
+        2.995,
+        1.7
+       ],
+       [
+        "a relation from its stop: sweep: a blocker then the diary rising / any / from 2020-01-01 for 3 years | coded only",
+        1.02,
+        3.014,
+        1.7
+       ],
+       [
+        "a relation from its stop: sweep: a blocker then the diary rising / any / from 2020-01-01 for 3 years | stated findings",
+        1.02,
+        3.001,
+        1.7
+       ],
+       [
+        "lasting at least 30 days: sweep: a blocker then the diary rising / any / from 2020-01-01 for 3 years | coded only",
+        1.014,
+        3.04,
+        1.7
+       ],
+       [
+        "lasting at least 30 days: sweep: a blocker then the diary rising / any / from 2020-01-01 for 3 years | stated findings",
+        1.101,
+        3.022,
+        1.7
+       ],
+       [
+        "lasting at most 90 days: sweep: a blocker then the diary rising / any / from 2020-01-01 for 3 years | coded only",
+        0.998,
+        2.974,
+        1.7
+       ],
+       [
+        "lasting at most 90 days: sweep: a blocker then the diary rising / any / from 2020-01-01 for 3 years | stated findings",
+        1.017,
+        2.987,
+        1.7
+       ],
+       [
+        "meets (same day): sweep: a blocker then the diary rising / any / from 2020-01-01 for 3 years | coded only",
+        1.053,
+        3.018,
+        1.7
+       ],
+       [
+        "meets (same day): sweep: a blocker then the diary rising / any / from 2020-01-01 for 3 years | stated findings",
+        1.015,
+        3.009,
+        1.7
+       ]
+      ],
+      "count": 159
+     },
+     "index window": {
+      "requests": 531,
+      "passing_unplanted": 531,
+      "k_g": 2.325,
+      "status": "caught",
+      "passing_unplanted_failing_planted": [
+       [
+        "sequence template with an end point on B | coded only",
+        1.021,
+        2.957,
+        2.325
+       ],
+       [
+        "sequence template with an end point on B | stated findings",
+        1.069,
+        3.382,
+        2.325
+       ],
+       [
+        "tree template with an end point on C | coded only",
+        1.024,
+        3.298,
+        2.325
+       ],
+       [
+        "tree template with an end point on C | stated findings",
+        1.034,
+        3.046,
+        2.325
+       ],
+       [
+        "graph template with an end point on D | coded only",
+        1.039,
+        3.269,
+        2.325
+       ],
+       [
+        "graph template with an end point on D | stated findings",
+        1.131,
+        2.664,
+        2.325
+       ],
+       [
+        "frequency template with an end point on B | coded only",
+        0.992,
+        2.873,
+        2.325
+       ],
+       [
+        "a relation to its stop: template sequence | coded only",
+        0.997,
+        2.904,
+        2.325
+       ],
+       [
+        "a relation to its stop: template sequence | stated findings",
+        0.982,
+        2.909,
+        2.325
+       ],
+       [
+        "lasting at least 30 days: template sequence | coded only",
+        1.019,
+        3.352,
+        2.325
+       ],
+       [
+        "lasting at least 30 days: template sequence | stated findings",
+        1.089,
+        3.187,
+        2.325
+       ],
+       [
+        "lasting at most 90 days: template sequence | coded only",
+        0.967,
+        2.857,
+        2.325
+       ],
+       [
+        "lasting at most 90 days: template sequence | stated findings",
+        1.277,
+        2.872,
+        2.325
+       ],
+       [
+        "meets (same day): template sequence | coded only",
+        1.025,
+        3.274,
+        2.325
+       ],
+       [
+        "meets (same day): template sequence | stated findings",
+        1.049,
+        3.088,
+        2.325
+       ],
+       [
+        "a relation to its stop: template tree | coded only",
+        1.023,
+        3.019,
+        2.325
+       ],
+       [
+        "a relation to its stop: template tree | stated findings",
+        1.036,
+        3.013,
+        2.325
+       ],
+       [
+        "lasting at least 30 days: template tree | coded only",
+        1.028,
+        3.351,
+        2.325
+       ],
+       [
+        "lasting at least 30 days: template tree | stated findings",
+        1.024,
+        3.026,
+        2.325
+       ],
+       [
+        "lasting at most 90 days: template tree | coded only",
+        1.017,
+        2.988,
+        2.325
+       ]
+      ],
+      "count": 517
+     },
+     "partial: true": {
+      "requests": 8,
+      "passing_unplanted": 8,
+      "k_g": 2.103,
+      "status": "caught",
+      "passing_unplanted_failing_planted": [
+       [
+        "sequence template with an end point on B | coded only | partial",
+        1.297,
+        2.329,
+        2.103
+       ],
+       [
+        "sequence template with an end point on B | stated findings | partial",
+        1.224,
+        2.387,
+        2.103
+       ],
+       [
+        "tree template with an end point on C | coded only | partial",
+        1.479,
+        2.844,
+        2.103
+       ],
+       [
+        "tree template with an end point on C | stated findings | partial",
+        1.375,
+        2.76,
+        2.103
+       ],
+       [
+        "graph template with an end point on D | coded only | partial",
+        1.012,
+        2.196,
+        2.103
+       ],
+       [
+        "graph template with an end point on D | stated findings | partial",
+        0.973,
+        2.124,
+        2.103
+       ],
+       [
+        "hosted: graph with an end point | stated findings | partial",
+        0.968,
+        2.148,
+        2.103
+       ]
+      ],
+      "count": 7
+     }
+    }
+   }
+  }
+ },
+ "missed": [],
+ "failure_total": 0,
+ "profile": "w5-defects-1.0",
+ "plant": null,
+ "seconds": 4904,
+ "met": true,
+ "artifacts": {
+  "tools/w5_measure.py": "c7e2ef8a31748d684948a6bf269b6bcad6550eea66130a7ef1cda73a4aced04f",
+  "tools/w4_measure.py": "08440f2032212f5289627f7c92508037b3ca2fbab8553c1436db3ba42f76952c",
+  "tools/d61_measure.py": "922dafe2b75815e955e0966014618f2ab59ca7e0d8d295d40b300b2fb7186aa0",
+  "tools/d52_measure.py": "b7db89596b66fb97a504804d5f3749a7bfad970a9a378905ca5bb7f62fbd7dbb",
+  "tools/e3d_measure.py": "d43c156d1c8e0800b66fc6f44fbb0648173f3ebbaa5995c7663d61771a033362",
+  "tools/e0_measure.py": "9986b0f31d78a605dd45bc5eba7cf198e874fb7bbf302c440fa3820ed6f67300",
+  "demos/mockups/w5_requests.cjs": "a4bd229f840a45e9a88d4b95dc9f0b1de59c8dea5e036519285ecebaf12cd874",
+  "demos/mockups/w5_rule_requests.cjs": "da82751eee0bab29c74d0b8dd43b6d014a4eb945bb975f313fb6d999f03f7077",
+  "demos/mockups/endpoint_sweep.js": "51b8997a40cd4728d3f79cce279381d82b3759949d27cd1ca6a2489891ff054b",
+  "demos/mockups/w4_requests.cjs": "0ba2009d1d22ec6ae911eaeb51305457e04087116c97ed8fa994901c9b15b0fc",
+  "demos/mockups/alternatives_sweep.js": "6226aaefd7e07148827d4ddcd1300c64a3c9f21875ff37e367f59e89df179be9",
+  "demos/mockups/option_sweep.js": "b4b66e9e323b17fb4909cdc6e47d5832e497e639d6c23b9aa871814d3be6616c",
+  "demos/mockups/e3d_requests.cjs": "661af01445c831160de0fa05a55ae4aef6bece673b0fa48eb62518f112917285",
+  "demos/mockups/trajectory/app.js": "264b9b6cccd65be215cbc2cb2bcfd87a39c13dd301edce2fd50f9bf8208f3865",
+  "demos/mockups/trajectory/store_request.js": "b6e821e7cf317b10df844865e8c73fa10414fa5b9aaed39f3dc91958c41a3ce5",
+  "demos/mockups/shared/core.js": "fdb71a31b6dfd43282ee607587d583a418b45042f0310d27d513430308b809cc",
+  "demos/mockups/store_trajectory.py": "52911192f636aafbe626360c5f5e3af6b819e1a101a181157f75c211333160e5",
+  "demos/mockups/store_served.py": "930ced9e7ec31336b4ccc88198e272cd796bd4d92f725dabbae255db0db052f9",
+  "demos/mockups/store_parity.py": "28d01202f700cda0c0240fa1e60be8a2c4fbfc935da03f901c70d27c478471b6",
+  "demos/mockups/index_hull.py": "6714fe84a6fa924e9c379e2b721a5e0dcbc3d72c7a741a608888f1fec748bec2",
+  "demos/mockups/index_simplify.py": "0ccd30593e602e173d4c858d6a91b13e8900d0bbd9c56df665338ee05ee6eed3",
+  "demos/mockups/index_anchor_reference.py": "2be2df4c11654b0f0a375fa0f614ddbeba7608c47b9ffc8f9598b726e9e60991",
+  "demos/mockups/server.py": "504044e8e7223b1a0c21a57fda527718249a6f348512e06a4d3726d42d95ff8b",
+  "demos/mockups/match_worker.py": "81de7fbf0b00f71a8f30adbc11d32180bb60fefa02467dd36f133a1f651ffbe3",
+  "demos/mockups/synthetic/generate.py": "4a26cfa1f3f7fc17a1c58f8d1ea527a3e306ef11d26b4f1239da4cb11b8d3804",
+  "patterns/trajectory_graph.py": "b6db6c6d4e496e37072df80f4089f760b4079e97ce873e9bc5ee31dcdcae6d52",
+  "patterns/trajectory_graph_reference.py": "abe8b253cdfa620ce1a0f51bdb04fcc9860150a87039aaa8de455eac0be57c8c",
+  "patterns/trajectory_graph_worlds.py": "6f4c86f7ad6be0dc172644e356600315b935c695c298665ffc799583bf79b3ab",
+  "patterns/trajectory_times.py": "07e01e290f48839a89bb15b0fad041c9021c1cec709d8dd128b15ecee375233b",
+  "patterns/temporal_stn.py": "e0daa63c5c10fab8bcc089e0fa615c2d48f177bdc38b8057e27a2f480ddafe9e",
+  "patterns/execution_store.py": "92cd5ecc0e4de3447afb4ac274bd8a7a90982bfac56b366998f8c843c3f51a31",
+  "patterns/store_conditions.py": "37d3d96a2239b170358665c0053ce40b0d5d1b8c2c83e9b0a41f596455ab271b",
+  "patterns/store_conditions_relative.py": "32b8f1603730a1fdadb1d7f3cd6d08306be24f83b2c0af2cf04e65183df9c9dc",
+  "patterns/store_conditions_coded.py": "cbab614ade9a52dc8f348b0d1ca79fb10fc628388dca02f09de0b8166717ddda",
+  "patterns/store_conditions_gene.py": "fefa78f04e72ea07d1a6d0f80c246224ce14ab51f6f1b9c1c7507905e7b6e2de",
+  "patterns/store_conditions_counts.py": "db08318aeb4050f71bb372356b05b8eb433c62a0fcd50938c8ba1df3dcbb9fcf",
+  "patterns/store_partial.py": "1ae0ebde279c8bb7dc584217ccc05430d3326c503c9435704e9a30dcda9aefb0",
+  "patterns/series_values.py": "6c0ed200c4271b29d1601fedd188391e0442b9ed739d0e68a1893db2b5baf2ab",
+  "patterns/api.py": "a473883cbed0b71f91d25a5f529c25437d5bde56832f4dbf5c1d94bb4cc2b782",
+  "patterns/_resources.py": "67a4d20bd213c4dfd624c94e4a34c3bc6740917342d66b532f28d442dd06faf5",
+  "patterns/__init__.py": "4dca8a0a2001bcdbd2a0d0134815985beb9eb03d21148141cf4a6ebdcd3d960f",
+  "patterns/synthetic_ingest.py": "d378756c60efcac713b3ad7283511f7f7bdb63c797e225aa1b364279dc015108",
+  "patterns/test_trajectory_graph.py": "0657c58fe6bfdef792d64210287df32dd39acc233a75f369b2fb9e6c81499325",
+  "patterns/test_gene_steps.py": "2fde0a9d58a23a02d2fa91cb8e974f447b5ac1e8ea9bf5f2d73b0092cf3ff8dc",
+  "schemas/served-request.schema.json": "3d8dce7b49bcbf741596e32d34bf327fc7ff2b9811eb65c3f35d12ec1e9ec81e",
+  "schemas/execution-store-manifest.schema.json": "70c85f458538863fb1ffe4601ee866c28b362a393e8d01b0351ff2f9a0299f12"
+ },
+ "result_sha256": "1496c8533d2222bd01ade4345d7d4df78e0cb2c282bd8626a5723c778e122d54"
+}

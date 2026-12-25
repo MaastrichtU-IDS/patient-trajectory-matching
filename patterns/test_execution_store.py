@@ -2595,6 +2595,30 @@ class ReferenceAlternativesTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, '^ALTERNATIVES_UNSUPPORTED$'):
                 esr.exhaustive_match({'patients': [], 'closure': {'ancestors': {}}}, q, {}, conditions)
 
+    def test_the_store_reference_refuses_a_request_that_reads_an_end(self):
+        # W5: out of scope for W5's rules (the engine would tag the public query's events itself), at every entry point:
+        # exhaustive_match, DerivedQuery (derived_result's), and PreparedReference.match and derived_match
+        from . import execution_store_reference as esr
+        from . import prepared_reference as pr
+        steps = [{'id': 'a', 'concept': 'x'}, {'id': 'b', 'concept': 'y'}]
+        empty = {'patients': [], 'closure': {'ancestors': {}}}
+        nth = {'profile': 'execution-store-conditions-1.1', 'steps': {'b': {'occurrence': {'nth': 2}}}}
+        for q in ({'profile': 'trajectory-graph-1.0', 'steps': steps,
+                   'relations': [{'id': 'r', 'kind': 'after', 'from': 'a', 'from_point': 'end', 'to': 'b', 'min': 0}]},
+                  {'profile': 'trajectory-graph-1.0', 'steps': [{**steps[0], 'duration': {'min': 1}}], 'relations': []}):
+            for label, call in (('exhaustive_match', lambda: esr.exhaustive_match(empty, q, {}, None)),
+                                ('exhaustive_match, derived', lambda: esr.exhaustive_match(empty, q, {}, nth)),
+                                ('DerivedQuery', lambda: esr.DerivedQuery(empty, q, nth)),
+                                ('PreparedReference.match', lambda: pr.PreparedReference(empty).match(q, {})),
+                                ('PreparedReference.match, derived', lambda: pr.PreparedReference(empty).match(q, {}, nth)),
+                                ('PreparedReference.derived_match', lambda: pr.PreparedReference(empty).derived_match(q, {}, nth))):
+                with self.subTest(label, duration='duration' in q['steps'][0]):
+                    with self.assertRaisesRegex(ValueError, '^END_POINT_UNSUPPORTED$'):
+                        call()
+        explicit = {'profile': 'trajectory-graph-1.0', 'steps': steps,
+                    'relations': [{'id': 'r', 'kind': 'after', 'from': 'a', 'from_point': 'start', 'to': 'b', 'min': 0}]}
+        self.assertEqual(esr.exhaustive_match({'patients': [], 'closure': {'ancestors': {}}}, explicit, {}, None), [])
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -484,6 +484,14 @@ class TimeAndClockTests(unittest.TestCase):
                 tgs.match_snapshot(view, dict(request, unit=unit))
         with self.assertRaisesRegex(tgs.AdapterError, 'INDEX_WINDOW_REQUIRED'):
             tgs.match_snapshot(view, {k: v for k, v in request.items() if k != 'windows'})
+        # W5: an end point or a duration is refused on this route (a duration would stay unscaled)
+        ended = deepcopy(request)
+        ended['query']['relations'][0]['from_point'] = 'end'
+        during = deepcopy(request)
+        during['query']['steps'][0]['duration'] = {'min': 180}
+        for label, r in (('end point', ended), ('duration', during)):
+            with self.subTest(label), self.assertRaisesRegex(tgs.AdapterError, '^END_POINT_UNSUPPORTED$'):
+                tgs.match_snapshot(view, r)
         # The same example in hours gives the same decisions.
         hours = deepcopy(request)
         hours['unit'] = 'hour'

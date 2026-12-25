@@ -92,7 +92,8 @@ def birth_micros(cohort):
 
 
 def to_micros(query):
-    """The page's query, minutes to microseconds: relation bounds and the relaxations' limits."""
+    """The page's query, minutes to microseconds: relation bounds, the relaxations' limits and (W5) each step's duration
+    bounds (`check_request` has checked them whole minutes). Without a duration it is as before W5."""
     q = json.loads(json.dumps(query))
     for r in q['relations']:
         for k in ('min', 'max', 'grace'):
@@ -102,6 +103,13 @@ def to_micros(query):
         for k in ('max', 'grace'):
             if k in x:
                 x[k] *= MINUTE
+    steps = q.get('steps')
+    for st in steps if isinstance(steps, list) else []:  # W5: malformed steps are left for the engine to refuse by name
+        duration = st.get('duration') if isinstance(st, dict) else None
+        if isinstance(duration, dict):
+            for k in ('min', 'max'):
+                if type(duration.get(k)) is int:
+                    duration[k] *= MINUTE
     return q
 
 
@@ -252,7 +260,8 @@ def candidates(store, wanted, births, left_out=()):
     """For explaining differences: {patient: {key: [[start lo, start hi, end lo, end hi, event id, kind], ...]}}, in
     minutes from birth, of the events carrying each key's concept (through the closure) and meeting its condition; none
     whose kind a coded-only request leaves out (`left_out`, D39). A key naming `gene` (D38) lists the gene step's derived
-    points instead (`store_conditions_gene.gene_candidates`)."""
+    points instead (`store_conditions_gene.gene_candidates`). A key marked `ended` (W5: a step whose stop or duration is read)
+    lists only events that have an end."""
     rows = store.query('''SELECT p.patient_id, e.event_id, e.kind, e.start_lo, e.start_hi, e.end_lo, e.end_hi,
                                  list(DISTINCT cc.ancestor)
                           FROM events e JOIN patients p USING (patient_idx)
@@ -270,6 +279,9 @@ def candidates(store, wanted, births, left_out=()):
             # when it carries any of them, as one event (once per key).
             concepts = spec['concept'] if isinstance(spec['concept'], list) else [spec['concept']]
             if spec.get('gene') or not any(c in ancestors for c in concepts):
+                continue
+            # W5: a step whose stop or duration is read binds only events that have an end of their own (never a point record).
+            if spec.get('ended') and elo is None:
                 continue
             if spec.get('condition') and not ((pid, eid) in series and satisfies(spec['condition'], series[pid, eid])):
                 continue

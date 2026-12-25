@@ -37,6 +37,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT))
 import store_trajectory as st  # noqa: E402
+from patterns import trajectory_graph as tg  # noqa: E402
 
 SCHEMA = ROOT / 'schemas' / 'served-request.schema.json'
 DOC = ROOT / 'docs' / 'query-surface.md'
@@ -44,9 +45,14 @@ WHEEL = ROOT / '.github' / 'scripts' / 'expected-wheel-files.json'
 COHORT = st.COHORT
 NODE = os.environ.get('NODE', 'node')
 SCHEMA_ID = 'https://github.com/MaastrichtU-IDS/patient-trajectory-matching/schemas/served-request.schema.json'
-API_VERSION = '1.1.0'  # equal to patterns.api.API_VERSION (roadmap W3)
+API_VERSION = '1.2.0'  # equal to patterns.api.API_VERSION (roadmap W3)
 DAY = 1440  # minutes
 P = 'trajectory-graph-1.0'
+# W5 (end points, durations): rows Q23 and Q24 and the W5 agreement tests need the engine of feature/w5-end-points. A tree
+# without it (`ended_steps` is the engine's one gate predicate) does not run them; the coordinator runs them after the rebase.
+W5_ENGINE = hasattr(tg, 'ended_steps')
+W5_ROWS = ('Q23', 'Q24')
+NEEDS_W5 = 'needs the W5 engine (feature/w5-end-points): run after the rebase'
 
 
 def validator():
@@ -466,6 +472,100 @@ class AgreementTests(unittest.TestCase):
 
 
 
+# --- W5: end points and durations in the schema, and the server's refusals ------------------------------------------------
+
+def w5_request(relation=None, duration=None, windows=None):
+    """A request with no conditions: a carbamazepine course (A), then a seizure (B), with one relation and a duration on A."""
+    a = {'id': 'A', 'concept': 'carbamazepine', 'occurrence': 'any'}
+    if duration is not None:
+        a['duration'] = duration
+    return {'query': {'profile': P, 'scope': 'any', 'budget': '0', 'steps': [a, {'id': 'B', 'concept': 'seizure'}],
+                      'relations': [{'id': 'r', 'kind': 'after', 'from': 'A', 'to': 'B', 'min': 0, **(relation or {})}],
+                      'relaxations': []},
+            'conditions': None, 'windows': cohort_windows() if windows is None else windows}
+
+
+# (relation keys or duration, schema accepts, refusal (code, by) or None): the schema is structural, the server semantic.
+W5_RELATIONS = {
+    'an end point read from A': ({'from_point': 'end'}, True, None),
+    'an end point read to B': ({'to_point': 'end'}, True, None),
+    'an explicit start': ({'from_point': 'start', 'to_point': 'start'}, True, None),
+    'a point that is neither start nor end': ({'from_point': 'middle'}, False, ('INVALID_RELATION_POINT', 'store')),
+    'a non-string point': ({'to_point': 1}, False, ('INVALID_RELATION_POINT', 'store')),
+    'an end point on START': ({'from': 'START', 'from_point': 'end'}, True, ('POINT_ON_ANCHOR', 'store')),
+    'an end point on END': ({'to': 'END', 'to_point': 'end'}, True, ('POINT_ON_ANCHOR', 'store')),
+}
+W5_DURATIONS = {
+    'a maximum only': ({'max': 90 * DAY}, True, None),
+    'a minimum only': ({'min': DAY}, True, None),
+    'both bounds': ({'min': DAY, 'max': 90 * DAY}, True, None),
+    'a minimum above the maximum': ({'min': 2 * DAY, 'max': DAY}, True, ('INVALID_DURATION', 'store')),
+    'no bound': ({}, False, ('INVALID_DURATION', 'store')),
+    'a negative minimum': ({'min': -1}, False, ('INVALID_DURATION', 'store')),
+    'an unknown key': ({'max': DAY, 'exact': 1}, False, ('INVALID_DURATION', 'store')),
+    'a non-integer bound as a JSON number': ({'max': 1.5}, False, ('TIME_MUST_BE_WHOLE_MINUTES', 'server')),
+}
+
+
+class W5SchemaTests(unittest.TestCase):
+    """The schema at 1.2.0 (roadmap W5): `from_point` and `to_point` on `after`, `duration` on a step. No engine needed."""
+
+    def setUp(self):
+        self.v = validator()
+
+    def test_the_new_keys_are_in_the_schema_and_only_where_they_belong(self):
+        schema = json.loads(SCHEMA.read_text())
+        after_branch = next(r for r in schema['$defs']['relation']['oneOf'] if r['properties']['kind'] == {'const': 'after'})
+        during_branch = next(r for r in schema['$defs']['relation']['oneOf'] if r['properties']['kind'] == {'const': 'during'})
+        for key in ('from_point', 'to_point'):
+            self.assertEqual(after_branch['properties'][key]['enum'], ['start', 'end'])
+            self.assertNotIn(key, during_branch['properties'])
+        self.assertIn('duration', schema['$defs']['step']['properties'])
+
+    def test_each_relation_form_as_the_schema_judges_it(self):
+        for name, (relation, accepted, _) in W5_RELATIONS.items():
+            with self.subTest(name):
+                self.assertEqual(self.v.is_valid(w5_request(relation, windows={})), accepted)
+
+    def test_each_duration_as_the_schema_judges_it(self):
+        for name, (duration, accepted, _) in W5_DURATIONS.items():
+            with self.subTest(name):
+                self.assertEqual(self.v.is_valid(w5_request(duration=duration, windows={})), accepted)
+
+    def test_a_point_on_a_during_relation_is_rejected(self):
+        r = w5_request(windows={})
+        r['query']['relations'] = [{'id': 'd', 'kind': 'during', 'from': 'A', 'to': 'B', 'from_point': 'end'}]
+        self.assertFalse(self.v.is_valid(r))
+
+
+@unittest.skipUnless(COHORT.is_file(), 'run demos/mockups/synthetic/generate.py first')
+@unittest.skipUnless(W5_ENGINE, NEEDS_W5)
+class W5AgreementTests(unittest.TestCase):
+    """The server's refusals of the W5 keys by name, where the schema accepts or rejects them (`W5_RELATIONS`,
+    `W5_DURATIONS`); every other form is answered. Needs the W5 engine and store."""
+
+    def test_each_relation_form_is_answered_or_refused_by_name(self):
+        for name, (relation, _, expected) in W5_RELATIONS.items():
+            with self.subTest(name):
+                self.assertEqual(refusal(w5_request(relation)), expected)
+
+    def test_each_duration_is_answered_or_refused_by_name(self):
+        for name, (duration, _, expected) in W5_DURATIONS.items():
+            with self.subTest(name):
+                self.assertEqual(refusal(w5_request(duration=duration)), expected)
+
+    def test_an_explicit_start_answers_as_leaving_it_out(self):
+        plain = statuses(match(w5_request()))
+        self.assertEqual(statuses(match(w5_request({'from_point': 'start', 'to_point': 'start'}))), plain)
+        self.assertEqual(statuses(match(w5_request({'from': 'START', 'from_point': 'start'}))),
+                         statuses(match(w5_request({'from': 'START'}))))
+
+    def test_the_reserved_prefix_is_refused_on_the_served_path(self):
+        r = w5_request({'from_point': 'end'})
+        r['query']['steps'][0]['concept'] = 'with-end:carbamazepine'
+        self.assertEqual(refusal(r), ('RESERVED_CONCEPT_PREFIX', 'store'))
+
+
 # --- item 4: the table's cells --------------------------------------------------------------------------------------------
 #
 # Each routed column's request is built by `ask` from steps, relations, relaxations and step conditions:
@@ -488,7 +588,7 @@ KEEPER = ({'id': 'K', 'concept': 'height', 'occurrence': 'any'}, {'unit': 'cm', 
 COMPANION = ({'id': 'N', 'concept': 'dravet', 'occurrence': 'any'}, {'count': {'at_least': 2, 'within': 'window'}})
 HIDDEN = '@index_start'
 # Diff rows (§6.3): their `A` cells in B to GC and IX differ from the request with the feature removed.
-DIFF_ROWS = ('Q2', 'Q6', 'Q8', 'Q9', 'Q10', 'Q11', 'Q12', 'Q13', 'Q14', 'Q15', 'Q16', 'Q17', 'Q22')
+DIFF_ROWS = ('Q2', 'Q6', 'Q8', 'Q9', 'Q10', 'Q11', 'Q12', 'Q13', 'Q14', 'Q15', 'Q16', 'Q17', 'Q22', 'Q23', 'Q24')
 DIFF_COLUMNS = ROUTED + ('IX',)
 NONMATCH = ('none', 'not_comparable')
 
@@ -497,10 +597,14 @@ def s(sid, concept, occurrence='any'):
     return {'id': sid, 'concept': concept, 'occurrence': occurrence}
 
 
-def after(rid, a, b, lo=0, hi=None):
+def after(rid, a, b, lo=0, hi=None, from_point=None, to_point=None):
     r = {'id': rid, 'kind': 'after', 'from': a, 'to': b, 'min': lo}
     if hi is not None:
         r['max'] = hi
+    if from_point is not None:
+        r['from_point'] = from_point
+    if to_point is not None:
+        r['to_point'] = to_point
     return r
 
 
@@ -721,8 +825,25 @@ def q22(c, on=True):
 
 
 ALTERNATIVES = ['status_epilepticus', 'febrile_seizure']
+
+
+def q23(c, on=True):
+    """Relation end points (W5): a seizure 0 to 30 days after a carbamazepine course stopped; without the feature, after it
+    started (the same relation read from the start)."""
+    return ask(c, [s('A', 'carbamazepine'), s('B', 'seizure')],
+               [after('r', 'A', 'B', 0, 30 * DAY, from_point='end' if on else None)])
+
+
+def q24(c, on=True):
+    """Step duration (W5): a seizure after a carbamazepine course that lasted at most 90 days; without it, any course."""
+    a = s('A', 'carbamazepine')
+    if on:
+        a['duration'] = {'max': 90 * DAY}
+    return ask(c, [a, s('B', 'seizure')], [after('r', 'A', 'B', 0)])
+
+
 ROWS = {'Q1': q1, 'Q2': q2, 'Q3': q3, 'Q4': q4, 'Q5': q5, 'Q6': q6, 'Q7': q7, 'Q8': q8, 'Q9': q9, 'Q10': q10, 'Q11': q11,
-        'Q12': q12, 'Q13': q13, 'Q14': q14, 'Q15': q15, 'Q16': q16, 'Q17': q17, 'Q18': q18, 'Q19': q19, 'Q21': q21, 'Q22': q22}
+        'Q12': q12, 'Q13': q13, 'Q14': q14, 'Q15': q15, 'Q16': q16, 'Q17': q17, 'Q18': q18, 'Q19': q19, 'Q21': q21, 'Q22': q22, 'Q23': q23, 'Q24': q24}
 # Rows whose feature, once removed, leaves the request of another row or of none (§6.3): no `without`.
 NO_WITHOUT = ('Q1', 'Q19', 'Q21')
 
@@ -775,6 +896,38 @@ def f4_request():
     spec = ask('B', [s(HIDDEN, 'dravet', 'first'), s('X', 'seizure')], [after('index:scope-start:X', HIDDEN, 'X')],
                [widen(HIDDEN, 'dee', '0.5', xid=f'node:{HIDDEN}')], budget='1')
     spec['index'] = {'rule': 'index_anchor_v1', 'start': {'step': HIDDEN, 'offset': 0}, 'end': None}
+    return spec
+
+
+def w5_conditioned(column, feature, count=False):
+    """A step that reads its end (an end point out of A, or a duration on A) and carries a condition entry: a value
+    condition on a medicine step, or (`count`) a count on it."""
+    a = s('A', 'carbamazepine')
+    if 'from_point' not in feature:
+        a['duration'] = {'min': DAY}
+    cond = {'count': {'at_least': 2, 'within': 'window'}} if count else {'unit': 'mg', 'ge': '1'}
+    return ask(column, [a, s('B', 'seizure')], [after('r', 'A', 'B', 0, 30 * DAY, **feature)], conds={'A': cond})
+
+
+def w5_gene_step(column, feature):
+    """The gene step G (the route's own, with its gene condition) reads its end: an end point out of G, or G's duration."""
+    spec = ask(column, [SEIZURE])
+    if 'from_point' in feature:
+        spec['query']['relations'].append(after('r', 'G', 'A', 0, 30 * DAY, **feature))
+    else:
+        steps = spec['query']['steps']
+        steps[-1] = {**steps[-1], 'duration': {'min': DAY}}  # a copy: ask() appends the module's GENE_STEP itself
+    return spec
+
+
+def w5_hidden(feature):
+    """The index block's hidden first seizure, whose end a relation reads (an end point) or which lasts (a duration)."""
+    spec = ask('IX', [SEIZURE])
+    hidden = next(x for x in spec['query']['steps'] if x['id'] == HIDDEN)
+    if 'from_point' in feature:
+        spec['query']['relations'].append(after('r', HIDDEN, 'A', 0, 30 * DAY, **feature))
+    else:
+        hidden['duration'] = {'min': DAY}
     return spec
 
 
@@ -878,6 +1031,18 @@ def build_cells():
                                                      'ALTERNATIVES_WITH_CONDITION')
     out['Q22', 'IX', 'hidden-step'] = refused(hidden_request(['seizure', 'febrile_seizure'], 'first'),
                                               'INDEX_ALTERNATIVES_UNSUPPORTED')
+    # Q23, Q24 (W5): a condition entry on a step whose end is read; an Nth step (B); a hidden index step. Not run without the
+    # W5 engine (W5_ENGINE); the refusal codes are the plan's (§2.4, §2.7).
+    for row, feature in (('Q23', {'from_point': 'end'}), ('Q24', {})):
+        for c in ('B', 'RF', 'C'):
+            out[row, c, 'condition-on-step'] = refused(w5_conditioned(c, feature), 'END_ON_CONDITIONED_STEP')
+        for c in ('G', 'GC'):
+            out[row, c, 'gene-step'] = refused(w5_gene_step(c, feature), 'END_ON_CONDITIONED_STEP')
+        out[row, 'CNT', 'count-step'] = refused(w5_conditioned('CNT', feature, count=True), 'END_ON_CONDITIONED_STEP')
+        out[row, 'IX', 'hidden-step'] = refused(w5_hidden(feature), 'INDEX_END_UNSUPPORTED')
+    out['Q23', 'B', 'nth-step'] = refused(ask('B', [s('A', 'carbamazepine'), s('B', 'seizure')],
+                                              [after('r', 'A', 'B', 0, 30 * DAY, from_point='end')],
+                                              conds={'A': {'occurrence': {'nth': 2}}}), 'NTH_STEP_HAS_NO_END')
     # CNT for the gene step and coded only: the routed profile, with the companion.
     out['Q16', 'CNT', ''] = cell(ask('CNT', [s('A', 'seizure', 'first')], [after('r', 'A', 'G', 0, 5 * YEAR)], gene=True,
                                      profile=PROFILES['G']))
@@ -958,7 +1123,15 @@ class GridTests(unittest.TestCase):
 
     def triples(self, *verdicts):
         """The run triples whose verdict kind is one of `verdicts`, in grid order."""
-        return [k for k, v in self.table.items() if kind(v) in verdicts or v in verdicts]
+        return [k for k, v in self.table.items()
+                if (kind(v) in verdicts or v in verdicts) and (W5_ENGINE or k[0] not in W5_ROWS)]
+
+    @unittest.skipUnless(W5_ENGINE, NEEDS_W5)
+    def test_w5_rows_are_run(self):
+        """Q23 and Q24 are in the grid, and their answered and refused cells are among the triples the tests above run (they
+        are left out of `triples` in a tree without the W5 engine)."""
+        for verdict in ('A', 'R'):
+            self.assertTrue({k[0] for k in self.triples(verdict)} >= set(W5_ROWS), verdict)
 
     # --- the table and the doc
 

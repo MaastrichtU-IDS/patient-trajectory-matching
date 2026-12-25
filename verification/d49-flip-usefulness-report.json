@@ -1178,7 +1178,7 @@
   "4911": {
    "children": 48,
    "cohort_sha256": "4043408c8e99a989d420b171e00993b23b7b4dc3a1259937672340131505a0d6",
-   "snapshot_id": "4b8d53404b5b5e6dd3f5a44307e597ce28c7e621e35c569a367760521a22370d",
+   "snapshot_id": "274d1a5fbf71d1ab16a3ce687826ed750e71e6aa3a036e35e50205c94d2087eb",
    "templates": {
     "sequence, coded only": {
      "candidates": 8,
@@ -1281,7 +1281,7 @@
   "4912": {
    "children": 48,
    "cohort_sha256": "ceb21611f850ab868033a7477416b74716cfe107f96f14bde06a242b10273ea8",
-   "snapshot_id": "7cc311aa756078e2554df3cde8643a2c952f9ac4d921c6f75dc2d9b520b338c1",
+   "snapshot_id": "e49bd02e755968c22f4d9cf20c40310539773010f7039d7d9b59a6d734f958bb",
    "templates": {
     "sequence, coded only": {
      "candidates": 8,
@@ -1380,7 +1380,7 @@
   "4913": {
    "children": 48,
    "cohort_sha256": "1d6a6ae1e17e514eca8c80222d60d0733c8f0aec48180cdfb093ea33a8048c58",
-   "snapshot_id": "bb39adc02601d40e028676426d7be7ce0792f28cfc577603f46f5f2a7c7128bf",
+   "snapshot_id": "718d4cb125494b0a0e06e32530b17c696a920316570148fb0beae35b095db80b",
    "templates": {
     "sequence, coded only": {
      "candidates": 3,
@@ -1471,7 +1471,7 @@
   "4914": {
    "children": 48,
    "cohort_sha256": "9343c3d6e55edcf7be8ecf070217dbd743a7def286790a28f47b7a9f7dd9226f",
-   "snapshot_id": "f86dd350fec3e45ae88fb13b0c92123b690192d4f52aafe8f1e969c7dde7753c",
+   "snapshot_id": "a6104cefd3b24f81b3f1f767ecd4d0069a2cd1ac4e5ad4369758d9d19de19a44",
    "templates": {
     "sequence, coded only": {
      "candidates": 5,
@@ -1570,7 +1570,7 @@
   "4915": {
    "children": 48,
    "cohort_sha256": "bd405924727015400283e8937db610abf5feb2171b7b4a8150b7699d8547d5ca",
-   "snapshot_id": "e7c1ae338382fb43f460c2a62833bb5649940bae970a06d36edf948e74f6b961",
+   "snapshot_id": "88ef3c69071956ca3df7622bec3658d5e6688cd6066cf93b48530a40340903c4",
    "templates": {
     "sequence, coded only": {
      "candidates": 5,
@@ -1670,7 +1670,7 @@
   "4916": {
    "children": 48,
    "cohort_sha256": "8b18c71c68853122ba79aadb82217eaf538e7e70cd2139ffad813bc725bf3c9a",
-   "snapshot_id": "1d1b6642e3a4878252cc8f8f7ff04d8dd80537f200c4bc5bdeb9d868b9f79727",
+   "snapshot_id": "8d3a842ba3f7efbe64f8a5f8ee6fee0be38bd1c97bce98d2c81e9246aad1ed33",
    "templates": {
     "sequence, coded only": {
      "candidates": 7,
@@ -1763,7 +1763,7 @@
   "4917": {
    "children": 48,
    "cohort_sha256": "5e69c72f02c8b1d284f11882c45e19dbed6e415e4f7b5510177503f6b3d080ed",
-   "snapshot_id": "259032450101db9ce67f29beb094ba806c95283706ac1555d4575795a88d5d0e",
+   "snapshot_id": "267c5792ddbf75c299d8e4a15f50f9e88053484d6dac669003dc6cb11b12aa5b",
    "templates": {
     "sequence, coded only": {
      "candidates": 5,
@@ -1856,7 +1856,7 @@
   "4918": {
    "children": 48,
    "cohort_sha256": "eba722021e215f9b542ca6baee130b8fa02d9bd581580087fa355be9b39a792d",
-   "snapshot_id": "849cde3e416635d5ec01dbe6b6176a71ea7701156dc4714b2ed5ed160025aa3d",
+   "snapshot_id": "22a67e1c9dd255c721c4797fe4b1190aac536864a9c9b42007bed62b26df9efa",
    "templates": {
     "sequence, coded only": {
      "candidates": 6,
@@ -1952,7 +1952,7 @@
   "4919": {
    "children": 48,
    "cohort_sha256": "c8fa769a19c175f45d14bb8be5c38362a60d8a8925449b033aedda099dd32464",
-   "snapshot_id": "af73ea3638fe01be06371dda732d06af3db4a6508c10fc0a5248d1fb0308fa44",
+   "snapshot_id": "e3c8c593ca1e345726d8c116864367794b38868c4a09c35fabd6cf77db6d3736",
    "templates": {
     "sequence, coded only": {
      "candidates": 3,
@@ -2047,7 +2047,7 @@
   "4920": {
    "children": 48,
    "cohort_sha256": "d2dbd761e05f6102192c299b1871619f0cec41c955e9ac3d4d3506fbaec2ebdc",
-   "snapshot_id": "2bf24bd3de33b2c41270bc38bf0fd2c6acdd23a7f7fd3dac6ffb1b4f400378a4",
+   "snapshot_id": "673de5a9b37873280d4d6419f5430307a63afedf725ee1d378eb22b0cf7d9beb",
    "templates": {
     "sequence, coded only": {
      "candidates": 8,
@@ -2150,7 +2150,7 @@
   "4921": {
    "children": 48,
    "cohort_sha256": "04df7a30f19495d6819f8057e55a29a9e1bff129bb7db21a5694353f9027b928",
-   "snapshot_id": "0ccea0193a1117a93b6f9057e69aaab951a6bcd3aab891c97f8bfb4f792ab1e0",
+   "snapshot_id": "376d09cf2ff3b950b7ff154a4312ef8536625ab1c6c63809401c67f8f9b77749",
    "templates": {
     "sequence, coded only": {
      "candidates": 8,
@@ -2254,7 +2254,7 @@
   "4922": {
    "children": 48,
    "cohort_sha256": "772ec355f52388b6e105b15082e74b0edb6e38c7ac1ada1086fd35faf01f98d3",
-   "snapshot_id": "a2194b0a95c6106adb563e5ef18287e76643ccd7e7ea40f8f22114e80f156698",
+   "snapshot_id": "66502b633dc7319d5f5f99ad7a3cf0aa22547072d4c606e082ff450367f11168",
    "templates": {
     "sequence, coded only": {
      "candidates": 9,
@@ -2347,7 +2347,7 @@
   "4923": {
    "children": 48,
    "cohort_sha256": "a903e8b0d8fdd557a9a363e1db616640a16d4a65c8cdf42e48b1c72b2d491804",
-   "snapshot_id": "6953a70d11f0ecce1b08cf25a85593cf27635b864ee2185a18b9b4ddc82b16a9",
+   "snapshot_id": "9c258449a239d26d87192897d21d427d6dd2b98b325f6e2bef3168d28ece082d",
    "templates": {
     "sequence, coded only": {
      "candidates": 5,
@@ -2452,7 +2452,7 @@
   "4924": {
    "children": 48,
    "cohort_sha256": "23aec6308c534cb5d661b4d4090608171fd74b5760fce2de6d2a118b7c8b0e75",
-   "snapshot_id": "d72fe1fd3c91da85e8980718569a0a4b8d239cea3fb6d20eb7a41137b3e2cc79",
+   "snapshot_id": "8ebbf291307e9b8e96c9ae6d0d4f4ab6f3f4357d03df57d6efdeca513bc0e03b",
    "templates": {
     "sequence, coded only": {
      "candidates": 9,
@@ -2558,7 +2558,7 @@
   "4925": {
    "children": 48,
    "cohort_sha256": "44f9fbbf2b8de691f56ffd58f80b2c2bc87b9feb5cdd4c67178ea1fa01fcf830",
-   "snapshot_id": "cebc503d487bba50263bdf88aac1cceda953c51d526671f69b89a82a028b02c5",
+   "snapshot_id": "32fa03ef08e8013cf687e54c897c1d894a9180a65b3d9d229783b6ba0a3c1567",
    "templates": {
     "sequence, coded only": {
      "candidates": 7,
@@ -2654,7 +2654,7 @@
   "4926": {
    "children": 48,
    "cohort_sha256": "28539c65365ff00d29fba4e6603f163c7bd6772ac4c4e6dd68a0f184c85b1a97",
-   "snapshot_id": "d450f293c46c811ee2713c3747aa86edba0e4dd894e7ab4415aee6e15bbddfd3",
+   "snapshot_id": "5ef1d0dd6aafd31c4512844db71bb913acc6fc61c8fbb079ae14436f1b633058",
    "templates": {
     "sequence, coded only": {
      "candidates": 8,
@@ -2755,7 +2755,7 @@
   "4927": {
    "children": 48,
    "cohort_sha256": "909f5a5f729a3b2bb76a1751d3c8ddc4b91b4d1c29f68dcc81e42079c9fbe92d",
-   "snapshot_id": "8b53c8d8c8582d57c04211377619bd94dd435f76200c629d466646e364717194",
+   "snapshot_id": "acebdbc81b6e3b29138f45ebbaa27e8db54c02c4a82d784ce2243de62b399c2c",
    "templates": {
     "sequence, coded only": {
      "candidates": 6,
@@ -2853,7 +2853,7 @@
   "4928": {
    "children": 48,
    "cohort_sha256": "3ba789122a742b0771ff19cfd47ed610ee1d529e040ee33a383391b501f0263f",
-   "snapshot_id": "ac35ab3203fd6449ac64ed5b4f7fa83f80fd8e3ee08e83459c9ee66ff36f6544",
+   "snapshot_id": "ca36fe44b03bad27010d924501d582fb8b791d99bfa8fddd8e5dc3805eb035c1",
    "templates": {
     "sequence, coded only": {
      "candidates": 3,
@@ -2943,7 +2943,7 @@
   "4929": {
    "children": 48,
    "cohort_sha256": "0f155647251d1c4ba2969a2e81b3a5b0f2caa99203ad459a522a9e06c34d6bcd",
-   "snapshot_id": "5f3b45975f4fcedd763969812296a3058d1dc0cfd8a392a94bad3007674c678c",
+   "snapshot_id": "f732b3d4d85e7008f78d026f058496658f6b73437097b80adf24f3669b52c09f",
    "templates": {
     "sequence, coded only": {
      "candidates": 7,
@@ -3047,7 +3047,7 @@
   "4930": {
    "children": 48,
    "cohort_sha256": "fb49b7e19b6cc02db1e6c9f4fe7a5f482beb712b07801c2024b9e43d61dd7beb",
-   "snapshot_id": "8f8cbef53a565747684012b8b37a06727517544b5caae92adafaab671352d56a",
+   "snapshot_id": "c15091471404ae74164381ef16035d36f982fa386793dcd7eb594ac294dd388f",
    "templates": {
     "sequence, coded only": {
      "candidates": 9,
@@ -3150,7 +3150,7 @@
   "4931": {
    "children": 48,
    "cohort_sha256": "8dc9c8931b22e47dc7ba145e3f33fae582e7abe95649392ca62dc3818bff36ef",
-   "snapshot_id": "a92f02930939a44f4313f64a8813e7bfa6541cbd142728e2d90b4292c1b8c58a",
+   "snapshot_id": "a12a453cdf373f9855e5f07dc83d781aaa324b2f9fa5015b8f8a11c4edcad1a8",
    "templates": {
     "sequence, coded only": {
      "candidates": 5,
@@ -3248,7 +3248,7 @@
   "4932": {
    "children": 48,
    "cohort_sha256": "7df5449eeafa40fc41033d47ecb93b1796c03d6d7f09333f20316c6d61ae6be2",
-   "snapshot_id": "1e7bf7b55360fe16fb4ba59d6584ae2af83cc917c7678f2b8d2fc85c5f1161f2",
+   "snapshot_id": "ea4201ddfc601e4d7d971c9c4e925e13bf28beb0fc1dc1854267c01b82327a1f",
    "templates": {
     "sequence, coded only": {
      "candidates": 9,
@@ -3351,7 +3351,7 @@
   "4933": {
    "children": 48,
    "cohort_sha256": "60635623cc3f9fbdadfd84f2bef823e380bbabaa3199dc3c86f63b5c98a5776c",
-   "snapshot_id": "75303e6d7c62bd262b61bf8f56a418a28a68e7c06b61f9bd790bc9904e32aa4c",
+   "snapshot_id": "7e907a0b72eb01151c506602195030da99fe6ff363700acd6ad11e21e1b1f14b",
    "templates": {
     "sequence, coded only": {
      "candidates": 7,
@@ -3456,7 +3456,7 @@
   "4934": {
    "children": 48,
    "cohort_sha256": "ad878ca67dab65dfa1fcfa85c0d50c5553a77f2d3dd5f3871117c96d60b12a17",
-   "snapshot_id": "fd699d3de393ae4008f2bac39aa05fc48f754e12901eef2e164c156dd2fe1768",
+   "snapshot_id": "e384cf3761d83bcf76941d314e9b1f423aa60c955893b78505ee6564a788a4cd",
    "templates": {
     "sequence, coded only": {
      "candidates": 9,
@@ -3555,7 +3555,7 @@
   "4935": {
    "children": 48,
    "cohort_sha256": "3c1b0a51fc4ef47de153cf1a872432a8b733932be80653fd15ae5a979265ea07",
-   "snapshot_id": "52978bf7cc1181cc1b4410331e59779533947090fe8db3a04c8c359f4d6011fa",
+   "snapshot_id": "dd341cd36a20a47a55eafbdede5033c762b90ddde1e80737843745334767a9fd",
    "templates": {
     "sequence, coded only": {
      "candidates": 5,
@@ -3655,7 +3655,7 @@
   "4936": {
    "children": 48,
    "cohort_sha256": "56c5215f3605fb5c16e970021a5e9942e427088045e03b2a1eb13084758f5a77",
-   "snapshot_id": "cfdc38ff09c470585422431a5b7c7f48b0087171a98d3229b0ff00c201707a08",
+   "snapshot_id": "80aff52a620e55293496ce92544a6783f48a13dc01d82efac18edad806ee5d4b",
    "templates": {
     "sequence, coded only": {
      "candidates": 7,
@@ -3748,7 +3748,7 @@
   "4937": {
    "children": 48,
    "cohort_sha256": "53ba4089eb40d4d0c9b47c6404f550d029e5ba07220541681cf5a3edf0ae9c85",
-   "snapshot_id": "3c8794a36d752f234468f1c937978783dd98fe99c5c3a4fb5d320914553176b3",
+   "snapshot_id": "1693baa5ccf59a0fb7f40c8549bbdf9dc5ba93abf267966313b4d8af117ce423",
    "templates": {
     "sequence, coded only": {
      "candidates": 10,
@@ -3846,7 +3846,7 @@
   "4938": {
    "children": 48,
    "cohort_sha256": "70366a6d430de2c3fd9708fbe123d9e54c4b41205e9e930cf7f72dae3e00ce54",
-   "snapshot_id": "e02b09bf64d394576c8598d43be19c8673c316d93f60b577ea23665e4415459d",
+   "snapshot_id": "72f269451536642fffc2cc0b39d44017cd783c2e3a9c1ae37f8803b7b6acf29f",
    "templates": {
     "sequence, coded only": {
      "candidates": 10,
@@ -3947,7 +3947,7 @@
   "4939": {
    "children": 48,
    "cohort_sha256": "68b89f657e384d490b9962ba83df8bd624f5d2f3d324024df6b52b0c3fe2e109",
-   "snapshot_id": "22e95fc941c8753b12682fe32ba43330a02ab0401b80c7388b9cae757dd297e7",
+   "snapshot_id": "2aa0726eb12e795d08283d6a71b994931adb12b7c423fade166214652aaeec28",
    "templates": {
     "sequence, coded only": {
      "candidates": 9,
@@ -4047,7 +4047,7 @@
   "4940": {
    "children": 48,
    "cohort_sha256": "2d1048e7c56090aac7b770098ddd788bd09357b2ff456db2a2652461e1b8ad2f",
-   "snapshot_id": "8d790bcf396b4e68857cfe68ffec2149d64fcf1768518e3672255b7173533e22",
+   "snapshot_id": "c89abc1b4abd370da19bec3481263984ccdd45e562ff309c61fdbe19c721b129",
    "templates": {
     "sequence, coded only": {
      "candidates": 9,
@@ -4148,19 +4148,19 @@
  "artifacts": {
   "demos/mockups/d49_flip.cjs": "8626569e1c27e58c465afaf535c0af3f6089acf34a3a46d15bcff06481b280d2",
   "demos/mockups/option_sweep.js": "b4b66e9e323b17fb4909cdc6e47d5832e497e639d6c23b9aa871814d3be6616c",
-  "demos/mockups/store_parity.py": "63198bb3488f799b51848b1884f097f95ad957557b5717ca05fb0ce977756808",
-  "demos/mockups/trajectory/store_request.js": "a8f6a3214ff1efbb4fa400b159c459eff8076e577f6078427b01c7a14b114d50",
-  "demos/mockups/trajectory/app.js": "fcb592d355404afd6dfb95b6f849a52f20ad611fcb10f44e14e43f91e61d059a",
+  "demos/mockups/store_parity.py": "28d01202f700cda0c0240fa1e60be8a2c4fbfc935da03f901c70d27c478471b6",
+  "demos/mockups/trajectory/store_request.js": "b6e821e7cf317b10df844865e8c73fa10414fa5b9aaed39f3dc91958c41a3ce5",
+  "demos/mockups/trajectory/app.js": "264b9b6cccd65be215cbc2cb2bcfd87a39c13dd301edce2fd50f9bf8208f3865",
   "demos/mockups/shared/core.js": "fdb71a31b6dfd43282ee607587d583a418b45042f0310d27d513430308b809cc",
   "demos/mockups/synthetic/generate.py": "4a26cfa1f3f7fc17a1c58f8d1ea527a3e306ef11d26b4f1239da4cb11b8d3804",
-  "patterns/store_conditions.py": "6439f01afad03be8b0ab2b50d54f2fa326a1ff4d8bcb52ce78647be8ff38ac42",
-  "patterns/store_conditions_coded.py": "d59c6f15e9a7516e3ab76f33bd985998336d729e6e90f9ac3a810448079fbd2c",
-  "patterns/store_conditions_gene.py": "804f5a7143a397616b67ca16e644fb29fb328e1f6dca7593ca27bd1e0364c4e3",
-  "patterns/store_conditions_relative.py": "dc36f6047e296389c986a70a5cbb4c93ba0efebf7a9d448ea8d3593d0951959f",
+  "patterns/store_conditions.py": "37d3d96a2239b170358665c0053ce40b0d5d1b8c2c83e9b0a41f596455ab271b",
+  "patterns/store_conditions_coded.py": "cbab614ade9a52dc8f348b0d1ca79fb10fc628388dca02f09de0b8166717ddda",
+  "patterns/store_conditions_gene.py": "fefa78f04e72ea07d1a6d0f80c246224ce14ab51f6f1b9c1c7507905e7b6e2de",
+  "patterns/store_conditions_relative.py": "32b8f1603730a1fdadb1d7f3cd6d08306be24f83b2c0af2cf04e65183df9c9dc",
   "patterns/store_conditions_counts.py": "db08318aeb4050f71bb372356b05b8eb433c62a0fcd50938c8ba1df3dcbb9fcf",
-  "patterns/execution_store.py": "e6fbb62092e8d656445a24d05ad067cfea3652020f7bd5e11cada7b65fe69b8d",
+  "patterns/execution_store.py": "92cd5ecc0e4de3447afb4ac274bd8a7a90982bfac56b366998f8c843c3f51a31",
   "patterns/synthetic_ingest.py": "d378756c60efcac713b3ad7283511f7f7bdb63c797e225aa1b364279dc015108",
-  "patterns/trajectory_graph.py": "50adafa16f23fdc287adf27ef1a6632caf5f0b36cd9208c9f4771829d2054813",
+  "patterns/trajectory_graph.py": "b6db6c6d4e496e37072df80f4089f760b4079e97ce873e9bc5ee31dcdcae6d52",
   "patterns/trajectory_times.py": "07e01e290f48839a89bb15b0fad041c9021c1cec709d8dd128b15ecee375233b",
   "patterns/temporal_stn.py": "e0daa63c5c10fab8bcc089e0fa615c2d48f177bdc38b8057e27a2f480ddafe9e"
  },

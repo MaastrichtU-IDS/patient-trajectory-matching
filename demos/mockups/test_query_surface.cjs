@@ -87,6 +87,8 @@ function statuses(d, {drop = [], freeText = 'present'} = {}) {
 const seizure = (occ = 'any', more = {}) => ({id: 'A', concept: 'seizure', occ, ...more});
 const scb = {id: 'B', concept: 'sodium_channel_blocker', occ: 'any'};
 const asm = {id: 'B', concept: 'antiseizure', occ: 'any'};
+const cbz = {id: 'A', concept: 'carbamazepine', occ: 'any'};
+const seizureB = {id: 'B', concept: 'seizure', occ: 'any'};
 const weight = (cond, param) => ({id: 'M', concept: 'weight', cond, param});
 const freq = (cond, param) => ({id: 'M', concept: 'seizure_frequency', cond, param});
 
@@ -117,6 +119,10 @@ const CELLS = {
   // W4: a step that lists alternatives (the first Dravet diagnosis or febrile seizure), against its first alternative alone.
   'Q22|': {on: def([{id: 'A', concept: 'dravet', or: ['febrile_seizure'], occ: 'first'}, scb], [after('A', 'B', 36)]),
            off: {d: def([{id: 'A', concept: 'dravet', occ: 'first'}, scb], [after('A', 'B', 36)])}},
+  // W5: a seizure within 3 months after carbamazepine stops, against the same gap read from its start; carbamazepine lasting
+  // at most 90 days, against any course.
+  'Q23|': {on: def([cbz, seizureB], [{...after('A', 'B', 3), fromPoint: 'end'}]), off: {d: def([cbz, seizureB], [after('A', 'B', 3)])}},
+  'Q24|': {on: def([{...cbz, lasts: {max: 90, unit: 'day'}}, seizureB], [after('A', 'B', 36)]), off: {d: def([cbz, seizureB], [after('A', 'B', 36)])}},
   'Q17|': {on: def([{id: 'A', concept: 'dravet', occ: 'first'}, {id: 'B', concept: 'seizure', occ: 'any'}], [after('A', 'B')]), freeText: 'off',
            off: {d: def([{id: 'A', concept: 'dravet', occ: 'first'}, {id: 'B', concept: 'seizure', occ: 'any'}], [after('A', 'B')])}},
 };
@@ -139,7 +145,8 @@ test('the BR triples are the cells, the editor checks, NC and the ones not run',
   const by = v => Object.keys(column).filter(k => column[k] === v).sort();
   assert.deepEqual(by('A'), Object.keys(CELLS).sort());
   assert.deepEqual(by('—'), Object.keys(NOT_RUN).sort());
-  assert.deepEqual(by('NO'), ['Q22|count-or-nth', 'Q22|gene-or-measure', 'Q4|from-non-medicine', 'Q8|eq-gt-lt']);
+  assert.deepEqual(by('NO'), ['Q22|count-or-nth', 'Q22|gene-or-measure', 'Q23|count-step', 'Q23|non-medicine', 'Q24|count-step', 'Q24|non-medicine',
+                                'Q4|from-non-medicine', 'Q8|eq-gt-lt']);
   assert.deepEqual(by('NC'), ['Q21|']);
   assert.deepEqual(Object.keys(column).filter(k => !['A', '—', 'NO', 'NC'].includes(column[k])), [], 'a BR verdict this test does not run');
   for (const [k, reason] of [...Object.entries(NOT_RUN), ...Object.entries(NO_EFFECT_ON_COHORT)]) {
@@ -170,6 +177,28 @@ test('Q4|from-non-medicine NO: the editor refuses a "while taking" from a step t
 
 test('Q8|eq-gt-lt NO: the editor offers rise, fall, above and below only (above is ge, below is le)', () => {
   assert.deepEqual(page.run('Object.keys(CONDITIONS)'), ['rise', 'fall', 'above', 'below']);
+});
+
+const endErrors = (...nodes) => { page.context.__def = def(nodes[0], nodes[1] || []); return page.run('analyse(__def).errors'); };
+
+test('Q23|non-medicine, Q24|non-medicine NO: only a medicine has a stop or a duration', () => {
+  const stopFrom = (x, extra = {}) => endErrors([x, seizureB], [{...after('A', 'B', 3), fromPoint: 'end', ...extra}]);
+  assert.ok(stopFrom(seizure()).some(e => e.includes('only a medicine has a stop')));
+  assert.ok(endErrors([{...seizure(), lasts: {max: 90, unit: 'day'}}]).some(e => e.includes('only a medicine has a duration')));
+  const cbzB = {...cbz, id: 'B'};
+  assert.deepEqual(endErrors([seizure(), cbzB], [{...after('A', 'B', 3), toPoint: 'end'}]), [], 'a medicine can be timed to its stop');
+  assert.ok(endErrors([seizure(), cbzB], [{...after('A', 'B', 3), fromPoint: 'end'}]).some(e => e.includes('only a medicine has a stop')), 'a seizure has no stop');
+  // an anchor has no stop; a backwards or negative duration is refused
+  assert.ok(endErrors([cbz], [{from: 'START', to: 'A', rel: 'after', min: 0, max: 12, unit: 'month', fromPoint: 'end'}]).some(e => e.includes('has no stop')));
+  assert.ok(endErrors([{...cbz, lasts: {min: 5, max: 2, unit: 'day'}}]).some(e => e.includes('the longest duration is smaller')));
+  assert.ok(endErrors([{...cbz, lasts: {min: -1, unit: 'day'}}]).some(e => e.includes('cannot be negative')));
+});
+
+test('Q23|count-step, Q24|count-step NO: a count has no single course to read a stop or a duration from', () => {
+  const count = {id: 'A', concept: 'seizure', occ: 'count', n: 3, within: {amount: 1, unit: 'month'}};
+  assert.ok(endErrors([{...count, lasts: {min: 1, unit: 'day'}}]).length > 0);
+  assert.ok(endErrors([{...cbz, occ: 'count', lasts: {min: 1, unit: 'day'}}]).some(e => e.includes('no single course')));
+  assert.ok(endErrors([{...cbz, occ: 'count'}, seizureB], [{...after('A', 'B', 3), fromPoint: 'end'}]).some(e => e.includes('no single course')));
 });
 
 const orErrors = (...nodes) => { page.context.__def = def(nodes); return page.run('analyse(__def).errors'); };

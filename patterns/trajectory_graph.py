@@ -2,8 +2,11 @@
 
 A trajectory is a set of steps, each bound to one of a patient's events, and relations
 between them. An event has a start time known only to lie in a range and, if it is not a
-point, an end time in another range. `after` constrains the gap between two starts;
-`during` puts a start inside another step's exposure, up to a grace period after it ends.
+point, an end time in another range. `after` constrains the gap between two points, each a
+step's start (the default) or its end (W5: `from_point`, `to_point`); a step's `duration`
+constrains its end minus its start; `during` puts a start inside another step's exposure,
+up to a grace period after it ends. A step whose end is read by a point or a duration binds
+only events with an end of their own (`ended_steps`, the synthetic `with-end:` name).
 Times are variables named by the events. An event's start and end variables default to
 its own, and two events that name the same variable, or one event bound to two steps,
 share one time. A patient's times form one simple temporal network: each variable lies in
@@ -97,6 +100,38 @@ def concept_key(concept):
     return concept if type(concept) is str else alternatives_name(concept)
 
 
+# W5: a step whose end a relation point or a duration reads binds only the events of its concept that have an end of their own
+# (an exposure, stopped or ongoing), never a point record. The restriction is a synthetic name, `with-end:<key>`, added to such
+# events: by `match_prepared` for a public query, by the store at load for its own `CompiledQuery`.
+ENDED_PREFIX = 'with-end:'
+
+
+def ended_steps(query):
+    """W5: the end-read steps, whose end an `after` point (`from_point`/`to_point` `"end"`) or a `duration` reads. A `during`
+    from a step does not make it end-read (its meaning is unchanged), and an explicit `"start"` reads no end. The one gate
+    predicate: a request reads an end iff this is non-empty, and every W5 branch tests that and nothing else."""
+    out = {s['id'] for s in query['steps'] if 'duration' in s}
+    for r in query.get('relations', []):
+        for side in ('from', 'to'):
+            if r.get(side + '_point') == 'end':
+                out.add(r[side])
+    return out
+
+
+def ended_key(key):
+    """The synthetic name an end-read step matches by (idempotent, so the store's compiled names stay as they are)."""
+    return key if key.startswith(ENDED_PREFIX) else ENDED_PREFIX + key
+
+
+class CompiledQuery(dict):
+    """W5 (review finding 3): a query the store compiled (`es.compile_alternatives`, through `compiled_copy` and
+    `engine_query`). Its `with-end:` names are the store's own, on end-read steps and their widenings, and the store tags the
+    events at load, so `PreparedQuery` adds none. In a public query (a plain dict) that reads an end, the prefix is refused
+    everywhere (`RESERVED_CONCEPT_PREFIX`); in a CompiledQuery every end-read step and every widening on one must name it
+    (the same code), so a query given the type without being compiled is refused, not left to bind nothing. JSON never produces it; a copy that drops the type (`{**q}`, a JSON round trip)
+    is refused, never matched against points."""
+
+
 def _valid_concept(concept):
     """A non-empty string, or a list of 2 to MAX_ALTERNATIVES distinct non-empty strings (a one-element list is refused, so a
     step without alternatives has one spelling)."""
@@ -120,7 +155,12 @@ def validate_query(query):
     require(isinstance(steps, list) and steps, 'NO_STEPS')
     ids = []
     for step in steps:
-        require(isinstance(step, dict) and set(step) <= {'id', 'concept', 'occurrence'} and {'id', 'concept'} <= set(step), 'INVALID_STEP')
+        require(isinstance(step, dict) and set(step) <= {'id', 'concept', 'occurrence', 'duration'} and {'id', 'concept'} <= set(step), 'INVALID_STEP')
+        if 'duration' in step:  # W5: whole grid units, min >= 0, min <= max, at least one bound
+            d = step['duration']
+            require(isinstance(d, dict) and d and set(d) <= {'min', 'max'}, 'INVALID_DURATION')
+            require(all(type(v) is int and v >= 0 for v in d.values()), 'INVALID_DURATION')
+            require(d.get('min', 0) <= d.get('max', d.get('min', 0)), 'INVALID_DURATION')
         require(type(step['id']) is str and step['id'] and step['id'] not in ANCHORS, 'INVALID_STEP_ID')
         require(_valid_concept(step['concept']), 'INVALID_CONCEPT')
         require(step.get('occurrence', 'any') in OCCURRENCES, 'UNSUPPORTED_OCCURRENCE')
@@ -131,12 +171,16 @@ def validate_query(query):
     relation_ids = []
     for r in relations:
         require(isinstance(r, dict) and r.get('kind') in ('after', 'during'), 'UNSUPPORTED_RELATION')
-        allowed = {'id', 'kind', 'from', 'to', 'min', 'max'} if r['kind'] == 'after' else {'id', 'kind', 'from', 'to', 'grace'}
+        allowed = {'id', 'kind', 'from', 'to', 'min', 'max', 'from_point', 'to_point'} if r['kind'] == 'after' else {'id', 'kind', 'from', 'to', 'grace'}
         require(set(r) <= allowed and {'id', 'from', 'to'} <= set(r), 'INVALID_RELATION_FIELDS')
         require(type(r['id']) is str and r['id'], 'INVALID_RELATION_ID')
         require(r['from'] in ids or (r['kind'] == 'after' and r['from'] in ANCHORS), 'UNKNOWN_RELATION_STEP')
         require(r['to'] in ids or (r['kind'] == 'after' and r['to'] in ANCHORS), 'UNKNOWN_RELATION_STEP')
         require(r['from'] != r['to'] and not (r['from'] in ANCHORS and r['to'] in ANCHORS), 'DEGENERATE_RELATION')
+        for side in ('from', 'to'):  # W5: a point is 'start' (the default) or 'end'; an anchor has no end
+            if side + '_point' in r:
+                require(r[side + '_point'] in ('start', 'end'), 'INVALID_RELATION_POINT')
+                require(r[side] not in ANCHORS or r[side + '_point'] == 'start', 'POINT_ON_ANCHOR')
         if r['kind'] == 'after':
             lo, hi = r.get('min'), r.get('max')
             require(lo is None or type(lo) is int, 'INTEGER_BOUND_REQUIRED')
@@ -168,6 +212,16 @@ def validate_query(query):
         named = [c for s in steps for c in ([s['concept']] if type(s['concept']) is str else s['concept'])]
         named += [x['concept'] for x in query.get('relaxations', []) if x['kind'] == 'widen_concept']
         require(not any(c.startswith(ALTERNATIVES_PREFIX) for c in named), 'RESERVED_CONCEPT_PREFIX')
+    ends = ended_steps(query)
+    if ends:  # W5: `with-end:` is the store's alone (a CompiledQuery), and there only on an end-read step or its widening
+        mine = isinstance(query, CompiledQuery)
+        named = [(s['id'], c) for s in steps for c in ([s['concept']] if type(s['concept']) is str else s['concept'])]
+        named += [(x['step'], x['concept']) for x in query.get('relaxations', []) if x['kind'] == 'widen_concept']
+        require(all(not c.startswith(ENDED_PREFIX) or (mine and sid in ends) for sid, c in named), 'RESERVED_CONCEPT_PREFIX')
+        # and a CompiledQuery names them on every end-read step and widening on one: one never compiled would bind nothing,
+        # since `PreparedQuery` adds no name for the type (review-core-1, nit 6)
+        require(not mine or all(c.startswith(ENDED_PREFIX) for sid, c in named if sid in ends) and
+                all(type(s['concept']) is str for s in steps if s['id'] in ends), 'RESERVED_CONCEPT_PREFIX')
     _cost(query.get('budget', 0))
     budget = query.get('search_budget', 40_000)
     require(type(budget) is int and 1 <= budget <= MAX_SEARCH_BUDGET, 'INVALID_SEARCH_BUDGET')
@@ -175,7 +229,8 @@ def validate_query(query):
 
 
 def applied(query, relaxations):
-    """The query with a relaxation set applied: wider concepts, wider bounds."""
+    """The query with a relaxation set applied: wider concepts, wider bounds; then each end-read step's concept is its
+    `with-end:` name (W5)."""
     concepts = {s['id']: concept_key(s['concept']) for s in query['steps']}
     relations = {r['id']: dict(r) for r in query.get('relations', [])}
     for x in relaxations:
@@ -185,6 +240,8 @@ def applied(query, relaxations):
             relations[x['relation']]['max'] = x['max']
         else:
             relations[x['relation']]['grace'] = x['grace']
+    for sid in ended_steps(query):  # W5: after the relaxations, so a widening on an end-read step is restricted too
+        concepts[sid] = ended_key(concepts[sid])
     return concepts, [relations[r['id']] for r in query.get('relations', [])]
 
 
@@ -383,12 +440,17 @@ def compile_constraints(query, relations):
             out.append(Constraint(s, ('END', None), 0, INF, 'scope'))
         if scope == 'after':
             out.append(Constraint(('END', None), s, 0, INF, 'scope'))
+    for step in query['steps']:  # W5: a duration, end(step) - start(step) in [min, max]
+        if 'duration' in step:
+            d = step['duration']
+            out.append(Constraint((step['id'], 's'), (step['id'], 'f'), d.get('min', 0), d.get('max', INF), 'duration:' + step['id']))
     for r in relations:
         term = lambda name, part: (name, None) if name in ANCHORS else (name, part)
         if r['kind'] == 'after':
             lo = -INF if r.get('min') is None else r['min']
             hi = INF if r.get('max') is None else r['max']
-            out.append(Constraint(term(r['from'], 's'), term(r['to'], 's'), lo, hi, r['id']))
+            part = lambda side: 'f' if r.get(side + '_point') == 'end' else 's'
+            out.append(Constraint(term(r['from'], part('from')), term(r['to'], part('to')), lo, hi, r['id']))
         else:
             out.append(Constraint((r['from'], 's'), (r['to'], 's'), 0, INF, r['id']))
             out.append(Constraint((r['from'], 'f'), (r['to'], 's'), -INF, r.get('grace', 0), r['id']))
@@ -919,6 +981,8 @@ def _unary_spec(constraints, kind):
     start, so under either test its lower bounds fall on one end of the start's range and its upper
     bounds on the other; None (the original test) if they did not, or if `_arc_spec` refuses."""
     by_anchor, lows, highs = {}, {}, {}
+    if any(c.x[0] not in ANCHORS and c.y[0] not in ANCHORS for c in constraints):  # W5: a duration names no anchor
+        return None
     for c in constraints:
         by_anchor.setdefault(c.x[0] if c.x[0] in ANCHORS else c.y[0], []).append(c)
     for anchor, cs in by_anchor.items():
@@ -1047,6 +1111,12 @@ def _point_forest(step_ids, adjacency, domains, unary, binary, times):
         for e in domains[s]:
             lo, hi = times.dom[e.sv]
             for c in unary[s]:
+                if c.x[0] not in ANCHORS and c.y[0] not in ANCHORS:
+                    # W5: a duration (a one-step constraint naming no anchor). Unreachable while the restriction holds: its step
+                    # is end-read, so it binds only events with an end of their own, and this programme runs only when every
+                    # candidate is a point. A skip, not an assert, so that a broken restriction (S1's `points_kept` plant)
+                    # gives a wrong answer for the differential and the worlds check to catch, not a crash.
+                    continue
                 if c.x[0] in ANCHORS:  # t - anchor in [lo, hi]
                     a = times.window['start'] if c.x[0] == 'START' else times.window['end']
                     lo, hi = max(lo, a + c.lo), min(hi, a + c.hi)
@@ -1114,9 +1184,10 @@ class _Plan:
         self.unary, self.binary = _split(self.constraints, step_ids)
         self.forest, self.adjacency = _components(step_ids, list(self.binary))
         self.occurrence = {s['id']: s.get('occurrence', 'any') for s in query['steps']}
-        # D30: the `first` and `last` steps, and the steps whose end a relation reads (a `during` from them).
+        # D30: the `first` and `last` steps, and the steps whose end a constraint reads: a `during` from them and, since W5,
+        # an end point or a duration (for a request that reads no end, exactly the `during` sources).
         self.ordered = [s for s in step_ids if self.occurrence[s] != 'any']
-        self.during_from = {r['from'] for r in relations if r['kind'] == 'during'}
+        self.during_from = {t[0] for c in self.constraints for t in (c.x, c.y) if t[1] == 'f'}
         # The pairwise kernel's compiled tests, per test: the arcs, and each step's unary closed form.
         self.arcs = {test: _arcs(self.binary, test) for test in (certain, plausible)}
         self.unary_spec = {test: {s: _unary_spec(self.unary[s], test.__name__) for s in step_ids}
@@ -1151,6 +1222,12 @@ class PreparedQuery:
         # W4: {name: the alternatives} for each step listing alternatives; empty for a query without a list.
         self.alternatives = {alternatives_name(s['concept']): frozenset(s['concept'])
                              for s in query['steps'] if type(s['concept']) is list}
+        # W5: {with-end name: its base key} for each end-read step's concept and each widening on it, which `match_prepared`
+        # adds to the events with an end; empty for a CompiledQuery, whose events the store tagged at load.
+        ends = ended_steps(query)
+        bases = [concept_key(s['concept']) for s in query['steps'] if s['id'] in ends]
+        bases += [x['concept'] for x in query.get('relaxations', []) if x['kind'] == 'widen_concept' and x['step'] in ends]
+        self.ended = {} if isinstance(query, CompiledQuery) else {ended_key(b): b for b in bases}
 
     def plan(self, relaxations=()):
         key = tuple(x['id'] for x in relaxations)
@@ -1330,8 +1407,8 @@ def _coupled(plan, s, targets, step_ids):
 
 
 def _reads_end(plan, s, targets):
-    """Whether a relation reads step s's end (a `during` from it) and its concept has an event with an end of
-    its own."""
+    """Whether a constraint reads step s's end (a `during` from it, or since W5 an end point or a duration) and its concept
+    has an event with an end of its own."""
     return s in plan.during_from and not targets[s].points
 
 
@@ -1347,7 +1424,7 @@ _ENVELOPE = True
 
 def _covered(plan, s, targets):
     """Whether the envelope search's argument covers an unsafe step (D31): no event of its concept names a variable
-    another event names, and no relation reads its end unless every such event is a point."""
+    another event names, and no constraint reads its end unless every such event is a point."""
     return targets[s].unlinked and not _reads_end(plan, s, targets)
 
 
@@ -2067,7 +2144,8 @@ def decide_ordered(query, times, relaxations, budget, plan=None):
 
     A step's target is *certain* when no other event of its concept can start before it (after it, for
     `last`); then the step binds that event and nothing changes. An uncertain step is *safe* when its
-    concept's events name no shared variable, no relation reads the step's end (a `during` from it) unless
+    concept's events name no shared variable, no constraint reads the step's end (a `during` from it, an end point or a
+    duration) unless
     every such event is a point, and no other step can bind one of those events. A safe step's time is then
     the true first (last) start, which ranges exactly over the envelope (`_Occurrence`), independently of
     every other step: the step is decided on a point ranging over the envelope, and exact, possible and none
@@ -2155,12 +2233,18 @@ def match_prepared(pq, patient, trusted=False):
     """`match` for a `PreparedQuery`; `trusted` skips the patient record's checks (see `patient_times`).
 
     W4: with alternatives, an untrusted record is checked first (a malformed patient is refused by the same code with and
-    without them), and the record is matched with each event carrying an alternative also carrying its name."""
+    without them), and the record is matched with each event carrying an alternative also carrying its name. W5: likewise
+    for a public query that reads an end, each event with an end of its own that carries an end-read step's base also
+    carrying its `with-end:` name (`with_ended`), after the alternatives' names."""
     query = pq.query
     if pq.alternatives:
         if not trusted:
             validate_patient(patient)
         patient, trusted = with_alternatives(pq.alternatives, patient), True
+    if pq.ended:
+        if not trusted:
+            validate_patient(patient)
+        patient, trusted = with_ended(pq.ended, patient), True
     times = patient_times(patient, trusted)
     pid, window = patient['patient_id'], patient.get('window')
     if window is None:
@@ -2235,6 +2319,20 @@ def with_alternatives(alternatives, patient):
         cs = e['concepts']
         require(not any(name in cs for name, _ in names), 'ALTERNATIVES_NAME_COLLISION')
         extra = [name for name, alts in names if not alts.isdisjoint(cs)]
+        events.append({**e, 'concepts': [*cs, *extra]} if extra else e)
+    return {**patient, 'events': events}
+
+
+def with_ended(ended, patient):
+    """W5: the patient with each event that has an end of its own (an `end` field) and carries the base of a with-end name
+    ({name: base key}) also carrying the name, in sorted order; other events are the same objects. An event already carrying
+    a with-end name is refused (`ENDED_NAME_COLLISION`): a point would otherwise bind an end-read step by naming it."""
+    names = sorted(ended.items())
+    events = []
+    for e in patient.get('events', []):
+        cs = e['concepts']
+        require(not any(name in cs for name, _ in names), 'ENDED_NAME_COLLISION')
+        extra = [name for name, base in names if 'end' in e and base in cs]
         events.append({**e, 'concepts': [*cs, *extra]} if extra else e)
     return {**patient, 'events': events}
 

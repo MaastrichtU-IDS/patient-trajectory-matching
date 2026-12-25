@@ -271,16 +271,17 @@ class ProducerTests(unittest.TestCase):
     def test_the_real_tables_hold(self):
         self.assertEqual(check.producer_problems(check.State()), [])
 
-    def test_the_audited_count_is_87(self):
-        # 79 at D62b; W4 froze 3 (e1d-challenge, e1d-fidelity, d61c-compare) and added its 11 rule reports.
+    def test_the_audited_count_is_96(self):
+        # 79 at D62b; W4 froze 3 (e1d-challenge, e1d-fidelity, d61c-compare) and added its 11 rule reports (87); W5 froze 4 of
+        # W4's (speed, defects, census, regeneration) and added its 13 rule reports.
         st = check.State()
-        self.assertEqual(len(st.audited()), 87)
-        self.assertEqual(len(check.PRODUCERS), 87)
+        self.assertEqual(len(st.audited()), 96)
+        self.assertEqual(len(check.PRODUCERS), 96)
 
     def test_a_path_template_is_plausible_only_with_its_quoted_name(self):
         """W4: w4_measure builds its report paths as f'verification/w4-{k}-report.json' over NAMES, so neither profile nor
         stem occurs literally. The template must occur as that f-string and the report's name as a quoted literal."""
-        victim = 'verification/w4-census-report.json'
+        victim = 'verification/w4-served-report.json'
         self.assertFalse(any(p.startswith(victim) for p in check.producer_problems(check.State())))
         wrong_producer = {**check.PRODUCERS[victim], 'entries': ['tools/d61_measure.py']}   # review C1: d61 has the path f-string too
         for bad in ({**check.PRODUCERS[victim], 'path_template': 'verification/w4x-{k}-report.json'},

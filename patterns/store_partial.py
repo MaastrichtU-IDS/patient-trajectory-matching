@@ -51,21 +51,34 @@ _DEFECT = None
 DEFECTS = ('keep_relaxations', 'drop_scope', 'drop_hidden_step', 'drop_anchor_step', 'drop_induced_relation', 'undecided_as_found',
            'uncovered_as_absent', 'coded_dropped', 'stop_at_singles', 'k_from_singles', 'found_only_lattice', 'drop_full_found',
            'skip_relaxed_unresolved', 'uncovered_complete', 'largest_unordered', 'anchor_counted', 'drop_value_condition')
+# W5's planted defects (tools/w5_measure.py only), kept out of `DEFECTS`, which D61's evaluator pins one catcher each:
+# an end-read step fixed as the period's own event (review finding 2), and a part that drops the restriction with an end
+# relation.
+W5_DEFECTS = ('anchor_identical_ended', 'partial_drops_restriction')
+
+
+def _ended_steps(query):
+    """W5: the end-read steps (`trajectory_graph.ended_steps`), which bind only events with an end of their own."""
+    from patterns import trajectory_graph as tg
+    return tg.ended_steps(query)
 
 
 def anchor_identical(query, conditions, hidden):
     """The user steps identical to a hidden step, by `index_simplify`'s c2 eligibility without its relation test: the hidden
     step is `first` or `last` with no condition, and the user step has its concept and occurrence, no condition and no
-    relaxation naming it. Such a step is the period's own event: fixed in every sub-request, counted in neither k nor n."""
+    relaxation naming it. Such a step is the period's own event: fixed in every sub-request, counted in neither k nor n.
+    W5 (review finding 2): an end-read step is never anchor-identical: it binds only courses, so when the index is a
+    dispensing or a mention it is not the period's own event."""
     steps = {s['id']: s for s in query['steps']}
     cond = (conditions or {}).get('steps') or {}
     named = {x.get('step') for x in query.get('relaxations', [])} | {x.get('step') for x in (conditions or {}).get('relaxations', [])}
     named.discard(None)
     hs = [steps[h] for h in dict.fromkeys(hidden) if h in steps and steps[h].get('occurrence') in ('first', 'last') and h not in cond]
+    ended = _ended_steps(query) if _DEFECT != 'anchor_identical_ended' else set()
     out = []
     for s in query['steps']:
         sid = s['id']
-        if sid in hidden or sid in cond or sid in named:
+        if sid in hidden or sid in cond or sid in named or sid in ended:
             continue
         if any(h['concept'] == s['concept'] and h.get('occurrence') == s.get('occurrence') for h in hs):
             out.append(sid)
@@ -88,7 +101,11 @@ def restrict(query, conditions, keep, fixed):
     and the request's own `search_budget`. The conditions are restricted to the kept steps with the profile rule: a gene or
     gene-coded request with no gene step left takes 1.3 under coded only, otherwise 1.2 if a relative condition remains,
     else 1.1; a stated sub-request with no condition left carries no conditions; `exclude_kinds` is kept. Nothing given is
-    changed."""
+    changed.
+
+    W5: a kept step that the full request end-reads but the part no longer does (its end relation dropped) gets
+    `duration: {"min": 0}`, which changes no time constraint but keeps it end-read, so it still binds only events with an
+    end of their own."""
     kept = set(keep) | set(fixed)
     ok = lambda end: end in kept or end in ANCHORS  # noqa: E731
     relations = [r for r in query.get('relations', []) if ok(r['from']) and ok(r['to'])]
@@ -100,6 +117,10 @@ def restrict(query, conditions, keep, fixed):
             relations = [r for r in relations if r is not among[0]]
     sub = {**query, 'steps': [s for s in query['steps'] if s['id'] in kept], 'relations': relations,
            'relaxations': [], 'budget': '0'}
+    ended = _ended_steps(query)
+    if ended and _DEFECT != 'partial_drops_restriction':
+        lost = ended - _ended_steps(sub)
+        sub['steps'] = [{**s, 'duration': {'min': 0}} if s['id'] in lost else s for s in sub['steps']]
     if _DEFECT == 'keep_relaxations':
         # only the relaxations whose step or relation the sub-request still has, so that the store answers (a refusal would
         # catch the defect by its code, not by the recount the plan names)

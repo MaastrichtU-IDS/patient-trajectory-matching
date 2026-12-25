@@ -427,6 +427,14 @@ class ValueQuery:
         return self.carried.get(patient_id, {}).get(event_id, set())
 
 
+def refuse_end_points(query):
+    """W5: `END_POINT_UNSUPPORTED` for a request that reads an end (`tg.ended_steps` non-empty: an end point or a duration),
+    at each of this reference's entry points (`exhaustive_match`, `DerivedQuery`, `PreparedReference.match`); see
+    `exhaustive_match`."""
+    if tg.ended_steps(query):
+        raise ValueError('END_POINT_UNSUPPORTED')
+
+
 def exhaustive_match(ingest, query, windows, conditions=None):
     """The engine on every patient's full, closure-expanded events; then the coverage rule on `none`,
     then the excluded-records rule on whatever the engine decided. With value `conditions` (D28) each event also
@@ -435,9 +443,16 @@ def exhaustive_match(ingest, query, windows, conditions=None):
 
     W4: a step listing alternatives is refused (`ALTERNATIVES_UNSUPPORTED`). This reference reads `tg.applied`, which would
     hand it the engine's synthetic name, and it is out of scope for W4's rules, whose references are
-    `trajectory_graph_reference` (native union) and the S′/U differential."""
+    `trajectory_graph_reference` (native union) and the S′/U differential.
+
+    W5: a request that reads an end is refused (`END_POINT_UNSUPPORTED`, `refuse_end_points`), here, in `DerivedQuery`
+    and in `prepared_reference.PreparedReference.match`. The reason is scope, not a missing name: this path hands the
+    public query to the engine, which would tag the events itself (`tg.with_ended`), so its answer would be the engine's,
+    not an independent one. W5's references are `trajectory_graph_reference` and `trajectory_graph_worlds` (native
+    restriction)."""
     if any(type(s.get('concept')) is not str for s in query.get('steps', []) if isinstance(s, dict)):
         raise ValueError('ALTERNATIVES_UNSUPPORTED')
+    refuse_end_points(query)
     if has_derived(conditions):
         return derived_exhaustive_match(ingest, query, windows, conditions)
     ancestors = ingest['closure']['ancestors']
@@ -492,6 +507,7 @@ class DerivedQuery:
     count, each named `derived-step:<step>/<own or relaxation id>`."""
 
     def __init__(self, ingest, query, conditions):
+        refuse_end_points(query)  # W5: out of scope (`exhaustive_match`)
         own = {sid: {k: v for k, v in raw.items() if k in VALUE_KEYS} for sid, raw in conditions['steps'].items()}
         own = {sid: c for sid, c in own.items() if c}
         self.spec = {}  # step -> ('nth', which, n), ('count', n, within) or ('relative', relative condition)

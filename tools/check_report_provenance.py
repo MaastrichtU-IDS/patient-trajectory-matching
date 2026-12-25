@@ -221,6 +221,12 @@ HISTORICAL = {'verification/v24-release-manifest.json', 'verification/v25-releas
               #   precedent of `d61b-compare-report` and `d61-regeneration-report`. W4 compares with `ruled_w4` and writes no
               #   compare report.
               'verification/d61c-compare-report.json',
+              # W5 (plan 3.3; the coordinator's route-4 sign-off in the log, the owner's OK 2026-12-23): four of W4's own records time
+              # or count against W4's merge base (8e84ea6) with W4's tool, so no rerun can reproduce them. As committed at 41eb70b.
+              # - w4-speed: L1/L2 against W4's merge-base yardstick; w4-defects: W4's plants against W4's code; w4-census: the census
+              #   against W4's merge base, with G1 nested in failure_total; w4-regeneration: W4's B2 record of its own reruns.
+              'verification/w4-speed-report.json', 'verification/w4-defects-report.json', 'verification/w4-census-report.json',
+              'verification/w4-regeneration-report.json',
               # D62 requires every bound report to bind its producer's code (`tools/check_report_closure.py`). Five reports are
               # frozen instead (coordinator as the owner's delegate, D62 plan finding 4), each with its reason:
               # - d44b-exclusions-latency-verdict: paired verdict against a reference commit (D48b era); D55 precedent; frozen by

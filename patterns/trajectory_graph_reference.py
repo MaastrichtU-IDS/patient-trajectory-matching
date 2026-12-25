@@ -7,6 +7,10 @@ propagation, search or variable sharing does not reappear in the oracle it is co
 with. Each test runs Bellman-Ford over the whole patient's times: one node per named
 variable, so events and steps that name one variable share it, and an edge from each
 event's end to its start, of weight -1 for a proper event and 0 otherwise.
+
+W5: an `after` relation reads each side's start or end (`from_point`, `to_point`); a step's
+`duration` bounds its end minus its start; and a step whose end either reads binds only
+events with an end of their own (`Ended`), natively, with no synthetic name.
 """
 from decimal import Decimal
 from fractions import Fraction
@@ -68,14 +72,23 @@ def _satisfiable(edges):
     return False
 
 
+class Ended(tuple):
+    """W5: the concept of a step whose end a relation point or a duration reads: `Ended((concept,))` binds only the events
+    carrying `concept` that have an end of their own (not points)."""
+
+
 def carries(e, concept):
     """W4: whether an event can bind a step by `concept`: it lists the concept, or, for a step's list of alternatives, any of
-    them. The union is taken here natively, with no synthetic name."""
+    them. The union is taken here natively, with no synthetic name. W5: an `Ended` concept needs an event with an end."""
+    if isinstance(concept, Ended):
+        return not e['point'] and carries(e, concept[0])
     return concept in e['concepts'] if isinstance(concept, str) else any(c in e['concepts'] for c in concept)
 
 
 def _same(concept):
     """A concept as a key: a list of alternatives by its set, so two steps listing one set share a target."""
+    if isinstance(concept, Ended):
+        return ('with end', _same(concept[0]))
     return concept if isinstance(concept, str) else ('any of', tuple(sorted(concept)))
 
 
@@ -142,7 +155,7 @@ def _ordered_pools(query, concept, constraints, events, facts):
     steps = query['steps']
     occurrence = {s['id']: s.get('occurrence', 'any') for s in steps}
     pools = {s['id']: _candidates(s, concept[s['id']], events) for s in steps}
-    during_from = {c[0][0] for c in constraints if isinstance(c[0], tuple) and c[0][1] == 'f'}
+    during_from = {t[0] for c in constraints for t in c[:2] if isinstance(t, tuple) and t[1] == 'f'}  # W5: either side of any constraint
     shared = _shared(events)
     # First, every ordered step's picked event, whether it is certain, its family and its possible targets.
     info = {}
@@ -212,6 +225,10 @@ def _constraints(query, relaxations):
             relations[x['relation']]['max'] = x['max']
         else:
             relations[x['relation']]['grace'] = x['grace']
+    ended = {s['id'] for s in query['steps'] if 'duration' in s} | {r[side] for r in query.get('relations', [])
+                                                                    for side in ('from', 'to') if r.get(side + '_point') == 'end'}
+    for sid in ended:
+        concept[sid] = Ended((concept[sid],))
     out = []
     scope = query.get('scope', 'any')
     for s in query['steps']:
@@ -221,9 +238,12 @@ def _constraints(query, relaxations):
             out.append(((s['id'], 's'), 'END', 0, INF))
         if scope == 'after':
             out.append(('END', (s['id'], 's'), 0, INF))
+    for s in query['steps']:  # W5: end(s) - start(s) in [min, max]
+        if 'duration' in s:
+            out.append(((s['id'], 's'), (s['id'], 'f'), s['duration'].get('min', 0), s['duration'].get('max', INF)))
     for r in relations.values():
-        a = r['from'] if r['from'] in ('START', 'END') else (r['from'], 's')
-        b = r['to'] if r['to'] in ('START', 'END') else (r['to'], 's')
+        a = r['from'] if r['from'] in ('START', 'END') else (r['from'], 'f' if r.get('from_point') == 'end' else 's')
+        b = r['to'] if r['to'] in ('START', 'END') else (r['to'], 'f' if r.get('to_point') == 'end' else 's')
         if r['kind'] == 'after':
             out.append((a, b, -INF if r.get('min') is None else r['min'], INF if r.get('max') is None else r['max']))
         else:

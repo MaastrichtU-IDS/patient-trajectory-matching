@@ -502,7 +502,7 @@ class ModuleBoundaryTests(unittest.TestCase):
     """D38: gene steps live in a module that builds never load; every other request is the relative module's answer."""
 
     COPIED = {  # the functions this module copies or builds on, as they were when it was written (e682817)
-        'store_conditions_relative.Request.__init__': 'd01ed2437663ac29727a348777ff2b036c6ca9d2113bae21fc28635416ccfa3c',
+        'store_conditions_relative.Request.__init__': 'a744352e72aef6adb4be8190a796a023ece7106baa789cf055449d5fd9ea6216',
         'store_conditions_relative.Request.describe_derived': '86ac8dbcec41bd159c0ec272b8031d73a1c7b3be54c73b97c2d93e78830ecdf4',
         'store_conditions_relative._candidates': '6c92290a661b47e9bac14da6edd0489fff6489cf08ac0fdc7a839e08d4d826ab',
         'store_conditions_relative._derived_chunk': '93bf9dd0897820a8907ad098ee90c736b590ade990adbcb28c1fdfde077f7c45',

@@ -1,6 +1,6 @@
 {
  "rule": "E1a rules 1 to 4 (decision log, E1a): the mention layer through patterns/mention_layer.py: the default unchanged, the gold layer identical to arms G and GT (and, with DuckDB, equal table content digests), the layer read, and each named refusal planted once per cohort",
- "base": "8e84ea69b5a8345a3e9fae983470cfa29f801ede",
+ "base": "41eb70b9990fbba4d35fe67bf78a590a805d69ab",
  "cohorts_ruled": [
   "page",
   "6405",
@@ -2841,9 +2841,9 @@
   "patterns/synthetic_mentions.py": "6231d82f9992367b1846b0a17ce81330cc6b3f2a7272fbeb78319a8b9c4f844e",
   "patterns/mention_time.py": "bb779fdf0559560fed0fd33113fada4bdb52d495520c011986b2c3932cc9c982",
   "patterns/synthetic_ingest.py": "d378756c60efcac713b3ad7283511f7f7bdb63c797e225aa1b364279dc015108",
-  "patterns/store_conditions_gene.py": "804f5a7143a397616b67ca16e644fb29fb328e1f6dca7593ca27bd1e0364c4e3",
-  "patterns/execution_store.py": "e6fbb62092e8d656445a24d05ad067cfea3652020f7bd5e11cada7b65fe69b8d",
-  "demos/mockups/store_parity.py": "63198bb3488f799b51848b1884f097f95ad957557b5717ca05fb0ce977756808",
+  "patterns/store_conditions_gene.py": "fefa78f04e72ea07d1a6d0f80c246224ce14ab51f6f1b9c1c7507905e7b6e2de",
+  "patterns/execution_store.py": "92cd5ecc0e4de3447afb4ac274bd8a7a90982bfac56b366998f8c843c3f51a31",
+  "demos/mockups/store_parity.py": "28d01202f700cda0c0240fa1e60be8a2c4fbfc935da03f901c70d27c478471b6",
   "demos/mockups/synthetic/generate.py": "4a26cfa1f3f7fc17a1c58f8d1ea527a3e306ef11d26b4f1239da4cb11b8d3804"
  },
  "contains_patient_level_data": false

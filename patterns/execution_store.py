@@ -1472,14 +1472,20 @@ def _step_concepts(query, alternatives=None):
     W4: a step whose concept is a name in `alternatives` ({name: alternatives}, `compiled_copy`) stands for its
     alternatives, sorted, and a list given directly is flattened, sorted; so loading, candidates, coverage and the
     excluded-records rule take the union. Every caller passes its request's map (`{}` or None without alternatives,
-    when the result is as before W4)."""
+    when the result is as before W4).
+
+    W5 (review finding 1): a widening whose concept is a name in the map (an end-read step's `with-end:` name) is mapped
+    exactly as the step's concept is, so `_known`, coverage and the excluded-records rule see base concepts; a plain
+    widening is appended as before."""
     alternatives = alternatives or {}
     out = {s['id']: (list(alternatives[s['concept']]) if type(s['concept']) is str and s['concept'] in alternatives
                      else sorted(s['concept']) if type(s['concept']) is list else [s['concept']]) for s in query['steps']}
     for _, chosen in tg.relaxation_sets(query):
         for x in chosen:
-            if x['kind'] == 'widen_concept' and x['concept'] not in out[x['step']]:
-                out[x['step']].append(x['concept'])
+            if x['kind'] == 'widen_concept':
+                for c in (alternatives[x['concept']] if x['concept'] in alternatives else [x['concept']]):
+                    if c not in out[x['step']]:
+                        out[x['step']].append(c)
     return out
 
 
@@ -1606,6 +1612,14 @@ def contains(outer, inner):
 # to every event carrying an alternative (`_load_events`), and both `_prune`s merge the alternatives' posting summaries,
 # so the engine receives a plain string and the store never sends it a list: one mechanism per path. A request without
 # alternatives goes through every edited path as before, byte for byte.
+#
+# W5: an end-read step (`trajectory_graph.ended_steps`) binds only events with an end of their own. The same machinery
+# carries it: after W4's list compilation each end-read step's concept, and each widening on it, becomes its `with-end:`
+# name, whose entry in the same map is `Ended(base's concepts)`; the loader adds the name only to events with an end
+# (`with_alternative_names`); both `_prune`s take the base's summaries (a superset, so sound); and the compiled query is a
+# `tg.CompiledQuery`, for which the engine adds no names of its own. A request that reads no end and lists nothing takes
+# exactly the path before W5. `request.alternatives` therefore means "the synthetic names and how to tag them", never
+# "a step lists alternatives" (`has_alternatives` reads the query as sent).
 GENE_CONCEPT_PREFIX = 'gene:'
 
 
@@ -1624,10 +1638,43 @@ def refuse_alternatives(query, given):
             raise StoreError('ALTERNATIVES_WITH_CONDITION', s['id'])
 
 
+def refuse_end_points(query, given):
+    """W5: an end-read step (`tg.ended_steps`) may carry no condition entry (`given`: the request's condition entries by
+    step) other than an Nth occurrence alone: a value, a count, a rise or fall, or a gene is `END_ON_CONDITIONED_STEP`.
+    An end-read Nth step is refused by `_derived_spec` (`NTH_STEP_HAS_NO_END`). Run on the validated request as sent,
+    beside `refuse_alternatives`."""
+    ends = tg.ended_steps(query)
+    if not ends:
+        return
+    for s in query['steps']:
+        raw = given.get(s['id'])
+        if s['id'] in ends and raw is not None and not (isinstance(raw, dict) and set(raw) == {'occurrence'}):
+            raise StoreError('END_ON_CONDITIONED_STEP', s['id'])
+
+
+class Ended(tuple):
+    """W5: a `with-end:` name's entry in `alternatives`: its base's concepts (a list's sorted alternatives, or the one
+    concept). Only an event with an end of its own is tagged with it (`with_alternative_names`); `_step_concepts` and
+    both `_prune`s read it as the base's concepts."""
+
+
+def _needs_compiling(query):
+    """Whether the request's query is compiled: it lists alternatives (W4) or reads an end (W5). Like `has_alternatives`,
+    it takes the query as sent: a malformed one is not compiled, and is refused by validation exactly as before W5."""
+    if has_alternatives(query):
+        return True
+    try:
+        return bool(tg.ended_steps(query))
+    except (AttributeError, KeyError, TypeError):
+        return False
+
+
 def compile_alternatives(query):
     """(a copy of the validated `query` with each list concept replaced by its name, {name: the sorted alternatives});
-    `(query, {})` itself without alternatives."""
-    if not has_alternatives(query):
+    `(query, {})` itself without alternatives. W5: then each end-read step's concept and each widening on it becomes
+    `with-end:<key>`, its entry `Ended(base's concepts)`, and the copy is a `tg.CompiledQuery` (the store's private
+    type, under which the engine accepts the names and adds none)."""
+    if not _needs_compiling(query):
         return query, {}
     compiled, alternatives = copy.deepcopy(query), {}
     for step in compiled['steps']:
@@ -1635,14 +1682,28 @@ def compile_alternatives(query):
             name = tg.alternatives_name(step['concept'])
             alternatives[name] = tuple(sorted(step['concept']))
             step['concept'] = name
+    ends = tg.ended_steps(compiled)
+    if ends:
+        def ended(key):
+            name = tg.ended_key(key)
+            alternatives[name] = Ended(alternatives[key] if key in alternatives else (key,))
+            return name
+        for step in compiled['steps']:
+            if step['id'] in ends:
+                step['concept'] = ended(step['concept'])
+        for x in compiled.get('relaxations', []):
+            if x['kind'] == 'widen_concept' and x['step'] in ends:
+                x['concept'] = ended(x['concept'])
+        compiled = tg.CompiledQuery(compiled)
     return compiled, alternatives
 
 
 def compiled_copy(request, query):
     """What every `Request` constructor compiles from (W4): a deep copy of the validated `query` with each list concept
     replaced by its name, setting `request.alternatives` ({name: sorted alternatives}, `{}` without lists). Without lists
-    it is exactly `copy.deepcopy(query)`."""
-    if not has_alternatives(query):
+    it is exactly `copy.deepcopy(query)`. W5: also for a request that reads an end (`compile_alternatives`); one that
+    neither lists nor reads an end is exactly as before."""
+    if not _needs_compiling(query):
         request.alternatives = {}
         return copy.deepcopy(query)
     compiled, request.alternatives = compile_alternatives(query)
@@ -1652,25 +1713,29 @@ def compiled_copy(request, query):
 def engine_query(query, request):
     """(the query the engine is prepared with, the alternatives map): the request's own when there is one, else, for a
     request without conditions (no `Request` is built for it), the query validated, refused as `refuse_alternatives`
-    refuses, and compiled (`compile_alternatives`); `(query, {})` itself for a request without alternatives."""
+    refuses, and compiled (`compile_alternatives`); `(query, {})` itself for a request without alternatives. W5: likewise
+    for a request that reads an end, refused as `refuse_end_points` refuses."""
     if request is not None:
         return request.query, request.alternatives
-    if not has_alternatives(query):
+    if not _needs_compiling(query):
         return query, {}
     tg.validate_query(query)
     refuse_alternatives(query, {})
+    refuse_end_points(query, {})
     return compile_alternatives(query)
 
 
 def with_alternative_names(loaded, alternatives):
     """`_load_events`' output with each event that lists an alternative of a name also listing the name, its concepts
-    kept sorted; unchanged (the same object) without alternatives."""
+    kept sorted; unchanged (the same object) without alternatives. W5: a `with-end:` name (an `Ended` entry) only on an
+    event with an end of its own (an `end` key, which a loaded event has exactly when its `end_lo` is stored)."""
     if not alternatives:
         return loaded
     names = sorted(alternatives.items())
     for events in loaded.values():
         for event in events:
-            extra = [name for name, alts in names if any(a in event['concepts'] for a in alts)]
+            extra = [name for name, alts in names if any(a in event['concepts'] for a in alts)
+                     and (type(alts) is not Ended or 'end' in event)]
             if extra:
                 event['concepts'] = sorted([*event['concepts'], *extra])
     return loaded
@@ -1729,6 +1794,7 @@ class Request:
         if unknown:
             raise StoreError('UNKNOWN_CONDITION_STEP', ', '.join(unknown))
         refuse_alternatives(query, given)  # W4
+        refuse_end_points(query, given)  # W5
         own, derived_of = {}, {}
         for sid, raw in given.items():
             if not later:
@@ -1871,7 +1937,9 @@ def _derived_spec(raw, sid, step, query):
         which, n = next(iter(occ.items()))
         if not (type(n) is int and n >= 1):
             raise StoreError('INVALID_OCCURRENCE', sid)
-        if any(r['kind'] == 'during' and r['from'] == sid for r in query.get('relations', [])):
+        # An Nth step is a point over its envelope: no constraint may read its end (a `during` from it; W5: an end
+        # point or a duration on it).
+        if any(r['kind'] == 'during' and r['from'] == sid for r in query.get('relations', [])) or sid in tg.ended_steps(query):
             raise StoreError('NTH_STEP_HAS_NO_END', sid)
         return ('nth', which, n)
     count = raw['count']
@@ -2482,10 +2550,14 @@ def _prune_plan(pq, ends=None):
     event's latest start >= anchor + k and highs (anchor, k) meaning its earliest start <= anchor + k; pairs as
     (concept of x, concept of y, lo, hi), meaning start(y) - start(x) in [lo, hi] for some pair of events; gaps as
     (concept of x, end of x, concept of y, end of y, k, sense), meaning summary[y][end of y] - summary[x][end of x]
-    >= k (sense 1) or <= k (sense -1) for some pair, with ends indexing a summary (`_SUMMARY`). In
-    trajectory-graph-1.0 the only constraint on an end is `during`'s grace, start(to) - end(from) <= grace, whose
-    gap is min_start_lo(to) - max_end_hi(from) <= grace. A test that would need a summary not stored is left out,
-    which only weakens the test."""
+    >= k (sense 1) or <= k (sense -1) for some pair, with ends indexing a summary (`_SUMMARY`). A constraint on an
+    end is `during`'s grace, start(to) - end(from) <= grace, whose gap is min_start_lo(to) - max_end_hi(from) <= grace,
+    and since W5 any binary `after` with an end point: end(A) -> start(B) with max k tests min_start_lo(B) -
+    max_end_hi(A) <= k, start(B) -> end(A) with min k tests max_end_hi(A) - min_start_lo(B) >= k; end -> end, the halves
+    needing an end's lower bound, anchor -> end and durations (one-step, in `unary`) test nothing. A test that would
+    need a summary not stored is left out, which only weakens the test. A with-end name takes its base's summaries
+    (`union_summaries` over the `Ended` entry), a superset of its events, so every test stays sound. They rarely refute:
+    `max_end_hi` is null when any event of the base is ongoing, and otherwise covers the base's points too."""
     ends = _PRUNE_ENDS if ends is None else ends
     out = []
     for chosen in [()] + [chosen for _, chosen in pq.sets]:

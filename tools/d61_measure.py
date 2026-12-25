@@ -2865,14 +2865,14 @@ def scope_w4(args):
     return report
 
 
-def ruled_w4(args, commands=None):
+def ruled_w4(args, commands=None, profile='w4-d61-compare-1.0'):
     """W4's group B (plan 3.1, R2-2): D61's ruled job again (the same seeds, labels and fixture, with the hosted-budget census pass and
     W4's scope `scope_w4` in place of D61's rule 13), then `compare_d61c` against the reports committed at the merge base, as
     `ruled_c` compares them. Rule 1 runs with W4's amended digest (`result_sha256`). Runs no provenance gate. The comparison (each
     report equal or its differing paths, the rule-1 digest counts and clamps, and the memory-tables check) is written to `--output`,
     not a bound report; `w4_measure.py regenerate` folds it into W4's B2 report under `/d61_reports`, so a miss is recorded there.
     Exits non-zero on any difference or miss. Spends seeds 7701-7760 and the two D61 ruled labels again: the coordinator runs it,
-    never the implementer."""
+    never the implementer. `profile` names the comparison (W5's `ruled_w5` passes its own); its default keeps W4's."""
     base, why = merge_base()
     if base is None:
         raise SystemExit(f'ruled_w4: {why}')
@@ -2882,7 +2882,7 @@ def ruled_w4(args, commands=None):
     code = ruled(args, commands=table, hosted_budget=True)
     current = {name: json.loads((ROOT / path).read_text(encoding='utf-8')) for name, path in REPORTS.items()}
     report = compare_d61c(committed, current, MEMORY_TABLES_SEEN)
-    report['profile'] = 'w4-d61-compare-1.0'
+    report['profile'] = profile
     report['base'] = base
     report['ruled_exit_code'] = code
     report['failure_total'] += 1 if code else 0
@@ -2895,6 +2895,83 @@ def ruled_w4(args, commands=None):
                       'added_keys': {k: v['added_keys'] for k, v in report['reports'].items()}, 'stops': report['stops']}, indent=1),
           file=sys.stderr)
     return 1 if code or report['failure_total'] else 0
+
+
+# --- W5: timing from an event's end, and durations. Its scope (G1) and the D61 reports' rerun (group B), on W4's pattern ---------
+
+# G1 (`scope_w5`): what W5 may change from its merge base (W5 plan 3.1, 3.2.1, 10). As W4's: `patterns/` and the generator by
+# prefix, with the modules W5 edits and the package's tests named as the exceptions; every other path by name; every report by exact
+# path. Here, not in `tools/w5_measure.py`, so that `ruled_w5`'s closure stays inside `ruled_c`'s and the five D61 reports bind no
+# new file.
+PATTERNS_W5 = ('patterns/trajectory_graph.py', 'patterns/trajectory_graph_reference.py', 'patterns/trajectory_graph_worlds.py',
+               'patterns/execution_store.py', 'patterns/execution_store_reference.py', 'patterns/store_conditions.py',
+               'patterns/store_conditions_relative.py', 'patterns/store_conditions_coded.py', 'patterns/store_conditions_gene.py',
+               'patterns/store_partial.py', 'patterns/api.py')
+# Named as untouched (W5 plan 3.1 and 10), some also inside the prefixes: listed so that the report says which rule a change broke.
+# `server.py` and `match_worker.py` would not widen the stale set, but W5 has no need of them; W4's tool and request sets stay as
+# committed so that group W reproduces.
+UNTOUCHED_W5 = ('patterns/trajectory_times.py', 'patterns/temporal_stn.py', 'patterns/__init__.py',
+                'demos/mockups/server.py', 'demos/mockups/match_worker.py', 'demos/mockups/synthetic/generate.py',
+                'tools/w4_measure.py', 'demos/mockups/w4_requests.cjs', 'demos/mockups/w4_rule_requests.cjs',
+                'demos/mockups/alternatives_sweep.js', 'demos/mockups/e3d_requests.cjs', 'demos/mockups/option_sweep.js')
+ALLOWED_CHANGES_W5 = (
+    # the served path, the page and the surface
+    'demos/mockups/store_trajectory.py', 'demos/mockups/store_parity.py', 'demos/mockups/index_hull.py',
+    'demos/mockups/index_simplify.py', 'demos/mockups/trajectory/app.js', 'demos/mockups/trajectory/store_request.js',
+    'demos/mockups/trajectory/index.html', 'demos/mockups/shared/core.js', 'demos/mockups/shared/limits.js',
+    'demos/mockups/shared/style.css', 'schemas/served-request.schema.json', 'schemas/mockup-server.openapi.json',
+    # W5's tool, its request sets, and the tools W5 amends
+    'tools/w5_measure.py', 'demos/mockups/w5_requests.cjs', 'demos/mockups/w5_rule_requests.cjs', 'demos/mockups/endpoint_sweep.js',
+    'tools/d61_measure.py', 'tools/e0d_measure.py', 'tools/check_report_closure.py', 'tools/check_report_provenance.py',
+    'tools/report_closure.py', 'tools/check_test_counts.py',
+    # docs and CI
+    'docs/api.md', 'docs/api-changelog.md', 'docs/query-surface.md', 'docs/trajectory-graph-profile.md', 'docs/execution-store.md',
+    'docs/design.md', 'docs/architecture.md', 'docs/issues.md', 'docs/README.md', 'docs/status.md', 'docs/roadmap.md',
+    'docs/decisions/engine-increment-log.md', 'demos/mockups/README.md', '.github/workflows/mockups-image.yml',
+    '.github/workflows/mockups.yml', '.github/workflows/execution-store.yml', '.github/scripts/expected-wheel-files.json',
+    # the ledger and the test counts
+    'verification/closure-bindings.json', 'verification/test-count-report.json')
+# The reports W5 writes or reruns, by exact path: its own rule reports (P6/P7), the five D61 reports (`ruled_w5`, group B), D61's 27
+# (`REGENERATED`, group A), W4's groups C-H (`RERUN_W4`) and group W (`RERUN_W5`: W4's seven reproducible reports, w4-unchanged
+# included). The four frozen W4 records (w4-speed, -defects, -census, -regeneration) stay byte-identical and are not listed.
+W5_REPORTS = tuple(f'verification/w5-{k}-report.json' for k in (
+    'reference', 'served', 'pruning', 'coverage', 'worlds', 'metamorphic', 'differential', 'stress', 'unchanged', 'census', 'speed',
+    'defects', 'regeneration'))
+RERUN_W5 = tuple(f'verification/w4-{k}-report.json' for k in (
+    'reference', 'served', 'coverage', 'metamorphic', 'differential', 'worlds', 'unchanged'))
+FROZEN_W5 = tuple(f'verification/w4-{k}-report.json' for k in ('speed', 'defects', 'census', 'regeneration'))
+SERVED_CHANGES_W5 = SERVED_CHANGES_W4
+
+
+def scope_w5_of(paths):
+    """G1 for W5, as `scope_w4_of`: no untouched path changed (`patterns/` and the generator by prefix, bar `PATTERNS_W5` and the
+    tests; the named untouched files); every other changed path allowed by name, a report by exact path (a frozen W4 record is not
+    allowed to change); and, so that the rule is not vacuous, the engine and the store among the changed paths."""
+    allowed = {*ALLOWED_CHANGES_W5, *PATTERNS_W5, *W5_REPORTS, *RERUN_W5, *RERUN_W4, *REPORTS.values(),
+               *(v[2] for v in REGENERATED.values())}
+    untouched = [p for p in paths if p in UNTOUCHED_W5 or (p.startswith(UNTOUCHED_W4_PREFIXES) and p not in PATTERNS_W5
+                                                            and not is_test_w4(p))]
+    stray = [p for p in paths if p not in untouched and p not in allowed and not is_test_w4(p)]
+    missing = [p for p in SERVED_CHANGES_W5 if p not in paths]
+    return {'changed': len(paths), 'untouched_changed': untouched, 'not_allowed': stray,
+            'verification_changed': [p for p in paths if p.startswith('verification/')],
+            'served_changes_missing': missing, 'failure_total': len(untouched) + len(stray) + len(missing)}
+
+
+def scope_w5(args):
+    base, why = merge_base()
+    if base is None:
+        raise SystemExit(f'scope_w5: {why}')
+    report = {'profile': 'w5-scope-1.0', 'base': base, **scope_w5_of(changed_paths(base))}
+    write(args.output, report)
+    return report
+
+
+def ruled_w5(args, commands=None):
+    """W5's group B (W5 plan 3.2.1): `ruled_w4` with W5's scope `scope_w5` in place of D61's rule 13 and its own profile. The same
+    seeds, labels and fixture as D61 and W4 (spent again: the coordinator runs it, never the implementer); runs no provenance gate;
+    the comparison is written to `--output`, outside verification/, for `w5_measure.py regenerate` to fold in."""
+    return ruled_w4(args, commands=dict(commands) if commands else {**COMMANDS, 'scope': scope_w5}, profile='w5-d61-compare-1.0')
 
 
 # --- arms (rules 5, 6, 7 and R4) and rule 8 with R2: the generator's truth, in tools/d61_arms.py -----------------------------
@@ -3024,15 +3101,15 @@ def main(argv=None):
     common(c, cohorts=False)
     c = sub.add_parser('scope_b')
     common(c, cohorts=False)
-    for name in ('ruled_c', 'scope_c', 'speed_c', 'rule_5_after', 'ruled_w4', 'scope_w4'):
+    for name in ('ruled_c', 'scope_c', 'speed_c', 'rule_5_after', 'ruled_w4', 'scope_w4', 'ruled_w5', 'scope_w5'):
         c = sub.add_parser(name)
         common(c, cohorts=False)
     args = p.parse_args(argv)
-    if args.command in ('ruled', 'ruled_b', 'ruled_c', 'ruled_w4'):
+    if args.command in ('ruled', 'ruled_b', 'ruled_c', 'ruled_w4', 'ruled_w5'):
         if not args.ruled:
             raise SystemExit(f'{args.command}: pass --ruled (it spends the ruled seeds and labels, once)')
-        if args.command == 'ruled_w4' and (not args.output or Path(args.output).resolve().is_relative_to(ROOT / 'verification')):
-            raise SystemExit('ruled_w4: pass --output FILE, outside verification/ (the comparison W4\'s B2 report folds in)')
+        if args.command in ('ruled_w4', 'ruled_w5') and (not args.output or Path(args.output).resolve().is_relative_to(ROOT / 'verification')):
+            raise SystemExit(f'{args.command}: pass --output FILE, outside verification/ (the comparison the B2 report folds in)')
     elif args.command == 'census':
         if not args.ruled and not args.output:
             raise SystemExit('census: pass --output FILE (development) or --ruled')
@@ -3057,7 +3134,8 @@ def main(argv=None):
 COMMANDS = {'census': census, 'structure': structure, 'step_counts': step_counts, 'unchanged': unchanged, 'coupled': coupled,
             'worlds': worlds, 'defects': defects, 'latency': latency, 'arms': arms, 'budget': budget, 'scope': scope,
             'regenerate': regenerate, 'ruled': ruled, 'scope_b': scope_b, 'ruled_b': ruled_b, 'scope_c': scope_c, 'ruled_c': ruled_c,
-            'speed_c': speed_c, 'rule_5_after': rule_5_after, 'scope_w4': scope_w4, 'ruled_w4': ruled_w4}
+            'speed_c': speed_c, 'rule_5_after': rule_5_after, 'scope_w4': scope_w4, 'ruled_w4': ruled_w4,
+            'scope_w5': scope_w5, 'ruled_w5': ruled_w5}
 
 
 if __name__ == '__main__':

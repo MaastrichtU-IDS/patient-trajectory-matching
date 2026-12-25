@@ -101,6 +101,7 @@ class Request(rc.Request):
             if conditions.get('relaxations', []) != []:
                 raise es.StoreError('INVALID_CONDITIONS', 'relaxations without a conditioned step')
             es.refuse_alternatives(query, {})  # W4
+            es.refuse_end_points(query, {})  # W5
             self.tags, self.derived, self.kinds, self.step_n = {}, {}, {}, {}
             self.query = tg.validate_query(es.compiled_copy(self, query))
             per_step = es._step_concepts(self.query, alternatives=self.alternatives)
