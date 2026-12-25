@@ -11,6 +11,10 @@ event's end to its start, of weight -1 for a proper event and 0 otherwise.
 W5: an `after` relation reads each side's start or end (`from_point`, `to_point`); a step's
 `duration` bounds its end minus its start; and a step whose end either reads binds only
 events with an end of their own (`Ended`), natively, with no synthetic name.
+
+W6: an `absent` relation (`Absent`) says that no event carrying its concept overlaps the open
+period between its two ends; exactness is tested per record, possibility by branching every
+record before or after the period (or an empty period), exhaustively.
 """
 from decimal import Decimal
 from fractions import Fraction
@@ -155,7 +159,10 @@ def _ordered_pools(query, concept, constraints, events, facts):
     steps = query['steps']
     occurrence = {s['id']: s.get('occurrence', 'any') for s in steps}
     pools = {s['id']: _candidates(s, concept[s['id']], events) for s in steps}
-    during_from = {t[0] for c in constraints for t in c[:2] if isinstance(t, tuple) and t[1] == 'f'}  # W5: either side of any constraint
+    during_from = {t[0] for c in constraints if not isinstance(c, Absent) for t in c[:2] if isinstance(t, tuple) and t[1] == 'f'}  # W5: either side of any constraint
+    if ABSENCE_END_READ:  # W6 (B1): an absence that reads a step's end reads it as a constraint does
+        during_from |= {t[0] for c in constraints if isinstance(c, Absent) for t in c[:2] if isinstance(t, tuple) and t[1] == 'f'}
+    absent_concepts = [x for c in constraints if isinstance(c, Absent) for x in c[2]]  # W6
     shared = _shared(events)
     # First, every ordered step's picked event, whether it is certain, its family and its possible targets.
     info = {}
@@ -196,6 +203,8 @@ def _ordered_pools(query, concept, constraints, events, facts):
                 coupled = coupled or any(carries(e, concept[tid]) for e in family)
             elif tid in info:
                 coupled = coupled or any(carries(e, concept[sid]) for e in info[tid]['possible'])
+        # W6: a family holding a record some absence reads couples the step to that absence.
+        coupled = coupled or (_ABSENT_COUPLES and any(carries(e, x) for e in family for x in absent_concepts))
         reads_end = sid in during_from and not all(e['point'] for e in family)
         linked = any(e['id'] in shared for e in family)
         info[sid]['covered'] = not reads_end and not linked  # D31: the envelope search's argument covers it
@@ -246,10 +255,50 @@ def _constraints(query, relaxations):
         b = r['to'] if r['to'] in ('START', 'END') else (r['to'], 'f' if r.get('to_point') == 'end' else 's')
         if r['kind'] == 'after':
             out.append((a, b, -INF if r.get('min') is None else r['min'], INF if r.get('max') is None else r['max']))
-        else:
+        elif r['kind'] == 'absent':
+            pt = lambda side: r.get(side + '_point', 'start') if r[side] not in ('START', 'END') else None
+            if DROP_VACUOUS and any(o.get('kind') == 'after' and o.get('min') is not None and o['min'] >= 0
+                                    and o['from'] == r['to'] and o['to'] == r['from']
+                                    and (o.get('from_point', 'start') if o['from'] not in ('START', 'END') else None) == pt('to')
+                                    and (o.get('to_point', 'start') if o['to'] not in ('START', 'END') else None) == pt('from')
+                                    for o in relations.values()):
+                continue  # W6 (S5 iv): forced empty by an `after` of the request, so vacuous
+            step = next((s for s in query['steps'] if s['id'] == r['to']), None)
+            if DROP_FIRST_OWN and r['from'] == 'START' and step is not None and step.get('occurrence') == 'first' \
+                    and r['to'] not in ended and pt('to') == 'start' and _as_set(r['concept']) == _as_set(step['concept']):
+                continue  # W6: a plain `first` step's own concept before it holds nothing where it is the first
+            out.append(Absent((a, b, tuple(sorted(_as_set(r['concept']))))))
+        elif r['kind'] == 'during':
             out.append((a, b, 0, INF))
             out.append(((r['from'], 'f'), b, -INF, r.get('grace', 0)))
     return concept, out
+
+
+class Absent(tuple):
+    """W6: (from term, to term, concepts), then once `_with_events` binds the patient, the records' (start, end) nodes. No
+    event carrying one of the concepts overlaps the open period between the two terms' values: an event [s, f] (a point
+    has f = s) lies inside when from < to, s < to and f > from. The events are the patient's own, the endpoints' bound
+    events included; never the order rule's envelope points."""
+
+
+# W6 switches, True in every real run.
+_ABSENT_COUPLES = True  # False only for the planted miss `no_couple`
+ABSENCE_END_READ = True  # B1: False only for the planted miss `absence_end_not_read`
+DROP_VACUOUS = True  # S5 (iv): an absence an `after` of the request forces empty is dropped
+DROP_FIRST_OWN = True  # a plain `first` step's own concept from START to it is dropped
+ABSENCE_SPLIT_GATE = True  # B4: the split is refused where the engine refuses it (a split family holds a record of X)
+
+
+def _as_set(concept):
+    return set(concept) if isinstance(concept, list) else {concept}
+
+
+def _with_events(constraints, events):
+    """The constraints with each absence bound to the records it reads: the patient's own events carrying one of its
+    concepts, as (start node, end node)."""
+    return [Absent(c[:3] + (tuple((('time', e['var']['s']), ('time', e['var']['f'])) for e in events
+                                  if any(carries(e, x) for x in c[2])),)) if isinstance(c, Absent) else c
+            for c in constraints]
 
 
 def _node(term, binding):
@@ -262,7 +311,18 @@ def is_exact(binding, constraints, facts, memo=None):
     """No choice of the patient's times violates any constraint. On an integer grid, value(y)
     - value(x) > hi is value(x) - value(y) <= -(hi + 1), and < lo is value(y) - value(x) <= lo - 1."""
     memo = {} if memo is None else memo
-    for x, y, lo, hi in constraints:
+    for c in constraints:
+        if isinstance(c, Absent):
+            # Certain when no choice of times puts any record inside: from < to, s < to and f > from is infeasible.
+            f, t = _node(c[0], binding), _node(c[1], binding)
+            for s_, e_ in c[3]:
+                key = ('absent', f, t, s_, e_)
+                if key not in memo:
+                    memo[key] = not _satisfiable(facts + [(t, f, -1), (t, s_, -1), (e_, f, -1)])
+                if not memo[key]:
+                    return False
+            continue
+        x, y, lo, hi = c
         key = (_node(x, binding), _node(y, binding), lo, hi)
         if key not in memo:
             u, v = key[:2]
@@ -276,13 +336,42 @@ def is_exact(binding, constraints, facts, memo=None):
 def is_possible(binding, constraints, facts):
     """Some choice of the patient's times satisfies every constraint at once."""
     edges = list(facts)
-    for x, y, lo, hi in constraints:
+    absent = []
+    for c in constraints:
+        if isinstance(c, Absent):
+            absent.append(c)
+            continue
+        x, y, lo, hi = c
         u, v = _node(x, binding), _node(y, binding)
         if hi != INF:
             edges.append((u, v, hi))
         if lo != -INF:
             edges.append((v, u, -lo))
-    return _satisfiable(edges)
+    if not absent:
+        return _satisfiable(edges)
+    # W6: each absence is the disjunction "to <= from", or, for every record, "s >= to or f <= from".
+    # Branch on it exhaustively, pruning on the network so far.
+    options = []
+    for c in absent:
+        f, t = _node(c[0], binding), _node(c[1], binding)
+        options.append([[(f, t, 0)], ('nonempty', f, t, c[3])])
+    def walk(k, edges):
+        if not _satisfiable(edges):
+            return False
+        if k == len(options):
+            return True
+        empty, (_, f, t, xs) = options[k]
+        if walk(k + 1, edges + empty):
+            return True
+        def each(j, edges):
+            if not _satisfiable(edges):
+                return False
+            if j == len(xs):
+                return walk(k + 1, edges)
+            s_, e_ = xs[j]
+            return each(j + 1, edges + [(s_, t, 0)]) or each(j + 1, edges + [(f, e_, 0)])
+        return each(0, edges + [(t, f, -1)])
+    return walk(0, edges)
 
 
 def _best(names, pools, constraints, facts):
@@ -426,6 +515,7 @@ def _split_model(query, patient, relaxations):
     whole patient's times. A scenario is feasible when the patient's facts and its region have a choice of times."""
     concept, constraints = _constraints(query, relaxations)
     events = _events(patient)
+    constraints = _with_events(constraints, events)  # W6: the records each absence reads
     facts = _facts(events, patient['window'])
     pools, uncertain, unsafe, _, extra, info = _ordered_pools(query, concept, constraints, events, facts)
     if not unsafe:  # the order rule decided the set: nothing to split
@@ -440,6 +530,9 @@ def _split_model(query, patient, relaxations):
     shared = _shared(events)
     if any(e['id'] in shared for sid in split for e in info[sid]['family']):
         return None
+    absent_concepts = [x for c in constraints if isinstance(c, Absent) for x in c[2]]
+    if ABSENCE_SPLIT_GATE and any(carries(e, x) for sid in split for e in info[sid]['family'] for x in absent_concepts):
+        return None  # W6 (B4): followed from the engine's gate, switched as it is
     count = 1
     for sid in split:
         count *= len(info[sid]['possible'])
@@ -499,6 +592,7 @@ def classify_ordered(query, patient, relaxations=()):
 def _classify_ordered(query, patient, relaxations=()):
     concept, constraints = _constraints(query, relaxations)
     events = _events(patient)
+    constraints = _with_events(constraints, events)  # W6: the records each absence reads
     facts = _facts(events, patient['window'])
     pools, _, unsafe, wide, extra, info = _ordered_pools(query, concept, constraints, events, facts)
     if unsafe and ENVELOPE and all(info[s]['covered'] for s in unsafe):
@@ -532,6 +626,7 @@ def binding_reaches(query, patient, relaxations, binding_ids, certainty):
             return _split_reaches(model, binding_ids, certainty)
     concept, constraints = _constraints(query, relaxations)
     events = _events(patient)
+    constraints = _with_events(constraints, events)  # W6: the records each absence reads
     facts = _facts(events, patient['window'])
     pools, _, unsafe, _, extra, info = _ordered_pools(query, concept, constraints, events, facts)
     order_edges, every = (lambda binding: []), _facts(events + extra, patient['window'])

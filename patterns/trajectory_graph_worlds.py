@@ -38,6 +38,9 @@ their own: its family, and so its `first` or `last` target, holds no point. All 
 request as written. An open end is capped at the horizon, which takes a margin for every bound that can compare an end
 (`_margin`), so capping loses no world that decides a claim.
 
+W6: an `absent` relation holds in a world when no event carrying its concept overlaps the open period between its two
+ends (an event [s, f] lies inside when from < to, s < to and f > from); every event counts, the endpoints' own included.
+
 Small grids only: the number of worlds is the product of the variables' range widths.
 """
 from fractions import Fraction
@@ -133,7 +136,8 @@ def ended_steps(query):
 def _margin(query):
     """W5: how far past every recorded time an open end must be able to go so that every end-reading bound is decided
     as it would be uncapped: the sum of the magnitudes of the finite bounds of each `after` relation that reads an end
-    (its relaxed `max` values included) and of each duration. 0 for a request that reads no end."""
+    (its relaxed `max` values included) and of each duration, and 1 for each absence that reads an end (W6). 0 for a
+    request that reads no end."""
     total = 0
     extended = {}
     for x in query.get('relaxations', []):
@@ -144,6 +148,9 @@ def _margin(query):
             total += sum(abs(v) for v in [r.get('min'), r.get('max'), *extended.get(r['id'], [])] if v is not None)
     for s in query['steps']:
         total += sum(abs(v) for v in s.get('duration', {}).values())
+    # W6: one more per absence that reads an end (an open end can be the period's own end; the slack is free)
+    total += sum(1 for r in query.get('relations', []) if r['kind'] == 'absent'
+                 and 'end' in (r.get('from_point'), r.get('to_point')))
     return total
 
 
@@ -208,6 +215,13 @@ class _Question:
             if r['kind'] == 'after':
                 a = value(r['from'], r.get('from_point', 'start'))
                 if (r.get('min') is not None and b - a < r['min']) or (r.get('max') is not None and b - a > r['max']):
+                    return False
+            elif r['kind'] == 'absent':
+                # W6: no record of the concept overlaps the open period (a, b): a record [s, f] (a point has f = s) lies
+                # inside when a < b, s < b and f > a. Every record counts, the endpoints' own included.
+                a = value(r['from'], r.get('from_point', 'start'))
+                wanted = set(r['concept']) if isinstance(r['concept'], list) else {r['concept']}
+                if a < b and any(wanted & e['concepts'] and t[e['sv']] < b and t[e['fv']] > a for e in self.events):
                     return False
             else:
                 a, end = value(r['from'], 'start'), t[bound[r['from']]['fv']]

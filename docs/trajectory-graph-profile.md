@@ -136,6 +136,29 @@ world.
   in a request that reads an end, is `RESERVED_CONCEPT_PREFIX`; more than 8 absences is `TOO_MANY_ABSENCES`.
 - **The profile stays `trajectory-graph-1.0`.** A query without an absence is unchanged, byte for byte, and the versioned
   contract is the served schema's `x-api-version` 1.3.0.
+- **Decision procedure.** Absences are not compiled into the kernel's constraints (`compile_absences`): arc consistency,
+  the forest test, the point programme and the hull never see them, which is sound because each over-approximates the
+  bindings and an absence only removes bindings. The forest shortcuts are skipped for a query with an absence.
+  - *Exact:* per absence whose ends a binding binds, and per record of X, the network of the binding, the record's own
+    two variables and {f < t, s < t, e > f} (with the order facts that apply, in D31's and D35's exact phases) must be
+    infeasible: one network check per record, spending no budget.
+  - *Possible:* some network holds the binding, the positive relations and, per absence, the empty period or every record
+    of X placed before (e ≤ f) or after (s ≥ t) the period. A record every world puts before f's earliest value or after
+    t's latest is dropped first. A record is *independent* when the components of its two variables hold no variable of
+    the binding and no other record of X; for those the records placed before form a prefix by earliest end, so there are
+    at most k + 1 boxes of two unary bounds each. The others are branched on, before or after. With several absences each
+    one's ways to hold are checked alone first, and only the survivors enter the product. Every check spends one step of
+    the search budget; a spent budget leaves the result `unresolved` (`SEARCH_BUDGET_EXHAUSTED`), never `none`. The
+    witness is read from the network that proved the absences.
+  - *The order rule:* a `first`/`last` step whose family holds a record of X is coupled (not safe); a step an absence
+    reads at its end is end-read for D30's safety and D31's cover; and D35's split is refused when a split step's family
+    holds a record of X, so such a set stays undecided rather than being split without the records' order. The envelope
+    stays sound: every real world embeds in the envelope's model with the records at their own times, and the record set
+    does not depend on the binding.
+  - *Three drops, each an identity:* an absence an `after` of the request forces empty (from Q to P beside an `after`
+    from P to Q with the same points and `min` ≥ 0); an absence from `START` to a `first` step at its start, of the step's
+    own concept, when the step has no duration and no relation reads its end; and, per patient, an absence that reads no
+    end and whose X has no record in that patient (the patient takes the twin's path exactly, `live_prepared`).
 
 ## Decision procedure
 
