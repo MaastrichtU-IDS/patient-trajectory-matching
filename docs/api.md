@@ -109,6 +109,31 @@ inside the exposure, plus a grace) and is not Allen's. A minimum overlap is not 
 course's end can be at its start, so "A meets C" with A and C both "an anti-seizure drug" is `possible` for every patient with
 one ongoing course. Use two different medicines for a switch.
 
+## Absences (1.3.0)
+
+A relation may say that something was **not recorded** between two points (roadmap W6):
+`{"id": "n", "kind": "absent", "from": "A", "to": "B", "concept": "antiseizure"}` reads "no anti-seizure medicine recorded
+between A and B". It is never "X did not happen". Both `match_events` and `match` accept it; a request without one is
+unchanged, byte for byte.
+
+- **The period.** `from` and `to` are steps or the anchors `START` and `END` (both anchors: "no X in the window"), with W5's
+  points: `from_point: "end"` starts the period at A's stop, and makes A bind only events with an end.
+- **What counts as recorded between.** A record of X lies inside when it overlaps the open period: it starts before the
+  period ends and ends after the period starts. A course that started before the period and is still running counts. A
+  record at the same instant as an endpoint does not; on a day grid a same-day record makes the answer `possible`. Every
+  record of X counts, including the records bound to the endpoints. An empty period (B not after A) holds nothing.
+- **Certainty.** `exact` when no choice of the patient's times puts a record of X inside; `possible` when some choice
+  keeps every record out. An ongoing course's end is any time after its start, so an absence over a period after it began is
+  at best `possible`. A spent search budget is `unresolved` (`SEARCH_BUDGET_EXHAUSTED`), never `none`.
+- **No bounds.** An absence has no `min`, `max` or `grace`, and no relaxation reaches it. "No X within N days after A" is
+  not in 1.3.0.
+- **Partial matches** keep an absence only with both its ends, so a patient whose only miss is a record of X in the period
+  matches n − 1 of n steps.
+
+The store answers it over the records it holds: where no source that records X observed the period, the answer is given as
+usual and flagged "no source recording X observed this period"; where records of X were left out of the source and could
+lie in the period, the result is undecided.
+
 ## The store's clock
 
 The converter (`demos/mockups/store_parity.py`) is not public, so `match` takes this form:

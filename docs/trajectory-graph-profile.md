@@ -15,7 +15,7 @@ The trajectory mockup is one caller. `demos/mockups/server.py` exposes `POST /ap
 | Field | Meaning |
 |---|---|
 | `steps` | `{id, concept, occurrence, duration}`. An event can bind a step if it lists the concept. A step's concept is one concept, or a list of 2-64 distinct alternatives (W4): an event can then bind the step if it lists any of them, an event listing two is one candidate, and `first` and `last` range over the union. The order of the alternatives changes no result. In a query with a list, a string concept beginning `any-of:` (a step's, an alternative or a widening) is refused `RESERVED_CONCEPT_PREFIX`, and an event already listing an alternatives name is refused `ALTERNATIVES_NAME_COLLISION`. A widening replaces the alternatives with one concept. The profile stays `trajectory-graph-1.0`: a query without a list is unchanged, and the versioned contract is the served schema's `x-api-version` 1.2.0 (1.1.0 added the list). `occurrence` is `any` (default), `first` or `last`: the first or last start among the matching events (see [First and last](#first-and-last-d30)). `duration` (W5) is `{min, max}` in whole grid units, at least one bound, `min` ≥ 0 and `min` ≤ `max`: end(step) − start(step) ∈ [`min`, `max`]; anything else is refused `INVALID_DURATION` (see [End points and durations](#end-points-and-durations-w5)). A step whose end is read may not carry a condition entry in the execution store (`END_ON_CONDITIONED_STEP`) |
-| `relations` | `after`: value(`to`, `to_point`) − value(`from`, `from_point`) ∈ [`min`, `max`]; either bound may be absent, and either side may be the anchor `START` or `END`. A point is `"start"` (the default) or `"end"` (W5); `"end"` on an anchor is refused `POINT_ON_ANCHOR`, any other value `INVALID_RELATION_POINT`. "Before", "meets" and "after it stopped" are `after` from an end, not new kinds. `during`: start(`to`) ≥ start(`from`) and start(`to`) − end(`from`) ≤ `grace`; `from` must be a step |
+| `relations` | `after`: value(`to`, `to_point`) − value(`from`, `from_point`) ∈ [`min`, `max`]; either bound may be absent, and either side may be the anchor `START` or `END`. A point is `"start"` (the default) or `"end"` (W5); `"end"` on an anchor is refused `POINT_ON_ANCHOR`, any other value `INVALID_RELATION_POINT`. "Before", "meets" and "after it stopped" are `after` from an end, not new kinds. `during`: start(`to`) ≥ start(`from`) and start(`to`) − end(`from`) ≤ `grace`; `from` must be a step. `absent` (W6): no record of `concept` (a string, or a W4 list) lies inside the open period between value(`from`, `from_point`) and value(`to`, `to_point`); either side may be a step or an anchor, both anchors included, and it has no bounds (see [Absences](#absences-w6)) |
 | `scope` | `any`, `from_start` (every step starts at or after `START`), `within` (between `START` and `END`) or `after` (at or after `END`) |
 | `relaxations` | `widen_concept` (a step's concept replaced, e.g. by its parent), `extend_max` (an `after` relation's maximum raised) or `extend_grace` (a `during` grace raised), each with a non-negative `cost` |
 | `budget` | The largest total relaxation cost tried |
@@ -105,6 +105,38 @@ Relaxation sets are tried in order of total cost, then size, then identifier, wi
 - **Decision procedure.** A duration is a one-step constraint naming no anchor: the pairwise kernel's unary closed form is not used for such a step, and it never reaches the point programme, which runs only when every candidate is a point, since an end-read step binds no point. Every other part (the hull check, feasibility, certainty, the order facts and the split) is written over constraint terms and reads ends as it reads starts.
 - **The profile stays `trajectory-graph-1.0`.** A query without W5's keys is unchanged, and the versioned contract is the served schema's `x-api-version` 1.2.0.
 
+### Absences (W6)
+
+*Added 2026-12 (W6).* A relation of kind `absent`, `{id, kind: "absent", from, to, concept, from_point?, to_point?}`,
+reads "no X recorded between A and B", never "X did not happen": it speaks of the records the patient has, not of the
+world.
+
+- **The period.** Let f = value(`from`, `from_point`) and t = value(`to`, `to_point`), each a step's start or end (W5's
+  points) or an anchor's value. Either side may be `START` or `END`, and both may be ("no X in the window"); `from` and
+  `to` differ. An `"end"` point makes its step end-read, with W5's restriction (it binds only events with an end).
+- **Inside.** A record of X with start s and end e (a point has e = s) lies inside when f < t, s < t and e > f, on the
+  integer grid: it overlaps the open period. The absence holds in a choice of times when no record of X lies inside.
+  - Every record of X counts, the records bound to the period's own endpoints included, so the set of records does not
+    depend on the binding ("no valproate between the start of valproate and a seizure" fails for any continuing course).
+  - A record at an endpoint's instant is not inside; on a day grid a same-day record makes the absence `possible`, not
+    `exact`.
+  - A record that started before the period and is still running overlaps it. An ongoing exposure ends any time after its
+    start, so it makes the absence at best `possible`.
+  - An empty period (t ≤ f) holds no record: the absence holds. It orders nothing; the request's `after` relations order
+    the endpoints.
+- **Records of X** are the patient's events carrying the concept (through the closure, as for a step; a list matches any
+  of its alternatives). The synthetic points the order rule adds are never records of X.
+- **Exact and possible keep their meaning.** A binding is exact when every choice of times the patient's network allows
+  satisfies the positive relations and every absence; possible when some choice does. An absence never adds a binding: a
+  request with absences is never better than the same request without them (its *twin*).
+- **Not relaxed.** No relaxation narrows, widens or drops an absence: `extend_max` and `extend_grace` naming one are
+  `UNKNOWN_RELAXATION_RELATION`. A partial match keeps an absence exactly when it keeps both its ends.
+- **Refusals.** A key other than the seven is `INVALID_RELATION_FIELDS` (so `min`, `max` and `grace` are refused); a
+  missing or malformed concept is `INVALID_CONCEPT`; a concept beginning `any-of:` in a request with a list, or `with-end:`
+  in a request that reads an end, is `RESERVED_CONCEPT_PREFIX`; more than 8 absences is `TOO_MANY_ABSENCES`.
+- **The profile stays `trajectory-graph-1.0`.** A query without an absence is unchanged, byte for byte, and the versioned
+  contract is the served schema's `x-api-version` 1.3.0.
+
 ## Decision procedure
 
 | Question | Trajectory shape | Method | Cost per patient |
@@ -150,7 +182,8 @@ The reference enumerates every binding. It shares no decision code with the engi
 
 - An adapter from SULO claims or the execution store. The SULO adapter is a separate module: see [trajectory-graph SULO adapter](trajectory-graph-sulo-adapter.md).
 - Event-count steps and measurement conditions; callers supply them as derived concepts or events. The [execution store](execution-store.md#value-conditions-d28) does this for value conditions (D28): it compiles each condition on a step into a per-query tag concept, which the events satisfying the condition list, and a value relaxation into a `widen_concept` to a wider tag. The engine and this profile are unchanged by it, and a tag is a concept like any other here.
-- Distinct events across steps, disjunctive relations, nested "while taking" and absence (engine design §7.3).
+- Distinct events across steps, disjunctive relations and nested "while taking" (engine design §7.3). Absence is a
+  relation since W6 ([Absences](#absences-w6)); "no X within N days after A" is not in it.
 - Clocks: every time is on one comparable grid.
 
 ```sh
