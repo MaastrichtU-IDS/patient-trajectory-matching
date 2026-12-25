@@ -460,8 +460,17 @@ function feasibleWith(D, extras) {
 
 // The absences with a record in this patient: [{e, k, recs}]. An absence with no record holds in every world and is left out
 // (the engine's twin path); an absence whose end is not bound (a step left out) is not read.
+// An absence the request forces empty (the engine's `forced_empty`, S5 iv): from P to Q, with an "after" from Q to P at the
+// same points and a least gap of 0 or more. In every world where the request holds the period is empty and holds nothing, so
+// dropping it is an identity (the page never lowers a least gap in a relaxation).
+function forcedEmpty(def) {
+  const side = (e, s) => isAnchor(e[s]) ? null : edgePoint(e, s);
+  const forced = new Set(def.edges.filter(e => e.rel === 'after' && finite(e.min) && +e.min >= 0).map(e => [e.to, side(e, 'to'), e.from, side(e, 'from')].join('|')));
+  return new Set(absenceEdges(def).filter(({e}) => forced.has([e.from, side(e, 'from'), e.to, side(e, 'to')].join('|'))).map(({k}) => k));
+}
 function absencesOf(view, def, win, stepIds) {
-  return absenceEdges(def).filter(({e}) => (isAnchor(e.from) || stepIds.has(e.from)) && (isAnchor(e.to) || stepIds.has(e.to)))
+  const vacuous = forcedEmpty(def);
+  return absenceEdges(def).filter(({e, k}) => !vacuous.has(k) && (isAnchor(e.from) || stepIds.has(e.from)) && (isAnchor(e.to) || stepIds.has(e.to)))
     .map(({e, k}) => ({e, k, recs: candidates(view, absenceItem(e), new Set(), win)})).filter(a => a.recs.length);
 }
 
@@ -876,6 +885,7 @@ const STORE_REFUSAL = {
   INDEX_END_UNSUPPORTED: 'the store places an index period by an event\'s start, not by a stop or a duration',
   // W6: "not recorded" (never "did not happen"); `analyse` refuses these first.
   ABSENCE_ON_CONDITIONED_STEP: 'the store reads "not recorded between" only from and to a step with no condition of its own (not a count, an Nth occurrence, a measurement or a gene)',
+  ABSENCE_CONCEPT_UNSUPPORTED: 'only a finding, a diagnosis or a medicine can be "not recorded", not a gene or a measurement',
   TOO_MANY_ABSENCES: () => `this server allows at most ${ABSENCES_HOSTED} "not recorded" constraints in a query`,
   INDEX_WINDOW_ABSENCE_UNSUPPORTED: 'a "not recorded" constraint cannot start or end at the window\'s edge when the window is set from an event',
   INVALID_DURATION: 'a duration needs a shortest at most the longest, neither below 0',

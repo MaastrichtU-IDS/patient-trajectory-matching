@@ -131,6 +131,11 @@ function storeRefusals(def, freeText, options = {}) {
   // W6 (defensive: `analyse` refuses these first; the store and the server refuse them too).
   const absences = storeAbsences(def);
   if (absences.length > storeAbsenceCap()) throw new StoreRefusal('TOO_MANY_ABSENCES');
+  // The page reads X from findings, diagnoses and medicines only (a gene or a measurement has no period to lie in): a route difference.
+  for (const {e} of absences) {
+    const x = [e.concept, ...(e.or || [])].filter(Boolean).find(c => !ABSENCE_KINDS.includes(state.concepts[c]?.kind));
+    if (x) throw new StoreRefusal('ABSENCE_CONCEPT_UNSUPPORTED', x);
+  }
   for (const {e} of absences) for (const id of [e.from, e.to]) {
     const end = def.nodes.find(n => n.id === id);
     if (end && storeConditioned(end)) throw new StoreRefusal('ABSENCE_ON_CONDITIONED_STEP', id);

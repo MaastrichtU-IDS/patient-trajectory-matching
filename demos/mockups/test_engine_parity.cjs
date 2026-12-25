@@ -162,6 +162,15 @@ if (W6_ENGINE) {
     return n;
   })()`, context);
   assert.ok(changed >= 6, `the absence changes some patient's answer on only ${changed} of ${names.length} trajectories`);
+  // The hand-built cases (w6_cases.cjs: a bound step as a record, a record shared by two absences, a stop as an end, the unary
+  // filter, a staircase), written as the page's engine route writes a request (`any` steps, X's records as events), must be
+  // answered as worked by hand: the same answers the page's own decision gives (test_absence_page.cjs).
+  const {CASES, engineBody} = require('./w6_cases.cjs');
+  for (const [name, c] of Object.entries(CASES)) {
+    const answer = post(engineBody(c)), r = (answer.results || answer).find(x => x.patient_id === 'p');
+    assert.equal(r.status, c.status, `${name}: the engine says ${r.status}, worked by hand ${c.status}`);
+  }
+  console.log(`W6 hand-built cases: ${Object.keys(CASES).length}, the engine answers each as worked by hand.`);
   console.log(`W6 absences: ${names.length} trajectories, ${hit.length} with matches, ${changed} where the absence changes an answer; engine and page agree on each.`);
 } else console.log('W6 absences: SKIPPED, the engine has no `absences` (needs feature/w6-absence; run after the rebase).');
 

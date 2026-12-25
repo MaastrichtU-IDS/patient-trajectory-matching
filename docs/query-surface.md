@@ -441,8 +441,14 @@ column of every row is named.
   recorded ranges allow. Possible: the empty period, or a staircase over the records that share no variable with the binding or
   another record of X (the engine's independence rule, B2), branching over the others, after dropping every record no world
   puts inside; each possible-phase check spends one step of the page's search budget, so a spent budget is "search stopped",
-  never "no match". The page has no first/last order rule, so the engine's coupling, end-read and split-gate rules have no
-  counterpart in it (the declared `occurrence-envelope` cause). `analyse` leaves an absence out of the cycle test, the shape
+  never "no match". The page picks one candidate for a `first` or `last` step before it matches
+  (`pickOccurrence`, by the best estimate of the start) and sends the engine `any` steps over those candidates, so it has no D30
+  order rule and no D35 split: the engine's coupling (`_ABSENT_COUPLES`), end-read (B1, `during_from`) and split-gate rules have
+  no counterpart in it, and a `first` step's candidate is a real event with its own end range, never an envelope point (the
+  declared `occurrence-envelope` cause). The one drop that is an identity everywhere is on the page: an absence from P to Q
+  beside an `after` from Q to P at the same points, a least gap of 0 or more (`forcedEmpty`); an absence with no record in the
+  patient is left out. The first-own drop is not, since the page's `first` is a best estimate and a later record may start
+  before it. `analyse` leaves an absence out of the cycle test, the shape
   and the order. The same candidates go to the engine as events named for the absence, and the translator
   (`store_request.js`) writes the relation with X itself. NO for an endpoint that is a count, an Nth beyond the first, a
   measurement or a gene (`analyse`, named ABSENCE_ON_CONDITIONED_STEP as the store's), for an absence of a gene or a
@@ -548,6 +554,10 @@ period that starts after its start, so the store gives at best `possible` where 
 last contact or later, can say `none`. `absence-dispensings`: the store reads each dispensing as a point record of X, while
 the page folds dispensings into courses, so a dispensing outside any course can lie in a period on one route and not the
 other.
+
+The page also refuses an absence of a gene or a measurement (`ABSENCE_CONCEPT_UNSUPPORTED`, a translator and page code, not a
+server code): neither has a period to lie in, and the server would read a concept with no records as "nothing recorded". It is
+a refusal, not a cause: no patient gets two answers. `REFUSALS` in `test_store_parity.cjs` holds both rows.
 
 ## 7. Other profiles, side by side
 

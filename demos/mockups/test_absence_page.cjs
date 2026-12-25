@@ -68,6 +68,7 @@ const summary = page.run(`(() => {
     };
     return {exact: false, feasible: consistent({vars, cons}) && go(0, -1, [])};
   };
+  globalThis.__oracle = oracle;
   const result = {cases: 0, exact: 0, possible: 0, impossible: 0, linked: 0, shared: 0, stopped: 0, disagreements: []};
   const win = {start: 0, end: 200};
   const def = rand => {
@@ -117,6 +118,62 @@ assert.ok(summary.exact >= 50 && summary.possible >= 300 && summary.impossible >
 assert.ok(summary.linked >= 200 && summary.shared >= 100, `too few cases with shared variables: ${JSON.stringify(summary)}`);
 assert.ok(summary.stopped >= 100, `a one-check budget stopped only ${summary.stopped} times`);
 console.log(`Absence matcher: ${summary.cases} random cases (${summary.exact} exact, ${summary.possible} possible, ${summary.impossible} no binding; ${summary.linked} with the binding's own events as records, ${summary.shared} with a record shared by two absences) equal the unshortcut oracle; a budget of one check stopped ${summary.stopped} times and never read a stop as a result.`);
+
+/* The hand-built cases (w6_cases.cjs): each is the smallest case one planted bug gets wrong. The page's decision must equal the
+   case's worked answer and the oracle's, and where a case pins the number of checks (the unary filter's two halves are an
+   identity on the answer, so only the count shows them), the possible phase must spend exactly that many. */
+const {CASES} = require('./w6_cases.cjs');
+page.context.__CASES = JSON.parse(JSON.stringify(CASES));
+const hand = page.run(`(() => {
+  const out = {};
+  for (const [name, c] of Object.entries(__CASES)) {
+    const objs = {};
+    const cand = (id, o) => objs[id] = {e: o.e, l: o.l, fe: o.point ? o.e : o.fe, fl: o.point ? o.l : (o.fl ?? Infinity), point: !!o.point, item: {id}, what: 'x'};
+    for (const [id, o] of Object.entries(c.steps)) cand(id, o);
+    for (const [id, o] of Object.entries(c.records)) cand(id, o);
+    const win = {start: 0, end: c.end || 200}, bind = new Map(Object.keys(c.steps).map(id => [id, objs[id]]));
+    const def = {...defaultDef(), nodes: Object.keys(c.steps).map(id => ({id, concept: 'seizure', occ: 'any'})), edges: c.edges.map(e => ({unit: 'day', max: null, ...e}))};
+    const abs = absenceEdges(def).map(({e, k}) => ({e, k, recs: e.recs.map(id => objs[id])}));
+    const comp = compile(def, win, bind, new Set());
+    let spent = 0;
+    const d = absenceDecision(comp, bind, abs, () => { spent += 1; return true; });
+    const status = !consistent(comp) ? 'none' : d.stopped ? 'stopped' : !d.feasible && !d.exact ? 'none' : certainAll(comp) && d.exact ? 'exact' : 'possible';
+    const o = __oracle(def, win, bind, abs), want = !consistent(comp) ? 'none' : !o.feasible && !o.exact ? 'none' : o.exact && certainAll(comp) ? 'exact' : 'possible';
+    out[name] = {status, oracle: want, spent: d.exact ? 0 : spent};
+  }
+  return out;
+})()`);
+for (const [name, c] of Object.entries(CASES)) {
+  assert.equal(hand[name].status, c.status, `${name}: the page says ${hand[name].status}, worked by hand ${c.status}`);
+  assert.equal(hand[name].oracle, c.status, `${name}: the oracle says ${hand[name].oracle}, worked by hand ${c.status}`);
+  if (c.spends !== undefined) assert.equal(hand[name].spent, c.spends, `${name}: the possible phase spent ${hand[name].spent} checks, worked by hand ${c.spends}`);
+}
+console.log(`Absence matcher, ${Object.keys(CASES).length} hand-built cases (a bound step as a record, a record shared by two absences, a stop as an end, the unary filter's two halves by their check count, a staircase) equal the hand-worked answers and the oracle.`);
+
+// forced empty (S5 iv): an absence from P to Q beside an `after` from Q to P at the same points and a least gap of 0 or more
+// holds nothing in any world the request allows, and is dropped, as the engine drops it. Nothing else is.
+const forced = page.run(`(() => {
+  const d = (edges) => ({...defaultDef(), nodes: [{id: 'A', concept: 'seizure'}, {id: 'B', concept: 'status_epilepticus'}], edges});
+  const none = (from, to, extra) => ({from, to, rel: 'absent', concept: 'antiseizure', ...extra});
+  const after = (from, to, extra) => ({from, to, rel: 'after', min: 0, max: '', unit: 'day', ...extra});
+  const f = edges => [...forcedEmpty(d(edges))];
+  return {
+    backwards: f([after('A', 'B'), none('B', 'A')]), forwards: f([after('A', 'B'), none('A', 'B')]), none: f([none('A', 'B')]),
+    negative: f([after('A', 'B', {min: -3}), none('B', 'A')]), blank: f([after('A', 'B', {min: ''}), none('B', 'A')]),
+    pointDiffers: f([after('A', 'B', {fromPoint: 'end'}), none('B', 'A')]), pointMatches: f([after('A', 'B', {fromPoint: 'end'}), none('B', 'A', {toPoint: 'end'})]),
+    anchors: f([after('START', 'A'), none('A', 'START')]), second: f([after('A', 'B'), none('A', 'B'), none('B', 'A')])};
+})()`);
+assert.deepEqual(forced, {backwards: [0 + 1], forwards: [], none: [], negative: [], blank: [], pointDiffers: [], pointMatches: [1], anchors: [1], second: [2]});
+const kept = page.run(`(() => {
+  const mk = edges => ({...defaultDef(), window: {start: {kind: 'birth'}, end: {kind: 'age', amount: 4, unit: 'year'}}, nodes: [{id: 'A', concept: 'seizure', occ: 'first'}, {id: 'B', concept: 'status_epilepticus'}], edges});
+  const after = {from: 'A', to: 'B', rel: 'after', min: 0, max: '', unit: 'day'};
+  const count = def => [...state.patients.keys()].reduce((n, pid) => { const view = evidenceFor(pid), win = windowFor(view, {freeText: state.freeText, knownByIndex: false, window: def.window});
+    return n + (win.reason ? 0 : absencesOf(view, def, win, new Set(['A', 'B'])).length); }, 0);
+  return {forwards: count(mk([after, {from: 'A', to: 'B', rel: 'absent', concept: 'antiseizure'}])), backwards: count(mk([after, {from: 'B', to: 'A', rel: 'absent', concept: 'antiseizure'}]))};
+})()`);
+assert.ok(kept.forwards > 0, 'no patient has a record of anti-seizure medicine: the check would be vacuous');
+assert.equal(kept.backwards, 0, 'an absence forced empty by an "after" is still read');
+console.log('Absence matcher: the forced-empty drop takes exactly the absence an "after" from its end to its start forces empty.');
 
 /* The matcher end to end: an absence only removes bindings (never a better status than the same definition without it), and
    an absence with no record anywhere is the twin. */
