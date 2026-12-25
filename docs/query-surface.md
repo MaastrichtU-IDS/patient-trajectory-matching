@@ -423,8 +423,8 @@ column of every row is named.
   records of X beside the steps' events (`es.load_concepts`, `es:3101`), never as candidates, coverage or pruning terms, and Option F's
   derived loaders do the same. An end of the absence that is a step with a condition entry (a value, a count, a rise or fall,
   a gene, an Nth occurrence) is ABSENCE_ON_CONDITIONED_STEP, refused where END_ON_CONDITIONED_STEP is (`es:1659-1666`, `es.refuse_absences`, run beside `es.refuse_end_points`, `es:1645`). A record of X left out of the source that could lie in the period withdraws a decided
-  answer to `unresolved`, reason ABSENCE_EXCLUDED_RECORDS (`es.apply_absence_rules`, `es:3254`), and every result with an absence
-  lists in `absence_unobserved` (`es:3328`) the absences whose period no source recording X observed. The reference store, the prepared
+  answer to `unresolved`, reason ABSENCE_EXCLUDED_RECORDS (`es.apply_absence_rules`, `es:3259`), and every result with an absence
+  lists in `absence_unobserved` (`es:3333`) the absences whose period no source recording X observed. The reference store, the prepared
   reference and the SULO route refuse an absence, ABSENCE_UNSUPPORTED (`execution_store_reference.py:439-445`, `trajectory_graph_sulo.py:397-401`).
 - CNT: the post-pass builds the routed module's `Request` from the compiled query; a count on an end of the absence is
   refused as in B (the count step is an endpoint with a condition entry).
