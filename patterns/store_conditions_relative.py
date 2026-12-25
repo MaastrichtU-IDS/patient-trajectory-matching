@@ -723,8 +723,9 @@ def _derived_chunk(store, request, idxs, pids, windows, linked):
     """Each candidate's `Derived` (D32), from its loaded events: the request's plain concepts and value tags, the
     concepts and value tags its derived tags count included; with a relative condition (D33), its readings too."""
     tags = request.used
-    events = (es._load_events(store, idxs, request.load, linked, tags, alternatives=request.alternatives) if tags
-              else es._load_events(store, idxs, request.load, linked, alternatives=request.alternatives))
+    load = es.load_concepts(request.query, request.load, request.alternatives)  # W6 (option F): records of X too
+    events = (es._load_events(store, idxs, load, linked, tags, alternatives=request.alternatives) if tags
+              else es._load_events(store, idxs, load, linked, alternatives=request.alternatives))
     mentions = es._mentions(store, idxs)
     readings = _readings(store, idxs, request) if request.relative else {}
     return [(idx, derive_patient(request, pid, w, events.get(idx, []), mentions.get(idx, set()), readings.get(idx)))

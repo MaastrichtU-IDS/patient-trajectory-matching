@@ -2340,14 +2340,19 @@ def _coupled_steps(pq, request, derived):
     return out
 
 
+_LIVE_PREPARED = True  # W6 (N1): False only for the plant `dead_drop_bypassed_coupled`
+
+
 def _coupled_match(pq, patient, coupled):
     """`trajectory_graph.match_prepared` for a patient whose Nth steps are coupled in some set (D32): a set in which a
     coupled step's result would be `possible` is undecided, as D30 leaves a set an uncertain `first` or `last` step
     makes undecided, with reason OCCURRENCE_TIME_COUPLED (its binding beside an unresolved status, or the set passed
     over with note RELAXATION_OCCURRENCE_COUPLED or CHEAPER_RELAXATION_OCCURRENCE_COUPLED). Everything else is the
     engine's own `match_prepared`, line for line."""
-    query, budget = pq.query, pq.budget
     times = tg.patient_times(patient, True)
+    if _LIVE_PREPARED:  # W6 (N1): the per-patient drop of absences whose X has no record, as `match_prepared` takes it
+        pq = tg.live_prepared(pq, times)
+    query, budget = pq.query, pq.budget
     pid = patient['patient_id']
 
     def decide(chosen):
@@ -3537,8 +3542,9 @@ def _derived_chunk(store, request, idxs, pids, windows, linked):
     """Each candidate's `Derived` (D32), from its loaded events: the request's plain concepts and value tags, the
     concepts and value tags its derived tags count included."""
     tags = request.used
-    events = (_load_events(store, idxs, request.load, linked, tags, alternatives=request.alternatives) if tags
-              else _load_events(store, idxs, request.load, linked, alternatives=request.alternatives))
+    load = load_concepts(request.query, request.load, request.alternatives)  # W6 (option F): records of X too
+    events = (_load_events(store, idxs, load, linked, tags, alternatives=request.alternatives) if tags
+              else _load_events(store, idxs, load, linked, alternatives=request.alternatives))
     mentions = _mentions(store, idxs)
     return [(idx, derive_patient(request, pid, w, events.get(idx, []), mentions.get(idx, set())))
             for idx, pid, w in zip(idxs, pids, windows)]

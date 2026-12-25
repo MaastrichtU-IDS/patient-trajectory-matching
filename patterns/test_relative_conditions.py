@@ -777,7 +777,7 @@ class ModuleBoundaryTests(unittest.TestCase):
         '_derived_patients': 'f444d69aa9d174f998bb001615eccfcfdb2992bdbb3551e60257cfc7764501b9',
         '_candidates': '959387c8e7b86c7909274ec512a43af94860f78538ec0acf1b3e978e5172c72e',
         'candidates': 'ed584a60b73bfd0ab138384a73169a0ea14aa47ec4ae9f20a18604359174b9e5',
-        '_derived_chunk': '1ab9ba853ad5d36ff41924daa39d29386b9248342364c7ce25c6ffa0d3b02e9d',
+        '_derived_chunk': '5de85406ce2f69e93fb334acfa6588f5308991130c815fadbb83609a9f01eb38',
         '_match_derived_chunk': '589a7b43bdeb3d2c85d6eca4e6bb75882b907a7f6591b0d2c348efe2cc460524',
         '_derived_reach': '393169041aab5a3a4389124d01f5763356052f63a828807105083a26b766e92b',
         'match_context': '5faca00138cf59b4a6a1a63b6d1bcfe499839de0338c32d9c652f7f2b01d5c04',

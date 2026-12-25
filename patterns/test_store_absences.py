@@ -365,6 +365,103 @@ class HeaderAndGateTests(unittest.TestCase):
                                            'excluded_course_start_only', 'flag_by_window', 'flag_by_step_sources'})
 
 
+def nth(q, profile=es.CONDITIONS_PROFILE_1_1, **extra):
+    """`q` with a step C, the first seizure as an Nth occurrence (a derived step, D32), after which B lies; the request's
+    conditions. C binds A's own event, so C is coupled (`_coupled_steps`) and is answered by `_coupled_match`."""
+    out = {**q, 'steps': [*q['steps'], {'id': 'C', 'concept': 'seizure'}],
+           'relations': [*q['relations'], {'id': 'c', 'kind': 'after', 'from': 'C', 'to': 'B', 'min': 0}]}
+    return out, {'profile': profile, 'steps': {'C': {'occurrence': {'nth': 1}}}, **extra}
+
+
+class DerivedTests(unittest.TestCase):
+    """Option F: the derived routes (`_derived_chunk` of the store, the relative and the coded modules, and the coded
+    module's `derived_inputs`, which the gene module shares) load the records of X, and `_coupled_match` takes the
+    per-patient drop (`trajectory_graph.live_prepared`) as `match_prepared` does."""
+
+    ROUTES = (('1.1', es.CONDITIONS_PROFILE_1_1, {}), ('1.2', rc.CONDITIONS_PROFILE_1_2, {}),
+              ('1.3', cc.CONDITIONS_PROFILE_1_3, {'exclude_kinds': ['mention']}))
+
+    def test_every_derived_route_answers_the_absence_as_the_plain_request(self):
+        plain = {False: answer(query()), True: answer(query(), CODED)}
+        for label, profile, extra in self.ROUTES:
+            q, conditions = nth(query(), profile, **extra)
+            got = answer(q, conditions)
+            want = plain[bool(extra)]
+            for pid in got:
+                # D32: a coupled Nth step's `possible` is undecided (P4's ongoing course), as without an absence
+                expected = (('unresolved', 'OCCURRENCE_TIME_COUPLED') if want[pid]['status'] == 'possible'
+                            else (want[pid]['status'], want[pid].get('reason')))
+                with self.subTest(route=label, pid=pid):
+                    self.assertEqual((got[pid]['status'], got[pid].get('reason')), expected)
+            self.assertEqual((got['P1']['status'], got['P2']['status'], got['P5']['reason']),
+                             ('exact', 'none', 'ABSENCE_EXCLUDED_RECORDS'), label)
+            self.assertEqual(got['P8']['status'], 'exact' if extra else 'none', label)  # a letter mention, coded only
+
+    def test_without_the_derived_loads_records_of_x_go_unseen(self):
+        # The bypass: the derived loaders read `request.load` alone (P2's valproate dispensing in the period unread).
+        q, conditions = nth(query())
+        with patch.object(es, 'load_concepts', side_effect=lambda query, per_step, alternatives=None: per_step):
+            self.assertEqual(answer(q, conditions)['P2']['status'], 'exact')
+        self.assertEqual(answer(q, conditions)['P2']['status'], 'none')
+
+    def test_the_coupled_match_takes_the_per_patient_drop(self):
+        calls = []
+        live = tg.live_prepared
+
+        def spy(pq, times):
+            out = live(pq, times)
+            calls.append((pq.absent, out.absent))
+            return out
+        q, conditions = nth(query('carbamazepine'))  # no patient has a record of carbamazepine: dead everywhere
+        twin_q, _ = nth(twin(query('carbamazepine')))
+        with patch.object(tg, 'live_prepared', spy), patch.object(tg, 'match_prepared',
+                                                                  side_effect=AssertionError('not coupled')):
+            got = sc.match(_STATE['store'], q, _STATE['windows'], conditions=conditions)
+        self.assertTrue(calls)
+        self.assertTrue(all(before and not after for before, after in calls))
+        base = sc.match(_STATE['store'], twin_q, _STATE['windows'], conditions=conditions)
+        for a, b in zip(got['results'], base['results']):
+            if a['status'] in ('exact', 'possible', 'none'):
+                self.assertEqual({k: v for k, v in a.items() if k != 'absence_unobserved'}, b, a['patient_id'])
+        with patch.object(es, '_LIVE_PREPARED', False), patch.object(tg, 'live_prepared', spy):
+            calls.clear()
+            sc.match(_STATE['store'], q, _STATE['windows'], conditions=conditions)
+            self.assertEqual(calls, [])
+
+    def test_the_counts_post_pass_strips_and_reapplies_the_absence_marks(self):
+        from . import store_conditions_counts as counts
+        v1 = {'patient_id': 'P5', 'status': 'unresolved', 'reason': 'STEP_CONDITION_UNCERTAIN',
+              'relaxed_match': {'certainty': 'possible', 'binding': {'A': 'a'}}, 'complete': False}
+        marked = {'patient_id': 'P5', 'status': 'unresolved', 'reason': 'STEP_CONDITION_UNCERTAIN',
+                  'relaxed_match': {'certainty': 'possible', 'binding': {'A': 'a'}, 'note': es.MAY_BREAK_ABSENCE},
+                  'excluded_absences': ['n'], 'complete': False, 'absence_unobserved': ['n']}
+        self.assertEqual(json_of(counts.unmarked(marked, v1)), json_of(v1))
+        both = {**marked, 'relaxed_match': {**marked['relaxed_match'], 'note': f'{es.MAY_MAKE_EXACT}; {es.MAY_BREAK_ABSENCE}'}}
+        self.assertEqual(json_of(counts.unmarked(both, v1)), json_of(v1))
+        # The re-application (`_Answering.exclusions`): a refined exact result for P5 is withdrawn as `match` withdraws it.
+        q, conditions = query(), {'profile': es.CONDITIONS_PROFILE_1_1,
+                                  'steps': {'C': {'count': {'at_least': 1, 'within': 'window'}}}}
+        q = {**q, 'steps': [*q['steps'], {'id': 'C', 'concept': 'seizure'}],
+             'relations': [*q['relations'], {'id': 'c', 'kind': 'after', 'from': 'C', 'to': 'B', 'min': 0}]}
+        answering = counts._Answering(q, conditions)
+        idx = next(i for i, pid in _STATE['store'].query('SELECT patient_idx, patient_id FROM patients') if pid == 'P5')
+        windows_by_idx = {idx: _STATE['windows']['P5']}
+        refined = {idx: {'patient_id': 'P5', 'status': 'exact', 'binding': {'A': 'a', 'B': 'b', 'C': 'a'},
+                         'method': 'test', 'complete': True}}
+        derived = {idx: type('D', (), {'points': {}})()}
+        out = answering.exclusions(_STATE['store'], answering.request.query, refined, windows_by_idx, derived, None)
+        self.assertEqual((out[idx]['status'], out[idx]['reason']), ('unresolved', 'ABSENCE_EXCLUDED_RECORDS'))
+        with patch.object(counts, '_D43_DEFECT', 'counts_rerun_drops_absence'):
+            out = answering.exclusions(_STATE['store'], answering.request.query, refined, windows_by_idx, derived, None)
+        self.assertEqual(out[idx]['status'], 'exact')
+        self.assertIn('counts_rerun_drops_absence', counts.DEFECTS)
+
+
+def json_of(r):
+    import json
+    return json.dumps(r)
+
+
 class RefusalTests(unittest.TestCase):
     def test_an_absence_on_a_conditioned_step_is_refused_on_every_route(self):
         q = query()

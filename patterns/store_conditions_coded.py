@@ -172,14 +172,15 @@ def derived_inputs(store, request, idxs, linked, kinds):
     one of `kinds` dropped (`_load_kept`) and its series rows dropped from the readings. With no kinds, exactly that
     function's loads. A hook of the kinds a request leaves out, shared by profile 1.3 and the gene module (the gene
     profile with none, the joint profile with its own; D42)."""
+    alternatives = getattr(request, 'alternatives', {})
+    load = es.load_concepts(request.query, request.load, alternatives)  # W6 (option F): records of X too
     if kinds:
-        events, gone = _load_kept(store, idxs, request.load, linked, request.used, kinds, derived=True,
-                                  alternatives=getattr(request, 'alternatives', {}))
+        events, gone = _load_kept(store, idxs, load, linked, request.used, kinds, derived=True,
+                                  alternatives=alternatives)
     else:
         tags = request.used
-        alternatives = getattr(request, 'alternatives', {})
-        events = (es._load_events(store, idxs, request.load, linked, tags, alternatives=alternatives) if tags
-                  else es._load_events(store, idxs, request.load, linked, alternatives=alternatives))
+        events = (es._load_events(store, idxs, load, linked, tags, alternatives=alternatives) if tags
+                  else es._load_events(store, idxs, load, linked, alternatives=alternatives))
         gone = {}
     mentions = es._mentions(store, idxs)
     readings = rc._readings(store, idxs, request) if request.relative else {}

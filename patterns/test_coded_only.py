@@ -572,7 +572,7 @@ class ModuleBoundaryTests(unittest.TestCase):
         (rc, '_worker_unit'): 'cce875fbde97ad53c0a50f590a1308e24daa4f20e5229e05f0ba923c33ee4074',
         (rc, '_run'): '8cb4044758cf408e05a4060c7867202da8a0184384542d539ade7e36c85b72e8',
         (rc, 'match_context'): '440b9ab9d76c51b58701f3ff9d8f4aac477d09b374cf82657a5342befcdaca93',
-        (rc, '_derived_chunk'): '93bf9dd0897820a8907ad098ee90c736b590ade990adbcb28c1fdfde077f7c45',
+        (rc, '_derived_chunk'): '5498d292f01cdbe83676799947bd289a3020751d019855319d0c5b843970bdf1',
         (es, '_comparability'): 'b16a9f9e578f2ae7f9d6f41a496b1134190d209da26c6ec03ec9b0ee8fcac729',
         (es, '_tag_sources'): 'aa2cc0c94e75ccd2eb5b1c4024fae3928649ee23f67eb65c15fa65d53c0000ba',
     }

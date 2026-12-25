@@ -710,12 +710,21 @@ none of it, and its answer is byte-identical to before W6.
   hi(t)` and `hi >= lo(f)`, the coverage rule's test) is listed in the result's `absence_unobserved`: "no source recording
   X observed this period". The status is unchanged. The recording sources are the route's own: `source_concepts`, or under
   coded only the sources of kept events (`store_conditions_coded._sources`).
+- *Derived steps* (Option F). A request with an Nth or count step on a step no absence names loads the records of X on
+  every derived route as on the plain one: `_derived_chunk` (the store's, the relative module's) and the coded module's
+  `derived_inputs` (both branches; the gene module shares it) read `load_concepts(request.query, request.load, ...)`.
+  `_coupled_match`, which bypasses `match_prepared` for a coupled Nth step (D32), takes the engine's per-patient drop of
+  absences whose X has no record (`trajectory_graph.live_prepared`) as `match_prepared` does. The count post-pass
+  (`store_conditions_counts`) compares an answer with its two-pass result without the absence marks (`unmarked` takes
+  off `excluded_absences`, `absence_unobserved` and the note) and re-applies the rule and the flag to the refined results
+  after D18, with the route's recording sources.
 - *Not on these routes:* the store reference (`execution_store_reference`, `prepared_reference`) and the SULO route refuse
   a request with an absence (`ABSENCE_UNSUPPORTED`): each hands the query to the engine, so its answer would not be
   independent. W6's references are `trajectory_graph_reference` and `trajectory_graph_worlds`.
 - *Tested:* `patterns/test_store_absences.py`, on a crafted store: the store's answer equals the engine's on every record,
   stated and coded; each shape of the rule, the open-ended course, the flag, the header, the refusals, the index rules and
-  the hosted caps; a request without an absence takes none of the W6 paths; each planted defect moves an answer.
+  the hosted caps; the derived routes, the coupled match's drop and the count post-pass's marks; a request without an
+  absence takes none of the W6 paths; each planted defect moves an answer.
 
 ## Match output
 
