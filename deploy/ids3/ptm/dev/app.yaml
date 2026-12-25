@@ -48,8 +48,10 @@ spec:
       containers:
         - name: server
           # PINNED: a version tag AND its digest, never `latest`. Deploy a new build by a reviewed one-line change
-          # here (hosting plan, "The image"). Published from tag mockups-v0.2.8 of the app repo (main 46539b2;
-          # check and publish passed; the tag resolves anonymously to this digest). 0.2.8 (#243, W4): a query step may name
+          # here (hosting plan, "The image"). Published from tag mockups-v0.2.9 of the app repo (main d0b2d23;
+          # check and publish passed; the tag resolves anonymously to this digest). 0.2.9 (#245, W5): a relation may
+          # measure from or to a medicine course's end ("after it stopped") and a step may bound its duration ("lasting");
+          # every request without them is answered as before (ruled on 60,000 cases; API 1.2.0). 0.2.8 (#243, W4): a query step may name
           # alternatives ("or", e.g. on the page's templates), matched as the union of its single forms; every answer without
           # "or" is unchanged (ruled on 20,000 cases). 0.2.7 (#230, D61c): the served store
           # answers from an in-memory copy of its snapshot (about 8 MiB per process), so Graph's partial about halves and
@@ -64,7 +66,7 @@ spec:
           # server's snapshot instead of rebuilding it (D50c); the hosted relation cap counts the user's relations (D50d)
           # and the image copies index_hull/index_simplify, so the page's anchored templates reach the store again
           # (both broken on hosted copies since D52d, 2026-11-21: they were matched in the browser).
-          image: ghcr.io/maastrichtu-ids/patient-trajectory-matching/mockups:0.2.8@sha256:1c172eb1b9a087831d94ad1af82fb1f74c7372da9fddba68726085254a2ef648
+          image: ghcr.io/maastrichtu-ids/patient-trajectory-matching/mockups:0.2.9@sha256:2cb5633a4895f4ecdfe3c24026b06c47defe3cf33faedbde375c9bc600b15984
           imagePullPolicy: IfNotPresent
           ports:
             - { containerPort: 8080, name: http }
@@ -123,6 +125,9 @@ spec:
           # 0.2.8 (W4), measured by the image check: 292 and 291 MiB of address space, 144 and 133 MiB resident, for the
           # workers (298 MiB for the worker started after the kill); the server 219 MiB resident; Graph with "or" and its
           # partial 421-427 ms, not stopped.
+          # 0.2.9 (W5), measured by the image check: 291 and 291 MiB of address space, 145 and 133 MiB resident, for the
+          # workers (290-291 MiB for the workers started after the kills); the server 207 MiB resident; Graph with an end
+          # point and its partial 236-274 ms, Graph with "or" 356-362 ms, not stopped; throttled, 44 partials, none killed.
           # Phase 2: when the volume holds no verified store, the MIMIC-IV demo's store is built in a child process
           # (mimic_demo_fetch.py) at the lowest CPU priority: 858 MiB peak resident in a Linux container, address
           # space limited to 1,600 MiB (BUILD_MAX_MIB). Once it is open, two MIMIC match workers (active and spare,
