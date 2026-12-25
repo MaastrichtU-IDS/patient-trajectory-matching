@@ -8597,3 +8597,40 @@ The coordinator put four open questions to the owner with recommendations; the o
 *Disclosed.* The adversarial 8-step shape takes about 38 s in process and is killed at 2 s hosted (tested). Graph with "or" and partial would end `partial_stopped` under the x8 conservative replay. Hosted M1 (2) checks only the server's status count of memory tables; each child's count is checked in process. The image's M1 (7) first posted that 8-step shape, which the hosted 6-step cap refuses 400 `TOO_MANY_STEPS` before it can run (CI on PR #243); the kill now posts the same shape at 6 steps and 5 relaxations, killed at 2.04 s on the development Mac. Only the workflow changed; no report binds it. The tools suite in the research workflow has no generated cohort: nine `test_w4_measure` tests that read it now skip without it (as D61's do), and execution-store.yml runs the module after generating the cohort.
 
 *Ship.* The new image carries W4 (and W1's roadmap page). The services pull request that deploys it to ids3 waits for the owner's say-so.
+
+## W5 "after it stopped" and "lasting": a step's end point and duration, on the page, the served store and the engine, under rules fixed before measuring
+
+*Status:* **met under rules fixed before measuring on 11 of 12 rules (ruled job at 1c7f088, 2026-12-24); G1 (scope) is a recorded miss, below. Reruns done, 4 W4 reports frozen, 58 bound.** Plan `~/ptm-local/w5/plan.md` (v2 after an independent plan review, `review.md`; engine review `review-core-1.md`; rule review and re-check `review-rules.md`). Freeze record `~/ptm-local/w5/freeze.txt` (commit, plan digest, tool blob, job and rerun script digests, the frozen rule values and the readings stated before the run). Owner's go-ahead 2026-12-23 ("merge services. go on with #2"): ship; end points and durations bind medicine courses only; about 17.5 h of bench time; the four W4 records frozen; W5 without W6; the ongoing-course difference disclosed on the page.
+
+*Change (repository code).*
+- **The query form.** An `after` relation may carry `from_point` and `to_point` (`"start"` or `"end"`; default start, so a request without them is answered as before). A step may carry `duration` {`min`, `max`} in minutes. API 1.2.0 (`docs/api-changelog.md`); a 1.1.0 request is answered byte for byte as before.
+- **A step whose end is read binds only events that have an end** (a medicine course, stopped or ongoing), not point records. The store compiles such a step to a synthetic name `with-end:<key>`; the private flag is the type `tg.CompiledQuery`, so a copy that loses it is refused, never answered silently.
+- **New named refusals:** `RESERVED_CONCEPT_PREFIX`, `ENDED_NAME_COLLISION`, `END_ON_CONDITIONED_STEP`, `NTH_STEP_HAS_NO_END`, `INDEX_END_UNSUPPORTED`, `END_POINT_UNSUPPORTED` (the SULO route and the store reference, at all three entry points). `"start"` is accepted on anchors; `"end"` on an anchor is refused.
+- **Pruning** uses end gaps: 4,634 patients pruned by end gaps alone in the ruled run (1,074 on stopped concepts).
+- **The page**: from/to point controls on a relation, "lasts" {min, max, unit} on a step, presets "meets (same day)" (writes `[0, 1439]` minutes: the page's grid is days) and "before" (1-day earliest gap); the API's `[0, 0]` stays the documented same instant.
+
+*Rules and results (ruled job 16:45-23:46, seeds 8001-8030 and the page cohort; labels w5-rule, w5-defects-rule, w5-stress-rule; extension 8031-8060 not needed).*
+- S1 reference: 60,000 cases, 0 failing. S2 served: 1,165,042 decided patient-results, 0 differences; every floor met. S2b pruning: floor met (above).
+- Coverage, worlds, metamorphic, differential: 0 failures. Stress (U1-U3): 48 cells, 0 failing. Census and unchanged: 0 failures.
+- Planted misses: every (plant, rule) pair caught (`missed: []`).
+- Speed: L1 1.0032 / 1.0039 (bar 1.05); L2 every class within its K_G, no request over 190 ms.
+- **G1 scope: a recorded miss (exit 1, failure_total 2).** `patterns/prepared_reference.py` and `patterns/trajectory_graph_sulo.py` were edited by the approved engine-review fixes 4 (039b2f6) and 2 (edeafdd), which add the refusals above, but stayed on `scope_w5`'s untouched list. The list was not updated before the freeze; it was not edited after measuring. Both edits are refusals only (6 lines) and are covered by S7 and the review.
+
+*Corrections before the freeze, disclosed.*
+- The rule review found four blocking defects in the tool, all fixed before the freeze (683a5b1, 27a06dc): L2's untimed twin requests; empty L2 classes; S5 (ii) vacuous; null windows from birth to 18 years.
+- **K_G withdrawn and re-ruled.** The first K_G had been fitted on w5-core's own 24 requests; it was withdrawn and re-ruled from W4's speed-b2.json (sha 7cbadc7b) as 1.74 / 1.675 / 1.567 / 1.70 / 2.325 / 2.103 (7d07e93), before the run.
+- The tool's S4 evaluator had a bug (6 partial failures in development), fixed in 1fc12c7. **S4 is not a D30/D31 guard**: the plant `coupled_ignores_ended` is caught by S1 at 60,000. Stated before the run.
+- Review R1 (should-fix): the plant `witness_family_unnamed` was thin at 60 per route; the defects job runs S6 at 120 (1c7f088), where each development cohort catches it on its own.
+- Step durations were first sent unconverted; `to_micros` now converts them (with an S7 test) and the v1 duration probe rows were withdrawn.
+
+*Reruns, freezes and binds.* `w5-reruns.sh` (23:47-10:09, bench lock). Every one of the 43 rerun reports equals its committed figures; the 9 frozen reports are unchanged. `verification/w5-regeneration-report.json` records **failure_total 1, as run, and it stands**: D61's census `/failure_total` differs, from the same scope cause (`ruled_w5` replaces D61's rule 13 with `scope_w5`).
+- Freezes (the coordinator's sign-off, the owner's go-ahead): w4-speed, w4-defects, w4-census and w4-regeneration are `HISTORICAL` with their reasons, out of `PRODUCERS`, and out of the ledger.
+- Commits: P = f5893fd (code as at 1c7f088; the ruled and rerun reports and the freezes); 097f843: 58 reports bound `rerun:f5893fd`; a57c624: the gate tests follow the freezes and the 13 W5 reports (audited count 96).
+- Result: the gate 98 reports, 7,771 bindings, 0 stale; the closure check 0 problems.
+
+*Disclosed.*
+- On the page cohort every anti-seizure exposure is ongoing (84 of 96; all 17 valproate). The store gives an ongoing course an end anywhere after its start, so "after valproate was stopped" is at most `possible` there, and "lasting at most 90 days" is `possible` for every ongoing course. **The page's own matcher ends an ongoing course at the last contact or later, so for ongoing courses the page and the server can answer the same W5 question differently.** Said on the page and in `docs/query-surface.md`.
+- Two steps may bind one event, and an ongoing course's end can be at its start, so "A meets C" with A and C the same concept is `possible` for every patient with one ongoing course.
+- Coverage stays by concept: an end-read step is covered by any source recording its concept, even one that records only dispensings. An excluded point record of the concept makes an end-read step `not_comparable` although no point could bind it (sound, over-conservative; narrowing it is left to a later item).
+
+*Ship.* After the merge, the new image carries W5; the services pull request that deploys it waits for the owner's say-so.
