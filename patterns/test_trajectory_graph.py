@@ -3701,6 +3701,50 @@ class AbsenceTests(unittest.TestCase):
         with absence_plant('stopped_absence_as_none'):
             self.assertEqual(tg.match(small, p)['status'], 'none')
 
+    def test_the_pair_pass_spares_the_search_the_pairs_no_binding_holds(self):
+        # U1's shape: a step C searched before the absence's ends (fewest candidates), and a record of X between every A and
+        # every B. Without the pass the search tries every pair again under each C; with it, A has no partner and the
+        # search refutes at once: `none`, complete, where it used to stop. The same answer at any budget large enough.
+        events = [event(f'c{i}', 'c', (i, i)) for i in range(4)] + [event(f'a{i}', 'a', (10 + i, 10 + i)) for i in range(5)] + \
+            [event(f'b{i}', 'b', (30 + i, 30 + i)) for i in range(8)] + [event('x1', 'x', (20, 20))]
+        q = query([{'id': 'C', 'concept': 'c'}, {'id': 'A', 'concept': 'a'}, {'id': 'B', 'concept': 'b'}],
+                  [{'id': 'r', 'kind': 'after', 'from': 'A', 'to': 'B', 'min': 0},
+                   {'id': 's', 'kind': 'after', 'from': 'C', 'to': 'B', 'min': 0},
+                   {'id': 'no', 'kind': 'absent', 'from': 'A', 'to': 'B', 'concept': 'x'}], search_budget=10 ** 6)
+        p = patient(events, (0, 100))
+        self.assertEqual(ref.match(q, p)['status'], 'none')
+        for on in (False, True):
+            with mock.patch.object(tg, '_ABSENCE_PAIRS', on):
+                self.assertEqual(tg.match(q, p), {'patient_id': 'P1', 'status': 'none', 'complete': True}, on)
+        small = {**q, 'search_budget': 100}
+        with mock.patch.object(tg, '_ABSENCE_PAIRS', False):
+            self.assertEqual(tg.match(small, p)['reason'], 'SEARCH_BUDGET_EXHAUSTED')
+        self.assertEqual(tg.match(small, p), {'patient_id': 'P1', 'status': 'none', 'complete': True})
+        # a B after x leaves exactly one partner for each A: the pass keeps them, and the binding is the search's own
+        late = patient(events[:-1] + [event('x1', 'x', (20, 20)), event('b9', 'b', (15, 15))], (0, 100))
+        got = tg.match(q, late)
+        with mock.patch.object(tg, '_ABSENCE_PAIRS', False):
+            self.assertEqual(got, tg.match(q, late))
+        self.assertEqual(got['status'], 'exact')
+        # the planted over-prune (a partner only where the absence holds for certain) drops what a binding can use
+        unsure = patient(events[:-1] + [event('x1', 'x', (5, 40))], (0, 100))
+        self.assertEqual(tg.match(q, unsure)['status'], 'possible')
+        with absence_plant('absence_pairs_overprune'):
+            self.assertEqual(tg.match(q, unsure)['status'], 'none')
+
+    def test_the_pair_pass_changes_no_answer_a_search_completed(self):
+        # on S1's development cases: with the pass off and on, the same answer wherever the search without it did not stop
+        moved = Counter()
+        for (_, _, q, p), e in zip(self.cases, self.engine):
+            with mock.patch.object(tg, '_ABSENCE_PAIRS', False):
+                off = tg.match(q, p)
+            if off.get('reason') == 'SEARCH_BUDGET_EXHAUSTED' or 'STOPPED' in str(off.get('note') or ''):
+                moved['stopped without the pass'] += 1
+                continue
+            self.assertEqual(e, off, q)
+            moved['compared'] += 1
+        self.assertGreater(moved['compared'], 1000)
+
     def test_two_absences_check_each_one_s_boxes_alone_first(self):
         # two absences over many independent records: checking each one's boxes alone first changes no decision
         rng = random.Random('w6-dev-boxes')

@@ -2,7 +2,7 @@
 
 What executes, what is specified, and what has been verified. Status labels are defined in [architecture.md](architecture.md).
 
-**Summary: <!-- test-counts:total -->1820<!-- /test-counts:total --> contract checks and an integrated synthetic research journey. The current completion audit records 10 supported, 64 partial, 4 blocked and 26 specification-only requirements. Full-product completion remains false.**
+**Summary: <!-- test-counts:total -->1822<!-- /test-counts:total --> contract checks and an integrated synthetic research journey. The current completion audit records 10 supported, 64 partial, 4 blocked and 26 specification-only requirements. Full-product completion remains false.**
 
 What comes next, in order and with each item's gate, is in the [roadmap](roadmap.md).
 
@@ -109,7 +109,7 @@ The synthetic checks below are produced by commands in [validation.md](validatio
 | Measurement source catalogue and audit tests | 20 passed |
 | Prepared measurement session tests | 20 passed |
 | Pre-index similarity and immutable refinement tests | 50 passed |
-| Trajectory-graph profile and differential reference tests | 126 passed |
+| Trajectory-graph profile and differential reference tests | 128 passed |
 | Trajectory-graph SULO adapter tests | 52 passed |
 | Packaging resource-locator tests | 8 passed |
 | Execution store, reference and differential matching tests | 89 passed |
@@ -134,7 +134,7 @@ The synthetic checks below are produced by commands in [validation.md](validatio
 | Execution-store step alternatives (W4, Option W: compiled names, load-time tagging, union pruning) tests | 16 passed |
 | Execution-store end points and durations (W5, Option W: with-end names, end-gap pruning, partial carry) tests | 20 passed |
 | Execution-store absences (W6: records of X loaded beside the steps, the absence exclusion rule, the flag, refusals) tests | 35 passed |
-| **Total** | **1820 contract checks** |
+| **Total** | **1822 contract checks** |
 | Release manifest digests | 9 verified |
 | OWL 2 DL profile and HermiT consistency | 20 merged documents verified, 73 negative controls detected |
 | Point-anchor fixture outcome | `EXACT`, cost 0 |
@@ -144,7 +144,7 @@ The synthetic checks below are produced by commands in [validation.md](validatio
 | Bounded example | P1 `CERTAIN_MATCH`, P2 `POSSIBLE_MATCH`, P3 `NO_RECORDED_MATCH`, P4 `INCOMPARABLE` |
 | Oracle on Python 3.10 / 3.11 / 3.13 | 16 cases passed on each |
 
-The total is 1795 suite tests plus 16 oracle cases and nine oracle properties; nested differential scenarios and manifest checks are not added again. Separately, the demo suite has 106 tests, the research HTTP suite has 21, and the completion checker has 13. Eight Node DOM-state suites cover the three existing demos and the research workspace. Browser visual review and target-cluster validation remain unperformed.
+The total is 1797 suite tests plus 16 oracle cases and nine oracle properties; nested differential scenarios and manifest checks are not added again. Separately, the demo suite has 106 tests, the research HTTP suite has 21, and the completion checker has 13. Eight Node DOM-state suites cover the three existing demos and the research workspace. Browser visual review and target-cluster validation remain unperformed.
 
 <!-- test-counts:end -->
 

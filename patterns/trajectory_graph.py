@@ -495,6 +495,8 @@ _DROP_DEAD = True             # S5 (i): an absence whose X has no record in the 
 _UNARY_FILTER = True          # S4: records outside the endpoints' domains are dropped before any check
 _PER_ABSENCE_BOXES = True     # S4: with several absences, each one's ways to hold are checked alone before the product
 _UNARY_BOXES = True           # STOP 2: a way to hold whose bounds f's and t's own ranges cannot meet is left out unchecked
+_ABSENCE_PAIRS = True         # U1: before the possible search, an absence's endpoint candidates with no partner that passes
+                              # the pair's own check are dropped (`_absence_pairs`)
 _DROP_VACUOUS = True          # S5 (iv): an absence an `after` of the request forces empty is dropped
 _DROP_FIRST_OWN = True        # an absence of a plain `first` step's own concept from START to it is dropped
 _FIRST_OWN_GUARD = True       # ... only when the step's family is every record of X (no duration, no end read)
@@ -512,8 +514,10 @@ MAX_ABSENCES = 8
 #   endpoint_records_exempt  the records bound to the period's own endpoints do not count
 #   possible_per_record      each record of X is placed alone, not jointly with the others
 #   absence_read_as_during   `compile_constraints` compiles an absence as a `during`
+#   unary_boxes_overprune    each unary box test is one unit too eager
+#   absence_pairs_overprune  `_absence_pairs` keeps a candidate only with a partner the absence holds with for certain
 DEFECTS = ('closed_period', 'starts_only', 'empty_period_violates', 'endpoint_records_exempt', 'possible_per_record',
-           'absence_read_as_during', 'unary_boxes_overprune')
+           'absence_read_as_during', 'unary_boxes_overprune', 'absence_pairs_overprune')
 _DEFECT = None
 
 
@@ -1727,6 +1731,8 @@ def decide(query, times, relaxations, budget, plan=None, override=None, exact=Tr
                 return False
             proved[tuple(sorted((k, id(v)) for k, v in b.items()))] = n
             return True
+        if _ABSENCE_PAIRS:
+            domains = _absence_pairs(plan, domains, order, joint, times, budget)
         found = _backtrack(order, domains, ok, meter, None)
     else:
         ok = lambda b: feasible(b, joint(b), times).feasible
@@ -1741,6 +1747,58 @@ def decide(query, times, relaxations, budget, plan=None, override=None, exact=Tr
         witness = (network or feasible(found, joint(found), times)).witness()
         result['possible'].update(binding=found, witness={s: witness[_node(e.sv)] for s, e in found.items()})
     return result
+
+
+def _absence_pairs(plan, domains, order, joint, times, budget):
+    """U1: `domains` without the candidates of an absence's endpoint steps that no binding can hold. For each absence whose
+    two ends are distinct steps, when some other step comes before one of them in the search `order` (so the search would
+    try every pair again under each of that step's candidates), a candidate of either end is kept only if some candidate of
+    the other end passes the pair's own test: the joint network and `_absence_feasible` over the two-step binding, which
+    read only the constraints, facts and absences whose terms it binds. A binding of every step holds those and more, so
+    it fails wherever its pair fails: a dropped candidate is in no binding, and the search finds the same first binding.
+
+    The tests spend a meter of their own (`budget` network checks for the whole pass), never the search's; a test the
+    meter stops keeps its candidate. So the search walks a subtree of the tree it walked before: never more steps, the
+    same binding, and complete wherever it was before. Planted: `absence_pairs_overprune` keeps a candidate only with a
+    partner the absence holds with for certain (`_absence_certain`), which drops candidates a binding can still use, and
+    acts on every absence whose ends are two steps."""
+    pairs = []
+    for f, t, _, _ in plan.absences:
+        a, b = f[0], t[0]
+        if a in ANCHORS or b in ANCHORS or a == b or (a, b) in pairs:
+            continue
+        if any(s not in (a, b) for s in order[:max(order.index(a), order.index(b))]) or \
+                _DEFECT == 'absence_pairs_overprune':  # the plant also acts on a search of the pair alone
+            pairs.append((a, b))
+    if not pairs:
+        return domains
+    meter = Budget(budget)
+    memo = {}
+
+    def holds(a, ea, b, eb):
+        key = (a, id(ea), b, id(eb))
+        if key not in memo:
+            pair = {a: ea, b: eb}
+            if _DEFECT == 'absence_pairs_overprune':
+                memo[key] = feasible(pair, joint(pair), times).feasible and _absence_certain(pair, plan, times)
+            elif not meter.spend():
+                memo[key] = True  # unknown: kept
+            elif not feasible(pair, joint(pair), times).feasible:
+                memo[key] = False
+            else:
+                n = _absence_feasible(pair, joint(pair), plan, times, meter)
+                memo[key] = n == 'stopped' or n is not None
+        return memo[key]
+    out = dict(domains)
+    changed = True
+    while changed:
+        changed = False
+        for a, b in pairs:
+            keep_a = [ea for ea in out[a] if any(holds(a, ea, b, eb) for eb in out[b])]
+            keep_b = [eb for eb in out[b] if any(holds(a, ea, b, eb) for ea in keep_a)]
+            if len(keep_a) < len(out[a]) or len(keep_b) < len(out[b]):
+                out[a], out[b], changed = keep_a, keep_b, True
+    return out
 
 
 # D30: the order rule for `first` and `last` steps. Switch, for the tests that show what each fix moves.

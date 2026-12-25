@@ -151,6 +151,12 @@ world.
     one's ways to hold are checked alone first, and only the survivors enter the product. Every check spends one step of
     the search budget; a spent budget leaves the result `unresolved` (`SEARCH_BUDGET_EXHAUSTED`), never `none`. The
     witness is read from the network that proved the absences.
+  - *The pair pass* (possible phase): when some other step is searched before one of an absence's two endpoint steps (so
+    the search would try every pair again under each of its candidates), a candidate of either end is kept only if some
+    candidate of the other end passes the pair's own test (the network and the absence's ways to hold over the two-step
+    binding). A full binding holds those and more, so a dropped candidate is in no binding: the search finds the same
+    first binding. The pass spends a meter of its own, never the search's (a test it stops keeps its candidate), so the
+    search takes no more steps than without it and completes wherever it did.
   - *The order rule:* a `first`/`last` step whose family holds a record of X is coupled (not safe); a step an absence
     reads at its end is end-read for D30's safety and D31's cover; and D35's split is refused when a split step's family
     holds a record of X, so such a set stays undecided rather than being split without the records' order. The envelope
