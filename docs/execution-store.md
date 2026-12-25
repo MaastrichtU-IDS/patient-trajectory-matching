@@ -693,8 +693,8 @@ none of it, and its answer is byte-identical to before W6.
   ongoing end has no upper bound). An excluded record in X's closure breaks the absence, possibly, when the hull is not
   empty and
   - its own concept can be a course (`course_capable`: some event of a medicine kind, `medication_exposure` or
-    `dispensing`, or some event with an end, carries the concept through the closure): its least start is before hi(t),
-    since its end is unknown;
+    `dispensing`, or some event with an end, carries the concept through the closure, or no event carries it at all, so
+    its kind is unknown and read as open-ended): its least start is before hi(t), since its end is unknown;
   - otherwise: its start range meets the open hull (start_lo < hi(t) and start_hi > lo(f)).
 
   | Result before the rule | After, when some absence is broken |

@@ -3193,8 +3193,10 @@ _CAPABLE = {}  # (snapshot, files digest, concept) -> whether it can carry an en
 def course_capable(store, concepts):
     """The concepts among `concepts` whose records can be courses (W6, the coordinator's pinned union): some event of a
     medicine kind (`MEDICINE_EVENT_KINDS`) carries the concept through the closure, or some event with an end does (W5's
-    `concepts_with_ends` reading). An excluded record of such a concept has an unknown end, so the absence rule reads it
-    as open-ended. Cached per snapshot."""
+    `concepts_with_ends` reading), or no event carries it at all (its kind is unknown to the store, as for an excluded
+    medicine course whose concept has no other record: unknown is read as open-ended, the conservative side). An
+    excluded record of such a concept has an unknown end, so the absence rule reads it as open-ended. Cached per
+    snapshot."""
     snapshot = (store.snapshot_id, store.files_digest)
     wanted = sorted({c for c in concepts if (*snapshot, c) not in _CAPABLE})
     if wanted:
@@ -3205,8 +3207,11 @@ def course_capable(store, concepts):
             JOIN concept_closure cc ON cc.concept = ec.concept
             WHERE cc.ancestor IN {_in(wanted)} AND (e.end_lo IS NOT NULL OR e.kind IN {_in(MEDICINE_EVENT_KINDS)})""",
             wanted + list(MEDICINE_EVENT_KINDS))}
+        carried = {r[0] for r in store.query(f"""
+            SELECT DISTINCT cc.ancestor FROM event_concepts ec JOIN concept_closure cc ON cc.concept = ec.concept
+            WHERE cc.ancestor IN {_in(wanted)}""", wanted)}
         for c in wanted:
-            _CAPABLE[(*snapshot, c)] = c in found
+            _CAPABLE[(*snapshot, c)] = c in found or c not in carried
     return {c for c in concepts if _CAPABLE[(*snapshot, c)]}
 
 

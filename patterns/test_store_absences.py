@@ -245,6 +245,21 @@ class ExcludedRecordTests(unittest.TestCase):
         with patch.object(es, '_DEFECT', 'excluded_course_start_only'):
             self.assertEqual(answer(query())['P5']['status'], 'exact')
 
+    def test_an_excluded_record_of_a_concept_no_event_carries_is_open_ended(self):
+        # Its kind is unknown to the store (no event carries it through the closure), so it may be a course: an excluded
+        # record starting before the period, its end unknown, withdraws the result (the coordinator's ruling at STOP 3).
+        ingest_ = ingest()
+        ancestors = {**ANCESTORS, 'lamotrigine': ['antiseizure']}
+        ingest_['closure']['ancestors'] = ancestors
+        p1 = next(p for p in ingest_['patients'] if p['patient_id'] == 'P1')
+        p1['excluded'] = [{'source': 'pharmacy', 'concept': 'lamotrigine', 'start': [day(60), day(60)], 'reason': 'NOT_ADMITTED'}]
+        with tempfile.TemporaryDirectory() as tmp, es.open_store(es.build(ingest_, Path(tmp) / 's')) as store:
+            self.assertEqual(es.course_capable(store, ['lamotrigine', 'rash']), {'lamotrigine'})
+            r = by_patient(es.match(store, query(), _STATE['windows']))['P1']
+            self.assertEqual((r['status'], r['reason'], r['excluded_absences']), ('unresolved', 'ABSENCE_EXCLUDED_RECORDS', ['n']))
+            with patch.object(es, '_DEFECT', 'excluded_course_start_only'):
+                self.assertEqual(by_patient(es.match(store, query(), _STATE['windows']))['P1']['status'], 'exact')
+
     def test_a_point_record_meets_the_period_only_by_its_start(self):
         r = answer(query('rash'))['P6']
         self.assertEqual((r['status'], r['reason'], r['excluded_absences']), ('unresolved', 'ABSENCE_EXCLUDED_RECORDS', ['n']))
