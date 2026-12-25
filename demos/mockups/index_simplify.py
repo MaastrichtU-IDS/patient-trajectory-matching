@@ -57,7 +57,8 @@ BESIDE = ('relaxed_match', 'unverified_match')
 CALLS = {'simplify': 0, 'facts_queries': 0, 'facts_hits': 0}
 # Planted defects (tools/d52_measure.py defects only): each must make the worlds harness fail a case.
 DEFECTS = ('drop_positive_min', 'drop_wider_concept', 'merge_positive_offset', 'exist_with_lower_bound',
-           'exist_born_unchecked', 'exist_excluded_unchecked', 'exist_claims_unguarded')
+           'exist_born_unchecked', 'exist_excluded_unchecked', 'exist_claims_unguarded',
+           'c3_with_absence')  # W6 (tools/w6_measure.py only; d52's harness runs its own lists): c3 ignores an absence on H
 # W5's planted defects (tools/w5_measure.py only), kept out of `DEFECTS`, which d52's harness runs one by one: c1 and c3
 # ignoring an end point, and c2 merging into an end-read user step.
 W5_DEFECTS = ('simplify_drops_end_relation', 'merge_into_ended')
@@ -155,6 +156,30 @@ def _named(query, conditions, sid=None, rid=None):
     return False
 
 
+INDEX_ABSENCE_REFUSAL = 'INDEX_WINDOW_ABSENCE_UNSUPPORTED'
+
+
+def index_absence_anchored(query, index):
+    """W6 (B3, option a): whether a request with an `index` block has an absence with a `START` or `END` endpoint. The
+    narrowed window's start is not the period's start, so the server refuses such a request (`check_request`), and so does
+    `simplify` for a caller that bypasses it: one shared test. An absence naming steps only (hidden or the user's) is
+    answered. False for anything malformed (refused by name elsewhere)."""
+    if not index or not isinstance(query, dict) or not isinstance(query.get('relations'), list):
+        return False
+    return any(isinstance(r, dict) and r.get('kind') == 'absent' and (r.get('from') in ANCHORS or r.get('to') in ANCHORS)
+               for r in query['relations'])
+
+
+def _without_forced_empty(query):
+    """W6 (N6): the request without the absences one of its `after` relations forces empty (`tg.forced_empty`), each an
+    identity, so that c1's removal of that `after` cannot hide the drop; the request itself without an absence."""
+    from patterns import trajectory_graph as tg
+    if not tg.absences(query):
+        return query
+    gone = tg.forced_empty(query)
+    return {**query, 'relations': [r for r in query['relations'] if r['id'] not in gone]} if gone else query
+
+
 def simplify(store, query, conditions, index, windows, found):
     """{query, conditions, record, weak}: the request (on the store's clock, as matched) simplified after its narrowing.
 
@@ -163,9 +188,16 @@ def simplify(store, query, conditions, index, windows, found):
     c2; `existential` and `implied`, c3); `weak` the patients whose `possible` claims `apply` withdraws under c3. The
     request given is not changed. W5: c1 drops a relation only when both its points are starts; c2 never merges into an
     end-read user step (it binds only courses, so it is not the hidden step's event); c3 does not fire when a relation
-    touching the hidden step names an end. Each rewrite stays sound by not firing."""
+    touching the hidden step names an end. Each rewrite stays sound by not firing.
+
+    W6: an absence with an anchor endpoint under an index block is refused (`index_absence_anchored`); the absences an
+    `after` forces empty are dropped first (`_without_forced_empty`, N6); c1 drops only `after` relations, c2 merges
+    nothing a relation of another kind would join to itself, and c3 does not fire when an absence touches H."""
     CALLS['simplify'] += 1
-    q = copy.deepcopy(query)
+    if index_absence_anchored(query, index):
+        from patterns import execution_store as es
+        raise es.StoreError(INDEX_ABSENCE_REFUSAL)
+    q = copy.deepcopy(_without_forced_empty(query))
     steps = {s['id']: s for s in q['steps']}
     cond_steps = (conditions or {}).get('steps') or {}
     hidden = [h for h in dict.fromkeys(_hidden(index)) if h in steps]
@@ -231,7 +263,8 @@ def simplify(store, query, conditions, index, windows, found):
         for r in q['relations']:
             if h not in (r.get('from'), r.get('to')):
                 continue
-            if r.get('kind') != 'after' or _named(q, conditions, rid=r['id']) or not _starts_only(r):
+            if (r.get('kind') != 'after' and not (_DEFECT == 'c3_with_absence' and r.get('kind') == 'absent')) \
+                    or _named(q, conditions, rid=r['id']) or not _starts_only(r):
                 ok = False  # W5: an end point keeps the hidden step first
             elif r['from'] == h and (r['to'] in users or r['to'] == 'END') and 'max' not in r:
                 upper.append(r)

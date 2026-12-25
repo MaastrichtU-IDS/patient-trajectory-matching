@@ -1093,6 +1093,7 @@ class HostedStoreBoundTests(unittest.TestCase):
                           'max_steps': server.HOSTED_MAX_STEPS, 'max_relaxations': server.HOSTED_MAX_RELAXATIONS,
                           'max_alternatives_per_step': server.HOSTED_MAX_ALTERNATIVES_PER_STEP,
                           'max_alternatives': server.HOSTED_MAX_ALTERNATIVES,
+                          'max_absences': server.HOSTED_MAX_ABSENCES,
                           'store_query': {'search_budget': server.HOSTED_STORE_SEARCH_BUDGET,
                                           'max_steps': server.HOSTED_STORE_MAX_STEPS,
                                           'max_relations': server.HOSTED_STORE_MAX_RELATIONS,

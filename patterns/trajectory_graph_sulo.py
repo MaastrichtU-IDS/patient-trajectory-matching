@@ -393,6 +393,14 @@ def _window(value, scale, code='INVALID_WINDOW'):
     return out
 
 
+def refuse_absences(query):
+    """W6: `ABSENCE_UNSUPPORTED` for a query with an absence (`tg.absences` non-empty), at each of this route's entry points
+    (`validate_request`, so `match_snapshot`; `binding_check`; `full_network_check`). The route projects events to points
+    unless a `during` reads an end (`_patient`), and its binding checks replay the compiled constraints, where an absence
+    is not one; both would be wrong for an absence, so it is refused until the route supports it."""
+    require(not tg.absences(query), 'ABSENCE_UNSUPPORTED')
+
+
 def validate_request(request):
     require(isinstance(request, dict) and request.get('profile') == REQUEST_PROFILE, 'UNSUPPORTED_REQUEST_PROFILE')
     require(set(request) <= REQUEST_FIELDS and {'query', 'unit'} <= set(request), 'REQUEST_FIELDS')
@@ -406,6 +414,7 @@ def validate_request(request):
             'INVALID_WINDOWS')
     require('window' not in request or isinstance(request['window'], dict), 'INVALID_WINDOW')
     tg.validate_query(request['query'])
+    refuse_absences(request['query'])  # W6
     # W5: end points and durations are not on this route: `engine_query` scales relation bounds, not a step's duration,
     # and `_bound` reads evidence under the base concept, not the `with-end:` name. Refused until the route supports them.
     require(not tg.ended_steps(request['query']), 'END_POINT_UNSUPPORTED')
@@ -507,8 +516,9 @@ def binding_check(query, relaxations, binding, region, window, certainty, witnes
     `Region`'s bounds, proper-interval edges and shared variables. Events that share no
     variable are independent, so the bound events and those reached from them through shared
     variables carry every constraint relevant to the binding. Steps bound to the same event
-    share its variables, and events naming one variable share it.
+    share its variables, and events naming one variable share it. W6: a query with an absence is refused.
     """
+    refuse_absences(query)
     names, edges = {'$START', '$END'}, _anchors(window)
     linked = region.linked(set(binding.values()))
     for vid in sorted({v for eid in linked for v in region.events[eid]}):
@@ -528,8 +538,10 @@ def binding_check(query, relaxations, binding, region, window, certainty, witnes
 def full_network_check(snapshot, pid, offsets, query, relaxations, binding, window, certainty, witness=None):
     """The same check over every variable and edge of the patient's source networks.
 
-    O(V^3) in the patient's variables; kept as the reference `binding_check` is tested against.
+    O(V^3) in the patient's variables; kept as the reference `binding_check` is tested against. W6: a query with an
+    absence is refused.
     """
+    refuse_absences(query)
     names, edges = {'$START', '$END'}, _anchors(window)
     name = lambda n: n if n == ZERO else 'v:' + n
     for (p, _), network in sorted(snapshot.networks.items()):
@@ -789,7 +801,8 @@ def _patient(pid, window, eids, snapshot, clocks, clock_of, bounds, box, concept
     variables = {e: (snapshot.events[e]['start_var'], snapshot.events[e]['end_var']) for e in eids}
     region = Region(variables, {vid: shifted(vid) for pair in variables.values() for vid in pair})
     starts = {e: region.bounds[region.events[e][0]] for e in eids}
-    # No `during` relation means no constraint reads an end, and after tightening every
+    # No `during` relation means no constraint reads an end (an `absent` one, which reads records' ends, is refused at
+    # entry, `refuse_absences`), and after tightening every
     # start has a feasible end: the engine may take each event as a point. That holds while
     # each end variable belongs to its own event alone; a shared variable that is some event's
     # end would order other events' starts, so then intervals are kept. Ties on start under
@@ -797,7 +810,7 @@ def _patient(pid, window, eids, snapshot, clocks, clock_of, bounds, box, concept
     ends = {region.events[e][1] for e in eids}
     shared_end = any(s['variable'] in ends for s in box['shared_variables'])
     ordered = any(s.get('occurrence', 'any') != 'any' for s in query['steps'])
-    points = (point_projection and not shared_end and not any(r['kind'] == 'during' for r in query.get('relations', []))
+    points = (point_projection and not shared_end and not any(r['kind'] in ('during', 'absent') for r in query.get('relations', []))
               and (not ordered or len({tuple(starts[e]) for e in eids}) == len(eids)))
     events = []
     for eid in eids:

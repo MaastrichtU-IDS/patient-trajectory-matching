@@ -161,6 +161,8 @@ def _certain_independent(e, others, n, within, window):
 
 class _Question:
     def __init__(self, P, query, conditions, chosen):
+        if any(r['kind'] == 'absent' for r in query.get('relations', [])):  # W6: out of this harness's scope
+            raise ValueError('ABSENCE_UNSUPPORTED')
         plain = [x for x in chosen if x['kind'] != 'widen_count']
         self.concept, self.relations = tw._plan(query, plain)  # parsing only
         self.steps = [s['id'] for s in query['steps']]
@@ -214,7 +216,7 @@ class _Question:
                     out.append((ua, ub, r['max'] + ca - cb))
                 if r.get('min') is not None:
                     out.append((ub, ua, -r['min'] - ca + cb))
-            else:
+            elif r['kind'] == 'during':  # an `absent` relation is refused at entry (`_Question`)
                 fv = bound[r['from']]['fv']
                 out.append((ub, ua, cb - ca))
                 out.append((fv, ub, r.get('grace', 0) - cb))

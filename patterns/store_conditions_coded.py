@@ -60,6 +60,10 @@ EXCLUDE_RULE = ('exclude_kinds_v1: the request is answered as the same request a
                 'postings over every event; candidates are refined to kept events')
 # Planted defects for the tests (D39 rules); None in every real run.
 _D39_DEFECT = None
+# W6's planted defect (tools/w6_measure.py only): a letter mention of an absence's concept kept as a record of X under coded
+# only. None in every real run.
+DEFECTS = ('x_mentions_kept_coded',)
+_DEFECT = None
 
 
 def is_coded_request(conditions):
@@ -102,6 +106,7 @@ class Request(rc.Request):
                 raise es.StoreError('INVALID_CONDITIONS', 'relaxations without a conditioned step')
             es.refuse_alternatives(query, {})  # W4
             es.refuse_end_points(query, {})  # W5
+            es.refuse_absences(query, {})  # W6
             self.tags, self.derived, self.kinds, self.step_n = {}, {}, {}, {}
             self.query = tg.validate_query(es.compiled_copy(self, query))
             per_step = es._step_concepts(self.query, alternatives=self.alternatives)
@@ -148,10 +153,14 @@ def _load_kept(store, idxs, per_step, linked, tags, kinds, derived=False, altern
     gone = _left_out(store, idxs, kinds)
     if _D39_DEFECT == 'mention_read' and not derived:
         return events, gone
+    xs = set(per_step.get(es.ABSENT_LOAD, ())) if _DEFECT == 'x_mentions_kept_coded' else set()  # W6 plant only
     out = {}
     for idx, mine in events.items():
         drop = gone.get(idx, ())
         kept = [e for e in mine if e['id'] not in drop]
+        if xs:
+            kept += [{**e, 'concepts': [c for c in e['concepts'] if c in xs]} for e in mine
+                     if e['id'] in drop and any(c in xs for c in e['concepts'])]
         if kept:
             out[idx] = kept
     return out, gone
@@ -195,7 +204,8 @@ def _match_derived_chunk(store, pq, request, idxs, pids, windows, linked):
 
 def _match_plain_chunk(store, pq, request, per_step, idxs, pids, windows, linked):
     tags = request.used
-    events, _ = _load_kept(store, idxs, per_step, linked, tags, request.exclude, alternatives=request.alternatives)
+    load = es.load_concepts(pq.query, per_step, request.alternatives)  # W6: `per_step` itself without an absence
+    events, _ = _load_kept(store, idxs, load, linked, tags, request.exclude, alternatives=request.alternatives)
     return [(idx, tg.match_prepared(pq, {'patient_id': pid, 'window': w, 'events': events.get(idx, [])}, trusted=True))
             for idx, pid, w in zip(idxs, pids, windows)]
 
@@ -574,6 +584,9 @@ def match(store, query, windows, detail='full', chunk=es.CHUNK_PATIENTS, workers
     for idx, (hit, every) in touched.items():
         results[idx] = es.apply_exclusions(query, results[idx] if idx in results else filtered_result(idx),
                                            hit, starts.get(idx, {}), every, occurrence)
+    if tg.absences(query):  # W6: X's recording sources are those of its kept events (`_sources`)
+        es.apply_absence_rules(store, query, results, windows_by_idx, request.alternatives, per_step=base,
+                               recording=lambda cs: set().union(*_sources(store, {'': cs}, {}, request.exclude).values()))
     counts = {}
     for r in results.values():
         counts[r['status']] = counts.get(r['status'], 0) + 1
@@ -585,7 +598,7 @@ def match(store, query, windows, detail='full', chunk=es.CHUNK_PATIENTS, workers
         counts['excluded'] = counts.get('excluded', 0) + windowless
     context, context_id = match_context(store, given, windows, conditions)
     out = {'profile': es.MATCH_PROFILE, 'engine': tg.PROFILE_ID, 'snapshot_id': store.snapshot_id,
-           'verified': store.verified, 'coverage_rule': es.COVERAGE_RULE, 'exclusion_rule': es.EXCLUSION_RULE,
+           'verified': store.verified, 'coverage_rule': es.COVERAGE_RULE, 'exclusion_rule': es.exclusion_rule(query),
            'labels': store.manifest.get('labels'), 'context': context, 'context_id': context_id,
            'plan': found['plan'], 'candidates': len(found['patient_idx']), 'counts': dict(sorted(counts.items()))}
     if request.tags or not derived:

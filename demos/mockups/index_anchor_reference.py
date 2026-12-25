@@ -342,7 +342,11 @@ def simplify_facts(patients, ancestors, concept):
 def simplify(query, conditions, index, windows, ranges, facts_of):
     """(query, record, weak): the request simplified (c1, c2, c3; decision log, D52c). `windows` are the narrowed
     windows, `ranges` {step: {patient: (lo, hi, count)}} (anchor_range's), and `facts_of(concept)` gives
-    `simplify_facts` for a hidden step's concept. Any unit, as long as windows, ranges and bounds share it."""
+    `simplify_facts` for a hidden step's concept. Any unit, as long as windows, ranges and bounds share it. W6: a request
+    with an absence is refused (`ABSENCE_UNSUPPORTED`): this reference is D52's, and W6's index cases are judged by D61's
+    anchored harness."""
+    if any(r['kind'] == 'absent' for r in query.get('relations', [])):
+        raise ValueError('ABSENCE_UNSUPPORTED')
     q = json.loads(json.dumps(query))
     cond = (conditions or {}).get('steps') or {}
     relax = list(q.get('relaxations', [])) + list((conditions or {}).get('relaxations', []))

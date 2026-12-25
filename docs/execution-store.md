@@ -661,11 +661,68 @@ union. The store never sends the engine a list. It tags at load time:
   1 and 2 workers, and pruning on and off, answer alike on every route; a list of a concept and one below it answers as
   the concept alone; order changes no result; the refusals.
 
+## Absences (W6)
+
+*A relation of kind `absent` says that no record of its concept X lies inside the open period between its two ends* (API
+1.3.0; `docs/trajectory-graph-profile.md`, "Absences (W6)", for the meaning and the engine). The store answers it over the
+records it holds, so it speaks of what was recorded, never of what happened. Every branch below is gated on the request
+reading an absence (`trajectory_graph.absences(query)` non-empty, the one gate predicate): a request without one takes
+none of it, and its answer is byte-identical to before W6.
+
+- *Loaded beside the steps.* `load_concepts(query, per_step, alternatives)` gives each loader a map with the absences'
+  concepts under one extra key (`ABSENT_LOAD`): `_load_events` (and the value request's `_load_tagged`) loads every event
+  carrying one through the closure, with its own times and end, not filtered by the window (a course from before the
+  window can overlap a period that starts at `START`). The records of X never enter `per_step`, so the candidate filter,
+  time pruning and coverage are unchanged: an absence only removes bindings. A list compiles to its `any-of:` name
+  (`compile_alternatives`) and is tagged at load like a step's; no `with-end:` name is made for X. Under coded only a
+  letter mention is left out with every other left-out event, so it is not a record of X.
+- *Refused by name.* `ABSENCE_ON_CONDITIONED_STEP` (`refuse_absences`, beside `refuse_end_points` in every `Request`): an
+  absence's endpoint step carries a condition entry. Other steps may carry any (Option F). `RESERVED_CONCEPT_PREFIX`
+  reaches an absence's concept as a step's. The served path adds `INDEX_WINDOW_ABSENCE_UNSUPPORTED` (`check_request`, `by:
+  server`; `index_simplify.simplify` refuses it too for a caller that bypasses the server): under an index block an absence
+  cannot start or end at `START` or `END`. Hosted, `TOO_MANY_ABSENCES` above 2 (the engine's own cap is 8), and an
+  absence's list counts toward `TOO_MANY_ALTERNATIVES`.
+- *Index blocks.* An absence may name a hidden step. Before the rewrites, the absences an `after` of the request forces
+  empty are dropped (an identity, the engine's own drop), so c1's removal of that `after` cannot hide it; c1 drops only
+  `after` relations, c2 merges nothing an absence would join to itself, and c3 does not fire when an absence touches the
+  hidden step.
+- *The excluded-records rule for absences* (`apply_absence_rules`, after `apply_exclusions`; `exclusion_rule`
+  `excluded_records_scope_v3` for a request with an absence, `excluded_records_scope_v2` without). For each result with a
+  binding, or a match beside an `unresolved` status, and each absence the engine keeps after its compile-time drops, the
+  period hull is [lo(f), hi(t)]: an anchor's value is the window's, a step's start or end its bound event's bounds (an
+  ongoing end has no upper bound). An excluded record in X's closure breaks the absence, possibly, when the hull is not
+  empty and
+  - its own concept can be a course (`course_capable`: some event of a medicine kind, `medication_exposure` or
+    `dispensing`, or some event with an end, carries the concept through the closure): its least start is before hi(t),
+    since its end is unknown;
+  - otherwise: its start range meets the open hull (start_lo < hi(t) and start_hi > lo(f)).
+
+  | Result before the rule | After, when some absence is broken |
+  |---|---|
+  | `exact` or `possible` | `unresolved`, reason `ABSENCE_EXCLUDED_RECORDS`, `excluded_absences`, and `absence_match`: `{certainty, binding, witness?, method, note, excluded_steps?}` |
+  | `relaxed` | `unresolved`, reason `ABSENCE_EXCLUDED_RECORDS`, `excluded_absences`, and `relaxed_match` |
+  | `unresolved` (any reason) | its reason kept; `excluded_absences` added; its match beside gains the note |
+  | `none`, `not_comparable`, `excluded` | unchanged |
+
+  The match's note gains `EXCLUDED_RECORDS_MAY_BREAK_ABSENCE`, after any it had; a step rule's
+  `EXCLUDED_RECORDS_MAY_MAKE_EXACT` and `excluded_steps` travel onto the match.
+- *The flag* (the owner's ruling). An absence whose non-empty hull no coverage period of a source recording X meets (`lo <=
+  hi(t)` and `hi >= lo(f)`, the coverage rule's test) is listed in the result's `absence_unobserved`: "no source recording
+  X observed this period". The status is unchanged. The recording sources are the route's own: `source_concepts`, or under
+  coded only the sources of kept events (`store_conditions_coded._sources`).
+- *Not on these routes:* the store reference (`execution_store_reference`, `prepared_reference`) and the SULO route refuse
+  a request with an absence (`ABSENCE_UNSUPPORTED`): each hands the query to the engine, so its answer would not be
+  independent. W6's references are `trajectory_graph_reference` and `trajectory_graph_worlds`.
+- *Tested:* `patterns/test_store_absences.py`, on a crafted store: the store's answer equals the engine's on every record,
+  stated and coded; each shape of the rule, the open-ended course, the flag, the header, the refusals, the index rules and
+  the hosted caps; a request without an absence takes none of the W6 paths; each planted defect moves an answer.
+
 ## Match output
 
 `match(store, query, windows)` returns, beside the per-patient results, the counts and the filter plan:
 - `verified`: the verification level the store was opened with: `'files'`, `'content'` or `false`.
-- `coverage_rule`: `window_overlap_source_concepts_v1`, and `exclusion_rule`: `excluded_records_scope_v2` (v1 before D44b).
+- `coverage_rule`: `window_overlap_source_concepts_v1`, and `exclusion_rule`: `excluded_records_scope_v2` (v1 before D44b;
+  `excluded_records_scope_v3` for a request with an absence, W6).
 - `labels`: the manifest's labels, so a result read alone says what its concepts are.
 - `context`, with:
   - the `snapshot_id`;

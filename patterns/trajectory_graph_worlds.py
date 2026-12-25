@@ -30,7 +30,9 @@ since D48b `check` (not `check_derived`, whose strict reading D36's planted defe
 result itself: a `relaxed` result with `complete: false`, and a relaxed match beside an `unresolved` result whose reason
 is `SEARCH_BUDGET_EXHAUSTED`, claim only that their binding reaches `possible`, not that no binding of the set is exact
 (the search that would have found one may have stopped). Every other claim is read as before. The cleaner fix is a note
-from the engine (`EXACT_SEARCH_STOPPED` on the relaxed claim; D40's and D44's follow-up).
+from the engine (`EXACT_SEARCH_STOPPED` on the relaxed claim; D40's and D44's follow-up). W6: the store's `absence_match`
+beside `unresolved` claims what an exact or possible result would; over the whole source a match whose note is
+`EXCLUDED_RECORDS_MAY_BREAK_ABSENCE` claims nothing about its binding (`claims_binding`).
 
 W5: an `after` relation compares each side's start or end (`from_point`, `to_point`), and a step's `duration` bounds its
 end minus its start, in every world. A step whose end either reads (an *end-read* step) binds only events with an end of
@@ -52,6 +54,16 @@ MAY_MAKE_EXACT = 'EXCLUDED_RECORDS_MAY_MAKE_EXACT'
 # D52c: the server's existential anchor (index_simplify_v1, c3) withdraws a `possible` claim that no binding is exact
 # for a patient whose records could make the first event exact through different records in different worlds.
 ANCHOR_ORDER_MAY_MAKE_EXACT = 'ANCHOR_ORDER_MAY_MAKE_EXACT'
+# W6: the store's absence rule withdraws a match whose binding an excluded record of an absence's concept could break.
+MAY_BREAK_ABSENCE = 'EXCLUDED_RECORDS_MAY_BREAK_ABSENCE'
+
+
+def claims_binding(m, whole):
+    """W6: whether a match still claims that its binding reaches its certainty: always over the records the store kept;
+    over the whole source (`whole`), not when its note says an excluded record may break an absence (the store's
+    `absence_match`, or a match beside `unresolved` that gained the note). `claims_no_exact` is unchanged by it: more
+    records of X can only remove exact bindings."""
+    return not (whole and MAY_BREAK_ABSENCE in set((m.get('note') or '').split('; ')))
 
 
 def claims_no_exact(m, whole, result=None):
@@ -315,11 +327,15 @@ def check(result, query, patient, horizon=None, whole=False):
         for c in sets:
             if ask(c).possible():
                 wrong.append(f'none, but the set {[x["id"] for x in c]} is possible')
-    if status == 'unresolved' and 'relaxed_match' in result:
+    if status == 'unresolved' and 'relaxed_match' in result and claims_binding(result['relaxed_match'], whole):
         m = result['relaxed_match']
         chosen = next(c for c in sets if [x['id'] for x in c] == m['relaxations'])
         if not certainty_holds(ask(chosen), m['certainty'], m['binding'], claims_no_exact(m, whole, result)):
             wrong.append('the relaxed match beside unresolved does not reach its certainty')
+    if status == 'unresolved' and 'absence_match' in result and claims_binding(result['absence_match'], whole):  # W6
+        m = result['absence_match']
+        if not certainty_holds(unrelaxed, m['certainty'], m['binding'], claims_no_exact(m, whole, result)):
+            wrong.append('the absence match beside unresolved does not reach its certainty')
     return wrong
 
 
@@ -566,11 +582,15 @@ def check_derived(result, query, conditions, patient, mentions=frozenset(), hori
         for c in sets:
             if ask(c).possible():
                 wrong.append(f'none, but the set {[x["id"] for x in c]} is possible')
-    if status == 'unresolved' and 'relaxed_match' in result:
+    if status == 'unresolved' and 'relaxed_match' in result and claims_binding(result['relaxed_match'], whole):
         m = result['relaxed_match']
         chosen = next(c for c in sets if [x['id'] for x in c] == m['relaxations'])
         if not certainty_holds(ask(chosen), m['certainty'], m['binding'], claims_no_exact(m, whole)):
             wrong.append('the relaxed match beside unresolved does not reach its certainty')
+    if status == 'unresolved' and 'absence_match' in result and claims_binding(result['absence_match'], whole):  # W6
+        m = result['absence_match']
+        if not certainty_holds(unrelaxed, m['certainty'], m['binding'], claims_no_exact(m, whole)):
+            wrong.append('the absence match beside unresolved does not reach its certainty')
     return wrong
 
 

@@ -568,8 +568,8 @@ class ModuleBoundaryTests(unittest.TestCase):
     # The originals this module carries a copy of (with D39's hooks): if one changes, the copy must follow. Each is
     # pinned by the sha256 of its source.
     COPIED = {
-        (rc, 'match'): '3058a7c92ab235aeaca154b7a6361c18f8c9ced05d7f816c9ceaa9390af3cf30',
-        (rc, '_worker_unit'): '416415ac877feab8bfe09b22b0923f5cc57242e68a3eab83589aa9f9cb41554b',
+        (rc, 'match'): '37061bc41f8b140b81cb0a867dc232cb26d04158ef4dd79e7699c9f95bf9c8a9',
+        (rc, '_worker_unit'): 'cce875fbde97ad53c0a50f590a1308e24daa4f20e5229e05f0ba923c33ee4074',
         (rc, '_run'): '8cb4044758cf408e05a4060c7867202da8a0184384542d539ade7e36c85b72e8',
         (rc, 'match_context'): '440b9ab9d76c51b58701f3ff9d8f4aac477d09b374cf82657a5342befcdaca93',
         (rc, '_derived_chunk'): '93bf9dd0897820a8907ad098ee90c736b590ade990adbcb28c1fdfde077f7c45',

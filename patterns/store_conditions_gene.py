@@ -328,6 +328,7 @@ class Request(rc.Request):
             raise es.StoreError('INVALID_CONDITIONS', 'steps')
         es.refuse_alternatives(query, {sid: raw for sid, raw in given.items() if sid in steps})  # W4
         es.refuse_end_points(query, {sid: raw for sid, raw in given.items() if sid in steps})  # W5
+        es.refuse_absences(query, {sid: raw for sid, raw in given.items() if sid in steps})  # W6
         genes, rest = {}, {}
         for sid, raw in given.items():
             if not (isinstance(raw, dict) and 'gene' in raw):
@@ -797,6 +798,9 @@ def match(store, query, windows, detail='full', chunk=es.CHUNK_PATIENTS, workers
     for idx, (hit, every) in touched.items():
         results[idx] = es.apply_exclusions(query, results[idx] if idx in results else filtered_result(idx),
                                            hit, starts.get(idx, {}), every, occurrence)
+    if tg.absences(query):  # W6: under a joint request X's recording sources are those of its kept events (D39's hook)
+        es.apply_absence_rules(store, query, results, windows_by_idx, request.alternatives, per_step=base, recording=(
+            (lambda cs: set().union(*cc._sources(store, {'': cs}, {}, request.exclude).values())) if request.exclude else None))
     counts = {}
     for r in results.values():
         counts[r['status']] = counts.get(r['status'], 0) + 1
@@ -808,7 +812,7 @@ def match(store, query, windows, detail='full', chunk=es.CHUNK_PATIENTS, workers
         counts['excluded'] = counts.get('excluded', 0) + windowless
     context, context_id = match_context(store, given, windows, conditions)
     out = {'profile': es.MATCH_PROFILE, 'engine': tg.PROFILE_ID, 'snapshot_id': store.snapshot_id,
-           'verified': store.verified, 'coverage_rule': es.COVERAGE_RULE, 'exclusion_rule': es.EXCLUSION_RULE,
+           'verified': store.verified, 'coverage_rule': es.COVERAGE_RULE, 'exclusion_rule': es.exclusion_rule(query),
            'labels': store.manifest.get('labels'), 'context': context, 'context_id': context_id,
            'plan': found['plan'], 'candidates': len(found['patient_idx']), 'counts': dict(sorted(counts.items()))}
     if request.tags:
