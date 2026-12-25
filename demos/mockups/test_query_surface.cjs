@@ -146,7 +146,7 @@ test('the BR triples are the cells, the editor checks, NC and the ones not run',
   assert.deepEqual(by('A'), Object.keys(CELLS).sort());
   assert.deepEqual(by('—'), Object.keys(NOT_RUN).sort());
   assert.deepEqual(by('NO'), ['Q22|count-or-nth', 'Q22|gene-or-measure', 'Q23|count-step', 'Q23|non-medicine', 'Q24|count-step', 'Q24|non-medicine',
-                                'Q4|from-non-medicine', 'Q8|eq-gt-lt']);
+                                'Q25|', 'Q4|from-non-medicine', 'Q8|eq-gt-lt']);
   assert.deepEqual(by('NC'), ['Q21|']);
   assert.deepEqual(Object.keys(column).filter(k => !['A', '—', 'NO', 'NC'].includes(column[k])), [], 'a BR verdict this test does not run');
   for (const [k, reason] of [...Object.entries(NOT_RUN), ...Object.entries(NO_EFFECT_ON_COHORT)]) {
@@ -199,6 +199,11 @@ test('Q23|count-step, Q24|count-step NO: a count has no single course to read a 
   assert.ok(endErrors([{...count, lasts: {min: 1, unit: 'day'}}]).length > 0);
   assert.ok(endErrors([{...cbz, occ: 'count', lasts: {min: 1, unit: 'day'}}]).some(e => e.includes('no single course')));
   assert.ok(endErrors([{...cbz, occ: 'count'}, seizureB], [{...after('A', 'B', 3), fromPoint: 'end'}]).some(e => e.includes('no single course')));
+});
+
+test('Q25| NO: the editor offers no absence yet (roadmap W6 adds it in the page commit)', () => {
+  const source = fs.readFileSync(path.join(here, 'trajectory/app.js'), 'utf8');
+  assert.ok(!/rel\s*===\s*'absent'/.test(source));
 });
 
 const orErrors = (...nodes) => { page.context.__def = def(nodes); return page.run('analyse(__def).errors'); };

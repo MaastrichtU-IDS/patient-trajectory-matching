@@ -45,7 +45,7 @@ WHEEL = ROOT / '.github' / 'scripts' / 'expected-wheel-files.json'
 COHORT = st.COHORT
 NODE = os.environ.get('NODE', 'node')
 SCHEMA_ID = 'https://github.com/MaastrichtU-IDS/patient-trajectory-matching/schemas/served-request.schema.json'
-API_VERSION = '1.2.0'  # equal to patterns.api.API_VERSION (roadmap W3)
+API_VERSION = '1.3.0'  # equal to patterns.api.API_VERSION (roadmap W3)
 DAY = 1440  # minutes
 P = 'trajectory-graph-1.0'
 # W5 (end points, durations): rows Q23 and Q24 and the W5 agreement tests need the engine of feature/w5-end-points. A tree
@@ -53,6 +53,11 @@ P = 'trajectory-graph-1.0'
 W5_ENGINE = hasattr(tg, 'ended_steps')
 W5_ROWS = ('Q23', 'Q24')
 NEEDS_W5 = 'needs the W5 engine (feature/w5-end-points): run after the rebase'
+# W6 (absences): row Q25 and the W6 agreement tests need the engine of feature/w6-absence (`absences` is its one gate
+# predicate, plan 2.1). A tree without it does not run them; the coordinator runs them after the rebase.
+W6_ENGINE = hasattr(tg, 'absences')
+W6_ROWS = ('Q25',)
+NEEDS_W6 = 'needs the W6 engine (feature/w6-absence): run after the rebase'
 
 
 def validator():
@@ -66,7 +71,7 @@ COLUMNS = ('B', 'RF', 'C', 'G', 'GC', 'CNT', 'PT', 'IX', 'BR')
 RUN_COLUMNS = COLUMNS[:-1]  # BR is test_query_surface.cjs
 GRID_START, GRID_END = '<!-- composition:start -->', '<!-- composition:end -->'
 COUNTS_START, COUNTS_END = '<!-- composition-counts:start -->', '<!-- composition-counts:end -->'
-VERDICT = re.compile(r'(A↑|A|S|D|NC|NO|—|F[1-9]|R:[A-Z][A-Z0-9_]*)(?:@([a-z0-9.-]+))?')
+VERDICT = re.compile(r'(A↑|A|S|D|NC|NO(?::[A-Z][A-Z0-9_]*)?|—|F[1-9]|R:[A-Z][A-Z0-9_]*)(?:@([a-z0-9.-]+))?')
 KINDS = ('A', 'A↑', 'R', 'S', 'D', 'NC', 'NO', '—', 'F')
 
 
@@ -96,7 +101,7 @@ def parse_grid(text):
 
 
 def kind(verdict):
-    return 'R' if verdict.startswith('R:') else 'F' if re.fullmatch(r'F\d', verdict) else verdict
+    return 'R' if verdict.startswith('R:') else 'NO' if verdict.startswith('NO:') else 'F' if re.fullmatch(r'F\d', verdict) else verdict
 
 
 def grid_counts(cells):
@@ -566,6 +571,136 @@ class W5AgreementTests(unittest.TestCase):
         self.assertEqual(refusal(r), ('RESERVED_CONCEPT_PREFIX', 'store'))
 
 
+# --- W6: absences in the schema, and the server's refusals ---------------------------------------------------------------
+
+def absent(rid, a, b, concept, from_point=None, to_point=None):
+    r = {'id': rid, 'kind': 'absent', 'from': a, 'to': b, 'concept': concept}
+    if from_point is not None:
+        r['from_point'] = from_point
+    if to_point is not None:
+        r['to_point'] = to_point
+    return r
+
+
+def w6_request(absence=None, relations=None, windows=None):
+    """A request with no conditions: the first seizure (A), status epilepticus (B), A before B, and one absence of
+    anti-seizure medicine from A to B (`absence` replaces keys of it; `relations` replaces the whole list)."""
+    return {'query': {'profile': P, 'scope': 'any', 'budget': '0',
+                      'steps': [{'id': 'A', 'concept': 'seizure', 'occurrence': 'first'}, {'id': 'B', 'concept': 'status_epilepticus'}],
+                      'relations': relations if relations is not None else
+                      [after('r', 'A', 'B'), {**absent('n', 'A', 'B', 'antiseizure'), **(absence or {})}],
+                      'relaxations': []},
+            'conditions': None, 'windows': cohort_windows() if windows is None else windows}
+
+
+# (keys of the absence, schema accepts, refusal (code, by) or None). The schema is structural, the server semantic.
+W6_ABSENCES = {
+    'a plain absence': ({}, True, None),
+    'a list of alternatives': ({'concept': ['antiseizure', 'carbamazepine']}, True, None),
+    'from START to END': ({'from': 'START', 'to': 'END'}, True, None),
+    'an end point read from A': ({'from_point': 'end'}, True, None),
+    'an explicit start': ({'from_point': 'start', 'to_point': 'start'}, True, None),
+    'no concept': ({'concept': None}, False, None),
+    'a one-element list': ({'concept': ['antiseizure']}, False, None),
+    'a minimum': ({'min': 0}, False, ('INVALID_RELATION_FIELDS', 'store')),
+    'a maximum': ({'max': DAY}, False, ('INVALID_RELATION_FIELDS', 'store')),
+    'a grace': ({'grace': 0}, False, ('INVALID_RELATION_FIELDS', 'store')),
+    'a point that is neither start nor end': ({'from_point': 'middle'}, False, ('INVALID_RELATION_POINT', 'store')),
+    'an end point on START': ({'from': 'START', 'from_point': 'end'}, True, ('POINT_ON_ANCHOR', 'store')),
+    'the same end twice': ({'to': 'A'}, True, ('DEGENERATE_RELATION', 'store')),
+    'a reserved prefix': ({'concept': 'any-of:antiseizure'}, True, ('RESERVED_CONCEPT_PREFIX', 'store')),
+}
+
+
+def w6_absence_request(keys):
+    r = w6_request()
+    absence = r['query']['relations'][1]
+    absence.update(keys)
+    for k in [k for k, v in absence.items() if v is None]:
+        del absence[k]
+    return r
+
+
+class W6SchemaTests(unittest.TestCase):
+    """The schema at 1.3.0 (roadmap W6): the relation kind `absent`. No engine needed."""
+
+    def setUp(self):
+        self.v = validator()
+
+    def test_the_kind_is_a_third_relation_branch_with_its_own_keys(self):
+        schema = json.loads(SCHEMA.read_text())
+        branches = {r['properties']['kind']['const']: r for r in schema['$defs']['relation']['oneOf']}
+        self.assertEqual(set(branches), {'after', 'during', 'absent'})
+        absent_branch = branches['absent']
+        self.assertEqual(set(absent_branch['properties']), {'id', 'kind', 'from', 'to', 'concept', 'from_point', 'to_point'})
+        self.assertEqual(set(absent_branch['required']), {'id', 'kind', 'from', 'to', 'concept'})
+        for key in ('min', 'max', 'grace'):
+            self.assertNotIn(key, absent_branch['properties'])
+        self.assertEqual(absent_branch['properties']['from_point']['enum'], ['start', 'end'])
+
+    def test_each_absence_form_as_the_schema_judges_it(self):
+        for name, (keys, accepted, _) in W6_ABSENCES.items():
+            with self.subTest(name):
+                self.assertEqual(self.v.is_valid(w6_absence_request(keys)), accepted)
+
+    def test_an_absence_with_an_unknown_kind_or_field_is_rejected(self):
+        r = w6_request()
+        r['query']['relations'][1]['kind'] = 'absence'
+        self.assertFalse(self.v.is_valid(r))
+        r = w6_request()
+        r['query']['relations'][1]['within'] = 5
+        self.assertFalse(self.v.is_valid(r))
+
+    def test_the_other_relations_are_judged_as_before(self):
+        r = w6_request(relations=[after('r', 'A', 'B', 0, DAY), during('d', 'A', 'B')])
+        self.assertTrue(self.v.is_valid(r))
+        r = w6_request(relations=[{**during('d', 'A', 'B'), 'concept': 'antiseizure'}])
+        self.assertFalse(self.v.is_valid(r))
+
+
+@unittest.skipUnless(COHORT.is_file(), 'run demos/mockups/synthetic/generate.py first')
+@unittest.skipUnless(W6_ENGINE, NEEDS_W6)
+class W6AgreementTests(unittest.TestCase):
+    """The server's refusals of an absence by name, where the schema accepts or rejects it (`W6_ABSENCES`); every other form
+    is answered. Needs the W6 engine and store."""
+
+    def test_each_absence_form_is_answered_or_refused_by_name(self):
+        for name, (keys, accepted, expected) in W6_ABSENCES.items():
+            if expected is None and not accepted:
+                continue  # the schema rejects it and the server names nothing for it
+            with self.subTest(name):
+                self.assertEqual(refusal(w6_absence_request(keys)), expected)
+
+    def test_an_explicit_start_answers_as_leaving_it_out(self):
+        self.assertEqual(statuses(match(w6_absence_request({'from_point': 'start', 'to_point': 'start'}))),
+                         statuses(match(w6_request())))
+
+    def test_an_absence_only_removes_bindings(self):
+        """A patient the twin (the request without the absence) does not match as exact or possible does not match with it."""
+        with_absence = statuses(match(w6_request()))
+        twin = statuses(match(w6_request(relations=[after('r', 'A', 'B')])))
+        for pid, status in with_absence.items():
+            if twin[pid] == 'none':
+                self.assertEqual(status, 'none', pid)
+            if twin[pid] == 'possible':
+                self.assertIn(status, ('possible', 'none', 'unresolved'), pid)
+
+    def test_an_absence_with_an_anchor_end_beside_an_index_block_is_refused_by_the_server(self):
+        spec = ask('IX', [s('A', 'seizure')], [absent('n', 'START', 'A', 'antiseizure')])
+        self.assertEqual(refusal(spec), ('INDEX_WINDOW_ABSENCE_UNSUPPORTED', 'server'))
+        self.assertNotEqual((refusal(without_index(spec)) or ('',))[0], 'INDEX_WINDOW_ABSENCE_UNSUPPORTED')
+        steps_only = ask('IX', [s('A', 'seizure'), s('B', 'status_epilepticus')], [absent('n', 'A', 'B', 'antiseizure')])
+        self.assertIsNone(refusal(steps_only))
+
+    def test_an_absence_names_no_relaxation(self):
+        r = w6_request()
+        r['query']['relaxations'] = [extend('1', rid='n')]
+        self.assertEqual(refusal(r), ('UNKNOWN_RELAXATION_RELATION', 'store'))
+
+    def test_an_absence_refused_on_a_conditioned_endpoint(self):
+        self.assertEqual(refusal(w6_conditioned('B')), ('ABSENCE_ON_CONDITIONED_STEP', 'store'))
+
+
 # --- item 4: the table's cells --------------------------------------------------------------------------------------------
 #
 # Each routed column's request is built by `ask` from steps, relations, relaxations and step conditions:
@@ -588,7 +723,7 @@ KEEPER = ({'id': 'K', 'concept': 'height', 'occurrence': 'any'}, {'unit': 'cm', 
 COMPANION = ({'id': 'N', 'concept': 'dravet', 'occurrence': 'any'}, {'count': {'at_least': 2, 'within': 'window'}})
 HIDDEN = '@index_start'
 # Diff rows (§6.3): their `A` cells in B to GC and IX differ from the request with the feature removed.
-DIFF_ROWS = ('Q2', 'Q6', 'Q8', 'Q9', 'Q10', 'Q11', 'Q12', 'Q13', 'Q14', 'Q15', 'Q16', 'Q17', 'Q22', 'Q23', 'Q24')
+DIFF_ROWS = ('Q2', 'Q6', 'Q8', 'Q9', 'Q10', 'Q11', 'Q12', 'Q13', 'Q14', 'Q15', 'Q16', 'Q17', 'Q22', 'Q23', 'Q24', 'Q25')
 DIFF_COLUMNS = ROUTED + ('IX',)
 NONMATCH = ('none', 'not_comparable')
 
@@ -842,8 +977,15 @@ def q24(c, on=True):
     return ask(c, [a, s('B', 'seizure')], [after('r', 'A', 'B', 0)])
 
 
+def q25(c, on=True):
+    """Absence (W6): the first seizure, then status epilepticus, with no anti-seizure medicine recorded between them; without
+    it, the same two steps in the same order."""
+    relations = [after('r', 'A', 'B')] + ([absent('n', 'A', 'B', 'antiseizure')] if on else [])
+    return ask(c, [s('A', 'seizure', 'first'), s('B', 'status_epilepticus')], relations)
+
+
 ROWS = {'Q1': q1, 'Q2': q2, 'Q3': q3, 'Q4': q4, 'Q5': q5, 'Q6': q6, 'Q7': q7, 'Q8': q8, 'Q9': q9, 'Q10': q10, 'Q11': q11,
-        'Q12': q12, 'Q13': q13, 'Q14': q14, 'Q15': q15, 'Q16': q16, 'Q17': q17, 'Q18': q18, 'Q19': q19, 'Q21': q21, 'Q22': q22, 'Q23': q23, 'Q24': q24}
+        'Q12': q12, 'Q13': q13, 'Q14': q14, 'Q15': q15, 'Q16': q16, 'Q17': q17, 'Q18': q18, 'Q19': q19, 'Q21': q21, 'Q22': q22, 'Q23': q23, 'Q24': q24, 'Q25': q25}
 # Rows whose feature, once removed, leaves the request of another row or of none (§6.3): no `without`.
 NO_WITHOUT = ('Q1', 'Q19', 'Q21')
 
@@ -929,6 +1071,19 @@ def w5_hidden(feature):
     else:
         hidden['duration'] = {'min': DAY}
     return spec
+
+
+def w6_conditioned(column, count=False):
+    """An end of the absence is a step with a condition entry: a value condition on a medicine step, or (`count`) a count."""
+    a = s('A', 'carbamazepine')
+    cond = {'count': {'at_least': 2, 'within': 'window'}} if count else {'unit': 'mg', 'ge': '1'}
+    return ask(column, [a, s('B', 'seizure')], [after('r', 'A', 'B', 0, 30 * DAY), absent('n', 'A', 'B', 'antiseizure')],
+               conds={'A': cond})
+
+
+def w6_gene_endpoint(column):
+    """The gene step G (the route's own, with its gene condition) is an end of the absence."""
+    return ask(column, [SEIZURE], [absent('n', 'A', 'G', 'antiseizure')])
 
 
 def build_cells():
@@ -1043,6 +1198,16 @@ def build_cells():
     out['Q23', 'B', 'nth-step'] = refused(ask('B', [s('A', 'carbamazepine'), s('B', 'seizure')],
                                               [after('r', 'A', 'B', 0, 30 * DAY, from_point='end')],
                                               conds={'A': {'occurrence': {'nth': 2}}}), 'NTH_STEP_HAS_NO_END')
+    # Q25 (W6): an end of the absence carries a condition entry, on every route that takes conditions; an absence with an anchor
+    # end beside an index block. Not run without the W6 engine (W6_ENGINE); the refusal codes are the plan's (2.4, 2.6).
+    for c in ('B', 'RF', 'C'):
+        out['Q25', c, 'condition-on-endpoint'] = refused(w6_conditioned(c), 'ABSENCE_ON_CONDITIONED_STEP')
+    for c in ('G', 'GC'):
+        out['Q25', c, 'gene-endpoint'] = refused(w6_gene_endpoint(c), 'ABSENCE_ON_CONDITIONED_STEP')
+    out['Q25', 'CNT', 'count-endpoint'] = refused(w6_conditioned('CNT', count=True), 'ABSENCE_ON_CONDITIONED_STEP')
+    out['Q25', 'IX', 'anchor-endpoint'] = refused(ask('IX', [SEIZURE, s('B', 'status_epilepticus')],
+                                                      [absent('n', 'START', 'A', 'antiseizure')]),
+                                                  'INDEX_WINDOW_ABSENCE_UNSUPPORTED', by='server')
     # CNT for the gene step and coded only: the routed profile, with the companion.
     out['Q16', 'CNT', ''] = cell(ask('CNT', [s('A', 'seizure', 'first')], [after('r', 'A', 'G', 0, 5 * YEAR)], gene=True,
                                      profile=PROFILES['G']))
@@ -1124,7 +1289,7 @@ class GridTests(unittest.TestCase):
     def triples(self, *verdicts):
         """The run triples whose verdict kind is one of `verdicts`, in grid order."""
         return [k for k, v in self.table.items()
-                if (kind(v) in verdicts or v in verdicts) and (W5_ENGINE or k[0] not in W5_ROWS)]
+                if (kind(v) in verdicts or v in verdicts) and (W5_ENGINE or k[0] not in W5_ROWS) and (W6_ENGINE or k[0] not in W6_ROWS)]
 
     @unittest.skipUnless(W5_ENGINE, NEEDS_W5)
     def test_w5_rows_are_run(self):
@@ -1132,6 +1297,13 @@ class GridTests(unittest.TestCase):
         are left out of `triples` in a tree without the W5 engine)."""
         for verdict in ('A', 'R'):
             self.assertTrue({k[0] for k in self.triples(verdict)} >= set(W5_ROWS), verdict)
+
+    @unittest.skipUnless(W6_ENGINE, NEEDS_W6)
+    def test_w6_row_is_run(self):
+        """Q25 is in the grid, and its answered and refused cells are among the triples the tests above run (they are left
+        out of `triples` in a tree without the W6 engine)."""
+        for verdict in ('A', 'R'):
+            self.assertTrue({k[0] for k in self.triples(verdict)} >= set(W6_ROWS), verdict)
 
     # --- the table and the doc
 

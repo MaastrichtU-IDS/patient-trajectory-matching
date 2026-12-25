@@ -3,6 +3,35 @@
 Changes to the public engine API ([api.md](api.md), `patterns/api.py`). The version is `API_VERSION`; the `x-api-version` of
 `schemas/served-request.schema.json` equals it.
 
+## 1.3.0
+
+Absences, "no X recorded between A and B" (roadmap W6). No name is added, removed or renamed; what `match_events` and `match`
+accept grows, and two result fields are added.
+
+- A third relation kind, `absent`: `{id, kind: "absent", from, to, concept, from_point?, to_point?}`. `from` and `to` are steps
+  or the anchors `START` and `END` (both anchors are allowed: "no X in the window"); `concept` is one concept or a W4 list;
+  the W5 points read a step's start or end. It takes no `min`, `max` or `grace`, and no relaxation names it
+  (`UNKNOWN_RELAXATION_RELATION`).
+- The meaning, in one world: a record of X **lies inside** the period when it overlaps the open period, that is when the
+  period is not empty and the record starts before its end and ends after its start. The absence holds when no record of X
+  lies inside. A course that started earlier and is still running overlaps the period. The wording is "no X recorded between
+  A and B", never "X did not happen": a record the source does not hold is not seen (api.md).
+- An absence only removes bindings: the answer for a request is the answer without it, less the bindings some record of X
+  breaks. A request without an absence is answered as in 1.2.0, byte for byte.
+- New refusal codes: `ABSENCE_ON_CONDITIONED_STEP` (an end of the absence is a step with a condition entry),
+  `ABSENCE_UNSUPPORTED` (the reference store, the prepared reference and the SULO route), `TOO_MANY_ABSENCES` (the mockup
+  server, hosted: more than 2) and `INDEX_WINDOW_ABSENCE_UNSUPPORTED` (the mockup server: an absence with a `START` or `END`
+  end beside an index block).
+- Codes with a new trigger: `INVALID_RELATION_FIELDS` (an absence with a key other than `id`, `kind`, `from`, `to`, `concept`,
+  `from_point`, `to_point`), `DEGENERATE_RELATION` (`from` equals `to`), `RESERVED_CONCEPT_PREFIX` (an absence's concept
+  begins `any-of:` or `with-end:`) and `POINT_ON_ANCHOR` (an `"end"` point on an anchor of an absence).
+- The result gains `absence_unobserved`, the ids of the absences for which no source that records X observed the period (the
+  answer is given as usual, and flagged); a new reason `ABSENCE_EXCLUDED_RECORDS` with `excluded_absences` and, beside it,
+  `absence_match` or `relaxed_match`, when records of X left out of the source could lie in the period; and the note
+  `EXCLUDED_RECORDS_MAY_BREAK_ABSENCE`. The result's `exclusion_rule` is `excluded_records_scope_v3` for a request with an
+  absence and is unchanged for every other.
+- The served request's schema says so (`x-api-version` 1.3.0). The engine profile stays `trajectory-graph-1.0`.
+
 ## 1.2.0
 
 Timing from an event's end, and durations (roadmap W5). No name is added, removed or renamed; what `match_events` and `match`
