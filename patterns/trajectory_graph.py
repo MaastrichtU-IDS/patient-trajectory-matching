@@ -513,7 +513,7 @@ MAX_ABSENCES = 8
 #   possible_per_record      each record of X is placed alone, not jointly with the others
 #   absence_read_as_during   `compile_constraints` compiles an absence as a `during`
 DEFECTS = ('closed_period', 'starts_only', 'empty_period_violates', 'endpoint_records_exempt', 'possible_per_record',
-           'absence_read_as_during')
+           'absence_read_as_during', 'unary_boxes_overprune')
 _DEFECT = None
 
 
@@ -702,9 +702,10 @@ def _absence_feasible(binding, base, plan, times, meter):
         f, t, recs, by_end = per[j]
         (flo, fhi), (tlo, thi) = times.dom[_var(f, binding)], times.dom[_var(t, binding)]
         out = []
-        if _DEFECT != 'empty_period_violates' and not (_UNARY_BOXES and tlo > fhi + g - 1):
+        m = 1 if _DEFECT == 'unary_boxes_overprune' else 0  # the plant: each test one minute too eager
+        if _DEFECT != 'empty_period_violates' and not (_UNARY_BOXES and tlo + m > fhi + g - 1):
             out.append(([empty(f, t)], []))
-        if _UNARY_BOXES and flo + g > thi:
+        if _UNARY_BOXES and flo + g + m > thi:
             return out  # no non-empty period in any world
         nonempty = Constraint(f, t, g, INF, 'w6:nonempty')
         kept = (lambda e: not (times.dom[end_var(e)][1] <= flo - (1 - g) or times.dom[e.sv][0] >= thi + (1 - g))) \
@@ -721,7 +722,7 @@ def _absence_feasible(binding, base, plan, times, meter):
             if (lo_f, hi_t) in seen:
                 continue
             seen.add((lo_f, hi_t))
-            if _UNARY_BOXES and (lo_f > fhi or hi_t < tlo or max(lo_f, flo) + g > min(hi_t, thi)):
+            if _UNARY_BOXES and (lo_f + m > fhi or hi_t < tlo + m or max(lo_f, flo) + g + m > min(hi_t, thi)):
                 continue
             box = [nonempty]
             if lo_f != -INF:
