@@ -1161,6 +1161,70 @@ const EXPECTED = {
     C015: "letter-mentions+medication-records+record-reconciliation: page exact, store possible",
     C045: "letter-mentions+record-reconciliation: page exact, store possible",
   },
+  // W6 ("no X recorded between A and B"): pinned from the run against the W6 engine (the coordinator's rebase, 2026-12-25). The
+  // differences are the declared medication-records and absence-dispensings causes beside the generic ones.
+  "no anti-seizure medicine between the first seizure and status epilepticus": {
+    C001: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C003: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page relaxed exact node:B, store relaxed possible node:B",
+    C004: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page relaxed exact node:B, store relaxed possible node:B",
+    C005: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page relaxed exact node:B, store relaxed possible node:B",
+    C008: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page relaxed exact node:B, store relaxed possible node:B",
+    C010: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page relaxed exact node:B, store relaxed possible node:B",
+    C014: "absence-dispensings+index-anchor+letter-mentions+medication-records: page relaxed exact node:B, store relaxed possible node:B",
+    C015: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page relaxed exact node:B, store relaxed possible node:B",
+    C016: "index-anchor: page excluded, store relaxed possible node:B",
+    C017: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C018: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page relaxed exact node:B, store relaxed possible node:B",
+    C020: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page relaxed exact node:B, store relaxed possible node:B",
+    C021: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page relaxed exact node:B, store relaxed possible node:B",
+    C022: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page relaxed exact node:B, store relaxed possible node:B",
+    C023: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page relaxed exact node:B, store possible",
+    C024: "index-anchor: page excluded, store relaxed possible node:B",
+    C026: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page relaxed exact node:B, store relaxed possible node:B",
+    C027: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C029: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C030: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page relaxed exact node:B, store relaxed possible node:B",
+    C032: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page relaxed exact node:B, store relaxed possible node:B",
+    C033: "absence-dispensings+index-anchor+letter-mentions+medication-records: page relaxed exact node:B, store relaxed possible node:B",
+    C034: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page relaxed exact node:B, store relaxed possible node:B",
+    C035: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page relaxed exact node:B, store relaxed possible node:B",
+    C036: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C037: "index-anchor: page excluded, store relaxed possible node:B",
+    C038: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page relaxed exact node:B, store relaxed possible node:B",
+    C039: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page relaxed exact node:B, store relaxed possible node:B",
+    C040: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page relaxed exact node:B, store relaxed possible node:B",
+    C041: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page relaxed exact node:B, store relaxed possible node:B",
+    C043: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page relaxed exact node:B, store relaxed possible node:B",
+    C044: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C045: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page relaxed exact node:B, store relaxed possible node:B",
+    C047: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C048: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page relaxed exact node:B, store relaxed possible node:B"
+  },
+  "no anti-seizure medicine between the first seizure and status epilepticus, coded only": {
+    C014: "index-anchor: page excluded, store none",
+    C016: "index-anchor: page excluded, store none",
+    C017: "absence-dispensings+index-anchor+medication-records+record-reconciliation: page possible, store exact",
+    C024: "index-anchor: page excluded, store none",
+    C037: "index-anchor: page excluded, store none"
+  },
+  "no sodium-channel blocker or valproate between the first seizure and the last": {
+    C005: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C008: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C014: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C016: "index-anchor: page excluded, store possible",
+    C024: "index-anchor: page excluded, store possible",
+    C037: "index-anchor: page excluded, store possible",
+    C041: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C043: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible"
+  },
+  "no seizure between carbamazepine stopping and a later seizure": {
+    C001: "letter-mentions+medication-records+record-reconciliation: page possible, store none",
+    C045: "letter-mentions: page none, store possible"
+  },
+  "no valproate in the window": {
+    C010: "letter-mentions: page relaxed exact edge:0, store possible",
+    C040: "absence-dispensings+letter-mentions+medication-records: page exact, store possible"
+  },
 };
 
 

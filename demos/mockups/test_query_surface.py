@@ -608,7 +608,7 @@ W6_ABSENCES = {
     'a point that is neither start nor end': ({'from_point': 'middle'}, False, ('INVALID_RELATION_POINT', 'store')),
     'an end point on START': ({'from': 'START', 'from_point': 'end'}, True, ('POINT_ON_ANCHOR', 'store')),
     'the same end twice': ({'to': 'A'}, True, ('DEGENERATE_RELATION', 'store')),
-    'a reserved prefix': ({'concept': 'any-of:antiseizure'}, True, ('RESERVED_CONCEPT_PREFIX', 'store')),
+    'a reserved prefix': ({'concept': ['any-of:antiseizure', 'valproate']}, True, ('RESERVED_CONCEPT_PREFIX', 'store')),   # the list makes it a request with alternatives, where the prefix is reserved
 }
 
 

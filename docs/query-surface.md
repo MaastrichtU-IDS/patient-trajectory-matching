@@ -416,26 +416,25 @@ column of every row is named.
   for a count step (`analyse`). No relaxation widens a duration.
 
 **Q25, absence (W6): "no X recorded between A and B".**
-- B to GC: the relation `kind: absent` (`{from, to, concept, from_point?, to_point?}`) is validated by `tg.validate_query` and
-  compiled by `tg.compile_absences`, not into a constraint: exact is one joint network check per record of X, possible the
+- B to GC: the relation `kind: absent` (`{from, to, concept, from_point?, to_point?}`) is validated by `tg.validate_query` (`tg:153`, the cap at `tg:203`) and
+  compiled by `tg.compile_absences` (`tg:537`, with `tg.forced_empty`, `tg:525`), not into a constraint: exact is one joint network check per record of X (`tg:626`), possible the
   empty-period branch and then a staircase over independent records, with branching over records linked to the binding or to
-  each other, each check one step of the search budget (a spent budget is `unresolved`, never `none`). The store loads the
-  records of X beside the steps' events (`es.load_concepts`), never as candidates, coverage or pruning terms, and Option F's
+  each other, each check one step of the search budget (`tg:648`; a spent budget is `unresolved`, never `none`). The store loads the
+  records of X beside the steps' events (`es.load_concepts`, `es:3101`), never as candidates, coverage or pruning terms, and Option F's
   derived loaders do the same. An end of the absence that is a step with a condition entry (a value, a count, a rise or fall,
-  a gene, an Nth occurrence) is ABSENCE_ON_CONDITIONED_STEP, refused where END_ON_CONDITIONED_STEP is (run by `rc`, `cc` and `gc` as
-  `es.refuse_end_points` is). A record of X left out of the source that could lie in the period withdraws a decided
-  answer to `unresolved`, reason ABSENCE_EXCLUDED_RECORDS (`es.apply_absence_exclusions`), and every result with an absence
-  lists in `absence_unobserved` the absences whose period no source recording X observed. The reference store, the prepared
-  reference and the SULO route refuse an absence, ABSENCE_UNSUPPORTED.
+  a gene, an Nth occurrence) is ABSENCE_ON_CONDITIONED_STEP, refused where END_ON_CONDITIONED_STEP is (`es:1659-1666`, `es.refuse_absences`, run beside `es.refuse_end_points`, `es:1645`). A record of X left out of the source that could lie in the period withdraws a decided
+  answer to `unresolved`, reason ABSENCE_EXCLUDED_RECORDS (`es.apply_absence_rules`, `es:3254`), and every result with an absence
+  lists in `absence_unobserved` (`es:3328`) the absences whose period no source recording X observed. The reference store, the prepared
+  reference and the SULO route refuse an absence, ABSENCE_UNSUPPORTED (`execution_store_reference.py:439-445`, `trajectory_graph_sulo.py:397-401`).
 - CNT: the post-pass builds the routed module's `Request` from the compiled query; a count on an end of the absence is
   refused as in B (the count step is an endpoint with a condition entry).
-- PT: a part keeps a relation only when both its ends are kept (`store_partial.restrict`), the rule that keeps an absence too.
+- PT: a part keeps a relation only when both its ends are kept (`store_partial.restrict`, `sp:98`, the filter at `sp:115`), the rule that keeps an absence too.
 - IX: an absence that names steps only (user steps or the hidden steps) is answered. An absence with a `START` or `END` end is
-  refused by `check_request`, INDEX_WINDOW_ABSENCE_UNSUPPORTED (`by: server`): the index rewrite shifts only the `min` and
+  refused by `check_request` (`st:214`, `simp:159`, `simp:199`), INDEX_WINDOW_ABSENCE_UNSUPPORTED (`by: server`): the index rewrite shifts only the `min` and
   `max` of a relation and rewrites only its `from`, so it would lose the anchor's offset. The refusal is the same code the
   page's `analyse` gives; the cell has the request answered (no case name) and the request refused (`@anchor-endpoint`).
 - BR: A. An edge `rel: 'absent'` (`{from, to, concept, or?, fromPoint?, toPoint?}`; `from` and `to` are steps or the anchors) is
-  read by the page's own search (`app.js` `absenceDecision`, at a full binding). The records of X are the page's candidates for
+  read by the page's own search (`app:479` `absenceDecision`, called from `search`, `app:565`, at a full binding; the drops `app:466` and `app:471`). The records of X are the page's candidates for
   X (`candidates`, so "Coded records only" leaves mentions out, and a medicine's courses end at the last contact or later); a
   record that is also a bound step is one record with shared variables. Exact: no record can lie inside in any world the
   recorded ranges allow. Possible: the empty period, or a staircase over the records that share no variable with the binding or
@@ -450,7 +449,7 @@ column of every row is named.
   patient is left out. The first-own drop is not, since the page's `first` is a best estimate and a later record may start
   before it. `analyse` leaves an absence out of the cycle test, the shape
   and the order. The same candidates go to the engine as events named for the absence, and the translator
-  (`store_request.js`) writes the relation with X itself. NO for an endpoint that is a count, an Nth beyond the first, a
+  (`sr:109-114`, `sr:132-141`, the index guard `sr:176`, the concept rewrite `sr:199`) writes the relation with X itself, the engine route (`app:686`) with the records named `absent:<k>`. NO for an endpoint that is a count, an Nth beyond the first, a
   measurement or a gene (`analyse`, named ABSENCE_ON_CONDITIONED_STEP as the store's), for an absence of a gene or a
   measurement (`analyse`), and `NO:INDEX_WINDOW_ABSENCE_UNSUPPORTED` for an anchor end beside an index window (`analyse`, by the
   same name as the server: the page's translator never sends it, so `indexRewrite` never meets an absence anchor). The page
