@@ -187,6 +187,29 @@ vm.runInContext(fs.readFileSync(path.join(here, 'shared/core.js'), 'utf8') + '\n
       nodes: [{id: 'A', concept: 'carbamazepine', or: ['phenytoin'], occ: 'any'}, {id: 'B', concept: 'seizure', occ: 'last'}],
       edges: [{from: 'A', to: 'B', rel: 'after', fromPoint: 'end', min: -6, max: 24, unit: 'month'}]},
   };
+  // W6: "no X recorded between A and B". The store reads every record of X as its own event (a dispensing is a point, an
+  // ongoing course has any stop after its start); the page folds dispensings into courses and ends an ongoing course at the
+  // last contact or later (the declared medication-records and absence-dispensings causes). Their differences are pinned in
+  // EXPECTED after the rebase onto the W6 engine (the coordinator's run; the cases are left out without it).
+  var none = (from, to, concept, extra) => ({from, to, rel: 'absent', concept, ...extra});
+  CASES['no anti-seizure medicine between the first seizure and status epilepticus'] = {scope: 'any', window,
+    nodes: [{id: 'A', concept: 'seizure', occ: 'first'}, {id: 'B', concept: 'status_epilepticus', occ: 'any'}],
+    edges: [{from: 'A', to: 'B', rel: 'after', min: 0, max: null, unit: 'day'}, none('A', 'B', 'antiseizure')]};
+  CASES['no anti-seizure medicine between the first seizure and status epilepticus, coded only'] = {scope: 'any', window, freeText: 'off',
+    nodes: [{id: 'A', concept: 'seizure', occ: 'first'}, {id: 'B', concept: 'status_epilepticus', occ: 'any'}],
+    edges: [{from: 'A', to: 'B', rel: 'after', min: 0, max: null, unit: 'day'}, none('A', 'B', 'antiseizure')]};
+  CASES['no sodium-channel blocker or valproate between the first seizure and the last'] = {scope: 'any', window,
+    nodes: [{id: 'A', concept: 'seizure', occ: 'first'}, {id: 'B', concept: 'seizure', occ: 'last'}],
+    edges: [{from: 'A', to: 'B', rel: 'after', min: 0, max: null, unit: 'day'}, none('A', 'B', 'sodium_channel_blocker', {or: ['valproate']})]};
+  CASES['no seizure between carbamazepine stopping and a later seizure'] = {scope: 'any', window: {start: {kind: 'birth'}, end: {kind: 'age', amount: 6, unit: 'year'}},
+    nodes: [{id: 'A', concept: 'carbamazepine', occ: 'any'}, {id: 'B', concept: 'seizure', occ: 'any'}],
+    edges: [{from: 'A', to: 'B', rel: 'after', fromPoint: 'end', min: 0, max: 24, unit: 'month'}, none('A', 'B', 'status_epilepticus', {fromPoint: 'end'})]};
+  CASES['no valproate in the window'] = {scope: 'any', window: {start: {kind: 'birth'}, end: {kind: 'age', amount: 4, unit: 'year'}}, nodes: [{id: 'A', concept: 'seizure', occ: 'any'}],
+    edges: [{from: 'START', to: 'A', rel: 'after', min: 0, max: 36, unit: 'month'}, none('START', 'END', 'valproate')]};
+  var W6_CASES = ['no anti-seizure medicine between the first seizure and status epilepticus',
+    'no anti-seizure medicine between the first seizure and status epilepticus, coded only',
+    'no sodium-channel blocker or valproate between the first seizure and the last', 'no seizure between carbamazepine stopping and a later seizure',
+    'no valproate in the window'];
   var W5_CASES = ['a seizure within 30 days after carbamazepine stops', 'the first phenytoin stops, then a seizure within a year',
     'a seizure, then carbamazepine stops', 'carbamazepine lasting at most 90 days, then a seizure',
     'an anti-seizure course lasting at least 6 months, then a seizure', 'a blocker meets (same day) lamotrigine',
@@ -209,6 +232,8 @@ vm.runInContext(fs.readFileSync(path.join(here, 'shared/core.js'), 'utf8') + '\n
       const wanted = {}, ended = storeEndRead(def);
       for (const n of def.nodes) wanted['step:' + n.id] = {...(ended.has(n.id) ? {ended: true} : {}), concept: hasOr(n) ? [...new Set(stepConcepts(n))].sort() : n.concept, ...(own[n.id] && own[n.id].unit ? {condition: own[n.id]} : {}),
         ...(own[n.id] && own[n.id].relative ? {relative: own[n.id].relative} : {}), ...(own[n.id] && own[n.id].gene ? {gene: true} : {})};
+      // W6: an absence's records of X, under the key the replay names them by (store_parity.replay).
+      for (const {e, k} of absenceEdges(def)) wanted['absent:edge:' + k] = {concept: hasOr(e) ? [...new Set(absenceConcepts(e))].sort() : e.concept};
       // D52: the hidden steps that place an event's period (the replay binds them as the store does).
       for (const st of query.steps) if (st.id.startsWith('@index_')) wanted['step:' + st.id] = {concept: st.concept};
       for (const x of query.relaxations) if (x.kind === 'widen_concept') wanted[x.id] = {...(ended.has(x.step) ? {ended: true} : {}), concept: x.concept};
@@ -245,6 +270,7 @@ vm.runInContext(fs.readFileSync(path.join(here, 'shared/core.js'), 'utf8') + '\n
     // picked one or the count's runs: what the store ranks or counts, before the rule that differs.
     const plain = n => family && (n.occ === 'count' || derivedOcc(n)) ? {...n, occ: 'any'} : n;
     for (const n of def.nodes) add('step:' + n.id, plain(n), new Set());
+    for (const {e, k} of absenceEdges(def)) add('absent:edge:' + k, absenceItem(e), new Set());   // W6: the records of X
     for (const o of relaxOptions(def)) if (o.key.startsWith('node:')) add(o.key, plain(byId[o.key.slice(5)]), new Set([o.key]));
     return out;
   }); };
@@ -263,7 +289,9 @@ vm.runInContext(fs.readFileSync(path.join(here, 'shared/core.js'), 'utf8') + '\n
     return {reason: w.reason || null, anchors, last: toGrid(dayOf(p, p.follow_up.last_contact))};
   }); };
   var occurrenceOf = function (name, key) {
-    const def = {...defaultDef(), ...CASES[name]}, n = nodeById(def)[key.split(':')[1]];
+    const def = {...defaultDef(), ...CASES[name]};
+    if (key.startsWith('absent:')) return {kind: conceptKind(def.edges[+key.split(':')[2]].concept), occ: 'any', derived: null, absence: true};
+    const n = nodeById(def)[key.split(':')[1]];
     const derived = n.occ === 'count' ? 'count' : derivedOcc(n) ? 'nth' : stepKind(n) === 'measure' && relative(n.cond) ? 'relative' : null;
     const occ = stepKind(n) === 'measure' || derived ? 'any' : n.occ === 'nth' ? 'first' : n.occ === 'nth_last' ? 'last' : (n.occ || 'any');
     return {kind: stepKind(n), occ, derived};
@@ -356,7 +384,7 @@ function causes(name, pid, pageStatus, storeResult, storeCands, pageReason, ir, 
   // D32: the converter's excluded records are its unitless measurements, which the page reads by value alone.
   if (storeResult.reason === 'ADMISSION_EXCLUDED_RECORDS') out.add('measurement-records');
   for (const [key, mine] of Object.entries(page)) {
-    const {kind, occ, derived} = vm.runInContext(`occurrenceOf(${JSON.stringify(name)}, ${JSON.stringify(key)})`, context);
+    const {kind, occ, derived, absence} = vm.runInContext(`occurrenceOf(${JSON.stringify(name)}, ${JSON.stringify(key)})`, context);
     if (derived && derived !== 'relative') out.add(derived === 'nth' ? 'occurrence-envelope' : 'count-timing');
     let rows = (storeCands[pid] || {})[key];
     if (derived) rows = (rows || []).filter(e => e[5] !== 'mention');  // the store ranks and counts coded records only
@@ -372,7 +400,9 @@ function causes(name, pid, pageStatus, storeResult, storeCands, pageReason, ir, 
     const onlyStore = theirs.filter(x => !a.includes(sig(x))), onlyPage = mine.filter(x => !b.includes(sig(x)));
     if (onlyStore.some(x => x.kind === 'mention') || onlyPage.some(x => x.mention)) out.add('letter-mentions');
     const records = onlyStore.some(x => x.kind !== 'mention') || onlyPage.some(x => !x.mention);
-    if (records) out.add(kind === 'medicine' ? 'medication-records' : 'record-reconciliation');
+    // W6: an absence's records of X: the store's dispensings are point records of X that the page folds into courses.
+    if (absence && onlyStore.some(x => x.kind === 'dispensing')) out.add('absence-dispensings');
+    if (records && !(absence && onlyStore.length && onlyStore.every(x => x.kind === 'dispensing') && !onlyPage.length)) out.add(kind === 'medicine' ? 'medication-records' : 'record-reconciliation');
   }
   if (anchor) out.add('index-anchor');
   return out.size ? [...out].sort() : ['UNEXPLAINED'];
@@ -385,6 +415,15 @@ const W5_CASES = [...vm.runInContext('W5_CASES', context)];
 if (!W5_ENGINE) {
   vm.runInContext('for (const k of W5_CASES) delete CASES[k]', context);
   console.log(`W5 end points and durations: ${W5_CASES.length} store cases SKIPPED, the engine has no \`ended_steps\` (needs feature/w5-end-points; run after the rebase).`);
+}
+
+// W6: the absence cases need the engine of feature/w6-absence (and its store); without `absences` they are left out and said
+// to be, and the coordinator runs this file again after the rebase (and pins their differences in EXPECTED).
+const W6_ENGINE = run(['-c', 'from patterns import trajectory_graph as t; print(hasattr(t, "absences"))']).trim() === 'True';
+const W6_CASES = [...vm.runInContext('W6_CASES', context)];
+if (!W6_ENGINE) {
+  vm.runInContext('for (const k of W6_CASES) delete CASES[k]', context);
+  console.log(`W6 absences: ${W6_CASES.length} store cases SKIPPED, the engine has no \`absences\` (needs feature/w6-absence; run after the rebase).`);
 }
 
 // The store: built once into a scratch directory.
@@ -1132,12 +1171,13 @@ for (const name of names) {
   // The tables come from the sandbox's realm, so compare their contents.
   if (!DEV_COHORT) assert.deepEqual(JSON.parse(JSON.stringify(found[name])), EXPECTED[name], `${name}: the differences changed`);
 }
-if (!DEV_COHORT) assert.deepEqual(Object.keys(EXPECTED).filter(k => W5_ENGINE || !W5_CASES.includes(k)).sort(), [...names].sort());
+if (!DEV_COHORT) assert.deepEqual(Object.keys(EXPECTED).filter(k => (W5_ENGINE || !W5_CASES.includes(k)) && (W6_ENGINE || !W6_CASES.includes(k))).sort(), [...names].sort());
 assert.ok(matched > 0, 'nothing matched in the store: the comparison would be vacuous');
 // Every cause comes from the closed list the D32 rules fix.
 const CAUSES = ['coverage', 'letter-mentions', 'record-reconciliation', 'medication-records', 'measurement-records',
                 'order-uncertain', 'occurrence-envelope', 'count-timing', 'relative-baseline', 'measurement-observability',
-                'index-anchor'];  // D52: the store places an event's period from its own records
+                'index-anchor',  // D52: the store places an event's period from its own records
+                'absence-dispensings'];  // W6: the store reads each dispensing as a record of X
 assert.deepEqual(Object.keys(summary).filter(c => !CAUSES.includes(c)), [], 'a cause outside the closed list');
 // Every page feature the store does not express is refused by its code, never translated approximately.
 const REFUSALS = vm.runInContext(`(() => {
@@ -1189,6 +1229,22 @@ const REFUSALS = vm.runInContext(`(() => {
     'an "or" on a 2nd occurrence': refusalOf({...defaultDef(), nodes: [{id: 'A', concept: 'seizure', or: ['dravet'], occ: 'nth', n: 2}], edges: []}, 'off'),
     'an "or" on a medicine, first': refusalOf({...defaultDef(), nodes: [{id: 'A', concept: 'valproate', or: ['levetiracetam'], occ: 'first'}], edges: []}, 'off'),
     'an "or" on a 1st occurrence': refusalOf({...defaultDef(), nodes: [{id: 'A', concept: 'seizure', or: ['dravet'], occ: 'nth', n: 1}], edges: []}, 'off'),
+    // W6: "not recorded between". The page's analyse refuses these shapes first; the translator refuses them by name too, and
+    // under an index window (B3) an absence with an anchor end, which indexRewrite would otherwise rewrite without its offset.
+    'an absence from a count step': refusalOf({...defaultDef(), nodes: [{id: 'A', concept: 'seizure', occ: 'count', n: 2, within: 'period'}, {id: 'B', concept: 'status_epilepticus'}],
+      edges: [{from: 'A', to: 'B', rel: 'absent', concept: 'antiseizure'}]}, 'off'),
+    'an absence to a measurement': refusalOf({...defaultDef(), nodes: [{id: 'A', concept: 'seizure'}, {id: 'B', concept: 'weight', cond: 'above', param: 10}],
+      edges: [{from: 'A', to: 'B', rel: 'absent', concept: 'antiseizure'}]}, 'off'),
+    'an absence from a 2nd occurrence': refusalOf({...defaultDef(), nodes: [{id: 'A', concept: 'seizure', occ: 'nth', n: 2}, {id: 'B', concept: 'status_epilepticus'}],
+      edges: [{from: 'A', to: 'B', rel: 'absent', concept: 'antiseizure'}]}, 'off'),
+    'an absence between two plain steps': refusalOf({...defaultDef(), nodes: [{id: 'A', concept: 'seizure', occ: 'first'}, {id: 'B', concept: 'status_epilepticus'}],
+      edges: [{from: 'A', to: 'B', rel: 'absent', concept: 'antiseizure'}]}, 'off'),
+    'an absence from the index start, the window set from an event': refusalOf({...defaultDef(), nodes: [{id: 'A', concept: 'seizure', occ: 'first'}],
+      edges: [{from: 'START', to: 'A', rel: 'absent', concept: 'antiseizure'}]}, 'off'),
+    'an absence between steps, the window set from an event': refusalOf({...defaultDef(), nodes: [{id: 'A', concept: 'seizure', occ: 'first'}, {id: 'B', concept: 'status_epilepticus'}],
+      edges: [{from: 'A', to: 'B', rel: 'absent', concept: 'antiseizure'}]}, 'off'),
+    'an absence from the index start, the window set by ages': refusalOf({...defaultDef(), window: {start: {kind: 'birth'}, end: {kind: 'age', amount: 4, unit: 'year'}},
+      nodes: [{id: 'A', concept: 'seizure', occ: 'first'}], edges: [{from: 'START', to: 'A', rel: 'absent', concept: 'antiseizure'}]}, 'off'),
     // W5: a stop or a duration is read on a plain medicine step. The page's analyse refuses the other shapes first; the translator
     // refuses them by name too (the 2nd start has no end in the store; a measurement, a gene or a count has no single course).
     'a seizure after the 2nd blocker stops': refusalOf(stop([{id: 'A', concept: 'sodium_channel_blocker', occ: 'nth', n: 2}, {id: 'B', concept: 'seizure'}],
@@ -1258,6 +1314,14 @@ assert.deepEqual(JSON.parse(JSON.stringify(REFUSALS)), {
   'a stop read from a measurement': 'END_ON_CONDITIONED_STEP',
   'a duration on a count': 'END_ON_CONDITIONED_STEP',
   'a stop with an "or" on a medicine': null,
+  // W6: an absence's ends are plain steps or anchors; the index rewrite cannot carry an anchor end's offset.
+  'an absence from a count step': 'ABSENCE_ON_CONDITIONED_STEP',
+  'an absence to a measurement': 'ABSENCE_ON_CONDITIONED_STEP',
+  'an absence from a 2nd occurrence': 'ABSENCE_ON_CONDITIONED_STEP',
+  'an absence between two plain steps': null,
+  'an absence from the index start, the window set from an event': 'INDEX_WINDOW_ABSENCE_UNSUPPORTED',
+  'an absence between steps, the window set from an event': null,
+  'an absence from the index start, the window set by ages': null,
 });
 /* W5: the translator writes a stop as `from_point`/`to_point`, a duration as the step's `duration` in grid minutes, and
    "meets (same day)" as the page's same calendar day ([0, 1439] minutes, where the server's own [0, 0] is the same instant).
@@ -1300,6 +1364,38 @@ assert.deepEqual(JSON.parse(JSON.stringify(REFUSALS)), {
     assert.ok(!/from_point|to_point|duration/.test(text), 'a request without a stop or a duration carries none of the keys');
   }
   console.log('W5 translation: a stop is from_point/to_point, a duration the step\'s grid minutes, "meets (same day)" [0, 1439]; plain requests carry none of them.');
+}
+/* W6: the translator writes an absence as `{kind: 'absent', from, to, concept, from_point?, to_point?}`, its concept a list only
+   when at least two distinct alternatives remain (W4's rule, sorted), never a min, max or grace, and no relaxation names it.
+   Needs no engine. A request without an absence carries no relation of that kind. */
+{
+  const W6_T = JSON.parse(JSON.stringify(vm.runInContext(`(() => {
+    const pids = [...state.patients.keys()].slice(0, 2), w = {start: {kind: 'birth'}, end: {kind: 'age', amount: 6, unit: 'year'}};
+    const req = (nodes, edges) => { const r = storeRequest({...defaultDef(), window: w, nodes, edges}, 'present', pids, {indexAnchor: false});
+      return {steps: r.query.steps, relations: r.query.relations, relaxations: r.query.relaxations}; };
+    const A = {id: 'A', concept: 'seizure', occ: 'first'}, B = {id: 'B', concept: 'status_epilepticus', occ: 'any'};
+    const after = {from: 'A', to: 'B', rel: 'after', min: 0, max: 30, unit: 'day'};
+    return {
+      plain: req([A, B], [after, {from: 'A', to: 'B', rel: 'absent', concept: 'antiseizure'}]),
+      list: req([A, B], [{from: 'A', to: 'B', rel: 'absent', concept: 'valproate', or: ['carbamazepine']}]),
+      twice: req([A, B], [{from: 'A', to: 'B', rel: 'absent', concept: 'valproate', or: ['valproate']}]),
+      stop: req([{id: 'A', concept: 'carbamazepine', occ: 'any'}, B], [{from: 'A', to: 'END', rel: 'absent', concept: 'seizure', fromPoint: 'end'}]),
+      anchors: req([A], [{from: 'START', to: 'END', rel: 'absent', concept: 'valproate'}]),
+      none: req([A, B], [after]),
+    };
+  })()`, context)));
+  const nones = x => x.relations.filter(r => r.kind === 'absent');
+  assert.deepEqual(nones(W6_T.plain), [{id: 'edge:1', kind: 'absent', from: 'A', to: 'B', concept: 'antiseizure'}]);
+  assert.deepEqual(nones(W6_T.list)[0].concept, ['carbamazepine', 'valproate'], 'the alternatives are the sorted list');
+  assert.equal(nones(W6_T.twice)[0].concept, 'valproate', 'one distinct alternative is the string');
+  assert.deepEqual(nones(W6_T.stop), [{id: 'edge:0', kind: 'absent', from: 'A', to: 'END', concept: 'seizure', from_point: 'end'}]);
+  assert.deepEqual(nones(W6_T.anchors), [{id: 'edge:0', kind: 'absent', from: 'START', to: 'END', concept: 'valproate'}]);
+  for (const key of Object.keys(W6_T)) {
+    for (const r of nones(W6_T[key])) assert.ok(!('min' in r || 'max' in r || 'grace' in r), `${key}: an absence carries no bound`);
+    assert.ok(W6_T[key].relaxations.every(x => !nones(W6_T[key]).some(r => r.id === x.relation)), `${key}: a relaxation names an absence`);
+  }
+  assert.deepEqual(nones(W6_T.none), [], 'a request without an absence carries no such relation');
+  console.log('W6 translation: an absence is {kind: "absent", from, to, concept, from_point?, to_point?}; a list only with two distinct alternatives; none without one.');
 }
 /* D52: the index period as a hidden step (rewritten), or, for a shape the rewrite cannot write, D49's point window with
    its reason (review, S2; the page then says the anchor's uncertainty is not accounted for). */

@@ -621,6 +621,7 @@ def w6_absence_request(keys):
     return r
 
 
+@unittest.skipUnless(COHORT.is_file(), 'run demos/mockups/synthetic/generate.py first')
 class W6SchemaTests(unittest.TestCase):
     """The schema at 1.3.0 (roadmap W6): the relation kind `absent`. No engine needed."""
 

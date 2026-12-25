@@ -110,7 +110,7 @@ INVALID_COST, as for a negative cost, F5). Both are in §5.
 | `S` | stands aside: the routed module's answer is returned unchanged |
 | `D` | dropped by rule: a part carries no relaxation |
 | `NC` | not computed, and the page says so |
-| `NO` | not offered by the page's editor |
+| `NO` | not offered by the page's editor (`NO:CODE`: the page's `analyse` refuses it, by that name) |
 | `—` | the column never reads the feature |
 | `F1` to `F7` | answered wrongly (§5); all seven are fixed by W4, so the grid holds none |
 
@@ -144,11 +144,11 @@ tests; edit it only together with the evidence and the tests.
 | Q22 | step alternatives (`concept` a list) | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A | A · R:INDEX_ALTERNATIVES_UNSUPPORTED@hidden-step | A · NO@gene-or-measure · NO@count-or-nth |
 | Q23 | relation end points (`from_point`, `to_point`) | A · R:END_ON_CONDITIONED_STEP@condition-on-step · R:NTH_STEP_HAS_NO_END@nth-step | A · R:END_ON_CONDITIONED_STEP@condition-on-step | A · R:END_ON_CONDITIONED_STEP@condition-on-step | A · R:END_ON_CONDITIONED_STEP@gene-step | A · R:END_ON_CONDITIONED_STEP@gene-step | A · R:END_ON_CONDITIONED_STEP@count-step | A | A · R:INDEX_END_UNSUPPORTED@hidden-step | A · NO@non-medicine · NO@count-step |
 | Q24 | step duration | A · R:END_ON_CONDITIONED_STEP@condition-on-step | A · R:END_ON_CONDITIONED_STEP@condition-on-step | A · R:END_ON_CONDITIONED_STEP@condition-on-step | A · R:END_ON_CONDITIONED_STEP@gene-step | A · R:END_ON_CONDITIONED_STEP@gene-step | A · R:END_ON_CONDITIONED_STEP@count-step | A | A · R:INDEX_END_UNSUPPORTED@hidden-step | A · NO@non-medicine · NO@count-step |
-| Q25 | absence (`kind: absent`) | A · R:ABSENCE_ON_CONDITIONED_STEP@condition-on-endpoint | A · R:ABSENCE_ON_CONDITIONED_STEP@condition-on-endpoint | A · R:ABSENCE_ON_CONDITIONED_STEP@condition-on-endpoint | A · R:ABSENCE_ON_CONDITIONED_STEP@gene-endpoint | A · R:ABSENCE_ON_CONDITIONED_STEP@gene-endpoint | A · R:ABSENCE_ON_CONDITIONED_STEP@count-endpoint | A | A · R:INDEX_WINDOW_ABSENCE_UNSUPPORTED@anchor-endpoint | NO |
+| Q25 | absence (`kind: absent`) | A · R:ABSENCE_ON_CONDITIONED_STEP@condition-on-endpoint | A · R:ABSENCE_ON_CONDITIONED_STEP@condition-on-endpoint | A · R:ABSENCE_ON_CONDITIONED_STEP@condition-on-endpoint | A · R:ABSENCE_ON_CONDITIONED_STEP@gene-endpoint | A · R:ABSENCE_ON_CONDITIONED_STEP@gene-endpoint | A · R:ABSENCE_ON_CONDITIONED_STEP@count-endpoint | A | A · R:INDEX_WINDOW_ABSENCE_UNSUPPORTED@anchor-endpoint | A · NO:INDEX_WINDOW_ABSENCE_UNSUPPORTED@anchor-endpoint-under-index · NO@conditioned-endpoint |
 <!-- composition:end -->
 
 <!-- composition-counts:start -->
-Parsed by `test_query_surface.py`: 25 rows, 225 cells, 304 verdicts (79 sub-cases beyond each cell's first): 184 `A`, 12 `A↑`, 80 `R:CODE`, 2 `S`, 4 `D`, 1 `NC`, 9 `NO`, 12 `—`, 0 findings.
+Parsed by `test_query_surface.py`: 25 rows, 225 cells, 306 verdicts (81 sub-cases beyond each cell's first): 185 `A`, 12 `A↑`, 80 `R:CODE`, 2 `S`, 4 `D`, 1 `NC`, 10 `NO`, 12 `—`, 0 findings.
 <!-- composition-counts:end -->
 
 **How the cells are run** (`test_query_surface.py`, item 4). Every triple in columns B to IX has a request, run in process
@@ -434,14 +434,22 @@ column of every row is named.
   refused by `check_request`, INDEX_WINDOW_ABSENCE_UNSUPPORTED (`by: server`): the index rewrite shifts only the `min` and
   `max` of a relation and rewrites only its `from`, so it would lose the anchor's offset. The refusal is the same code the
   page's `analyse` gives; the cell has the request answered (no case name) and the request refused (`@anchor-endpoint`).
-- BR: NO until the page commit (roadmap W6 commit 7). The page then answers: an edge `rel: 'absent'` with `concept` (and the "or" list) is built by the page's own matcher in `app.js` (`search`):
-  records of X under the same `searchable` view as the steps (so "Coded records only" leaves mentions out), medicine courses
-  with the page's ongoing end, the same independence rule, end reads and split gate as the engine, each check counted
-  against the page's search budget. `analyse` leaves an absence out of the cycle test, the shape and the order. NO for an
-  endpoint that is a count, a measure, a gene or an Nth step (`analyse`, as the store's ABSENCE_ON_CONDITIONED_STEP), and
-  `NO:INDEX_WINDOW_ABSENCE_UNSUPPORTED` for an anchor end beside an index window (`analyse`, by the same name as the
-  server). The page says "no X recorded between A and B" and, for a period no source recording X observed, "no source
-  recording X observed this period"; it never says "X did not happen".
+- BR: A. An edge `rel: 'absent'` (`{from, to, concept, or?, fromPoint?, toPoint?}`; `from` and `to` are steps or the anchors) is
+  read by the page's own search (`app.js` `absenceDecision`, at a full binding). The records of X are the page's candidates for
+  X (`candidates`, so "Coded records only" leaves mentions out, and a medicine's courses end at the last contact or later); a
+  record that is also a bound step is one record with shared variables. Exact: no record can lie inside in any world the
+  recorded ranges allow. Possible: the empty period, or a staircase over the records that share no variable with the binding or
+  another record of X (the engine's independence rule, B2), branching over the others, after dropping every record no world
+  puts inside; each possible-phase check spends one step of the page's search budget, so a spent budget is "search stopped",
+  never "no match". The page has no first/last order rule, so the engine's coupling, end-read and split-gate rules have no
+  counterpart in it (the declared `occurrence-envelope` cause). `analyse` leaves an absence out of the cycle test, the shape
+  and the order. The same candidates go to the engine as events named for the absence, and the translator
+  (`store_request.js`) writes the relation with X itself. NO for an endpoint that is a count, an Nth beyond the first, a
+  measurement or a gene (`analyse`, named ABSENCE_ON_CONDITIONED_STEP as the store's), for an absence of a gene or a
+  measurement (`analyse`), and `NO:INDEX_WINDOW_ABSENCE_UNSUPPORTED` for an anchor end beside an index window (`analyse`, by the
+  same name as the server: the page's translator never sends it, so `indexRewrite` never meets an absence anchor). The page
+  says "no X recorded between A and B"; a store result flagged `absence_unobserved` reads "no source recording X observed this
+  period" (the page's own search has no coverage notion, the declared `coverage` cause); it never says "X did not happen".
 <!-- evidence:end -->
 
 ## 5. Findings: answered wrongly today
