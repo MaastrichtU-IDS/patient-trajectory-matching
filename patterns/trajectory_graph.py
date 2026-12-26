@@ -490,6 +490,7 @@ def absences(query):
 _ABSENCE_END_READ = True      # B1: an absence's end point puts its step in `during_from` (D30's safety and D31's cover)
 _ABSENT_COUPLES = True        # an ordered step whose family holds a record of X is coupled (not safe)
 _STAIRCASE_COMPONENTS = True  # B2: a record is independent only if its component holds no binding variable or other record
+_SHARED_LINKED = True         # S1 case 10708: ... and only if no other live absence's period can hold it (else branched)
 _ABSENCE_SPLIT_GATE = True    # D35's split is refused when a split step's family holds a record of X
 _DROP_DEAD = True             # S5 (i): an absence whose X has no record in the patient (and reads no end) is dropped for it
 _UNARY_FILTER = True          # S4: records outside the endpoints' domains are dropped before any check
@@ -711,6 +712,9 @@ def _absence_feasible(binding, base, plan, times, meter):
     - A record is independent when the components (through shared variables) of its start and end hold no variable of the
       binding and no other record of X (of any live absence, B2). For independent records the records before the period are
       a prefix when sorted by earliest end, so they give at most k + 1 boxes on (f, t), each two unary bounds.
+    - A record that the periods of two or more live absences can hold (the same record of X, read by each) is never
+      independent: each box places a record at its own extreme, so two absences' boxes could place it twice, at
+      different times (S1 case 10708). It is branched on in each, under one name, so it is placed once, jointly.
     - The other records are branched on, before or after, depth-first.
     - With several absences, each absence's ways to hold (its empty period and its boxes) are first checked alone with the
       binding, and only those that survive enter the product across absences (S4).
@@ -729,7 +733,26 @@ def _absence_feasible(binding, base, plan, times, meter):
     cs_of, alone = index[2], index[3]
     ws = times.dom[('anchor', 'START')][0]
 
+    def kept_by(j):
+        """Absence j's test that some world puts the record inside its period's reach (`_UNARY_FILTER`)."""
+        f, t = per[j][:2]
+        flo, thi = times.dom[_var(f, binding)][0], times.dom[_var(t, binding)][1]
+        if not _UNARY_FILTER:
+            return lambda e: True
+        return lambda e: not (times.dom[end_var(e)][1] <= flo - (1 - g) or times.dom[e.sv][0] >= thi + (1 - g))
+    shared = set()
+    if _SHARED_LINKED and len(per) > 1:
+        seen_in = {}
+        for j in range(len(per)):
+            test = kept_by(j)
+            for e in per[j][2]:
+                if test(e):
+                    seen_in[e.id] = seen_in.get(e.id, 0) + 1
+        shared = {i for i, k in seen_in.items() if k > 1}
+
     def independent(e):
+        if e.id in shared:
+            return False
         if not _STAIRCASE_COMPONENTS:
             return not any(times.linked(v, w) for v in (e.sv, e.fv) for w in bvars)
         return alone[e.id] and not (cs_of[e.id] & bcomps)
@@ -765,8 +788,7 @@ def _absence_feasible(binding, base, plan, times, meter):
         if _UNARY_BOXES and flo + g + m > thi:
             return out  # no non-empty period in any world
         nonempty = Constraint(f, t, g, INF, 'w6:nonempty')
-        kept = (lambda e: not (times.dom[end_var(e)][1] <= flo - (1 - g) or times.dom[e.sv][0] >= thi + (1 - g))) \
-            if _UNARY_FILTER else (lambda e: True)  # S4: a record every world puts before f or after t costs nothing
+        kept = kept_by(j)  # S4: a record every world puts before f or after t costs nothing
         ind = [e for e in by_end if kept(e) and independent(e)]   # sorted by earliest end (`_x_index`)
         linked = [e for e in recs if kept(e) and not independent(e)]
         suffix = [INF] * (len(ind) + 1)

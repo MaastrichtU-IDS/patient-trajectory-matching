@@ -3473,7 +3473,7 @@ ABSENCE_PLANTS = {
     'staircase_ignores_record_links': ('_STAIRCASE_COMPONENTS', False), 'stopped_absence_as_none': ('_STOPPED_AS_NONE', True),
     'witness_ignores_absence': ('_WITNESS_FROM_ABSENCE', False), 'engine_split_ungated': ('_ABSENCE_SPLIT_GATE', False),
     'vacuous_absence_kept': ('_DROP_VACUOUS', False), 'first_own_kept': ('_DROP_FIRST_OWN', False),
-    'first_own_drop_unguarded': ('_FIRST_OWN_GUARD', False),
+    'first_own_drop_unguarded': ('_FIRST_OWN_GUARD', False), 'shared_record_placed_twice': ('_SHARED_LINKED', False),
     **{name: ('_DEFECT', name) for name in tg.DEFECTS}}
 
 
@@ -3584,7 +3584,10 @@ class AbsenceTests(unittest.TestCase):
         # random families seldom draw: here at least once, with an aimed case each in the pair-pass tests (and w6-tool's
         # S1 family aimed at the pass for the counts).
         aimed = {'absence_pairs_overprune', 'pairs_refute_overeager'}
-        self.assertEqual({n for n in ABSENCE_PLANTS if caught[n] < (1 if n in aimed else 5)}, set(), caught)
+        # A record that two absences' periods can both hold, with no other link, is rarer still (w6-tool's S1 drew one in
+        # about 10,000 cases): caught by its hand case (`test_a_record_two_absences_read_is_placed_once`), not here.
+        hand = {'shared_record_placed_twice'}
+        self.assertEqual({n for n in ABSENCE_PLANTS if caught[n] < (0 if n in hand else 1 if n in aimed else 5)}, set(), caught)
 
     def test_the_worlds_check_finds_no_violation(self):
         checked = Counter()
@@ -3627,6 +3630,41 @@ class AbsenceTests(unittest.TestCase):
         self.assertTrue(absence_witness_holds(q, p, r))
         with absence_plant('witness_ignores_absence'):
             self.assertFalse(absence_witness_holds(q, p, tg.match(q, p)))
+
+    def test_a_record_two_absences_read_is_placed_once(self):
+        # w6-tool's S1 (w6-dev-alt, case 10708, family G): zp1 is a record of z read by both absences. A -> B (A at 5,
+        # B from 14) keeps it out only at 14 or later; START -> C (window start 10, C at 28) only at 10 or earlier. Each
+        # absence's boxes alone place it at their own extreme, so without `_SHARED_LINKED` the product of the two
+        # absences' boxes held; placed once, jointly, no world exists.
+        q = query([{'id': 'A', 'concept': 'a'}, {'id': 'B', 'concept': 'b'}, {'id': 'C', 'concept': 'c'}],
+                  [{'id': 'nop', 'kind': 'absent', 'from': 'A', 'to': 'B', 'concept': 'z'},
+                   {'id': 'no1', 'kind': 'absent', 'from': 'START', 'to': 'C', 'concept': 'z'}], search_budget=1000)
+        p = patient([event('a1', 'a', (5, 5)), event('b1', 'b', (14, 16)), event('c1', 'c', (28, 28)),
+                     event('zp1', 'z', (9, 15))], (10, 40))
+        self.assertEqual((tg.match(q, p)['status'], ref.match(q, p)['status'], worlds.truth(q, p)[0]), ('none', 'none', 'none'))
+        with absence_plant('shared_record_placed_twice'):
+            self.assertEqual(tg.match(q, p)['status'], 'possible')
+        # either absence alone holds (zp1 at 14 or 15 for the first, at 9 or 10 for the second)
+        for keep in ('nop', 'no1'):
+            one = {**q, 'relations': [r for r in q['relations'] if r['id'] == keep]}
+            self.assertEqual((tg.match(one, p)['status'], ref.match(one, p)['status']), ('possible', 'possible'), keep)
+        # the case as S1 drew it: the served binding (A=e1, B=e4, C=w0) reached no world
+        q = query([{'id': 'A', 'concept': 'y'}, {'id': 'B', 'concept': 'y'}, {'id': 'C', 'concept': 'w'}],
+                  [{'id': 'r0', 'kind': 'during', 'from': 'A', 'to': 'B', 'grace': 15},
+                   {'id': 'r1', 'kind': 'during', 'from': 'B', 'to': 'C', 'grace': 5},
+                   {'id': 'r2', 'kind': 'after', 'from': 'A', 'to': 'C', 'min': 3, 'max': 10},
+                   {'id': 'nop', 'kind': 'absent', 'from': 'A', 'to': 'B', 'concept': 'z'},
+                   {'id': 'no0', 'kind': 'absent', 'from': 'START', 'to': 'A', 'concept': 'y'},
+                   {'id': 'no1', 'kind': 'absent', 'from': 'START', 'to': 'C', 'concept': 'z'}],
+                  relaxations=[{'id': 'longer', 'kind': 'extend_max', 'cost': '0.25', 'relation': 'r2', 'max': 25}],
+                  scope='any', budget=1, search_budget=10 ** 7)
+        p = patient([event('e0', 'x', (10, 10)), event('e1', 'y', (5, 5)), event('e2', 'y', (42, 42), (49, 54)),
+                     event('e3', 'y', (56, 56)), event('e4', 'y', (14, 16), (27, None)), event('w0', 'w', (28, 31)),
+                     event('zp0', 'z', (76, 87)), event('zp1', 'z', (9, 15)), event('zb0', 'z', (42, 42)),
+                     event('za0', 'z', (56, 56)), event('z0', 'z', (31, 34), (43, 46))], (10, 70))
+        self.assertEqual(absence_failures(q, p, False), ([], None))
+        with absence_plant('shared_record_placed_twice'):
+            self.assertTrue(absence_failures(q, p, False)[0])
 
     def test_the_meaning_on_small_cases(self):
         between = lambda concept='x', **points: query(
