@@ -495,6 +495,9 @@ _DROP_DEAD = True             # S5 (i): an absence whose X has no record in the 
 _UNARY_FILTER = True          # S4: records outside the endpoints' domains are dropped before any check
 _PER_ABSENCE_BOXES = True     # S4: with several absences, each one's ways to hold are checked alone before the product
 _UNARY_BOXES = True           # STOP 2: a way to hold whose bounds f's and t's own ranges cannot meet is left out unchecked
+_CERTAIN_CLOSED = True        # L2: the plain exact phase decides a record over unlinked variables without a network
+_CERTAIN_FILTER = True        # L2: the exact test skips a record of X (or a period) that the domains alone keep out, unchecked
+_PAIRS_REFUTE = True          # L2: the pair pass refutes a pair by the domains alone when a record of X is inside in every world
 _ABSENCE_PAIRS = True         # U1: before the possible search, an absence's endpoint candidates with no partner that passes
                               # the pair's own check are dropped (`_absence_pairs`)
 _DROP_VACUOUS = True          # S5 (iv): an absence an `after` of the request forces empty is dropped
@@ -516,8 +519,12 @@ MAX_ABSENCES = 8
 #   absence_read_as_during   `compile_constraints` compiles an absence as a `during`
 #   unary_boxes_overprune    each unary box test is one unit too eager
 #   absence_pairs_overprune  `_absence_pairs` keeps a candidate only with a partner the absence holds with for certain
+#   certain_filter_overprune `_absence_certain`'s domain tests are each one unit too eager
+#   certain_closed_strict    `_absence_certain`'s closed form asks one unit more of a record to be inside
+#   pairs_refute_overeager   `_absence_pairs`' refutation by domains is one unit too eager
 DEFECTS = ('closed_period', 'starts_only', 'empty_period_violates', 'endpoint_records_exempt', 'possible_per_record',
-           'absence_read_as_during', 'unary_boxes_overprune', 'absence_pairs_overprune')
+           'absence_read_as_during', 'unary_boxes_overprune', 'absence_pairs_overprune',
+           'certain_filter_overprune', 'certain_closed_strict', 'pairs_refute_overeager')
 _DEFECT = None
 
 
@@ -627,20 +634,66 @@ def _end_term(name):
     return (name, 's') if _DEFECT == 'starts_only' else (name, 'f')
 
 
-def _absence_certain(binding, plan, times, facts=()):
+def _absence_certain(binding, plan, times, facts=(), plain=False):
     """W6: every choice of times the patient's facts (and the order facts the binding meets) allow puts no record of X
     inside any absence's period whose ends the binding binds: per record, f < t, s < t and e > f is infeasible. One network
     check over the record's own variables with the binding's, so any bound the patient puts on e - s is respected. No search:
-    it spends no budget."""
+    it spends no budget.
+
+    L2 (`_CERTAIN_FILTER`): a check the patient's own domains already refute is not made. When t's latest value is less
+    than g after f's earliest, no world has a non-empty period; a record whose latest end is less than g after f's earliest
+    value, or whose earliest start is less than g before t's latest, is inside in no world. Each such network is infeasible
+    (the domains bound every variable of it), so the verdict is the same, with fewer networks built.
+
+    L2 (`_CERTAIN_CLOSED`, `plain`: the plain exact phase, over the patient's own `Times`, with no order facts): when f's
+    variable, t's variable and the record's two variables lie in three distinct components (shared variables), and no other
+    bound variable lies in one of them, the record's network is the four variables' domains, the patient's bound on the
+    record's e - s, and the three inside constraints; the rest of the network is the patient's own components, satisfiable
+    alone. Its feasibility is then exact interval arithmetic: f at its earliest and t at its latest is best for every
+    constraint, so the record fits iff t's latest is at least g after f's earliest and some s <= hi(t) - g and e >= lo(f) + g
+    in their domains have e - s within the patient's bound. The same verdict as the network's, without building it."""
     g = _gap()
+    m = 1 if _DEFECT == 'certain_filter_overprune' else 0  # the plant: each test one unit too eager
+    end_var = (lambda e: e.sv) if _DEFECT == 'starts_only' else (lambda e: e.fv)
+    applying = _applying(facts, binding, times) if facts else []
+    closed = plain and not facts and _CERTAIN_CLOSED
+    dom, comp = times.dom, times.component
     for f, t, key, _ in plan.absences:
         if not all(x[0] in ANCHORS or x[0] in binding for x in (f, t)):
             continue
-        applying = _applying(facts, binding, times)
         if _DEFECT == 'empty_period_violates' and \
                 feasible(binding, [Constraint(f, t, -INF, g - 1, 'w6')] + applying, times).feasible:
             return False
+        fv, tv = _var(f, binding), _var(t, binding)
+        flo, thi = dom[fv][0], dom[tv][1]
+        if _CERTAIN_FILTER and thi - flo < g + m:
+            continue  # the period is empty in every world
+        if closed:
+            cf, ct = comp.get(fv, fv), comp.get(tv, tv)
+            busy = {comp.get(v, v) for s_, ev in binding.items() if s_ not in (f[0], t[0]) for v in (ev.sv, ev.fv)}
+            if f[0] in binding and t[0] in binding and f[0] != t[0]:
+                busy |= {comp.get(v, v) for v in (binding[f[0]].sv, binding[f[0]].fv) if v != fv and comp.get(v, v) != cf}
+                busy |= {comp.get(v, v) for v in (binding[t[0]].sv, binding[t[0]].fv) if v != tv and comp.get(v, v) != ct}
+            apart = cf != ct and not ({cf, ct} & busy)
         for i, e in enumerate(_period_records(times, key, binding, f, t)):
+            ev_ = end_var(e)
+            if _CERTAIN_FILTER and (dom[ev_][1] - flo < g + m or thi - dom[e.sv][0] < g + m):
+                continue  # inside in no world
+            if closed and apart:
+                cs, ce = comp.get(e.sv, e.sv), comp.get(ev_, ev_)
+                if not ({cs, ce} & ({cf, ct} | busy)):
+                    gc = g + (1 if _DEFECT == 'certain_closed_strict' else 0)  # the plant: one unit more asked
+                    s1, s2 = dom[e.sv][0], min(dom[e.sv][1], thi - gc)
+                    e1, e2 = max(dom[ev_][0], flo + gc), dom[ev_][1]
+                    if ev_ == e.sv:
+                        lo_d, hi_d = 0, 0
+                    elif times.linked(e.sv, ev_):
+                        lo_d, hi_d = -times.gap(ev_, e.sv), times.gap(e.sv, ev_)
+                    else:
+                        lo_d, hi_d = -INF, INF
+                    if thi - flo >= gc and s1 <= s2 and e1 <= e2 and max(e1 - s2, lo_d) <= min(e2 - s1, hi_d):
+                        return False
+                    continue
             b, n = _pseudo(binding, e, i)
             inside = [Constraint(f, t, g, INF, 'w6'), Constraint(t, (n, 's'), -INF, -g, 'w6'),
                       Constraint(f, _end_term(n), g, INF, 'w6')]
@@ -1670,7 +1723,7 @@ def decide(query, times, relaxations, budget, plan=None, override=None, exact=Tr
             def accept(b):
                 return all(certain(c, b, times) for c in constraints
                            if all(t[0] in ANCHORS or t[0] in b for t in (c.x, c.y))) and \
-                    (not plan.absences or _absence_certain(b, plan, times))
+                    (not plan.absences or _absence_certain(b, plan, times, plain=True))
             meter = Budget(budget)
             order = sorted(step_ids, key=lambda s: len(domains[s]))
             found = _backtrack(order, events(domains), accept, meter)
@@ -1760,20 +1813,38 @@ def _absence_pairs(plan, domains, order, joint, times, budget):
     The tests spend a meter of their own (`budget` network checks for the whole pass), never the search's; a test the
     meter stops keeps its candidate. So the search walks a subtree of the tree it walked before: never more steps, the
     same binding, and complete wherever it was before. Planted: `absence_pairs_overprune` keeps a candidate only with a
-    partner the absence holds with for certain (`_absence_certain`), which drops candidates a binding can still use, and
-    acts on every absence whose ends are two steps."""
+    partner the absence holds with for certain (`_absence_certain`), which drops candidates a binding can still use,
+    within the pass's own scope."""
     pairs = []
     for f, t, _, _ in plan.absences:
         a, b = f[0], t[0]
         if a in ANCHORS or b in ANCHORS or a == b or (a, b) in pairs:
             continue
-        if any(s not in (a, b) for s in order[:max(order.index(a), order.index(b))]) or \
-                _DEFECT == 'absence_pairs_overprune':  # the plant also acts on a search of the pair alone
+        if any(s not in (a, b) for s in order[:max(order.index(a), order.index(b))]):
             pairs.append((a, b))
     if not pairs:
         return domains
     meter = Budget(budget)
     memo = {}
+
+    g = _gap()
+    end_var = (lambda e: e.sv) if _DEFECT == 'starts_only' else (lambda e: e.fv)
+    dom = times.dom
+
+    def refuted(pair):
+        # L2 (`_PAIRS_REFUTE`): some record of X is inside the period in every world the domains allow (t's earliest at
+        # least g after f's latest and after the record's latest start; its earliest end at least g after f's latest), so
+        # no world holds the absence: the network test could only fail. No check, no step of the pass's meter.
+        gr = g - (1 if _DEFECT == 'pairs_refute_overeager' else 0)  # the plant: one unit too eager
+        for f, t, key, _ in plan.absences:
+            if not all(x[0] in ANCHORS or x[0] in pair for x in (f, t)):
+                continue
+            fhi, tlo = dom[_var(f, pair)][1], dom[_var(t, pair)][0]
+            if tlo - fhi < gr:
+                continue
+            if any(tlo - dom[e.sv][1] >= gr and dom[end_var(e)][0] - fhi >= gr for e in _period_records(times, key, pair, f, t)):
+                return True
+        return False
 
     def holds(a, ea, b, eb):
         key = (a, id(ea), b, id(eb))
@@ -1781,6 +1852,8 @@ def _absence_pairs(plan, domains, order, joint, times, budget):
             pair = {a: ea, b: eb}
             if _DEFECT == 'absence_pairs_overprune':
                 memo[key] = feasible(pair, joint(pair), times).feasible and _absence_certain(pair, plan, times)
+            elif _PAIRS_REFUTE and refuted(pair):
+                memo[key] = False
             elif not meter.spend():
                 memo[key] = True  # unknown: kept
             elif not feasible(pair, joint(pair), times).feasible:

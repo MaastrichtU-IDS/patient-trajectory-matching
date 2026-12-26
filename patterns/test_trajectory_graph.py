@@ -3580,7 +3580,11 @@ class AbsenceTests(unittest.TestCase):
                         caught[name] += 1
                         if caught[name] >= 5:
                             break
-        self.assertEqual({n for n in ABSENCE_PLANTS if caught[n] < 5}, set(), caught)
+        # The pair pass's plants act only where the pass runs (another step searched before an absence's ends), which the
+        # random families seldom draw: here at least once, with an aimed case each in the pair-pass tests (and w6-tool's
+        # S1 family aimed at the pass for the counts).
+        aimed = {'absence_pairs_overprune', 'pairs_refute_overeager'}
+        self.assertEqual({n for n in ABSENCE_PLANTS if caught[n] < (1 if n in aimed else 5)}, set(), caught)
 
     def test_the_worlds_check_finds_no_violation(self):
         checked = Counter()
@@ -3731,6 +3735,14 @@ class AbsenceTests(unittest.TestCase):
         self.assertEqual(tg.match(q, unsure)['status'], 'possible')
         with absence_plant('absence_pairs_overprune'):
             self.assertEqual(tg.match(q, unsure)['status'], 'none')
+        # a record of X starting by B's earliest instant (25..30) may be outside the period from any A to b0 (when it starts at
+        # 30, s < t fails): the domains refute no such pair, so the answer is `possible`; the planted refutation, one unit
+        # too eager, drops every pair
+        edge = patient(events[:-1] + [event('x1', 'x', (25, 30))], (0, 100))
+        self.assertEqual(ref.match(q, edge)['status'], 'possible')
+        self.assertEqual(tg.match(q, edge)['status'], 'possible')
+        with absence_plant('pairs_refute_overeager'):
+            self.assertEqual(tg.match(q, edge)['status'], 'none')
 
     def test_the_pair_pass_changes_no_answer_a_search_completed(self):
         # on S1's development cases: with the pass off and on, the same answer wherever the search without it did not stop
@@ -3744,6 +3756,32 @@ class AbsenceTests(unittest.TestCase):
             self.assertEqual(e, off, q)
             moved['compared'] += 1
         self.assertGreater(moved['compared'], 1000)
+
+    def test_the_exact_test_s_closed_form_gives_the_network_s_verdict(self):
+        # L2: `_absence_certain`'s closed form (records over unlinked variables) against its network, on every plain call
+        real, tally = tg._absence_certain, Counter()
+
+        def both(binding, plan, times, facts=(), plain=False):
+            got = real(binding, plan, times, facts, plain)
+            if plain:
+                with mock.patch.object(tg, '_CERTAIN_CLOSED', False), mock.patch.object(tg, '_CERTAIN_FILTER', False):
+                    self.assertEqual(got, real(binding, plan, times, facts, plain))
+                tally[got] += 1
+            return got
+        with mock.patch.object(tg, '_absence_certain', both):
+            for _, _, q, p in self.cases:
+                tg.match(q, p)
+        self.assertGreater(min(tally[True], tally[False]), 100, tally)
+
+    def test_the_l2_savings_change_no_answer(self):
+        # `_CERTAIN_FILTER`, `_CERTAIN_CLOSED` and `_PAIRS_REFUTE` off and on: the same answers on S1's development cases
+        for switch in ('_CERTAIN_FILTER', '_CERTAIN_CLOSED', '_PAIRS_REFUTE'):
+            with mock.patch.object(tg, switch, False):
+                off = [tg.match(q, p) for _, _, q, p in self.cases]
+            for e, o, (_, _, q, _) in zip(self.engine, off, self.cases):
+                if o.get('reason') == 'SEARCH_BUDGET_EXHAUSTED' or 'STOPPED' in str(o.get('note') or ''):
+                    continue
+                self.assertEqual(e, o, (switch, q))
 
     def test_two_absences_check_each_one_s_boxes_alone_first(self):
         # two absences over many independent records: checking each one's boxes alone first changes no decision

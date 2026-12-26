@@ -141,7 +141,10 @@ world.
   bindings and an absence only removes bindings. The forest shortcuts are skipped for a query with an absence.
   - *Exact:* per absence whose ends a binding binds, and per record of X, the network of the binding, the record's own
     two variables and {f < t, s < t, e > f} (with the order facts that apply, in D31's and D35's exact phases) must be
-    infeasible: one network check per record, spending no budget.
+    infeasible: one network check per record, spending no budget. A record (or a period) the domains alone keep out is
+    not checked; and in the plain exact phase, a record whose variables, f's and t's lie in three distinct components that
+    no other bound variable shares is decided by interval arithmetic instead of a network (f at its earliest and t at its
+    latest is best for every constraint), the same verdict without building it.
   - *Possible:* some network holds the binding, the positive relations and, per absence, the empty period or every record
     of X placed before (e ≤ f) or after (s ≥ t) the period. A record every world puts before f's earliest value or after
     t's latest is dropped first. A record is *independent* when the components of its two variables hold no variable of
@@ -156,7 +159,8 @@ world.
     candidate of the other end passes the pair's own test (the network and the absence's ways to hold over the two-step
     binding). A full binding holds those and more, so a dropped candidate is in no binding: the search finds the same
     first binding. The pass spends a meter of its own, never the search's (a test it stops keeps its candidate), so the
-    search takes no more steps than without it and completes wherever it did.
+    search takes no more steps than without it and completes wherever it did. A pair in which some record of X is inside
+    the period in every world the domains allow is refuted without a check.
   - *The order rule:* a `first`/`last` step whose family holds a record of X is coupled (not safe); a step an absence
     reads at its end is end-read for D30's safety and D31's cover; and D35's split is refused when a split step's family
     holds a record of X, so such a set stays undecided rather than being split without the records' order. The envelope
