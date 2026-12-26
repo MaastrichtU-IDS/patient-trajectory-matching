@@ -3844,8 +3844,20 @@ L2_CLASSES = ('one absence on two steps', 'a first/last endpoint', 'an anchor en
 L2_MIN_MEMBERS = 10        # plan 5 L2: each class at least 10 members in the ruled list (the generator adds members)
 # {class: k_g}: 1.5 x the largest development ratio in the class, fitted at STOP 5 on exactly the ruled L2 list (its digest below) on
 # the frozen candidate commit, frozen in the freeze record. Without it `speed --ruled` refuses to rule.
-K_G = None
-L2_LIST_SHA256 = None      # the digest of the ruled L2 list K_G was fitted on (`l2_digest`); the ruled run asserts it
+# Frozen (the coordinator's K_G ruling: 1.5x for every class, no cap) from the quiet fit on the freeze commit 295d40e: 3 repeats, ABBA,
+# 2026-12-26 15:55:46-16:49:44 CET (3,238 s), one-minute loads before each process 1.45, 1.49, 1.56, 1.37, 1.40, the machine
+# otherwise idle (bench lock held by w6-tool; the planted run 16:49-16:55, loads 1.32, 1.16, 1.22, 1.35); every class within 1.02x of
+# the bd2a151 development fit, no request outside the slow set over 190 ms
+K_G = {'one absence on two steps': 9.589,
+       'a first/last endpoint': 3.366,
+       'an anchor endpoint': 6.337,
+       'two absences': 20.335,
+       'index window': 19.728,
+       'partial: true': 2.73,
+       'a W5 end point': 2.317,
+       'alternatives on X': 14.753,
+       'two absences of one X': 23.023}
+L2_LIST_SHA256 = 'c00cbed0bd471e77c3913853c55640bd25a877f6b39fdb039c2e7cf1a19b2ef1'      # the digest of the ruled L2 list K_G was fitted on (`l2_digest`); the ruled run asserts it
 K_G_FACTOR = 1.5
 K_G_ASK_ABOVE = 5
 # plan v3's L2 nit ("STOP 5 shows it on the `slow` set or moves that set to a disclosure"): moved to a disclosure (the coordinator's
