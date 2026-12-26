@@ -2306,7 +2306,12 @@ def derive_patient(request, pid, window, events, mentions):
     return out
 
 
-_ABSENT_COUPLES_DERIVED = True  # W6 (S4a): False only for the plant `derived_absence_uncoupled`
+_ABSENT_COUPLES_DERIVED = True  # W6 (S4a): the coupling below; the plant `derived_absence_uncoupled` (in `DEFECTS`) undoes it
+
+
+def _absent_couples_derived():
+    """Whether a derived step counting a record of an absence's X is coupled (W6, S4a): the switch, less the plant."""
+    return _ABSENT_COUPLES_DERIVED and _DEFECT != 'derived_absence_uncoupled'
 
 
 def _coupled_steps(pq, request, derived):
@@ -2330,7 +2335,7 @@ def _coupled_steps(pq, request, derived):
                 continue
             family = derived.families[name]
             hit = spec['concept'] in derived.linked
-            if _ABSENT_COUPLES_DERIVED and not hit:  # W6: a record of an absence's X among the counted events
+            if not hit and _absent_couples_derived():  # W6: a record of an absence's X among the counted events
                 hit = any(key in derived.concepts[eid] for key in absent for eid in family)
             for t in pq.step_ids:
                 if hit or t == s:
@@ -3068,7 +3073,8 @@ def _mark_beside(result, steps):
 # - The flag: an absence whose hull no source recording its concept covers is listed in `absence_unobserved`.
 # - The header's `exclusion_rule` is `excluded_records_scope_v3` for such a request (`exclusion_rule`).
 # - Coupling: an Nth step (`_coupled_steps`) or a count step with copies (the counts post-pass)
-#   whose counted records include a record of an absence's X is coupled (`_ABSENT_COUPLES_DERIVED`).
+#   whose counted records include a record of an absence's X is coupled (`_ABSENT_COUPLES_DERIVED`; the plant
+#   `derived_absence_uncoupled`, in `DEFECTS`, leaves it uncoupled: a unit-test plant, S4 seldom reaches it).
 
 EXCLUSION_RULE_ABSENCE = 'excluded_records_scope_v3'  # v2, plus the absence rule for every absence the request keeps
 MAY_BREAK_ABSENCE = 'EXCLUDED_RECORDS_MAY_BREAK_ABSENCE'
@@ -3079,7 +3085,7 @@ MEDICINE_EVENT_KINDS = ('medication_exposure', 'dispensing')
 ABSENT_LOAD = '\x00absent'  # the loading map's key for the absences' concepts (no step id holds a NUL)
 # Planted defects of the W6 store rules (tests and tools/w6_measure.py only; None in every real run).
 DEFECTS = ('x_mentions_dropped_stated', 'x_concept_exact_only', 'exclusions_by_window', 'excluded_course_start_only',
-           'flag_by_window', 'flag_by_step_sources')
+           'flag_by_window', 'flag_by_step_sources', 'derived_absence_uncoupled')
 _DEFECT = None
 
 

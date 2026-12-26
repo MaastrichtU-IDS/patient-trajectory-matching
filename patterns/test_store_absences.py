@@ -377,7 +377,8 @@ class HeaderAndGateTests(unittest.TestCase):
         with patch.object(cc, '_DEFECT', 'x_mentions_kept_coded'):
             self.assertEqual(answer(query(), CODED)['P8']['status'], 'none')
         self.assertEqual(set(es.DEFECTS), {'x_mentions_dropped_stated', 'x_concept_exact_only', 'exclusions_by_window',
-                                           'excluded_course_start_only', 'flag_by_window', 'flag_by_step_sources'})
+                                           'excluded_course_start_only', 'flag_by_window', 'flag_by_step_sources',
+                                           'derived_absence_uncoupled'})
 
 
 def nth(q, profile=es.CONDITIONS_PROFILE_1_1, **extra):
@@ -476,7 +477,7 @@ class DerivedTests(unittest.TestCase):
                 self.assertEqual((r['status'], r.get('reason')), want)
                 twin_r = sc.match(store, twin(q_), windows, conditions=conditions)['results'][0]
                 self.assertNotEqual(twin_r['status'], 'none')  # without the absence the request is not refuted
-                with patch.object(es, '_ABSENT_COUPLES_DERIVED', False):  # the plant `derived_absence_uncoupled`
+                with patch.object(es, '_DEFECT', 'derived_absence_uncoupled'):  # a unit-test plant (S4 seldom reaches it)
                     self.assertEqual(sc.match(store, q_, windows, conditions=conditions)['results'][0]['status'], 'possible')
 
     def test_the_counts_post_pass_strips_and_reapplies_the_absence_marks(self):

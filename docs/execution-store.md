@@ -724,8 +724,9 @@ none of it, and its answer is byte-identical to before W6.
   records the absence reads, so its `possible` may hold in no world (the point inside the period, the record it stands
   for placed outside). Such a `possible` is undecided as for any coupled step; `exact` and `none` stay sound (D32's
   argument: every world maps into the model with the point at the true time, and the absence reads the same records).
-  A request without an absence couples nothing new. Switch `_ABSENT_COUPLES_DERIVED` (False only for the plant
-  `derived_absence_uncoupled`).
+  A request without an absence couples nothing new. Switch `_ABSENT_COUPLES_DERIVED`; the plant
+  `derived_absence_uncoupled` (in `execution_store.DEFECTS`) leaves such a step uncoupled. It is a unit-test plant,
+  caught by the crafted cases in `test_store_absences.py` (S4's draws seldom reach the shape).
 - *Not on these routes:* the store reference (`execution_store_reference`, `prepared_reference`) and the SULO route refuse
   a request with an absence (`ABSENCE_UNSUPPORTED`): each hands the query to the engine, so its answer would not be
   independent. W6's references are `trajectory_graph_reference` and `trajectory_graph_worlds`.

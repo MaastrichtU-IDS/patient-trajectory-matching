@@ -183,7 +183,7 @@ def _coupled_counts(pq, request, derived, tags):
         return out
     for chosen in [()] + [chosen for _, chosen in pq.sets]:
         plan = pq.plan(chosen)
-        absent = {a[2] for a in plan.absences} if es._ABSENT_COUPLES_DERIVED else set()
+        absent = {a[2] for a in plan.absences} if es._absent_couples_derived() else set()
         steps = []
         for s in pq.step_ids:
             name = plan.concepts[s]
