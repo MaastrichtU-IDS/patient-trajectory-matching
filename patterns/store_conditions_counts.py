@@ -176,13 +176,14 @@ def _narrowed(request, derived):
 
 def _coupled_counts(pq, request, derived, tags):
     """{relaxation set key: [count steps]}: the count steps with copies that are coupled in that set (their counted
-    records share a variable, or another step can bind one of them), as `execution_store._coupled_steps` reads an Nth
-    step."""
+    records share a variable, or another step can bind one of them, or one of them is a record of an absence's X), as
+    `execution_store._coupled_steps` reads an Nth step."""
     out = {}
     if _D43_DEFECT == 'coupling_ignored':
         return out
     for chosen in [()] + [chosen for _, chosen in pq.sets]:
         plan = pq.plan(chosen)
+        absent = {a[2] for a in plan.absences} if es._ABSENT_COUPLES_DERIVED else set()
         steps = []
         for s in pq.step_ids:
             name = plan.concepts[s]
@@ -190,8 +191,9 @@ def _coupled_counts(pq, request, derived, tags):
             if spec is None or spec['kind'] != 'count' or name not in tags:
                 continue
             family = derived.families[name]
-            # A family sharing a variable is never narrowed (`derived.inexact`), so only another step can couple it.
-            hit = False
+            # A family sharing a variable is never narrowed (`derived.inexact`), so only another step can couple it, or
+            # (W6) an absence whose X one of the counted records is.
+            hit = any(key in derived.concepts[eid] for key in absent for eid in family)
             for t in pq.step_ids:
                 if hit or t == s:
                     continue

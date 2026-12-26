@@ -443,6 +443,42 @@ class DerivedTests(unittest.TestCase):
             sc.match(_STATE['store'], q, _STATE['windows'], conditions=conditions)
             self.assertEqual(calls, [])
 
+    def test_a_derived_step_counting_records_of_x_is_coupled(self):
+        # w6-tool's S4 (w6-dev-S4a, snapshot 3, request 1, patient 3-028): P the first and A the last x, C the second y,
+        # C 1 to 2 after P, no y between P and A. C's envelope point stands for the second y, a record of X, but the
+        # engine's model holds it apart from the records the absence reads: it placed C at 11 and both y records before
+        # P. In every world the second y lies at C, inside (P, A): no world. With the coupling, `possible` is undecided.
+        events = [ev('x1', ['seizure'], (day(10), day(10))), ev('x2', ['seizure'], (day(50), day(50))),
+                  ev('y1', ['rash'], (day(0), day(12))), ev('y2', ['rash'], (day(5), day(12)))]
+        q = {'profile': tg.PROFILE_ID, 'scope': 'any',
+             'steps': [{'id': 'P', 'concept': 'seizure', 'occurrence': 'first'},
+                       {'id': 'A', 'concept': 'seizure', 'occurrence': 'last'}, {'id': 'C', 'concept': 'rash'}],
+             'relations': [{'id': 'pc', 'kind': 'after', 'from': 'P', 'to': 'C', 'min': DAY, 'max': 2 * DAY},
+                           {'id': 'n', 'kind': 'absent', 'from': 'P', 'to': 'A', 'concept': 'rash'}]}
+        # The counts route (D43's two'): a copy of y2 stands for y2 apart from it, and the witness placed y1 in the period.
+        counted = [ev('x1', ['seizure'], (day(10), day(10))), ev('x2', ['seizure'], (day(55), day(55))),
+                   ev('y1', ['rash'], (day(5), day(54))), ev('y2', ['rash'], (day(56), day(57)))]
+        q_count = {**q, 'relations': [{'id': 'ac', 'kind': 'after', 'from': 'A', 'to': 'C', 'min': DAY, 'max': DAY},
+                                      q['relations'][1]]}
+        nth2 = {'steps': {'C': {'occurrence': {'nth': 2}}}}
+        cases = [(label, events, q, {'profile': profile, **nth2, **extra}, ('unresolved', 'OCCURRENCE_TIME_COUPLED'))
+                 for label, profile, extra in self.ROUTES]
+        cases.append(('count', counted, q_count, {'profile': es.CONDITIONS_PROFILE_1_1,
+                                                  'steps': {'C': {'count': {'at_least': 2, 'within': {'span': 3 * DAY}}}}},
+                      ('unresolved', 'STEP_CONDITION_UNCERTAIN')))
+        windows = {'S': {'start': day(0), 'end': day(400)}}
+        for label, evs, q_, conditions, want in cases:
+            ingest_ = {**ingest(), 'patients': [{'patient_id': 'S', 'clock_id': 'patient_S', 'events': evs,
+                                                 'coverage': [cover('ehr', day(-400), day(800))]}]}
+            with self.subTest(label), tempfile.TemporaryDirectory() as tmp, \
+                    es.open_store(es.build(ingest_, Path(tmp) / 's')) as store:
+                r = sc.match(store, q_, windows, conditions=conditions)['results'][0]
+                self.assertEqual((r['status'], r.get('reason')), want)
+                twin_r = sc.match(store, twin(q_), windows, conditions=conditions)['results'][0]
+                self.assertNotEqual(twin_r['status'], 'none')  # without the absence the request is not refuted
+                with patch.object(es, '_ABSENT_COUPLES_DERIVED', False):  # the plant `derived_absence_uncoupled`
+                    self.assertEqual(sc.match(store, q_, windows, conditions=conditions)['results'][0]['status'], 'possible')
+
     def test_the_counts_post_pass_strips_and_reapplies_the_absence_marks(self):
         from . import store_conditions_counts as counts
         v1 = {'patient_id': 'P5', 'status': 'unresolved', 'reason': 'STEP_CONDITION_UNCERTAIN',

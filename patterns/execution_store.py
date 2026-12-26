@@ -2306,10 +2306,14 @@ def derive_patient(request, pid, window, events, mentions):
     return out
 
 
+_ABSENT_COUPLES_DERIVED = True  # W6 (S4a): False only for the plant `derived_absence_uncoupled`
+
+
 def _coupled_steps(pq, request, derived):
     """{relaxation set key: [Nth steps whose possible result is not exact]} (D32). An Nth step on concept K is coupled
     when K's coded events share a variable, or another step can bind one of them: an `any`, `first` or `last` step
-    whose concept one of them carries, or a derived step whose counted events meet them. Its envelope point is then
+    whose concept one of them carries, or a derived step whose counted events meet them; W6: or one of them is a record of
+    an absence's X (the absence reads the records, the point stands for one of them). Its envelope point is then
     independent in the engine's model where the true Nth time is not, so `possible` may be wrong both ways; `exact` and
     `none` stay sound, since every true choice of times maps into the model with the point at the true Nth time."""
     out = {}
@@ -2317,6 +2321,7 @@ def _coupled_steps(pq, request, derived):
         return out
     for chosen in [()] + [chosen for _, chosen in pq.sets]:
         plan = pq.plan(chosen)
+        absent = {a[2] for a in plan.absences}
         coupled = []
         for s in pq.step_ids:
             name = plan.concepts[s]
@@ -2325,6 +2330,8 @@ def _coupled_steps(pq, request, derived):
                 continue
             family = derived.families[name]
             hit = spec['concept'] in derived.linked
+            if _ABSENT_COUPLES_DERIVED and not hit:  # W6: a record of an absence's X among the counted events
+                hit = any(key in derived.concepts[eid] for key in absent for eid in family)
             for t in pq.step_ids:
                 if hit or t == s:
                     continue
@@ -3060,6 +3067,8 @@ def _mark_beside(result, steps):
 #   or a match beside, is withdrawn when an excluded record of an absence's concept meets the binding's period hull.
 # - The flag: an absence whose hull no source recording its concept covers is listed in `absence_unobserved`.
 # - The header's `exclusion_rule` is `excluded_records_scope_v3` for such a request (`exclusion_rule`).
+# - Coupling: an Nth step (`_coupled_steps`) or a count step with copies (the counts post-pass)
+#   whose counted records include a record of an absence's X is coupled (`_ABSENT_COUPLES_DERIVED`).
 
 EXCLUSION_RULE_ABSENCE = 'excluded_records_scope_v3'  # v2, plus the absence rule for every absence the request keeps
 MAY_BREAK_ABSENCE = 'EXCLUDED_RECORDS_MAY_BREAK_ABSENCE'

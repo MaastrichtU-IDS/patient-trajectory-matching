@@ -718,13 +718,21 @@ none of it, and its answer is byte-identical to before W6.
   (`store_conditions_counts`) compares an answer with its two-pass result without the absence marks (`unmarked` takes
   off `excluded_absences`, `absence_unobserved` and the note) and re-applies the rule and the flag to the refined results
   after D18, with the route's recording sources.
+  *Coupling* (w6-tool's S4, case w6-dev-S4a). An Nth step whose counted events include a record of an absence's X is
+  coupled (`_coupled_steps`), and so is a count step with copies whose counted records include one (`_coupled_counts`):
+  the step's envelope point, or a copy, stands for one of those records, but the engine's model holds it apart from the
+  records the absence reads, so its `possible` may hold in no world (the point inside the period, the record it stands
+  for placed outside). Such a `possible` is undecided as for any coupled step; `exact` and `none` stay sound (D32's
+  argument: every world maps into the model with the point at the true time, and the absence reads the same records).
+  A request without an absence couples nothing new. Switch `_ABSENT_COUPLES_DERIVED` (False only for the plant
+  `derived_absence_uncoupled`).
 - *Not on these routes:* the store reference (`execution_store_reference`, `prepared_reference`) and the SULO route refuse
   a request with an absence (`ABSENCE_UNSUPPORTED`): each hands the query to the engine, so its answer would not be
   independent. W6's references are `trajectory_graph_reference` and `trajectory_graph_worlds`.
 - *Tested:* `patterns/test_store_absences.py`, on a crafted store: the store's answer equals the engine's on every record,
   stated and coded; each shape of the rule, the open-ended course, the flag, the header, the refusals, the index rules and
-  the hosted caps; the derived routes, the coupled match's drop and the count post-pass's marks; a request without an
-  absence takes none of the W6 paths; each planted defect moves an answer.
+  the hosted caps; the derived routes, the coupled match's drop, the derived steps' coupling and the count post-pass's
+  marks; a request without an absence takes none of the W6 paths; each planted defect moves an answer.
 
 ## Match output
 
