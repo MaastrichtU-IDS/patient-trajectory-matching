@@ -417,14 +417,14 @@ column of every row is named.
 
 **Q25, absence (W6): "no X recorded between A and B".**
 - B to GC: the relation `kind: absent` (`{from, to, concept, from_point?, to_point?}`) is validated by `tg.validate_query` (`tg:153`, the cap at `tg:203`) and
-  compiled by `tg.compile_absences` (`tg:548`, with `tg.forced_empty`, `tg:536`), not into a constraint: exact is one joint network check per record of X (`tg:637`), possible the
+  compiled by `tg.compile_absences` (`tg:549`, with `tg.forced_empty`, `tg:537`), not into a constraint: exact is one joint network check per record of X (`tg:638`), possible the
   empty-period branch and then a staircase over independent records, with branching over records linked to the binding or to
-  each other, each check one step of the search budget (`tg:705`; a spent budget is `unresolved`, never `none`). The store loads the
-  records of X beside the steps' events (`es.load_concepts`, `es:3101`), never as candidates, coverage or pruning terms, and Option F's
+  each other, each check one step of the search budget (`tg:706`; a spent budget is `unresolved`, never `none`). The store loads the
+  records of X beside the steps' events (`es.load_concepts`, `es:3110`), never as candidates, coverage or pruning terms, and Option F's
   derived loaders do the same. An end of the absence that is a step with a condition entry (a value, a count, a rise or fall,
   a gene, an Nth occurrence) is ABSENCE_ON_CONDITIONED_STEP, refused where END_ON_CONDITIONED_STEP is (`es:1659-1666`, `es.refuse_absences`, run beside `es.refuse_end_points`, `es:1645`). A record of X left out of the source that could lie in the period withdraws a decided
-  answer to `unresolved`, reason ABSENCE_EXCLUDED_RECORDS (`es.apply_absence_rules`, `es:3259`), and every result with an absence
-  lists in `absence_unobserved` (`es:3333`) the absences whose period no source recording X observed. The reference store, the prepared
+  answer to `unresolved`, reason ABSENCE_EXCLUDED_RECORDS (`es.apply_absence_rules`, `es:3268`), and every result with an absence
+  lists in `absence_unobserved` (`es:3342`) the absences whose period no source recording X observed. The reference store, the prepared
   reference and the SULO route refuse an absence, ABSENCE_UNSUPPORTED (`execution_store_reference.py:439-445`, `trajectory_graph_sulo.py:397-401`).
 - CNT: the post-pass builds the routed module's `Request` from the compiled query; a count on an end of the absence is
   refused as in B (the count step is an endpoint with a condition entry).
