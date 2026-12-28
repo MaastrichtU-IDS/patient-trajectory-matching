@@ -19,8 +19,10 @@ abbreviated (§4.2). Times are whole minutes from the patient's birth throughout
 | `POST /api/store/match`, and `POST /api/datasets/{id}/match` for a `mimic-demo-aggregate` dataset | the store-query page's form `{steps, relations, window, scope, budget}` (`store_query.py:388-389`) | yes |
 | `POST /api/trajectory-graph/match` | `{query, patients}`: the engine on events the caller sends (`server.py:463`) | no: a 404 when hosted (`server.py:454-457`) |
 
-The first form is the project's query surface (§10). The other two are older forms: they are not extended, and they are
-bridged to the surface or retired under roadmap W10.
+The first form is the project's query surface (§10). The third, `/api/trajectory-graph/match`, takes the surface's own
+query (`trajectory-graph-1.0`) on events the caller supplies: it is `api.match_events` over HTTP, not an older form. The
+second, the store-query page's form, is an older form: it is not extended, and it stays outside roadmap W10, with no item.
+The older interval profiles are bridged to the surface ([interval-bridges.md](interval-bridges.md), W10).
 
 **The served request** is a JSON object with six keys (`store_trajectory.py:92`), of which `query` and `windows` are required
 (`store_trajectory.py:149`):
@@ -566,7 +568,14 @@ a refusal, not a cause: no patient gets two answers. `REFUSALS` in `test_store_p
 | The point-anchor oracle (`reference_oracle.py`, specification 2.4) | A relaxation-count budget (0 to 2) and a total-cost budget (`reference_oracle.py:35-39`). Temporal relaxation is priced continuously (`reference_oracle.py:60-72`). Reviewed concept alternatives carry a semantic cost (`addenda/specification-2.4.md:85-92`) |
 | Robust relaxation (`robust-temporal-relaxation-1.0`) | Catalogue options that are complete modifications, not combined, up to 16, with a cost budget and a changed-target budget. Only certain bindings qualify: there exist an option and a binding that hold for all feasible timelines (`docs/robust-temporal-relaxation.md:22-55`) |
 
-The two older profiles keep their semantics; bridging them to the surface is roadmap W10.
+The two profiles above keep their semantics. The two older interval profiles have no relaxation. They answer with
+fixed-witness certainty, exactly as the surface engine does, and are translated into the surface by
+[`interval_bridge`](interval-bridges.md) (W10):
+
+| Profile | Relaxation semantics |
+|---|---|
+| Bounded interval (`bounded-interval-query-1.0`) | None. Certain: some binding of distinct events holds in every feasible source timeline; possible: in some. Bridged, except scopes whose source constraints the minimal bounds do not imply (DD1) |
+| Extended interval (`extended-interval-query-1.0`) | None, with the bounded profile's certainty. Bridged, with the same exception |
 
 ## 8. Known lenience
 
@@ -608,6 +617,10 @@ The agreement test also holds 17 malformed bodies, each rejected by the schema a
 
 Decision (the coordinator's, 2026-12-19; roadmap decision 1, revisable by the owner): the served request form is the
 project's one query surface. Language features are added to it, as minor versions of the API (W4 to W7). Two other request
-forms are served today and are older forms, not extended: the store-query page's form (`POST /api/store/match`, hosted) and
-the local engine route (`POST /api/trajectory-graph/match`, `{query, patients}`, not hosted). They, and the older profiles, are
-bridged to the surface or retired under W10, by translators that refuse by name what they cannot express.
+forms are served today:
+- the local engine route (`POST /api/trajectory-graph/match`, `{query, patients}`, not hosted) takes the surface's query on
+  events the caller supplies (`api.match_events`), so it is the surface, not an older form (W10 decision D2);
+- the store-query page's form (`POST /api/store/match`, hosted) is an older form, not extended, outside W10 and with no item.
+
+The older interval profiles (`bounded-interval-query-1.0`, `extended-interval-query-1.0`) are bridged to the surface under
+W10 by a translator that refuses by name what it cannot express ([interval-bridges.md](interval-bridges.md)).

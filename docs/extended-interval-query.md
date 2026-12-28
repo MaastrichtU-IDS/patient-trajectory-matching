@@ -56,6 +56,11 @@ means all represented bindings, not complete clinical records.
 - This is external arithmetic reasoning over an OWL-compatible representation;
   it neither adds OWL constructors nor claims OWL 2 DL can compare date literals.
 
+## Bridge to the surface
+
+A query of this profile is translated into the project's query surface and answered by the surface engine by
+[`interval_bridge`](interval-bridges.md) (roadmap W10), with this profile's answers on its fixtures.
+
 ## Validation
 
 `python -m unittest patterns.test_extended_interval_query

@@ -62,7 +62,7 @@ Independently authored clinical cases, candidate recall, clinical validity and s
 
 ## Temporal semantics
 
-### T1. The four profiles are not unified **[open]**
+### T1. The four profiles are not unified **[addressed]**
 *Source: [2.4 §5](../addenda/specification-2.4.md), [exact-interval-profile.md](exact-interval-profile.md)*
 
 Intervals are now implemented, but in a **separate** profile. The point-anchor oracle still uses point anchors and priced relaxation; `exact-interval-1.0` and `interval-cohort-1.0` use exact intervals with no cost model. A trajectory query cannot currently mix them, and the relaxation semantics of the v2.4 matcher have no counterpart in the interval matcher.
@@ -73,12 +73,14 @@ Whether these converge into one matcher, or stay deliberately separate with a do
 
 **Decided 2026-12-19 (roadmap W2b):** the served request form is the one query surface ([query-surface.md](query-surface.md)); the point-anchor oracle and robust relaxation keep their own priced semantics, described there side by side. T1 closes when the bridges from the interval profiles land (roadmap W10).
 
+**Addressed 2026-12-28 (roadmap W10): one surface, documented bridges.** [`interval_bridge`](interval-bridges.md) translates `bounded-interval-query-1.0` and `extended-interval-query-1.0` queries into the surface's `trajectory-graph-1.0` query and answers them with the surface engine. It decides distinct events and clock comparability exactly, and refuses by name what it cannot express. The one difference from the older engines is DD1: a scope whose source constraints the minimal bounds do not imply (offsets from a shared uncertain anchor) is refused, since the engine has no offset edges between events. A differential test over the profiles' fixtures holds every other answer equal. `exact-interval-1.0` and `interval-cohort-1.0` are the bounded profile with single-point times and need no translator of their own. The point-anchor oracle and robust relaxation remain side by side with their priced semantics, as decided in W2b.
+
 ### T2. Allen catalogue partially implemented **[gap]**
 *Source: [2.1 §6](../addenda/specification-2.1.md), [exact-interval-profile.md](exact-interval-profile.md)*
 
 The exact-interval evaluator exposes four request operators — `before`, `meets`, directional `overlaps` and bounded `gap` — and internally reports the single basic Allen relation for comparable inputs, including containment, equality and inverses.
 
-The full request interface specified in 2.1 §6 is not exposed. `during`, `starts`, `finishes` and the inverse relations cannot be requested directly. The separate [`extended-interval-query-1.0`](extended-interval-query.md) profile exposes all 13 basic Allen relations, signed gaps, duration bounds and a minimum overlap over bounded times; the trajectory-graph profile that answers the hosted page does not yet (roadmap W5).
+The full request interface specified in 2.1 §6 is not exposed. `during`, `starts`, `finishes` and the inverse relations cannot be requested directly. The separate [`extended-interval-query-1.0`](extended-interval-query.md) profile exposes all 13 basic Allen relations, signed gaps, duration bounds and a minimum overlap over bounded times. Since W5 the trajectory-graph profile that answers the hosted page expresses each of the 13 relations as a conjunction of end-point relations and step durations, and since W10 extended queries are [bridged](interval-bridges.md) into it. The named request interface of 2.1 §6 is still not offered by the exact-interval evaluator.
 
 ### T2b. Broader uncertainty and RDF ingestion **[partial]**
 *Source: [bounded-temporal-uncertainty.md](bounded-temporal-uncertainty.md), [sulo-owl-time-review.md](sulo-owl-time-review.md) §11*
@@ -274,13 +276,13 @@ The [response to the revision](temporal-kg/revision-response.md) proposes choice
 | Q1 | Execution boundary — all metric queries | [O1](#o1-full-owl-reasoning-remains-open-gap) — only a limited closure is executed; whether an external evaluator is permitted decides how far that can go |
 | Q2 | Identity, ingestion and temporal joins | [O4](#o4-hasvalue-rdf-term-counting-is-not-owl-datatype-equality-open) — RDF-term counting is not datatype equality; canonicalization policy is undefined |
 | Q3 | Clocks and numeric comparisons | [T4](#t4-calendar-and-age-normalization-incomplete-open) — calendar, age and relative offsets; also the strict clock rule the interval matcher already enforces |
-| Q4 | Process extents, ongoing or disconnected histories | [T1](#t1-the-four-profiles-are-not-unified-open) — point versus interval profiles; ongoing extents are unasserted in both |
+| Q4 | Process extents, ongoing or disconnected histories | [T1](#t1-the-four-profiles-are-not-unified-addressed) — point versus interval profiles; ongoing extents are unasserted in both |
 | Q5 | State templates and time-varying domain queries | [C1](#c1-quality-is-modeled-at-patient-level-risk), [T5](#t5-full-bitemporal-replay-remains-incomplete-partial) — patient-level quality and broader replay gaps |
 | Q6 | Imports and biomedical mappings | [O2](#o2-broader-terminology-integration-remains-open-gap), [O3](#o3-sulo-pin-is-unreviewed-for-production-open) — toy taxonomy, unreviewed pin |
 | Q7 | Evidence selection and as-of answers | [T5](#t5-full-bitemporal-replay-remains-incomplete-partial), [T6](#t6-general-revision-selection-remains-incomplete-partial), [S2](#s2-source-completeness-is-an-input-not-a-check-risk) — bounded selection implemented; broader replay and verified completeness remain open |
 | Q8 | Logic/solver interface and complete evaluation | [T2b](#t2b-broader-uncertainty-and-rdf-ingestion-partial) — a discrete temporal solver is implemented; the full OWL/rational-time interface remains open |
 | Q9 | Clinical query and application validity | [C2](#c2-not-a-clinical-phenotype-risk), [C3](#c3-no-clinical-validation-gap) — no phenotype validation, no clinical review |
-| Q10 | Relaxation catalogue and robust ranking | [T1](#t1-the-four-profiles-are-not-unified-open) — the point-anchor cost model has no interval counterpart |
+| Q10 | Relaxation catalogue and robust ranking | [T1](#t1-the-four-profiles-are-not-unified-addressed) — the point-anchor cost model has no interval counterpart |
 | Q11 | Scale and production acceptance | [A1](#a1-no-service-implements-the-api-risk), [E2](#e2-fixture-reports-are-not-evidence-of-readiness-risk) — no service, no benchmark |
 
 Two observations from lining them up.

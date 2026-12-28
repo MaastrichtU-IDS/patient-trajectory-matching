@@ -28,6 +28,7 @@ The engine in `patterns/`, one profile per page.
 | [Exact interval cohort matching](interval-cohort-matching.md) | `interval-cohort-1.0`: conjunctive slot queries across patient episodes |
 | [Extended interval queries](extended-interval-query.md) | Operators beyond before, meets, overlaps and bounded gap |
 | [Bounded temporal uncertainty](bounded-temporal-uncertainty.md) | `bounded-interval-1.0`: possible and certain matches over bounded times |
+| [Interval bridges](interval-bridges.md) | The bounded and extended interval queries translated into the query surface (W10): mapping, refusals, the one difference, the differential test |
 | [Trajectory-graph profile](trajectory-graph-profile.md) | `trajectory-graph-1.0`: sequence, tree and graph trajectories over uncertain times, with an exhaustive reference |
 | [Query surface](query-surface.md) | The served request form, the project's one query surface: its schema, server checks, routing by profile, the composition table of features against routes, and known findings |
 | [Public engine API](api.md) | `patterns/api.py`, version 1.0: the nine public names, the store's clock, errors and versioning, and the REST description of the mockup server |
