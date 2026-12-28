@@ -51,7 +51,7 @@ Sign-in is phase 2 (the sections below marked "phase 2"). It needs the realm, th
 - **Realm:** `ids-apps` as code, in `deploy/ids3/keycloak/ids-apps-realm.json`.
 
 **Image:** phase 2 needs a new image, because the fetch module and the page's attribution are new code. Published
-from tag `mockups-v0.2.9` (main d0b2d23): `0.2.9@sha256:2cb5633a4895f4ecdfe3c24026b06c47defe3cf33faedbde375c9bc600b15984`, pinned in `app.yaml` (0.2.9: W5's end points and durations; 0.2.8: W4's alternatives ("or"); 0.2.7: D61c's in-memory store; 0.2.6: D61b's partial deadline 1.5 s; 0.2.5: D61's partial matching; 0.2.4: E0d's wording-timed store, D50c, D50d and the image fix). The package
+from tag `mockups-v0.2.10` (main ad1fa38): `0.2.10@sha256:f566f04f79cf1a73f25169b166d28b688681d089547cbf511862c96aeb3fb139`, pinned in `app.yaml` (0.2.10: W6's absence relation ("no X recorded between A and B"); 0.2.9: W5's end points and durations; 0.2.8: W4's alternatives ("or"); 0.2.7: D61c's in-memory store; 0.2.6: D61b's partial deadline 1.5 s; 0.2.5: D61's partial matching; 0.2.4: E0d's wording-timed store, D50c, D50d and the image fix). The package
 is public; an anonymous pull by digest and an anonymous resolution of the tag both gave that digest.
 
 **What the owner must do before phase 2:**
