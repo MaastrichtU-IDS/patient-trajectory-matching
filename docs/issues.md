@@ -100,15 +100,26 @@ The specification's `three-boundaries.ofn` is consistent as OWL and its coordina
 
 What this does **not** do: the rule reads fixture data, not a runtime ingestion path. The adapters do not mint boundary individuals today, so the defect class is not reachable from them; the value is that an adapter that starts to — one deriving boundaries per source row from minute-granular timestamps, where ties are the common case — has a rule to call and a test that fails without it. Boundary realizability under BT_C, and the remaining A.9 obligations, are unchanged.
 
-### T3. No time normalizer **[gap]**
+### T3. No time normalizer **[addressed]**
 *Source: `v21-additions-report.json`*
 
 16 declarative normalization cases exist as expectations. `normalizer_implemented: false`. These are a different set from the 16 matcher cases, which do execute.
 
-### T4. Calendar and age normalization incomplete **[open]**
+**Addressed by roadmap W11 (2026-12-28):** [`patterns/time_normalizer.py`](time-normalizer.md) executes all 16 cases, and `patterns/test_time_normalizer.py` checks them against the file's own expectations and against full outputs frozen before the first run. The cases file is unchanged. `v21-additions-report.json` stays as the pinned historical 2.1 report; this entry supersedes its `normalizer_implemented: false`.
+
+### T4. Calendar and age normalization incomplete **[addressed]**
 *Source: [2.4 §5](../addenda/specification-2.4.md), [2.1 §6](../addenda/specification-2.1.md)*
 
 The bounded profile implements signed microsecond offsets between shared variables under one clock. Raw ages, calendar dates, and other relative-time units still need separately declared adapters. A calendar age in years cannot be normalized by assuming a fixed number of seconds per year. A signed relative offset requires an identified anchor and frame, and should not be typed as a SULO Duration when negative. MIMIC-IV `anchor_age` top-codes ages above 89 as 91, which is a de-identification category rather than an age.
+
+**Addressed as a module by roadmap W11 (2026-12-28):** [`patterns/time_normalizer.py`](time-normalizer.md).
+- Ages in completed calendar units are birth-date ranges, with a named leap-day policy.
+- Shifted MIMIC dates use an elapsed envelope that holds under any whole-day shift.
+- `anchor_age` 91 is the category "older than 89", with no upper bound and no birthday. It is "90+" for certain only from the year after the anchor year.
+- Signed relative offsets are typed `relative_offset`, never durations, and offsets from a shared anchor keep their dependency as exact difference constraints.
+- No existing profile changed. Bounds reach the bounded and patient-local profiles as ordinary variables.
+
+No served route uses the module yet: W8 (UI-006) and W12 (the full MIMIC-IV study) will. Birth and age as query slots, and a clock origin other than birth, are W12 prerequisites.
 
 ### T5. Full bitemporal replay remains incomplete **[partial]**
 *Source: [2.3](../addenda/specification-2.3.md), TRP-001 to TRP-011*
@@ -149,7 +160,7 @@ Evidence, not a change to this entry (W9, `verification/w9-capture-report.json`)
 ### S3. Age derivation from graph data remains unimplemented **[partial]**
 *Source: [2.4 §5](../addenda/specification-2.4.md), `tools/build_demo_cohort.py`*
 
-Age arrives from the manifest. Deriving it from graph data is still unimplemented.
+Age arrives from the manifest. Deriving it from graph data is still unimplemented. Calendar ages and MIMIC-IV's anchor ages, 91 included, now have a typed module ([time normalizer](time-normalizer.md), roadmap W11). The demo cohort's band below does not use it yet; that is a W12 follow-up.
 Derivation from a pinned tabular source now exists: `--hosp-dir` reads
 `hosp/patients.csv.gz`, pinned in `data/clinical-demographics-demo-pin.json`, and emits
 a decade band per stay from `anchor_age` plus the elapsed shifted years. Demographics
@@ -275,7 +286,7 @@ The [response to the revision](temporal-kg/revision-response.md) proposes choice
 |---|---|---|
 | Q1 | Execution boundary — all metric queries | [O1](#o1-full-owl-reasoning-remains-open-gap) — only a limited closure is executed; whether an external evaluator is permitted decides how far that can go |
 | Q2 | Identity, ingestion and temporal joins | [O4](#o4-hasvalue-rdf-term-counting-is-not-owl-datatype-equality-open) — RDF-term counting is not datatype equality; canonicalization policy is undefined |
-| Q3 | Clocks and numeric comparisons | [T4](#t4-calendar-and-age-normalization-incomplete-open) — calendar, age and relative offsets; also the strict clock rule the interval matcher already enforces |
+| Q3 | Clocks and numeric comparisons | [T4](#t4-calendar-and-age-normalization-incomplete-addressed) — calendar, age and relative offsets; also the strict clock rule the interval matcher already enforces |
 | Q4 | Process extents, ongoing or disconnected histories | [T1](#t1-the-four-profiles-are-not-unified-addressed) — point versus interval profiles; ongoing extents are unasserted in both |
 | Q5 | State templates and time-varying domain queries | [C1](#c1-quality-is-modeled-at-patient-level-risk), [T5](#t5-full-bitemporal-replay-remains-incomplete-partial) — patient-level quality and broader replay gaps |
 | Q6 | Imports and biomedical mappings | [O2](#o2-broader-terminology-integration-remains-open-gap), [O3](#o3-sulo-pin-is-unreviewed-for-production-open) — toy taxonomy, unreviewed pin |

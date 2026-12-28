@@ -294,7 +294,7 @@ Paths cover capabilities, dataset snapshots, semantic bundles, ingestion jobs, p
 | `bounded-interval/` | Executable | Correlated variable source and four-patient query example |
 | `cohort-request.json`, `result-page-C05.json`, `evidence-C05.json`, `manifest-C05.json` | Structural | Worked request, result, evidence and manifest examples |
 | `qbe-profile-2.1.json`, `refinement-session-2.1.json` | Specified | Query-by-example profile and refinement session |
-| `time-normalization-cases-2.1.json` | Specified | 16 normalization expectations, no normalizer implemented |
+| `time-normalization-cases-2.1.json` | Executable | 16 normalization expectations, run by `patterns/test_time_normalizer.py` (W11) |
 | `temporal-replay-cases-2.3.json` | Specified | 8 declarative case families |
 
 The 16 matcher cases and the 16 normalization expectations are **different sets**. Only the matcher cases execute.

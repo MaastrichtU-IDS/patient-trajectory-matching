@@ -61,7 +61,7 @@ Ids: W1 to W16 are this roadmap's items. D, E and C numbers are entries in the e
 | W8 | Trajectory workspace: index windows and terminology search | which page, ship OK | yes, if the hosted pages | 5–10 |
 | W9 | Estimating what the sources do not record (MIMIC-IV demo): **done 2026-12-28**, evidence only (`verification/w9-capture-report.json`; log W9) | a heads-up (given) | no | 5–8 |
 | W10 | Bridges from the older interval profiles: **done 2026-12-28**, tests only (`docs/interval-bridges.md`; log W10) | no | no | 4–6 |
-| W11 | Time normalizer and calendar age | no | no | 4–6 |
+| W11 | Time normalizer and calendar age: **done 2026-12-28**, tests only (`docs/time-normalizer.md`; log W11) | no | no | 4–6 |
 | W12 | Full MIMIC-IV study | partner and data | no | — |
 | W13 | Clinical mapping acceptance | partner | no | — |
 | W14 | Usability study | partner | no | — |
@@ -223,6 +223,7 @@ The 44 are the reports bound by the store, engine, served route and page files: 
 - Not in scope: changing the older engines.
 
 ### W11. Time normalizer and calendar age
+- **Done 2026-12-28:** [`time_normalizer`](time-normalizer.md), tests only, 0 reports staled; T3 and T4 addressed. All 16 cases run; no existing profile changed. Engine increment log, "W11".
 - The 16 declarative normalization cases (T3).
 - Calendar ages that are not a fixed number of seconds, and MIMIC-IV's top-coded age 91 as a category (T4, TIME-002, TIME-003).
 - As a new module. Changing the bounded profile's offsets would stale 39 to 47 reports and needs its own plan.
@@ -230,6 +231,8 @@ The 44 are the reports bound by the store, engine, served route and page files: 
 
 ### W12 to W16. Partner- and data-gated work
 - **W12, the full MIMIC-IV study (CLIN-001, CLIN-002, UC-001):** needs the authorized release, extraction code and population manifest (D-DATA); clinical review (D-CLINICAL); and the study's index, outcomes and held-out split (D-STUDY). The storage and backup review comes first, and only aggregates are committed.
+  - *Prerequisite from W11:* the served surface counts minutes from birth, but a MIMIC birth is uncertain by about 2 years (unbounded below when top-coded). W12 chooses another per-patient clock origin, such as the index admission, and decides how age reaches a query: a W11 `age_condition`, or a schema slot for birth or age.
+  - *Follow-up from W11:* `tools/build_demo_cohort.py` bands age as `anchor_age` plus the year difference, ignoring birthdays and the top-code rule. It is replaced by `age_condition`.
 - **W13, clinical mapping acceptance:** a qualified reviewer decides the four pending items in `data/clinical-terminology-review.json` (221906, 220052, 225312, 220181).
 - **W14, the usability study (UI-013):** six to eight target researchers and two domain reviewers, after W8.
 - **W15, the ADNI and FHIR adapter:** authorized releases and approved mappings, through the SULO adapter into the store.
@@ -274,7 +277,7 @@ The evidence, with file and line references, is in the planning notes kept with 
 | T2 | W5 (served surface), W10 (bridge); both done |
 | T2b | Parked: broader RDF mappings, dense time and general disjunction in the bounded profile. Reopen if W10's bridges need them |
 | T2c | Parked: no adapter mints boundary individuals. Reopen when one does |
-| T3, T4, TIME-002, TIME-003 | W11 |
+| T3, T4, TIME-002, TIME-003 | W11; done (a module, not yet served) |
 | T5, T6 | Parked (D-HISTORY) |
 | O1 | Parked: no served answer reasons over OWL; CI's consistency check covers the committed fixtures. Reopen if a served route needs entailment beyond the store's concept closure |
 | O2 | W13 (reviewed mappings), W8 (terminology search); real SNOMED, RxNorm or LOINC mappings need D-CLINICAL |
@@ -285,7 +288,7 @@ The evidence, with file and line references, is in the planning notes kept with 
 | C3 | W12 |
 | S1 | W13 (D-CLINICAL); the two source-owner blockers are parked with T5 (D-HISTORY) |
 | S2 | W9 supplies evidence; the coverage rule (log C1) stays parked |
-| S3 | W11 for calendar age; deriving age from graph data is parked until a source needs it |
+| S3 | W11 for calendar age (done); deriving age from graph data is parked until a source needs it |
 | S4 | Parked: a model for not-given, planned and refused records. Reopen with W15 (FHIR medication statuses) or W12 |
 | S5 | W12 |
 | A1 | W3 describes what is served; A1 stays open while the 14-path contract is unserved (the owner's call) |
@@ -302,7 +305,7 @@ The evidence, with file and line references, is in the planning notes kept with 
 | FR-012, FR-040 to FR-043, NFR-004 | Parked with product hardening (neighbour graphs and scale) |
 | FR-060, FR-061, FR-074, FR-081, FR-082, NFR-005, NFR-006, NFR-014 | Parked with product hardening |
 | UI-003 | W8 for the features it adds; the rest with W14 (accessibility verification) |
-| UI-006 | W11 (calendar and age clocks), displayed in W8 |
+| UI-006 | W11 (calendar and age clocks; done as a module), displayed in W8 |
 | UI-010 | Parked: outcomes with censoring need D-STUDY (W12) |
 | UI-013 | W14 |
 | UI-014 | Parked: autosave, annotations and exports need accounts (hosting phase 2) |
