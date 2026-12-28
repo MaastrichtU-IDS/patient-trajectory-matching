@@ -41,7 +41,7 @@ records ─► build graph ─► validate ─► select evidence ─► candida
 
 Each fast engine has an independent reference implementation compared differentially (interval cohort, bounded, semantic, source mixed query, trajectory graph), 969 contract checks cover the profiles, and every committed report is bound by digest to the files that produced it.
 
-Limits: the temporal profiles answer different query formats ([issue T1](issues.md#t1-the-four-profiles-are-not-unified-open)); the oracle's pattern is fixed; the interval and bounded profiles cover four operators, not the full Allen catalogue; there is no absence ("no X between A and B") and no disjunction between steps; bounded times are discrete; it is not an OWL reasoner and makes no clinical or causal claim.
+Limits: there is one query surface, and the older interval profiles reach it through documented bridges ([issue T1](issues.md#t1-the-four-profiles-are-not-unified-addressed), [interval bridges](interval-bridges.md)), while the point-anchor oracle keeps its own fixed pattern and priced semantics; the surface expresses the 13 Allen relations as end-point conjunctions (W5) and absences of recorded events (W6), but no disjunction between steps; bounded times are discrete; it is not an OWL reasoner and makes no clinical or causal claim.
 
 ## 2. How the deployed workspace produces its results
 

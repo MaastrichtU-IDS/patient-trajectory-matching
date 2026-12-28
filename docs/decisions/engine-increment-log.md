@@ -8720,3 +8720,17 @@ The coordinator put four open questions to the owner with recommendations; the o
 - The plan's estimate of under 1 h of bench held: the run takes about 3 s.
 
 *Follow-up (the owner may ask for it).* A W9b, pre-registered and frozen like W9, that reruns family D with an amended closed status list. It would cover the values seen here (`in Other Location`, `Administered Bolus from IV Drip`, `Stopped - Unscheduled in Other Location`, empty), each assigned to a class before the run. Its result would be a new report, not an edit of this one.
+
+## W10 bridges from the bounded-interval and extended-interval profiles into the query surface, with the one difference fixed before running
+
+*Status:* **done, tests only, 0 reports staled (2026-12-28).** Plan `~/ptm-local/w10/plan.md` (v2.1, after an independent plan review and re-check, `review.md`), frozen with its digest in `~/ptm-local/w10/freeze.txt` before the bridge was first run against the corpus. Coordinator decisions D1-D7 (2026-12-28) are recorded in the plan.
+
+*Change (repository code).* A new module `patterns/interval_bridge.py` translates `bounded-interval-query-1.0` and `extended-interval-query-1.0` queries into a `trajectory-graph-1.0` query and answers them through `api.match_events`, one engine patient per scope (patient, episode), on the bounded profile's microsecond grid. Distinct events are decided exactly by branching on per-slot tags. Clock comparability is decided exactly by giving each slot one clock in turn and dropping cross-clock constraints whole. No existing module changed, API stays 1.3.0, and nothing was added to the facade or the schemas. Docs: `docs/interval-bridges.md`; T1 addressed (and its three anchor links); T2's sentence; `query-surface.md` §1, §7 and §10 (decision D2: `/api/trajectory-graph/match` is the surface on caller-supplied events, and the store-query form is an older form outside W10); `engine-design.md`'s limits.
+
+*Results.* `patterns/test_interval_bridge.py`: 284 corpus cases, 4,435 scopes, **0 differences outside DD1**. DD1 (a scope whose source constraints the minimal bounds do not imply is refused) was taken in exactly the 18 scopes where the test's own box test holds. The scope statuses were CERTAIN 511, POSSIBLE 588, INCOMPARABLE 46 and NONE 3,272. There were 0 unresolved scopes and 0 other refusals. 5,049 engine calls were made, and the largest single run took 19 calls (cap 64). All 7 mutants were caught, each by its named minimal case and by the named corpus. The suite takes about 11 s.
+
+*Disclosed.*
+- The plan cited `verification/bounded-interval-run/result.json` as committed. It is a git-ignored CLI output, so the test checks the four C1 statuses against the bounded engine run live instead.
+- The plan's static fast path for distinct events is not written. Branching is triggered only by a reused binding, so the static check could only have saved engine calls; it cannot change an answer.
+- The mutants' minimal cases are also in C3, so that the named corpus catches each mutant in aggregate as well.
+- The test memoizes `bounded_intervals.selected_classes` per event kind, a pure function that the extended engine otherwise parses per event.

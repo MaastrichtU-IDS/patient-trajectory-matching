@@ -72,6 +72,7 @@ LABELS = {
     'test_patient_similarity': 'Pre-index similarity and immutable refinement tests',
     'test_trajectory_graph': 'Trajectory-graph profile and differential reference tests',
     'test_trajectory_graph_sulo': 'Trajectory-graph SULO adapter tests',
+    'test_interval_bridge': 'Interval profile bridge tests',
     'test_packaging': 'Packaging resource-locator tests',
     'test_execution_store': 'Execution store, reference and differential matching tests',
     'test_mimic_store_ingest': 'MIMIC store ingest through the SULO adapter tests',

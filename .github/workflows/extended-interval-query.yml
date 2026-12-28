@@ -16,4 +16,4 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r patterns/requirements.lock.txt
-      - run: python -m unittest patterns.test_extended_interval_query patterns.test_bounded_intervals patterns.test_exact_intervals
+      - run: python -m unittest patterns.test_extended_interval_query patterns.test_bounded_intervals patterns.test_exact_intervals patterns.test_interval_bridge

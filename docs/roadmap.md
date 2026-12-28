@@ -60,7 +60,7 @@ Ids: W1 to W16 are this roadmap's items. D, E and C numbers are entries in the e
 | W7 | Two different events | only on a real need, ship OK | yes | 4–6 |
 | W8 | Trajectory workspace: index windows and terminology search | which page, ship OK | yes, if the hosted pages | 5–10 |
 | W9 | Estimating what the sources do not record (MIMIC-IV demo): **done 2026-12-28**, evidence only (`verification/w9-capture-report.json`; log W9) | a heads-up (given) | no | 5–8 |
-| W10 | Bridges from the older interval profiles | no | no | 4–6 |
+| W10 | Bridges from the older interval profiles: **done 2026-12-28**, tests only (`docs/interval-bridges.md`; log W10) | no | no | 4–6 |
 | W11 | Time normalizer and calendar age | no | no | 4–6 |
 | W12 | Full MIMIC-IV study | partner and data | no | — |
 | W13 | Clinical mapping acceptance | partner | no | — |
@@ -216,6 +216,7 @@ The 44 are the reports bound by the store, engine, served route and page files: 
 - **Gate:** a heads-up to the owner first. A chart-review arm needs a clinical partner.
 
 ### W10. Bridges from the older interval profiles
+- **Done 2026-12-28:** [`interval_bridge`](interval-bridges.md), tests only, 0 reports staled; T1 addressed. The one declared difference is DD1 (scopes whose source constraints the minimal bounds do not imply are refused). Engine increment log, "W10".
 - Translators, as new modules, from bounded-interval and extended-interval queries into the surface. Whatever cannot be expressed is refused by name.
 - Differential tests against those engines on their committed fixtures.
 - Closes T1 as "one surface, documented bridges".
@@ -270,7 +271,7 @@ The evidence, with file and line references, is in the planning notes kept with 
 | Id | Where it goes |
 |---|---|
 | T1 | W2a, W2b, W10 |
-| T2 | W5 (served surface), W10 (bridge) |
+| T2 | W5 (served surface), W10 (bridge); both done |
 | T2b | Parked: broader RDF mappings, dense time and general disjunction in the bounded profile. Reopen if W10's bridges need them |
 | T2c | Parked: no adapter mints boundary individuals. Reopen when one does |
 | T3, T4, TIME-002, TIME-003 | W11 |

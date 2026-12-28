@@ -5,7 +5,7 @@
     "node_dom_suites": 8,
     "research_http_suite": 21
   },
-  "contract_checks": 1826,
+  "contract_checks": 1841,
   "method": "unittest loader; no tests executed",
   "node_suite_files": [
     "app/test_editor_ui.cjs",
@@ -20,7 +20,7 @@
   "oracle_cases": 16,
   "oracle_properties": 9,
   "profile": "test-count-report-1.0",
-  "suite_tests": 1801,
+  "suite_tests": 1816,
   "suites": {
     "test_api": 21,
     "test_bounded_intervals": 22,
@@ -39,6 +39,7 @@
     "test_gene_coded": 13,
     "test_gene_steps": 21,
     "test_indexed_source_windows": 24,
+    "test_interval_bridge": 15,
     "test_interval_cohort": 18,
     "test_joint_evidence": 28,
     "test_local_claim_projection": 32,
