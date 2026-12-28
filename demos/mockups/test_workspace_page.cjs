@@ -164,7 +164,7 @@ test('T-N2 with the store: local first, one fetch per burst, then the server lis
 test('T-N3 any failure: local results, and local stays on', async () => {
   const failures = {
     'HTTP 400': () => Promise.resolve({ok: false, status: 400, json: async () => ({error: 'QUERY_REQUIRED'})}),
-    'HTTP 503': () => Promise.resolve({ok: false, status: 503, json: async () => ({error: 'INDEX_BUILDING'})}),
+    'HTTP 404 (no route)': () => Promise.resolve({ok: false, status: 404, json: async () => ({error: 'NOT_FOUND'})}),
     'network error': () => Promise.reject(new TypeError('network')),
     'timeout': () => new Promise(() => {}),
     'malformed': () => ok({results: 'not a list'}),
@@ -181,6 +181,24 @@ test('T-N3 any failure: local results, and local stays on', async () => {
                      p.json(`ptmWorkspace.localSearch('epilep', ${JSON.stringify(SIX)}).map(r => r.e.id)`), name);
     await p.timers.advance(5000);
     assert.equal(p.fetches.length, 1, name);
+  }
+});
+
+test('T-N3b a 503 is transient: local for that search, the server again on the next', async () => {
+  for (const code of ['INDEX_BUILDING', 'STORE_BUILDING', 'BUSY']) {
+    let p, calls = 0;
+    p = page({store: {available: true}, fetchImpl: url => ++calls === 1
+      ? Promise.resolve({ok: false, status: 503, json: async () => ({error: code})}) : ok(serverAnswer(p, url))});
+    const local = p.json(`ptmWorkspace.localSearch('anti', ${JSON.stringify(SIX)}).map(r => [r.e.id, r.e.narrower.length])`);
+    assert.deepEqual(p.json(`searchConcepts('anti', ${JSON.stringify(SIX)}).map(r => [r.e.id, r.e.narrower.length])`), local, code);
+    await p.timers.advance(250);
+    assert.equal(p.json('ptmWorkspace.ws.searchFailed'), false, code);
+    assert.equal(p.json('ptmWorkspace.ws.transient'), 1, code);
+    assert.deepEqual(p.json(`searchConcepts('anti', ${JSON.stringify(SIX)}).map(r => [r.e.id, r.e.narrower.length])`), local, code);
+    await p.timers.advance(250);
+    assert.equal(p.fetches.length, 2, code);
+    const bridged = p.json(`searchConcepts('anti', ${JSON.stringify(SIX)}).map(r => [r.e.id, r.e.narrower.length])`);
+    assert.deepEqual(bridged.find(x => x[0] === 'antiseizure'), ['antiseizure', 12], code);
   }
 });
 
@@ -292,6 +310,9 @@ test('T-N15 a gene counts only with a finding', () => {
   assert.ok(!c.shared.includes('gene:SCN1A'));
   assert.deepEqual(c.b.tests, ['SCN1A test (result: no relevant variant)']);
   assert.deepEqual(compareIn(p, 'Z', 'X').a.tests, ['SCN1A test (no result recorded)']);
+  const named = note('W', 9, '2021-06-01', [{text: 'SCN1A variant', concept: 'gene:SCN1A', time_expression: '01-06-2021'}]);
+  const q = page({data: cohortWith([patient('W', [condition('W', 1, 'seizure', '2021-01-01'), named]), X()])});
+  assert.deepEqual(compareIn(q, 'W', 'X').a.tests, ['SCN1A: mentioned in a letter, no test result recorded']);
 });
 
 test('T-N15 the served cohort: negatives never shared, findings shared', () => {

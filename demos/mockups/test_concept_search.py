@@ -463,7 +463,9 @@ def node_json(script, value, workspace=False):
             out = subprocess.run([NODE, '-e', head], check=True, capture_output=True, text=True, env=env, cwd=ROOT,
                                  stdin=subprocess.DEVNULL, timeout=600).stdout
         except OSError:
-            raise unittest.SkipTest('node is not available')
+            if os.environ.get('CI'):  # CI has node: a missing node there is a failure, not a skip
+                raise AssertionError(f'node is not available at {NODE!r} (CI is set)') from None
+            raise unittest.SkipTest(f'node is not available at {NODE!r}: T-P0, T-P1 and T-E2 not run')
     return json.loads(out)
 
 

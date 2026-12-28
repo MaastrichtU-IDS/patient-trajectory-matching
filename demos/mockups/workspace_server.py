@@ -90,6 +90,8 @@ def build_for(dataset, indexes, on_event=None):
         return  # built once per (dataset, snapshot)
     started = time.perf_counter()
     try:
+        # Read after the store was built from the same path: a file swapped in between would be the one checked. The
+        # image's read-only root filesystem rules that out; a digest taken at store build would need store_trajectory.py.
         cohort_bytes = Path(service.cohort_path).read_bytes()
         cohort = json.loads(cohort_bytes)
         counts = cs.counts_allowed(dataset.kind, store.manifest.get('dataset_id'), cohort_bytes)
@@ -126,6 +128,8 @@ class ConceptRoutes:
         self.begin(ALIAS if route == ALIAS else DATASET_TEMPLATE)
         try:
             return self._ws_answer(path, route)
+        except ConnectionError:
+            return None  # the client went away mid-answer: no second answer on a closed socket
         except Exception:  # noqa: BLE001 - a named failure, never a traceback or a dropped connection
             return self.send_json(500, {'error': 'INTERNAL_ERROR'})
 

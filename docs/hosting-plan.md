@@ -481,6 +481,10 @@ with the merge base's server, logs included).
   a store build. Each dataset's index is built once per snapshot, on a thread, in memory; no request reads a file, a
   manifest or DuckDB. The thread cap, the probe reserve, the socket timeout and Traefik's rate limit are unchanged.
   Every answer is `no-store`; an unexpected failure answers 500 `INTERNAL_ERROR` with no detail.
+- **About a second of `INDEX_BUILDING` after readiness.** `/api/ready` (from the unchanged `server.py`) turns 200
+  when the store is ready; the concept index is built after that, in about a second on the synthetic cohort. A search
+  in that window answers 503 `INDEX_BUILDING`. The page treats any 503 (`INDEX_BUILDING`, `STORE_BUILDING`, `BUSY`) as
+  transient: it shows its own local results and asks the server again on the next search.
 - **Search terms in URLs.** The query is in the URL, so it may reach Traefik's access log and the browser's history.
   It is a concept name or code, not patient data. The server's own log carries the route template, never the query.
 - **Counts.** `patients` (patients with a record of the concept) is off by default. It is given only when the dataset's

@@ -26,7 +26,7 @@
   const SEARCH_HINT = 'Searched in the store\'s concept table; narrower concepts as the store matches them.';
   const PLACED = 'from the letter\'s wording or a linked record';
   const localSearch = searchConcepts, pageRender = render;
-  const ws = {cache: new Map(), searchFailed: false, timer: null, wanted: null, inflight: null, dropped: 0, fetches: 0,
+  const ws = {cache: new Map(), searchFailed: false, timer: null, wanted: null, inflight: null, dropped: 0, fetches: 0, transient: 0,
               pair: null};
 
   /* (a) Search bridge */
@@ -57,6 +57,8 @@
     const expire = setTimeout(() => { if (!settled) { settled = true; fail(); } }, TIMEOUT_MS);
     const settle = () => { if (settled) return false; settled = true; clearTimeout(expire); return true; };
     Promise.resolve().then(() => fetch(url, {headers: {Accept: 'application/json'}})).then(response => {
+      // A 503 (INDEX_BUILDING, STORE_BUILDING, BUSY) is transient: local for this search, the server again on the next.
+      if (response && response.status === 503) throw Object.assign(new Error('transient'), {transient: true});
       if (!response || !response.ok) throw new Error('refused');
       return response.json();
     }).then(value => {
@@ -67,7 +69,11 @@
       const el = typeof document !== 'undefined' ? document.activeElement : null;
       if (el && typeof el.matches === 'function' && el.matches('.combo-input') && el.value.trim().toLowerCase() === want.q.toLowerCase()
           && typeof Event === 'function') el.dispatchEvent(new Event('input', {bubbles: true}));
-    }).catch(() => { if (settle()) fail(); });
+    }).catch(error => {
+      if (!settle()) return;
+      if (error && error.transient) { ws.transient++; if (ws.inflight === token) ws.inflight = null; return; }
+      fail();  // any other refusal, a missing route, a malformed answer or a network error: local for the session
+    });
   }
 
   function schedule(want) {
@@ -85,7 +91,7 @@
       const e = index.get(s.id);
       if (!e || e.kind === 'special' || !kinds.includes(e.kind)) { ws.dropped++; continue; }
       const hit = s.hit ? e.codings.find(c => c.system === s.hit.system && c.code === s.hit.code) || null : null;
-      out.push({e: {...e, narrower: s.narrower.filter(id => id in state.concepts)}, hit, score: s.score});
+      out.push({e: {...e, narrower: s.narrower.filter(id => Object.hasOwn(state.concepts, id))}, hit, score: s.score});
     }
     if (kinds.includes('special')) out.push(...localSearch(query, ['special']));
     return out.sort((a, b) => b.score - a.score || a.e.label.localeCompare(b.e.label)).slice(0, 10);
@@ -144,6 +150,7 @@
       const known = knownResult(i, win.end, q), ordered = i.time.best && i.time.best.e <= win.end;
       if (!known && !ordered) continue;
       if (known && geneFinding(i, win.end)) continue;
+      if (i.freeTextOnly) { tests.push(`${i.gene.gene}: mentioned in a letter, no test result recorded`); continue; }
       const result = known ? `result: ${known.classification || 'no classification recorded'}` : 'no result recorded';
       tests.push(`${i.gene.gene} test (${result})`);
     }
