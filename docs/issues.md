@@ -142,6 +142,8 @@ Fixing it surfaced a defect this entry had not recorded: completeness is a relat
 
 What remains open is one level down: declaring a window does not establish that the search of that window was exhaustive. The [source preflight](clinical-source-preflight.md) establishes that for the pinned public demo; no other source has it. The interval profiles are unaffected and carry their own coverage treatment — see [T1](#t1-the-four-profiles-are-not-unified).
 
+Evidence, not a change to this entry (W9, `verification/w9-capture-report.json`): on the open MIMIC-IV demo, within ICU stays both sources observe, chartevents recorded 915 of 922 labevents creatinine results ("recorded nearly all"; a feed, so this measures transfer into the ICU record), the drug pairs against emar were not estimable, and emar observes only 54 of 140 ICU stays.
+
 ### S3. Age derivation from graph data remains unimplemented **[partial]**
 *Source: [2.4 §5](../addenda/specification-2.4.md), `tools/build_demo_cohort.py`*
 

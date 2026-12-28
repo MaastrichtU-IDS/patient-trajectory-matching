@@ -59,7 +59,7 @@ Ids: W1 to W16 are this roadmap's items. D, E and C numbers are entries in the e
 | W6 | "No X recorded between A and B" | wording decision, ship OK | yes | 8–11 |
 | W7 | Two different events | only on a real need, ship OK | yes | 4–6 |
 | W8 | Trajectory workspace: index windows and terminology search | which page, ship OK | yes, if the hosted pages | 5–10 |
-| W9 | Estimating what the sources do not record (MIMIC-IV demo) | a heads-up | no | 5–8 |
+| W9 | Estimating what the sources do not record (MIMIC-IV demo): **done 2026-12-28**, evidence only (`verification/w9-capture-report.json`; log W9) | a heads-up (given) | no | 5–8 |
 | W10 | Bridges from the older interval profiles | no | no | 4–6 |
 | W11 | Time normalizer and calendar age | no | no | 4–6 |
 | W12 | Full MIMIC-IV study | partner and data | no | — |

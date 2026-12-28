@@ -8672,3 +8672,51 @@ The coordinator put four open questions to the owner with recommendations; the o
 - Open review nits: `course_capable` in the tool copies the store's rule rather than reading it independently; `x_coupled` reads mentions under coded only; one S2 count is capped; the `_absence_pairs` docstring is stale.
 - The bench time was about 36 h, not the estimated 23 h: S3's anchored requests cost 2-18 min per generated seed.
 - Follow-ups: S1's `small_exact_stopped` skip for the relaxed form; `w6_measure.hull` reading an ongoing end as unbounded; a unit-like census criterion; stale `tg:`/`es:` line references in `docs/query-surface.md`; narrowing the per-family split gate.
+
+## W9 estimating what the sources do not record: two-source agreement on the open MIMIC-IV demo (evidence only)
+
+*Status:* **done, evidence only (a06d250, 2026-12-28).** It changes no rule, answer, coverage rule or served result. Plan `~/ptm-local/w9/plan.md` v2.1: v1, an independent review (`review.md`: 7 blocking, 12 should-fix, all adopted, two with stated deviations), v2, and a re-check (R1 to R5 applied). The plan was frozen before the data was seen; `~/ptm-local/w9/freeze.txt` records its sha256 (b4bb1b50…eb1a), and it still matched after the run. The owner's heads-up was given by the coordinator on 2026-12-28 (D-W9-0). The coordinator's decisions: a separate download folder, five route-unambiguous drugs, and the stay-drug unit (D-W9-1, 3, 4).
+
+*Change.*
+- `tools/w9_capture.py` (standard library only, no repository imports) writes `verification/w9-capture-report.json` (`w9-capture-1.0`). It holds only aggregate counts, censuses of drug-name and status strings, no ids and no local paths, and it is byte-identical on rerun.
+- The inputs are pinned in `data/w9-capture-demo-pin.json`, a separate pin: hosp labevents, d_labitems, emar and admissions, downloaded and checked against PhysioNet's SHA256SUMS.txt, plus the four ICU files already used. `data/clinical-source-demo-pin.json`, `patterns/mimic_store_ingest.py` and the served store are untouched. labevents is read for counts only (issue C1).
+- One `PRODUCERS` line was added and the pinned audited count went from 104 to 105. `tools.test_w9_capture` (18 tests) runs in `execution-store.yml`.
+- The gate is at 107 reports, 8,845 bindings, 0 stale; the closure check has 0 problems.
+
+*Method (fixed in the plan).*
+- **Family L:** chartevents (A) against labevents (B), one result per (stay, analyte, charttime), matched within 60 minutes by a maximum one-to-one matching.
+- **Family D:** inputevents (A) against emar (B), one (stay, drug) exposure per unit, point-in-stay on both sides.
+- **Period:** a stay counts only if both sources observe it.
+- **Classified quantity:** p_A = m/n_B, the share of B's units that the ingested ICU source recorded.
+- **Intervals:** a patient-cluster bootstrap (2,000 draws, seed 20261228) and Clopper-Pearson. The class is read on the more conservative envelope of the two; intervals are per pair, not simultaneous.
+- **Floor:** m ≥ 7, n ≥ 10 on each side, and matches from at least 5 patients.
+- **Pairs of record:** L1 creatinine and D1 norepinephrine.
+
+*Results.*
+- **L1 creatinine: "recorded nearly all".** In the 139 ICU stays both sources observe, chartevents recorded 915 of the 922 creatinine results labevents holds (n_A 916). p_A is 0.9924 and the envelope 0.9844 to 0.9972; the bootstrap interval is 0.9856 to 0.9972. Every L1 sensitivity cell has the same class. Leave-one-patient-out changes p_A by at most 0.0011.
+  - **Reading:** the two sources are not independent. 99.9% of charted results have a lab result with the same (stay, analyte, charttime), which meets the pre-registered feed test (≥ 95%).
+  - So this measures transfer of laboratory results into the ICU record, not the completeness of either source against what happened. Chapman's estimate (923.01) is not an independent-capture estimate.
+- **L2 to L9 read "recorded nearly all"**, with p_A from 0.9924 to 0.9988: potassium, sodium, hemoglobin, BUN, platelets, WBC, lactate and whole-blood potassium. For L9 the stay-day cell and two careunit strata read "inconclusive" (flagged in the report).
+- **L4 hemoglobin's exact-key share is 0.926**, lower than the others (0.998 to 1.0), with n_A 902 above n_B 836. **It is unexplained.** A plausible cause, not checked, is that chart hemoglobin also takes blood-gas values.
+- **L10 whole-blood sodium: "inconclusive at this sample size".** It is 70 of 70, but the Clopper-Pearson lower bound is 0.9487.
+- **Family D: not estimable, through the pre-registered status guard.** More than 1% of each drug's emar rows in the analysed stays have an unclassified status.
+  - D1 norepinephrine: 3 of 214 rows (1.4%), 2 × a bare `in Other Location` and 1 × an empty `event_txt`. The raw counts are n_A 20, n_B 18, m 18.
+  - D2 phenylephrine: `Stopped - Unscheduled in Other Location` and `in Other Location`.
+  - D3 propofol: 40 × `Administered Bolus from IV Drip`.
+  - D5 dexmedetomidine: `in Other Location`.
+  - D4 vasopressin is under the floor (4, 4, 4).
+  - The phenylephrine route rule removed only `Phenylephrine 2.5 % Ophth Soln` (19 rows), and the kept string passed the cleanliness rule.
+  - **Coordinator's ruling: family D stays "not estimable" as pre-registered, and no exploratory amendment is added to the report.**
+- **Observation: emar observes 54 of 140 ICU stays** (47% of ICU stay-hours, counting only rows with a classified status). inputevents observes 138, labevents 139 and chartevents 140. emar is not a source that observes most ICU periods. That is a statement about observation, not capture.
+
+*Not a rule change.* No rule, answer or served result changes. The coverage rule (log C1) stays parked under the owner's 2026-12-13 ruling. Whether this evidence bears on its reopen condition (roadmap, parked: "W9 shows capture well below complete in observed periods", *proposed*) is the owner's call.
+
+*Disclosed.*
+- With two sources, independence cannot be tested. For family D the direction of dependence is unknown.
+- Heterogeneity is addressed only by the careunit strata and leave-one-out.
+- Partial observation inside a stay is not modelled.
+- The 100 demo patients carry no external validity.
+- admissions is pinned and checked but adds no figure.
+- The plan's estimate of under 1 h of bench held: the run takes about 3 s.
+
+*Follow-up (the owner may ask for it).* A W9b, pre-registered and frozen like W9, that reruns family D with an amended closed status list. It would cover the values seen here (`in Other Location`, `Administered Bolus from IV Drip`, `Stopped - Unscheduled in Other Location`, empty), each assigned to a class before the run. Its result would be a new report, not an edit of this one.
