@@ -58,7 +58,7 @@ Ids: W1 to W16 are this roadmap's items. D, E and C numbers are entries in the e
 | W5 | Timing from an event's end, and durations | ship OK | yes | 4–6 |
 | W6 | "No X recorded between A and B" | wording decision, ship OK | yes | 8–11 |
 | W7 | Two different events | only on a real need, ship OK | yes | 4–6 |
-| W8 | Trajectory workspace: index windows and terminology search | which page, ship OK | yes, if the hosted pages | 5–10 |
+| W8 | Trajectory workspace: index windows and terminology search: **implemented 2026-12-28 on the hosted pages**, 0 reports staled (`workspace_server.py`, `concept_search.py`, `trajectory/workspace.js`; log W8) | which page (hosted pages, recommended and taken), ship OK | yes | 5–10 |
 | W9 | Estimating what the sources do not record (MIMIC-IV demo): **done 2026-12-28**, evidence only (`verification/w9-capture-report.json`; log W9) | a heads-up (given) | no | 5–8 |
 | W10 | Bridges from the older interval profiles: **done 2026-12-28**, tests only (`docs/interval-bridges.md`; log W10) | no | no | 4–6 |
 | W11 | Time normalizer and calendar age: **done 2026-12-28**, tests only (`docs/time-normalizer.md`; log W11) | no | no | 4–6 |
@@ -76,7 +76,7 @@ Ids: W1 to W16 are this roadmap's items. D, E and C numbers are entries in the e
 | W2a, W2b | none | 0 | tests |
 | W3 | none | 0 | tests (the test-count report and status are updated) |
 | W4 to W7 | 1–1.5 h ruled job plus 3–5 h regeneration, each | 44 | ruled measurement on fresh seeds |
-| W8 | 0–1 h | 0 to 44 (see W8) | tests and page parity; ruled only if served answers change |
+| W8 | none | 0 (new modules and a new page script; see W8) | tests, page parity and byte identity with the merge base; ruled only if served answers change |
 | W9 | 1–2 h | 0, if kept out of the served store | an analysis plan fixed and reviewed before it runs |
 | W10 | none | 0, as new modules | differential tests |
 | W11 | none | 0 as a new module; 39 to 47 if the bounded profile changes | conformance tests |
@@ -197,9 +197,10 @@ The 44 are the reports bound by the store, engine, served route and page files: 
 
   The server endpoint needs hosted caps and a security review in the style of D50 and D50d.
 - **Reports staled:**
-  - 18 for the server part;
-  - 34 to 44 if the page code changes `app.js` or `core.js`;
-  - 0 if the page work goes into a new script file loaded from `index.html`.
+  - 45 if the server part changes `server.py` (45 committed reports bind it by digest, as they bind `store_trajectory.py` and `match_worker.py`; this row said 18 before W8 counted them);
+  - 61 if the page code changes `app.js` or `core.js` (61 bind each, and `store_request.js`);
+  - 0 if the server part goes into new modules and the page work into a new script file loaded from `index.html`.
+- **Done 2026-12-28 (hosted pages), 0 reports staled:** `server.py` unchanged; the routes in a new `workspace_server.py` (the image's entry point) over a new `concept_search.py`; the page work in a new `trajectory/workspace.js`, one line in `index.html`. Every existing answer is byte-identical to the merge base's (T-B1). Engine increment log, "W8".
 - **If `app/`:** its trajectory route moves to the facade (W3).
 - **Risk:** scope creep. Hold to the three named features.
 

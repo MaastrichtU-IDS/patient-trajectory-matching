@@ -463,6 +463,39 @@ found one medium and nine low issues, all fixed:
   queries). It is acceptable for the open demo only; the role tier exists because credentialed data need credentialed
   users, not because counts protect anyone.
 
+### The concept-search route (W8, 2026-12-28)
+
+The image's entry point is `demos/mockups/workspace_server.py`: `server.py`, unchanged, plus two GET routes
+(`demos/mockups/README.md`, "The trajectory workspace"). The Dockerfile copies `workspace_server.py`,
+`concept_search.py` and the committed generator `synthetic/generate.py` into the final stage, and its CMD runs
+`workspace_server.py` with the same arguments. No served answer of `server.py` changes (W8's T-B1 compares every one
+with the merge base's server, logs included).
+
+- **Routes.** `GET /api/datasets/<id>/concepts` and `GET /api/trajectory-store/concepts` (the first synthetic-trajectory
+  dataset the caller may use), profile `ptm-concept-search-1.0`. Only `synthetic-trajectory` datasets are searched;
+  the MIMIC-IV demo and every other kind get 404 `NOT_FOUND`. The dataset's policy is checked before the kind, the
+  readiness and any index work, so a forbidden caller gets the same 404 `DATASET_NOT_FOUND` as an unknown id.
+- **Caps.** Target at most 512 bytes; strict UTF-8 and strict parsing; only `q`, `kinds` and `limit`, each at most once
+  (an `access_token` parameter is refused); `q` printable ASCII, 1 to 64 characters; `limit` 1 to 25. At most 8
+  searches at once on their own non-blocking semaphore, apart from the match gate (503 `BUSY`). No request waits for
+  a store build. Each dataset's index is built once per snapshot, on a thread, in memory; no request reads a file, a
+  manifest or DuckDB. The thread cap, the probe reserve, the socket timeout and Traefik's rate limit are unchanged.
+  Every answer is `no-store`; an unexpected failure answers 500 `INTERNAL_ERROR` with no detail.
+- **Search terms in URLs.** The query is in the URL, so it may reach Traefik's access log and the browser's history.
+  It is a concept name or code, not patient data. The server's own log carries the route template, never the query.
+- **Counts.** `patients` (patients with a record of the concept) is off by default. It is given only when the dataset's
+  kind is `synthetic-trajectory`, its snapshot's manifest names `synthetic-paediatric-rare-v0`, and the cohort's bytes
+  equal the committed generator's output, checked once at start; never for a gene concept. No registry setting turns it
+  on. The count is synthetic-only and not disclosure-controlled. On the synthetic cohort it adds nothing the page does
+  not already download.
+- **Stop rule SR6:** putting any non-synthetic dataset on this route needs a D50-style disclosure review first. This
+  covers the open MIMIC-IV demo, any approved or credentialed dataset, and any change to `counts_allowed` or to the
+  route's kind check. The default for any non-synthetic dataset is no counts at all: concept search only. Counts there
+  are allowed only with all of: (a) a closure-wide rule, a minimum cell of at least 10 plus hiding related counts along
+  the closure or rounding, tested against parent-minus-children differencing and zero counts; (b) a rate-limit and log
+  review for enumeration (one request per concept); (c) a D50-style disclosure review that names the dataset's
+  data-use terms; (d) the owner's OK.
+
 ### Phase 2: delivering the MIMIC-IV demo (draft, 2026-11-23)
 
 The owner wants the MIMIC-IV demo for approved users in phase 2: tier `approved`, aggregate counts only.

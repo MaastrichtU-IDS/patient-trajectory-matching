@@ -190,12 +190,12 @@ jobs:
           expected = json.load(open(report)).get('k2_snapshot_id')
           assert expected and store.get('snapshot_id') == expected, ('(e) snapshot', store.get('snapshot_id'), expected)
           # The figures the entry records: VmPeak and VmHWM must have been read for the server and for every match worker.
-          servers = [p for p, v in after.items() if 'server.py' in v['cmd'] and p not in workers(after)]
+          servers = [p for p, v in after.items() if 'demos/mockups/workspace_server.py' in v['cmd'] and p not in workers(after)]  # W8 (N1): the entry point, by name
           assert servers, ('server process not found', {p: v['cmd'] for p, v in after.items()})
           unread = {p: after[p] for p in servers + workers(after) if after[p].get('VmPeak') is None or after[p].get('VmHWM') is None}
           assert not unread, ('VmPeak or VmHWM not read', unread)
           for pid, v in sorted(after.items()):
-              role = 'match worker' if pid in workers(after) else 'server' if 'server.py' in v['cmd'] else 'other'
+              role = 'match worker' if pid in workers(after) else 'server' if 'demos/mockups/workspace_server.py' in v['cmd'] else 'other'
               print(f"{role} {pid}: VmPeak {v.get('VmPeak')} MiB, VmHWM {v.get('VmHWM')} MiB  ({v['cmd'][:100]})")
           no_peak = [pid for pid in workers(after) if after[pid].get('VmPeak') is None]
           assert not no_peak, ('D61: VmPeak was not read for the match worker(s)', no_peak)
@@ -488,6 +488,28 @@ jobs:
           curl -fsS localhost:8080/api/store/status | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['available'] is False, d"
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' localhost:8080/api/trajectory-graph/match)" = 404
           test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/server.py)" = 404
+          # W8 (plan 6.2): the concept search, the modules not served, the entry point, and the server's peak resident size.
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/workspace_server.py)" = 404
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/concept_search.py)" = 404
+          python3 - <<'PY'
+          import json, urllib.error, urllib.request
+          def get(query):
+              try:
+                  with urllib.request.urlopen('http://localhost:8080/api/trajectory-store/concepts?' + query, timeout=30) as r:
+                      return r.status, json.load(r)
+              except urllib.error.HTTPError as e:
+                  return e.code, json.load(e)
+          status, body = get('q=G40')
+          ids = [r['id'] for r in body['results']]
+          assert status == 200 and ids == ['dravet', 'epilepsy', 'generalized_epilepsy', 'idiopathic_generalized_epilepsy'], (status, body)
+          assert all('patients' in r for r in body['results']), body
+          status, body = get('q=SCN1A')
+          assert status == 200 and [(r['id'], 'patients' in r) for r in body['results']] == [('gene:SCN1A', False)], (status, body)
+          assert get('q=' + 'a' * 65) == (400, {'error': 'QUERY_TOO_LONG'})
+          print('W8: concept search checks passed')
+          PY
+          docker exec "$name" sh -c 'tr "\000" " " < /proc/1/cmdline' | grep -q 'demos/mockups/workspace_server.py'
+          docker exec "$name" sh -c 'grep -E "^VmHWM:" /proc/1/status' | sed 's/^/W8: server after one search, /'
           curl -fsSI localhost:8080/ > headers.txt
           grep -qi '^content-security-policy:' headers.txt
           curl -fsS localhost:8080/api/limits | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['hosted'] and d['search_budget']==1000 and d['match_time_limit_s']==2, d"

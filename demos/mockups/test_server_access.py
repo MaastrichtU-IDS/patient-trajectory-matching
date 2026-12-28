@@ -1767,15 +1767,14 @@ class ImageContentsTests(unittest.TestCase):
                 elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
                     out.add(node.module.split('.')[0])
             return out & local
-        seen, todo = set(), ['server', 'match_worker']
+        seen, todo = set(), ['server', 'match_worker', 'workspace_server']
         while todo:
             module = todo.pop()
             if module not in seen:
                 seen.add(module)
                 todo += sorted(imports(module) - seen)
         self.assertIn('index_hull', seen)
-        dockerfile = (root / 'deploy/ids3/mockups.Dockerfile').read_text(encoding='utf-8')
-        copied = set(re.findall(r'demos/mockups/([\w*]+\.py)', dockerfile.replace('\\\n', ' ')))
+        copied = {path[len('demos/mockups/'):] for path in self.copied_sources() if re.fullmatch(r'demos/mockups/[\w*]+\.py', path)}
         allowed = {line[len('!demos/mockups/'):] for line in
                    (root / 'deploy/ids3/mockups.Dockerfile.dockerignore').read_text(encoding='utf-8').splitlines()
                    if line.startswith('!demos/mockups/') and line.endswith('.py')}
@@ -1783,6 +1782,45 @@ class ImageContentsTests(unittest.TestCase):
             name = f'{module}.py'
             self.assertTrue(any(fnmatch.fnmatch(name, pat) for pat in copied), f'{name} is not copied into the image')
             self.assertTrue(any(fnmatch.fnmatch(name, pat) for pat in allowed), f'{name} is not in the image allow-list')
+
+    @staticmethod
+    def instructions():
+        """The final stage's instructions of deploy/ids3/mockups.Dockerfile, continuations joined, comments dropped."""
+        root = Path(__file__).resolve().parents[2]
+        text = (root / 'deploy/ids3/mockups.Dockerfile').read_text(encoding='utf-8')
+        lines = [line for line in text.splitlines() if not line.lstrip().startswith('#')]
+        joined = '\n'.join(lines).replace('\\\n', ' ')
+        stages = [[]]
+        for line in joined.splitlines():
+            if line.split()[:1] == ['FROM']:
+                stages.append([])
+            if line.strip():
+                stages[-1].append(line.strip())
+        return stages[-1]
+
+    @classmethod
+    def copied_sources(cls):
+        """The source paths of the final stage's COPY instructions (W8, C4): read from COPY only, never from a comment
+        or the CMD, and never from a `--from=` stage."""
+        out = []
+        for line in cls.instructions():
+            words = line.split()
+            if words[0] != 'COPY' or any(w.startswith('--from=') for w in words):
+                continue
+            out += [w for w in words[1:-1] if not w.startswith('--')]
+        return out
+
+    def test_the_image_runs_workspace_server(self):
+        """W8: the image's entry point is workspace_server.py (server.py, unchanged, plus the concept-search routes)."""
+        import json
+        cmd = [line for line in self.instructions() if line.startswith('CMD')]
+        self.assertEqual(len(cmd), 1)
+        self.assertEqual(json.loads(cmd[0][len('CMD'):].strip())[:2], ['python', 'demos/mockups/workspace_server.py'])
+
+    def test_the_generator_is_copied_into_the_final_stage(self):
+        """W8 (C23): concept_search.counts_allowed compares the cohort with the committed generator's output, so the
+        final stage holds the generator."""
+        self.assertIn('demos/mockups/synthetic/generate.py', self.copied_sources())
 
 
 if __name__ == '__main__':
