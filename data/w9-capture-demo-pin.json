@@ -1,0 +1,16 @@
+{
+  "dataset_id": "mimic-iv-demo-2.2",
+  "source_url": "https://physionet.org/content/mimic-iv-demo/2.2/",
+  "checksum_url": "https://physionet.org/files/mimic-iv-demo/2.2/SHA256SUMS.txt",
+  "scope": "W9 two-source agreement counts only. Separate from data/clinical-source-demo-pin.json (the ICU preflight manifest, whose table set its verifiers assert) and from the served store; labevents and emar are read for aggregate agreement counts, never ingested.",
+  "files": {
+    "labevents":   {"released_path": "hosp/labevents.csv.gz",   "file_sha256": "d51a4cf1ea63245abe7d544b0d50a928e9ee2ec5eb9a5ce85500aed0bd6c6dfc", "rows": 107727},
+    "d_labitems":  {"released_path": "hosp/d_labitems.csv.gz",  "file_sha256": "72ea5f020469fd24543bd98ab3bd0a4f645a5a4b7802d9d52af20d736f9d76db", "rows": 1622},
+    "emar":        {"released_path": "hosp/emar.csv.gz",        "file_sha256": "f14a4b5597abcc2e8d62d291c7839347ef6260d4c548ea534ab62df6b2f49adc", "rows": 35835},
+    "admissions":  {"released_path": "hosp/admissions.csv.gz",  "file_sha256": "910b9f160ffdf1e08ea673585393f347c773ccc87d66875c627584a903ae8493", "rows": 275},
+    "icustays":    {"released_path": "icu/icustays.csv.gz",     "file_sha256": "e05e81aa52a3022e522b6832a898101a69b84e64c17bb344d819e458d5bc21b3", "rows": 140},
+    "chartevents": {"released_path": "icu/chartevents.csv.gz",  "file_sha256": "90f096ad3db847ed1aaec073f8d86053c51fea7b616d3b046410e030f083d560", "rows": 668862},
+    "d_items":     {"released_path": "icu/d_items.csv.gz",      "file_sha256": "1690467a822345226a041c1149237c418aa60098c6b699fb4cef64d73588a01f", "rows": 4014},
+    "inputevents": {"released_path": "icu/inputevents.csv.gz",  "file_sha256": "69597dca47e554e16645ca505167e9f39b07c1724e915ba54ccfb40f5fa0078a", "rows": 20404}
+  }
+}

@@ -175,6 +175,7 @@ PRODUCERS = {
     'verification/w6-stress-report.json': {'entries': ['tools/w6_measure.py'], 'how': 'table (W6: REPORTS, one per subcommand; U1 and U2 in census)', 'path_template': 'verification/w6-{k}-report.json', 'profile_template': 'w6-{k}-1.0'},
     'verification/w6-unchanged-report.json': {'entries': ['tools/w6_measure.py'], 'how': 'table (W6: REPORTS, one per subcommand; U1 and U2 in census)', 'path_template': 'verification/w6-{k}-report.json', 'profile_template': 'w6-{k}-1.0'},
     'verification/w6-worlds-report.json': {'entries': ['tools/w6_measure.py'], 'how': 'table (W6: REPORTS, one per subcommand; U1 and U2 in census)', 'path_template': 'verification/w6-{k}-report.json', 'profile_template': 'w6-{k}-1.0'},
+    'verification/w9-capture-report.json': {'entries': ['tools/w9_capture.py'], 'how': 'writes'},
 }
 
 # Rule 2: the bound reports with no producer in the tree, exactly these two.

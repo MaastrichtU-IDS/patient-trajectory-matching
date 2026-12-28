@@ -1,0 +1,6260 @@
+{
+ "artifacts": {
+  "data/w9-capture-demo-pin.json": "4579e7adeebce1aa751a71d9e9b6d061c4d2c04a2e25abb766c3e36bef7ae3ad",
+  "tools/w9_capture.py": "df591f0ae5c3c539615c3e526af984a3f3704fab68015ccb6765983b026f7bea"
+ },
+ "dataset_id": "mimic-iv-demo-2.2",
+ "disclosures": [
+  "Two sources only: independence cannot be tested. For family L the feed test reports whether the sources are copies; for family D the direction of dependence is unknown (positive dependence makes p an upper bound, negative a lower bound).",
+  "Heterogeneity of capture (by patient, unit, stay length) biases two-source estimates even with independent lists; only S8 and S9 address it.",
+  "Partial observation inside a stay is not modelled: a stay is observed or not.",
+  "A low p_A for drugs can reflect which system the ICU documents in, not an omission.",
+  "The 100 demo patients are not the MIMIC-IV population; no external validity is claimed.",
+  "labevents is read for agreement counts only, never ingested as claims (issue C1).",
+  "Aggregate counts only: no subject, admission or stay ids, timestamps, per-patient values or local paths.",
+  "Stays Neuro Intermediate and Neuro Stepdown (not ICUs) are left out of S8 only."
+ ],
+ "emar_status_census": {
+  "dexmedetomidine": {
+   "Confirmed": {
+    "class": "excluded",
+    "rows_all": 48,
+    "rows_in_analysed_stays": 48
+   },
+   "Restarted": {
+    "class": "included",
+    "rows_all": 1,
+    "rows_in_analysed_stays": 1
+   },
+   "Started": {
+    "class": "included",
+    "rows_all": 8,
+    "rows_in_analysed_stays": 8
+   },
+   "Stopped": {
+    "class": "excluded",
+    "rows_all": 3,
+    "rows_in_analysed_stays": 3
+   },
+   "Stopped - Unscheduled": {
+    "class": "excluded",
+    "rows_all": 5,
+    "rows_in_analysed_stays": 5
+   },
+   "in Other Location": {
+    "class": "unclassified",
+    "rows_all": 1,
+    "rows_in_analysed_stays": 1
+   }
+  },
+  "norepinephrine": {
+   "": {
+    "class": "unclassified",
+    "rows_all": 1,
+    "rows_in_analysed_stays": 1
+   },
+   "Confirmed": {
+    "class": "excluded",
+    "rows_all": 146,
+    "rows_in_analysed_stays": 146
+   },
+   "Delayed Started": {
+    "class": "included",
+    "rows_all": 2,
+    "rows_in_analysed_stays": 2
+   },
+   "Not Confirmed": {
+    "class": "excluded",
+    "rows_all": 3,
+    "rows_in_analysed_stays": 3
+   },
+   "Not Started": {
+    "class": "excluded",
+    "rows_all": 3,
+    "rows_in_analysed_stays": 3
+   },
+   "Restarted": {
+    "class": "included",
+    "rows_all": 7,
+    "rows_in_analysed_stays": 7
+   },
+   "Started": {
+    "class": "included",
+    "rows_all": 25,
+    "rows_in_analysed_stays": 21
+   },
+   "Stopped": {
+    "class": "excluded",
+    "rows_all": 5,
+    "rows_in_analysed_stays": 5
+   },
+   "Stopped - Unscheduled": {
+    "class": "excluded",
+    "rows_all": 23,
+    "rows_in_analysed_stays": 23
+   },
+   "Stopped in Other Location": {
+    "class": "excluded",
+    "rows_all": 1,
+    "rows_in_analysed_stays": 1
+   },
+   "in Other Location": {
+    "class": "unclassified",
+    "rows_all": 2,
+    "rows_in_analysed_stays": 2
+   }
+  },
+  "phenylephrine": {
+   "Administered": {
+    "class": "included",
+    "rows_all": 1,
+    "rows_in_analysed_stays": 1
+   },
+   "Confirmed": {
+    "class": "excluded",
+    "rows_all": 66,
+    "rows_in_analysed_stays": 66
+   },
+   "Delayed Started": {
+    "class": "included",
+    "rows_all": 2,
+    "rows_in_analysed_stays": 2
+   },
+   "Not Confirmed": {
+    "class": "excluded",
+    "rows_all": 1,
+    "rows_in_analysed_stays": 1
+   },
+   "Not Started": {
+    "class": "excluded",
+    "rows_all": 6,
+    "rows_in_analysed_stays": 5
+   },
+   "Restarted": {
+    "class": "included",
+    "rows_all": 5,
+    "rows_in_analysed_stays": 5
+   },
+   "Started": {
+    "class": "included",
+    "rows_all": 14,
+    "rows_in_analysed_stays": 13
+   },
+   "Stopped": {
+    "class": "excluded",
+    "rows_all": 3,
+    "rows_in_analysed_stays": 3
+   },
+   "Stopped - Unscheduled": {
+    "class": "excluded",
+    "rows_all": 15,
+    "rows_in_analysed_stays": 15
+   },
+   "Stopped - Unscheduled in Other Location": {
+    "class": "unclassified",
+    "rows_all": 1,
+    "rows_in_analysed_stays": 1
+   },
+   "in Other Location": {
+    "class": "unclassified",
+    "rows_all": 1,
+    "rows_in_analysed_stays": 1
+   }
+  },
+  "propofol": {
+   "Administered": {
+    "class": "included",
+    "rows_all": 2,
+    "rows_in_analysed_stays": 2
+   },
+   "Administered Bolus from IV Drip": {
+    "class": "unclassified",
+    "rows_all": 40,
+    "rows_in_analysed_stays": 40
+   },
+   "Confirmed": {
+    "class": "excluded",
+    "rows_all": 109,
+    "rows_in_analysed_stays": 108
+   },
+   "Not Confirmed": {
+    "class": "excluded",
+    "rows_all": 6,
+    "rows_in_analysed_stays": 6
+   },
+   "Not Started": {
+    "class": "excluded",
+    "rows_all": 1,
+    "rows_in_analysed_stays": 1
+   },
+   "Started": {
+    "class": "included",
+    "rows_all": 20,
+    "rows_in_analysed_stays": 16
+   },
+   "Stopped": {
+    "class": "excluded",
+    "rows_all": 7,
+    "rows_in_analysed_stays": 7
+   },
+   "Stopped - Unscheduled": {
+    "class": "excluded",
+    "rows_all": 12,
+    "rows_in_analysed_stays": 11
+   }
+  },
+  "vasopressin": {
+   "Confirmed": {
+    "class": "excluded",
+    "rows_all": 39,
+    "rows_in_analysed_stays": 39
+   },
+   "Not Started": {
+    "class": "excluded",
+    "rows_all": 1,
+    "rows_in_analysed_stays": 1
+   },
+   "Restarted": {
+    "class": "included",
+    "rows_all": 1,
+    "rows_in_analysed_stays": 1
+   },
+   "Started": {
+    "class": "included",
+    "rows_all": 4,
+    "rows_in_analysed_stays": 4
+   },
+   "Stopped": {
+    "class": "excluded",
+    "rows_all": 1,
+    "rows_in_analysed_stays": 1
+   },
+   "Stopped - Unscheduled": {
+    "class": "excluded",
+    "rows_all": 2,
+    "rows_in_analysed_stays": 2
+   }
+  }
+ },
+ "inputs": {
+  "admissions": {
+   "released_path": "hosp/admissions.csv.gz",
+   "rows": 275,
+   "sha256": "910b9f160ffdf1e08ea673585393f347c773ccc87d66875c627584a903ae8493"
+  },
+  "chartevents": {
+   "released_path": "icu/chartevents.csv.gz",
+   "rows": 668862,
+   "sha256": "90f096ad3db847ed1aaec073f8d86053c51fea7b616d3b046410e030f083d560"
+  },
+  "d_items": {
+   "released_path": "icu/d_items.csv.gz",
+   "rows": 4014,
+   "sha256": "1690467a822345226a041c1149237c418aa60098c6b699fb4cef64d73588a01f"
+  },
+  "d_labitems": {
+   "released_path": "hosp/d_labitems.csv.gz",
+   "rows": 1622,
+   "sha256": "72ea5f020469fd24543bd98ab3bd0a4f645a5a4b7802d9d52af20d736f9d76db"
+  },
+  "emar": {
+   "released_path": "hosp/emar.csv.gz",
+   "rows": 35835,
+   "sha256": "f14a4b5597abcc2e8d62d291c7839347ef6260d4c548ea534ab62df6b2f49adc"
+  },
+  "icustays": {
+   "released_path": "icu/icustays.csv.gz",
+   "rows": 140,
+   "sha256": "e05e81aa52a3022e522b6832a898101a69b84e64c17bb344d819e458d5bc21b3"
+  },
+  "inputevents": {
+   "released_path": "icu/inputevents.csv.gz",
+   "rows": 20404,
+   "sha256": "69597dca47e554e16645ca505167e9f39b07c1724e915ba54ccfb40f5fa0078a"
+  },
+  "labevents": {
+   "released_path": "hosp/labevents.csv.gz",
+   "rows": 107727,
+   "sha256": "d51a4cf1ea63245abe7d544b0d50a928e9ee2ec5eb9a5ce85500aed0bd6c6dfc"
+  }
+ },
+ "medication_census": {
+  "dexmedetomidine": {
+   "kept": {
+    "Dexmedetomidine": 66
+   },
+   "route_excluded": {}
+  },
+  "norepinephrine": {
+   "kept": {
+    "NORepinephrine": 103,
+    "Norepinephrine": 115
+   },
+   "route_excluded": {}
+  },
+  "phenylephrine": {
+   "kept": {
+    "PHENYLEPHrine": 115
+   },
+   "route_excluded": {
+    "Phenylephrine 2.5 % Ophth Soln": 19
+   }
+  },
+  "propofol": {
+   "kept": {
+    "Propofol": 197
+   },
+   "route_excluded": {}
+  },
+  "vasopressin": {
+   "kept": {
+    "Vasopressin": 48
+   },
+   "route_excluded": {}
+  }
+ },
+ "not_analysed": [
+  {
+   "concept": "heparin",
+   "reason": "route ambiguity (D-W9-3)"
+  },
+  {
+   "concept": "insulin",
+   "reason": "route ambiguity (D-W9-3)"
+  },
+  {
+   "concept": "fentanyl",
+   "reason": "route ambiguity (D-W9-3)"
+  },
+  {
+   "concept": "midazolam",
+   "reason": "route ambiguity (D-W9-3)"
+  },
+  {
+   "concept": "epinephrine",
+   "reason": "route ambiguity (D-W9-3)"
+  }
+ ],
+ "pairs": {
+  "D1": {
+   "concept": "norepinephrine",
+   "emar_rows_in_analysed_stays": 214,
+   "emar_unclassified_rows_in_analysed_stays": 3,
+   "estimable": false,
+   "family": "D",
+   "inputevents_itemids": [
+    221906
+   ],
+   "m": 18,
+   "n_A": 20,
+   "n_B": 18,
+   "not_estimable_reasons": [
+    "unclassified emar statuses (> 1% of the drug's rows in the analysed stays)"
+   ],
+   "pair_of_record": true,
+   "role": "primary",
+   "sensitivity_cells_with_another_class": [],
+   "source_A": "icu/inputevents",
+   "source_B": "hosp/emar",
+   "wording_class": "not estimable"
+  },
+  "D2": {
+   "concept": "phenylephrine",
+   "emar_rows_in_analysed_stays": 113,
+   "emar_unclassified_rows_in_analysed_stays": 2,
+   "estimable": false,
+   "family": "D",
+   "inputevents_itemids": [
+    221749,
+    229630,
+    229631,
+    229632
+   ],
+   "m": 11,
+   "n_A": 13,
+   "n_B": 11,
+   "not_estimable_reasons": [
+    "unclassified emar statuses (> 1% of the drug's rows in the analysed stays)"
+   ],
+   "pair_of_record": false,
+   "role": "secondary",
+   "sensitivity_cells_with_another_class": [],
+   "source_A": "icu/inputevents",
+   "source_B": "hosp/emar",
+   "wording_class": "not estimable"
+  },
+  "D3": {
+   "concept": "propofol",
+   "emar_rows_in_analysed_stays": 191,
+   "emar_unclassified_rows_in_analysed_stays": 40,
+   "estimable": false,
+   "family": "D",
+   "inputevents_itemids": [
+    222168
+   ],
+   "m": 16,
+   "n_A": 19,
+   "n_B": 17,
+   "not_estimable_reasons": [
+    "unclassified emar statuses (> 1% of the drug's rows in the analysed stays)"
+   ],
+   "pair_of_record": false,
+   "role": "secondary",
+   "sensitivity_cells_with_another_class": [],
+   "source_A": "icu/inputevents",
+   "source_B": "hosp/emar",
+   "wording_class": "not estimable"
+  },
+  "D4": {
+   "bootstrap_dropped": 38,
+   "concept": "vasopressin",
+   "emar_rows_in_analysed_stays": 48,
+   "emar_unclassified_rows_in_analysed_stays": 0,
+   "estimable": false,
+   "family": "D",
+   "inputevents_itemids": [
+    222315
+   ],
+   "leave_one_subject_out_max_change": 0.0,
+   "m": 4,
+   "matched_patients": 4,
+   "n_A": 4,
+   "n_B": 4,
+   "not_estimable_reasons": [
+    "m < 7",
+    "n_A < 10",
+    "n_B < 10",
+    "matched units from < 5 patients"
+   ],
+   "pair_of_record": false,
+   "role": "secondary",
+   "sensitivity_cells_with_another_class": [],
+   "source_A": "icu/inputevents",
+   "source_B": "hosp/emar",
+   "unmatched_A": 0,
+   "unmatched_B": 0,
+   "wording_class": "not estimable"
+  },
+  "D5": {
+   "concept": "dexmedetomidine",
+   "emar_rows_in_analysed_stays": 66,
+   "emar_unclassified_rows_in_analysed_stays": 1,
+   "estimable": false,
+   "family": "D",
+   "inputevents_itemids": [
+    225150,
+    229420
+   ],
+   "m": 8,
+   "n_A": 8,
+   "n_B": 8,
+   "not_estimable_reasons": [
+    "unclassified emar statuses (> 1% of the drug's rows in the analysed stays)"
+   ],
+   "pair_of_record": false,
+   "role": "secondary",
+   "sensitivity_cells_with_another_class": [],
+   "source_A": "icu/inputevents",
+   "source_B": "hosp/emar",
+   "wording_class": "not estimable"
+  },
+  "L1": {
+   "bootstrap_dropped": 0,
+   "chapman_N": 923.01,
+   "chapman_N_bootstrap_95": [
+    717.0,
+    1158.0
+   ],
+   "chapman_note": "not an independent-capture estimate (the feed test is met)",
+   "chapman_variance_seber": 0.01,
+   "chart_itemids": [
+    220615
+   ],
+   "concept": "creatinine",
+   "duplicates_collapsed": {
+    "A": 0,
+    "B": 1
+   },
+   "estimable": true,
+   "exact_key_pairs": 915,
+   "exact_key_share": 0.9989,
+   "f0_unseen_by_both": 0.01,
+   "family": "L",
+   "feed_test_met": true,
+   "lab_itemids": [
+    50912
+   ],
+   "leave_one_subject_out_max_change": 0.0011,
+   "m": 915,
+   "matched_patients": 98,
+   "n_A": 916,
+   "n_A_over_N": 0.9924,
+   "n_B": 922,
+   "n_B_over_N": 0.9989,
+   "not_estimable_reasons": [],
+   "p_A": 0.9924,
+   "p_A_bootstrap_95": [
+    0.9856,
+    0.9972
+   ],
+   "p_A_classifying_envelope_95": [
+    0.9844,
+    0.9972
+   ],
+   "p_A_clopper_pearson_95": [
+    0.9844,
+    0.9969
+   ],
+   "p_B": 0.9989,
+   "p_B_bootstrap_95": [
+    0.9962,
+    1.0
+   ],
+   "p_B_clopper_pearson_95": [
+    0.9939,
+    1.0
+   ],
+   "pair_of_record": true,
+   "role": "primary",
+   "sensitivity_cells_with_another_class": [],
+   "source_A": "icu/chartevents",
+   "source_B": "hosp/labevents",
+   "unit_census": {
+    "A": {
+     "": 1,
+     "mg/dL": 915
+    },
+    "B": {
+     "mg/dL": 922
+    }
+   },
+   "unit_expected": "mg/dL",
+   "unmatched_A": 1,
+   "unmatched_B": 7,
+   "value_agreement_pairs": 915,
+   "value_agreement_share": 1.0,
+   "wording_class": "recorded nearly all"
+  },
+  "L10": {
+   "bootstrap_dropped": 0,
+   "chapman_N": 70.0,
+   "chapman_N_bootstrap_95": [
+    49.0,
+    94.0
+   ],
+   "chapman_note": "not an independent-capture estimate (the feed test is met)",
+   "chapman_variance_seber": 0.0,
+   "chart_itemids": [
+    226534
+   ],
+   "concept": "whole-blood sodium",
+   "duplicates_collapsed": {
+    "A": 0,
+    "B": 0
+   },
+   "estimable": true,
+   "exact_key_pairs": 70,
+   "exact_key_share": 1.0,
+   "f0_unseen_by_both": 0.0,
+   "family": "L",
+   "feed_test_met": true,
+   "lab_itemids": [
+    50824
+   ],
+   "leave_one_subject_out_max_change": 0.0,
+   "m": 70,
+   "matched_patients": 32,
+   "n_A": 70,
+   "n_A_over_N": 1.0,
+   "n_B": 70,
+   "n_B_over_N": 1.0,
+   "not_estimable_reasons": [],
+   "p_A": 1.0,
+   "p_A_bootstrap_95": [
+    1.0,
+    1.0
+   ],
+   "p_A_classifying_envelope_95": [
+    0.9487,
+    1.0
+   ],
+   "p_A_clopper_pearson_95": [
+    0.9487,
+    1.0
+   ],
+   "p_B": 1.0,
+   "p_B_bootstrap_95": [
+    1.0,
+    1.0
+   ],
+   "p_B_clopper_pearson_95": [
+    0.9487,
+    1.0
+   ],
+   "pair_of_record": false,
+   "role": "secondary",
+   "sensitivity_cells_with_another_class": [],
+   "source_A": "icu/chartevents",
+   "source_B": "hosp/labevents",
+   "unit_census": {
+    "A": {
+     "mEq/L": 70
+    },
+    "B": {
+     "mEq/L": 70
+    }
+   },
+   "unit_expected": "mEq/L",
+   "unmatched_A": 0,
+   "unmatched_B": 0,
+   "value_agreement_pairs": 70,
+   "value_agreement_share": 1.0,
+   "wording_class": "inconclusive at this sample size"
+  },
+  "L2": {
+   "bootstrap_dropped": 0,
+   "chapman_N": 989.01,
+   "chapman_N_bootstrap_95": [
+    765.96,
+    1238.0
+   ],
+   "chapman_note": "not an independent-capture estimate (the feed test is met)",
+   "chapman_variance_seber": 0.01,
+   "chart_itemids": [
+    227442
+   ],
+   "concept": "potassium",
+   "duplicates_collapsed": {
+    "A": 0,
+    "B": 1
+   },
+   "estimable": true,
+   "exact_key_pairs": 981,
+   "exact_key_share": 0.999,
+   "f0_unseen_by_both": 0.01,
+   "family": "L",
+   "feed_test_met": true,
+   "lab_itemids": [
+    50971
+   ],
+   "leave_one_subject_out_max_change": 0.001,
+   "m": 981,
+   "matched_patients": 99,
+   "n_A": 982,
+   "n_A_over_N": 0.9929,
+   "n_B": 988,
+   "n_B_over_N": 0.999,
+   "not_estimable_reasons": [],
+   "p_A": 0.9929,
+   "p_A_bootstrap_95": [
+    0.9864,
+    0.9974
+   ],
+   "p_A_classifying_envelope_95": [
+    0.9855,
+    0.9974
+   ],
+   "p_A_clopper_pearson_95": [
+    0.9855,
+    0.9971
+   ],
+   "p_B": 0.999,
+   "p_B_bootstrap_95": [
+    0.9964,
+    1.0
+   ],
+   "p_B_clopper_pearson_95": [
+    0.9943,
+    1.0
+   ],
+   "pair_of_record": false,
+   "role": "secondary",
+   "sensitivity_cells_with_another_class": [],
+   "source_A": "icu/chartevents",
+   "source_B": "hosp/labevents",
+   "unit_census": {
+    "A": {
+     "": 1,
+     "mEq/L": 981
+    },
+    "B": {
+     "mEq/L": 988
+    }
+   },
+   "unit_expected": "mEq/L",
+   "unmatched_A": 1,
+   "unmatched_B": 7,
+   "value_agreement_pairs": 981,
+   "value_agreement_share": 1.0,
+   "wording_class": "recorded nearly all"
+  },
+  "L3": {
+   "bootstrap_dropped": 0,
+   "chapman_N": 988.01,
+   "chapman_N_bootstrap_95": [
+    764.02,
+    1238.01
+   ],
+   "chapman_note": "not an independent-capture estimate (the feed test is met)",
+   "chapman_variance_seber": 0.01,
+   "chart_itemids": [
+    220645
+   ],
+   "concept": "sodium",
+   "duplicates_collapsed": {
+    "A": 0,
+    "B": 1
+   },
+   "estimable": true,
+   "exact_key_pairs": 980,
+   "exact_key_share": 0.999,
+   "f0_unseen_by_both": 0.01,
+   "family": "L",
+   "feed_test_met": true,
+   "lab_itemids": [
+    50983
+   ],
+   "leave_one_subject_out_max_change": 0.001,
+   "m": 980,
+   "matched_patients": 99,
+   "n_A": 981,
+   "n_A_over_N": 0.9929,
+   "n_B": 987,
+   "n_B_over_N": 0.999,
+   "not_estimable_reasons": [],
+   "p_A": 0.9929,
+   "p_A_bootstrap_95": [
+    0.9864,
+    0.9974
+   ],
+   "p_A_classifying_envelope_95": [
+    0.9854,
+    0.9974
+   ],
+   "p_A_clopper_pearson_95": [
+    0.9854,
+    0.9971
+   ],
+   "p_B": 0.999,
+   "p_B_bootstrap_95": [
+    0.9964,
+    1.0
+   ],
+   "p_B_clopper_pearson_95": [
+    0.9943,
+    1.0
+   ],
+   "pair_of_record": false,
+   "role": "secondary",
+   "sensitivity_cells_with_another_class": [],
+   "source_A": "icu/chartevents",
+   "source_B": "hosp/labevents",
+   "unit_census": {
+    "A": {
+     "": 1,
+     "mEq/L": 980
+    },
+    "B": {
+     "mEq/L": 987
+    }
+   },
+   "unit_expected": "mEq/L",
+   "unmatched_A": 1,
+   "unmatched_B": 7,
+   "value_agreement_pairs": 980,
+   "value_agreement_share": 0.999,
+   "wording_class": "recorded nearly all"
+  },
+  "L4": {
+   "bootstrap_dropped": 0,
+   "chapman_N": 903.08,
+   "chapman_N_bootstrap_95": [
+    698.17,
+    1127.02
+   ],
+   "chapman_variance_seber": 0.09,
+   "chart_itemids": [
+    220228
+   ],
+   "concept": "hemoglobin",
+   "duplicates_collapsed": {
+    "A": 0,
+    "B": 1
+   },
+   "estimable": true,
+   "exact_key_pairs": 835,
+   "exact_key_share": 0.9257,
+   "f0_unseen_by_both": 0.08,
+   "family": "L",
+   "feed_test_met": false,
+   "lab_itemids": [
+    51222
+   ],
+   "leave_one_subject_out_max_change": 0.0012,
+   "m": 835,
+   "matched_patients": 96,
+   "n_A": 902,
+   "n_A_over_N": 0.9988,
+   "n_B": 836,
+   "n_B_over_N": 0.9257,
+   "not_estimable_reasons": [],
+   "p_A": 0.9988,
+   "p_A_bootstrap_95": [
+    0.9958,
+    1.0
+   ],
+   "p_A_classifying_envelope_95": [
+    0.9934,
+    1.0
+   ],
+   "p_A_clopper_pearson_95": [
+    0.9934,
+    1.0
+   ],
+   "p_B": 0.9257,
+   "p_B_bootstrap_95": [
+    0.8998,
+    0.9493
+   ],
+   "p_B_clopper_pearson_95": [
+    0.9066,
+    0.942
+   ],
+   "pair_of_record": false,
+   "role": "secondary",
+   "sensitivity_cells_with_another_class": [],
+   "source_A": "icu/chartevents",
+   "source_B": "hosp/labevents",
+   "unit_census": {
+    "A": {
+     "g/dl": 902
+    },
+    "B": {
+     "g/dL": 836
+    }
+   },
+   "unit_expected": "g/dL",
+   "unmatched_A": 67,
+   "unmatched_B": 1,
+   "value_agreement_pairs": 835,
+   "value_agreement_share": 0.9988,
+   "wording_class": "recorded nearly all"
+  },
+  "L5": {
+   "bootstrap_dropped": 0,
+   "chapman_N": 922.01,
+   "chapman_N_bootstrap_95": [
+    717.96,
+    1155.06
+   ],
+   "chapman_note": "not an independent-capture estimate (the feed test is met)",
+   "chapman_variance_seber": 0.01,
+   "chart_itemids": [
+    225624
+   ],
+   "concept": "BUN",
+   "duplicates_collapsed": {
+    "A": 0,
+    "B": 1
+   },
+   "estimable": true,
+   "exact_key_pairs": 914,
+   "exact_key_share": 0.9989,
+   "f0_unseen_by_both": 0.01,
+   "family": "L",
+   "feed_test_met": true,
+   "lab_itemids": [
+    51006
+   ],
+   "leave_one_subject_out_max_change": 0.0011,
+   "m": 914,
+   "matched_patients": 98,
+   "n_A": 915,
+   "n_A_over_N": 0.9924,
+   "n_B": 921,
+   "n_B_over_N": 0.9989,
+   "not_estimable_reasons": [],
+   "p_A": 0.9924,
+   "p_A_bootstrap_95": [
+    0.9856,
+    0.9972
+   ],
+   "p_A_classifying_envelope_95": [
+    0.9844,
+    0.9972
+   ],
+   "p_A_clopper_pearson_95": [
+    0.9844,
+    0.9969
+   ],
+   "p_B": 0.9989,
+   "p_B_bootstrap_95": [
+    0.9962,
+    1.0
+   ],
+   "p_B_clopper_pearson_95": [
+    0.9939,
+    1.0
+   ],
+   "pair_of_record": false,
+   "role": "secondary",
+   "sensitivity_cells_with_another_class": [],
+   "source_A": "icu/chartevents",
+   "source_B": "hosp/labevents",
+   "unit_census": {
+    "A": {
+     "": 1,
+     "mg/dL": 914
+    },
+    "B": {
+     "mg/dL": 921
+    }
+   },
+   "unit_expected": "mg/dL",
+   "unmatched_A": 1,
+   "unmatched_B": 7,
+   "value_agreement_pairs": 914,
+   "value_agreement_share": 1.0,
+   "wording_class": "recorded nearly all"
+  },
+  "L6": {
+   "bootstrap_dropped": 0,
+   "chapman_N": 846.0,
+   "chapman_N_bootstrap_95": [
+    648.0,
+    1064.03
+   ],
+   "chapman_note": "not an independent-capture estimate (the feed test is met)",
+   "chapman_variance_seber": 0.0,
+   "chart_itemids": [
+    227457
+   ],
+   "concept": "platelets",
+   "duplicates_collapsed": {
+    "A": 0,
+    "B": 1
+   },
+   "estimable": true,
+   "exact_key_pairs": 843,
+   "exact_key_share": 0.9976,
+   "f0_unseen_by_both": 0.0,
+   "family": "L",
+   "feed_test_met": true,
+   "lab_itemids": [
+    51265
+   ],
+   "leave_one_subject_out_max_change": 0.0012,
+   "m": 843,
+   "matched_patients": 95,
+   "n_A": 845,
+   "n_A_over_N": 0.9988,
+   "n_B": 844,
+   "n_B_over_N": 0.9976,
+   "not_estimable_reasons": [],
+   "p_A": 0.9988,
+   "p_A_bootstrap_95": [
+    0.9959,
+    1.0
+   ],
+   "p_A_classifying_envelope_95": [
+    0.9934,
+    1.0
+   ],
+   "p_A_clopper_pearson_95": [
+    0.9934,
+    1.0
+   ],
+   "p_B": 0.9976,
+   "p_B_bootstrap_95": [
+    0.9941,
+    1.0
+   ],
+   "p_B_clopper_pearson_95": [
+    0.9915,
+    0.9997
+   ],
+   "pair_of_record": false,
+   "role": "secondary",
+   "sensitivity_cells_with_another_class": [],
+   "source_A": "icu/chartevents",
+   "source_B": "hosp/labevents",
+   "unit_census": {
+    "A": {
+     "": 1,
+     "K/uL": 844
+    },
+    "B": {
+     "K/uL": 844
+    }
+   },
+   "unit_expected": "K/uL",
+   "unmatched_A": 2,
+   "unmatched_B": 1,
+   "value_agreement_pairs": 843,
+   "value_agreement_share": 0.9988,
+   "wording_class": "recorded nearly all"
+  },
+  "L7": {
+   "bootstrap_dropped": 0,
+   "chapman_N": 825.0,
+   "chapman_N_bootstrap_95": [
+    634.0,
+    1031.03
+   ],
+   "chapman_note": "not an independent-capture estimate (the feed test is met)",
+   "chapman_variance_seber": 0.0,
+   "chart_itemids": [
+    220546
+   ],
+   "concept": "WBC",
+   "duplicates_collapsed": {
+    "A": 0,
+    "B": 1
+   },
+   "estimable": true,
+   "exact_key_pairs": 823,
+   "exact_key_share": 0.9988,
+   "f0_unseen_by_both": 0.0,
+   "family": "L",
+   "feed_test_met": true,
+   "lab_itemids": [
+    51301
+   ],
+   "leave_one_subject_out_max_change": 0.0012,
+   "m": 823,
+   "matched_patients": 96,
+   "n_A": 824,
+   "n_A_over_N": 0.9988,
+   "n_B": 824,
+   "n_B_over_N": 0.9988,
+   "not_estimable_reasons": [],
+   "p_A": 0.9988,
+   "p_A_bootstrap_95": [
+    0.9958,
+    1.0
+   ],
+   "p_A_classifying_envelope_95": [
+    0.9933,
+    1.0
+   ],
+   "p_A_clopper_pearson_95": [
+    0.9933,
+    1.0
+   ],
+   "p_B": 0.9988,
+   "p_B_bootstrap_95": [
+    0.9958,
+    1.0
+   ],
+   "p_B_clopper_pearson_95": [
+    0.9933,
+    1.0
+   ],
+   "pair_of_record": false,
+   "role": "secondary",
+   "sensitivity_cells_with_another_class": [],
+   "source_A": "icu/chartevents",
+   "source_B": "hosp/labevents",
+   "unit_census": {
+    "A": {
+     "": 1,
+     "K/uL": 823
+    },
+    "B": {
+     "K/uL": 824
+    }
+   },
+   "unit_expected": "K/uL",
+   "unmatched_A": 1,
+   "unmatched_B": 1,
+   "value_agreement_pairs": 823,
+   "value_agreement_share": 0.9988,
+   "wording_class": "recorded nearly all"
+  },
+  "L8": {
+   "bootstrap_dropped": 0,
+   "chapman_N": 523.0,
+   "chapman_N_bootstrap_95": [
+    377.98,
+    684.02
+   ],
+   "chapman_note": "not an independent-capture estimate (the feed test is met)",
+   "chapman_variance_seber": 0.0,
+   "chart_itemids": [
+    225668
+   ],
+   "concept": "lactate",
+   "duplicates_collapsed": {
+    "A": 0,
+    "B": 0
+   },
+   "estimable": true,
+   "exact_key_pairs": 522,
+   "exact_key_share": 1.0,
+   "f0_unseen_by_both": 0.0,
+   "family": "L",
+   "feed_test_met": true,
+   "lab_itemids": [
+    50813
+   ],
+   "leave_one_subject_out_max_change": 0.0019,
+   "m": 522,
+   "matched_patients": 69,
+   "n_A": 522,
+   "n_A_over_N": 0.9981,
+   "n_B": 523,
+   "n_B_over_N": 1.0,
+   "not_estimable_reasons": [],
+   "p_A": 0.9981,
+   "p_A_bootstrap_95": [
+    0.9932,
+    1.0
+   ],
+   "p_A_classifying_envelope_95": [
+    0.9894,
+    1.0
+   ],
+   "p_A_clopper_pearson_95": [
+    0.9894,
+    1.0
+   ],
+   "p_B": 1.0,
+   "p_B_bootstrap_95": [
+    1.0,
+    1.0
+   ],
+   "p_B_clopper_pearson_95": [
+    0.993,
+    1.0
+   ],
+   "pair_of_record": false,
+   "role": "secondary",
+   "sensitivity_cells_with_another_class": [],
+   "source_A": "icu/chartevents",
+   "source_B": "hosp/labevents",
+   "unit_census": {
+    "A": {
+     "mmol/L": 522
+    },
+    "B": {
+     "mmol/L": 523
+    }
+   },
+   "unit_expected": "mmol/L",
+   "unmatched_A": 0,
+   "unmatched_B": 1,
+   "value_agreement_pairs": 522,
+   "value_agreement_share": 1.0,
+   "wording_class": "recorded nearly all"
+  },
+  "L9": {
+   "bootstrap_dropped": 0,
+   "chapman_N": 199.0,
+   "chapman_N_bootstrap_95": [
+    139.0,
+    263.0
+   ],
+   "chapman_note": "not an independent-capture estimate (the feed test is met)",
+   "chapman_variance_seber": 0.0,
+   "chart_itemids": [
+    227464
+   ],
+   "concept": "whole-blood potassium",
+   "duplicates_collapsed": {
+    "A": 0,
+    "B": 0
+   },
+   "estimable": true,
+   "exact_key_pairs": 198,
+   "exact_key_share": 1.0,
+   "f0_unseen_by_both": 0.0,
+   "family": "L",
+   "feed_test_met": true,
+   "lab_itemids": [
+    50822
+   ],
+   "leave_one_subject_out_max_change": 0.005,
+   "m": 198,
+   "matched_patients": 42,
+   "n_A": 198,
+   "n_A_over_N": 0.995,
+   "n_B": 199,
+   "n_B_over_N": 1.0,
+   "not_estimable_reasons": [],
+   "p_A": 0.995,
+   "p_A_bootstrap_95": [
+    0.9817,
+    1.0
+   ],
+   "p_A_classifying_envelope_95": [
+    0.9723,
+    1.0
+   ],
+   "p_A_clopper_pearson_95": [
+    0.9723,
+    0.9999
+   ],
+   "p_B": 1.0,
+   "p_B_bootstrap_95": [
+    1.0,
+    1.0
+   ],
+   "p_B_clopper_pearson_95": [
+    0.9815,
+    1.0
+   ],
+   "pair_of_record": false,
+   "role": "secondary",
+   "sensitivity_cells_with_another_class": [
+    {
+     "cell": "S7_stay_day",
+     "wording_class": "inconclusive at this sample size"
+    },
+    {
+     "cell": "S8_careunit/medical",
+     "wording_class": "inconclusive at this sample size"
+    },
+    {
+     "cell": "S8_careunit/surgical",
+     "wording_class": "inconclusive at this sample size"
+    }
+   ],
+   "source_A": "icu/chartevents",
+   "source_B": "hosp/labevents",
+   "unit_census": {
+    "A": {
+     "mEq/L": 198
+    },
+    "B": {
+     "mEq/L": 199
+    }
+   },
+   "unit_expected": "mEq/L",
+   "unmatched_A": 0,
+   "unmatched_B": 1,
+   "value_agreement_pairs": 198,
+   "value_agreement_share": 1.0,
+   "wording_class": "recorded nearly all"
+  }
+ },
+ "parameters": {
+  "S1_tolerances_minutes": [
+   0,
+   15,
+   240
+  ],
+  "S4_one_sided_additions": {
+   "L4": [
+    [
+     50811,
+     "Hemoglobin",
+     "Blood"
+    ]
+   ],
+   "L7": [
+    [
+     51300,
+     "WBC Count",
+     "Blood"
+    ]
+   ]
+  },
+  "bootstrap": {
+   "cluster": "patient (sorted subject list)",
+   "draws": "drawn once with random.Random(seed).randrange(n), shared by every pair and cell",
+   "interval": "percentile, linear interpolation between order statistics",
+   "replicates": 2000,
+   "seed": 20261228
+  },
+  "careunit_strata": {
+   "Cardiac Vascular Intensive Care Unit (CVICU)": "cardiac",
+   "Coronary Care Unit (CCU)": "cardiac",
+   "Medical Intensive Care Unit (MICU)": "medical",
+   "Medical/Surgical Intensive Care Unit (MICU/SICU)": "medical",
+   "Neuro Intermediate": null,
+   "Neuro Stepdown": null,
+   "Neuro Surgical Intensive Care Unit (Neuro SICU)": "surgical",
+   "Surgical Intensive Care Unit (SICU)": "surgical",
+   "Trauma SICU (TSICU)": "surgical"
+  },
+  "classified_quantity": "p_A = m / n_B (both families); p_B reported without a class",
+  "classifying_interval": "the envelope: min of the bootstrap and Clopper-Pearson lower bounds, max of their upper bounds",
+  "cleanliness_rule": {
+   "drugs": [
+    "phenylephrine"
+   ],
+   "generic_fullmatch_case_insensitive": "^phenylephrine( hcl)?$",
+   "iv_markers_search_case_insensitive": "\\biv\\b|infusion|drip|gtt|\\bmcg/min\\b|\\bmcg/kg/min\\b|\\bin (ns|d5w)\\b|\\bpush\\b|\\bbolus\\b|premix|/250|/500|\\binj(ection)?\\b|\\bvial\\b|\\bmg/ml\\b|\\bmcg/ml\\b|\\bsyringe\\b",
+   "rule": "every kept matched string is the generic name or carries an IV marker; otherwise the pair is not analysed"
+  },
+  "drug_itemids_rule": "every d_items row with linksto = inputevents whose label matches the drug regex; asserted equal",
+  "drug_pairs": [
+   {
+    "drug": "norepinephrine",
+    "inputevents_itemids": [
+     221906
+    ],
+    "pair": "D1",
+    "regex_case_insensitive": "\\bnorepinephrine\\b",
+    "role": "primary"
+   },
+   {
+    "drug": "phenylephrine",
+    "inputevents_itemids": [
+     221749,
+     229630,
+     229631,
+     229632
+    ],
+    "pair": "D2",
+    "regex_case_insensitive": "\\bphenylephrine\\b",
+    "role": "secondary"
+   },
+   {
+    "drug": "propofol",
+    "inputevents_itemids": [
+     222168
+    ],
+    "pair": "D3",
+    "regex_case_insensitive": "\\bpropofol\\b",
+    "role": "secondary"
+   },
+   {
+    "drug": "vasopressin",
+    "inputevents_itemids": [
+     222315
+    ],
+    "pair": "D4",
+    "regex_case_insensitive": "\\bvasopressin\\b",
+    "role": "secondary"
+   },
+   {
+    "drug": "dexmedetomidine",
+    "inputevents_itemids": [
+     225150,
+     229420
+    ],
+    "pair": "D5",
+    "regex_case_insensitive": "\\bdexmedetomidine\\b|\\bprecedex\\b",
+    "role": "secondary"
+   }
+  ],
+  "emar_status_rule": {
+   "excluded_exact": [
+    "Hold Dose",
+    "Delayed",
+    "Stopped",
+    "Stopped - Unscheduled",
+    "Stopped in Other Location",
+    "Delayed Stopped",
+    "Confirmed",
+    "Delayed Confirmed",
+    "Flushed",
+    "Delayed Flushed",
+    "Removed",
+    "Delayed Removed",
+    "Applied",
+    "Infusion Reconciliation",
+    "Assessed"
+   ],
+   "excluded_pattern": "(Delayed )?Not .*",
+   "included_exact": [
+    "Documented in O.R. Holding"
+   ],
+   "included_pattern": "(Delayed )?(Administered|Started|Restarted|Rate Change|New Bag|Bolus from IV Drip|Partial Administered)( in Other Location)?",
+   "match": "trimmed, case-sensitive full match",
+   "unclassified": "anything else",
+   "unclassified_denominator": "the drug's emar rows (kept after the route exclusion) inside the analysed ICU stays, any status",
+   "unclassified_max_share": 0.01
+  },
+  "estimability_floor": {
+   "m": 7,
+   "max_dropped_share": 0.05,
+   "n_A": 10,
+   "n_B": 10,
+   "note": "m >= 7 is Robson and Regier's floor for Lincoln-Petersen and Chapman; for the conditional p it is a convention",
+   "patients": 5
+  },
+  "feed_test": "exact-key share >= 0.95 (read on L1)",
+  "inputevents_filters": "statusdescription != Rewritten and amount > 0; S6 keeps ordercategorydescription = Continuous Med",
+  "intervals_are": "per pair and per cell, 95%, not simultaneous",
+  "lab_pairs": [
+   {
+    "analyte": "creatinine",
+    "chart_itemids": [
+     220615
+    ],
+    "chart_label": "Creatinine (serum)",
+    "fluid": "Blood",
+    "lab_itemids": [
+     50912
+    ],
+    "lab_label_text": "Creatinine",
+    "pair": "L1",
+    "role": "primary",
+    "unit": "mg/dL"
+   },
+   {
+    "analyte": "potassium",
+    "chart_itemids": [
+     227442
+    ],
+    "chart_label": "Potassium (serum)",
+    "fluid": "Blood",
+    "lab_itemids": [
+     50971
+    ],
+    "lab_label_text": "Potassium",
+    "pair": "L2",
+    "role": "secondary",
+    "unit": "mEq/L"
+   },
+   {
+    "analyte": "sodium",
+    "chart_itemids": [
+     220645
+    ],
+    "chart_label": "Sodium (serum)",
+    "fluid": "Blood",
+    "lab_itemids": [
+     50983
+    ],
+    "lab_label_text": "Sodium",
+    "pair": "L3",
+    "role": "secondary",
+    "unit": "mEq/L"
+   },
+   {
+    "analyte": "hemoglobin",
+    "chart_itemids": [
+     220228
+    ],
+    "chart_label": "Hemoglobin",
+    "fluid": "Blood",
+    "lab_itemids": [
+     51222
+    ],
+    "lab_label_text": "Hemoglobin",
+    "pair": "L4",
+    "role": "secondary",
+    "unit": "g/dL"
+   },
+   {
+    "analyte": "BUN",
+    "chart_itemids": [
+     225624
+    ],
+    "chart_label": "BUN",
+    "fluid": "Blood",
+    "lab_itemids": [
+     51006
+    ],
+    "lab_label_text": "Urea Nitrogen",
+    "pair": "L5",
+    "role": "secondary",
+    "unit": "mg/dL"
+   },
+   {
+    "analyte": "platelets",
+    "chart_itemids": [
+     227457
+    ],
+    "chart_label": "Platelet Count",
+    "fluid": "Blood",
+    "lab_itemids": [
+     51265
+    ],
+    "lab_label_text": "Platelet Count",
+    "pair": "L6",
+    "role": "secondary",
+    "unit": "K/uL"
+   },
+   {
+    "analyte": "WBC",
+    "chart_itemids": [
+     220546
+    ],
+    "chart_label": "WBC",
+    "fluid": "Blood",
+    "lab_itemids": [
+     51301
+    ],
+    "lab_label_text": "White Blood Cells",
+    "pair": "L7",
+    "role": "secondary",
+    "unit": "K/uL"
+   },
+   {
+    "analyte": "lactate",
+    "chart_itemids": [
+     225668
+    ],
+    "chart_label": "Lactic Acid",
+    "fluid": "Blood",
+    "lab_itemids": [
+     50813
+    ],
+    "lab_label_text": "Lactate",
+    "pair": "L8",
+    "role": "secondary",
+    "unit": "mmol/L"
+   },
+   {
+    "analyte": "whole-blood potassium",
+    "chart_itemids": [
+     227464
+    ],
+    "chart_label": "Potassium (whole blood)",
+    "fluid": "Blood",
+    "lab_itemids": [
+     50822
+    ],
+    "lab_label_text": "Potassium, Whole Blood",
+    "pair": "L9",
+    "role": "secondary",
+    "unit": "mEq/L"
+   },
+   {
+    "analyte": "whole-blood sodium",
+    "chart_itemids": [
+     226534
+    ],
+    "chart_label": "Sodium (whole blood)",
+    "fluid": "Blood",
+    "lab_itemids": [
+     50824
+    ],
+    "lab_label_text": "Sodium, Whole Blood",
+    "pair": "L10",
+    "role": "secondary",
+    "unit": "mEq/L"
+   }
+  ],
+  "matching": "m = maximum one-to-one matching within the tolerance (two-pointer); exact-time share and value agreement on an exact-key join on (stay, analyte, charttime); value agreement compares values rounded to 2 decimals where both units equal the expected unit (compared case-insensitively)",
+  "observed_by": "a stay is observed by a source with >= 1 row inside [intime, outtime] (emar: included or excluded status only); primary analyses condition on stays observed by both sources",
+  "pairs_of_record": [
+   "L1 creatinine",
+   "D1 norepinephrine"
+  ],
+  "plan": "W9 analysis plan v2.1 (frozen 2026-12-28)",
+  "python_version": "3.12.15",
+  "route_exclusion_case_insensitive": {
+   "phenylephrine": "ophth|ophthalmic|nasal|spray|drop|cream|ointment|supp|topical|\\d(\\.\\d+)?\\s*%"
+  },
+  "sensitivity_list": {
+   "S1": "tolerance 0, 15, 240 min (L)",
+   "S2": "interior period (L only)",
+   "S3": "valuenum null included (L)",
+   "S4": "one-sided B additions (L4, L7)",
+   "S5": "all ICU stays",
+   "S6": "inputevents Continuous Med only (D)",
+   "S7": "stay-day grain, point-in-block on both sides",
+   "S7b": "A on interval overlap with the stay, B unchanged (D; asymmetric in A's favour)",
+   "S8": "stratified by first_careunit",
+   "S9": "leave-one-subject-out maximum change of p_A"
+  },
+  "tolerance_primary_minutes": 60,
+  "units": {
+   "family_D": "one (stay, drug) exposure, point-in-stay on both sides (A by starttime, B by charttime)",
+   "family_L": "one result: (stay, analyte, charttime), duplicates collapsed"
+  },
+  "wording_classes": {
+   "inconclusive at this sample size": "otherwise",
+   "recorded nearly all": "envelope lower >= 0.95",
+   "recorded well below all": "envelope upper < 0.9"
+  }
+ },
+ "periods": {
+  "icu_stays": 140,
+  "observed_by": {
+   "chartevents": {
+    "share_of_stay_hours": 1.0,
+    "stays": 140
+   },
+   "emar": {
+    "share_of_stay_hours": 0.4695,
+    "stays": 54
+   },
+   "inputevents": {
+    "share_of_stay_hours": 0.9997,
+    "stays": 138
+   },
+   "labevents": {
+    "share_of_stay_hours": 0.9995,
+    "stays": 139
+   }
+  },
+  "patients": 100,
+  "share_of_observed_stays_with_an_included_row_for_any_of_the_five_drugs": {
+   "emar": 0.5,
+   "inputevents": 0.5
+  },
+  "stays_left_out_of_S8": 2,
+  "stays_observed_by_both": {
+   "family_D": 54,
+   "family_L": 139
+  },
+  "stays_per_stratum": {
+   "cardiac": 38,
+   "medical": 52,
+   "surgical": 48
+  }
+ },
+ "profile": "w9-capture-1.0",
+ "question": "Within a period that a source observes, does the source record what happens in it? Estimated capture per concept and source by two-source agreement on the open MIMIC-IV demo 2.2; evidence only.",
+ "result_sha256": "6633908a1aca1aa0f04ef09b5d1514327b45f4c315034facfa975824da903a9e",
+ "sensitivity": {
+  "D4": {
+   "S5_all_stays": {
+    "bootstrap_dropped": 38,
+    "estimable": false,
+    "leave_one_subject_out_max_change": 0.0,
+    "m": 4,
+    "matched_patients": 4,
+    "n_A": 9,
+    "n_B": 4,
+    "not_estimable_reasons": [
+     "m < 7",
+     "n_A < 10",
+     "n_B < 10",
+     "matched units from < 5 patients"
+    ],
+    "unmatched_A": 5,
+    "unmatched_B": 0,
+    "wording_class": "not estimable"
+   },
+   "S6_continuous_only": {
+    "bootstrap_dropped": 38,
+    "estimable": false,
+    "leave_one_subject_out_max_change": 0.0,
+    "m": 4,
+    "matched_patients": 4,
+    "n_A": 4,
+    "n_B": 4,
+    "not_estimable_reasons": [
+     "m < 7",
+     "n_A < 10",
+     "n_B < 10",
+     "matched units from < 5 patients"
+    ],
+    "unmatched_A": 0,
+    "unmatched_B": 0,
+    "wording_class": "not estimable"
+   },
+   "S7_stay_day": {
+    "bootstrap_dropped": 38,
+    "estimable": false,
+    "leave_one_subject_out_max_change": 0.0,
+    "m": 4,
+    "matched_patients": 4,
+    "n_A": 14,
+    "n_B": 4,
+    "not_estimable_reasons": [
+     "m < 7",
+     "n_B < 10",
+     "matched units from < 5 patients"
+    ],
+    "unmatched_A": 10,
+    "unmatched_B": 0,
+    "wording_class": "not estimable"
+   },
+   "S7b_A_interval_overlap": {
+    "bootstrap_dropped": 38,
+    "estimable": false,
+    "leave_one_subject_out_max_change": 0.0,
+    "m": 4,
+    "matched_patients": 4,
+    "n_A": 4,
+    "n_B": 4,
+    "not_estimable_reasons": [
+     "m < 7",
+     "n_A < 10",
+     "n_B < 10",
+     "matched units from < 5 patients"
+    ],
+    "note": "asymmetric in A's favour",
+    "unmatched_A": 0,
+    "unmatched_B": 0,
+    "wording_class": "not estimable"
+   },
+   "S8_careunit": {
+    "cardiac": {
+     "bootstrap_dropped": 732,
+     "estimable": false,
+     "leave_one_subject_out_max_change": 0.0,
+     "m": 1,
+     "matched_patients": 1,
+     "n_A": 1,
+     "n_B": 1,
+     "not_estimable_reasons": [
+      "m < 7",
+      "n_A < 10",
+      "n_B < 10",
+      "matched units from < 5 patients",
+      "bootstrap unstable (> 5% replicates with n_B = 0)"
+     ],
+     "unmatched_A": 0,
+     "unmatched_B": 0,
+     "wording_class": "not estimable"
+    },
+    "medical": {
+     "bootstrap_dropped": 88,
+     "estimable": false,
+     "leave_one_subject_out_max_change": 0.0,
+     "m": 3,
+     "matched_patients": 3,
+     "n_A": 3,
+     "n_B": 3,
+     "not_estimable_reasons": [
+      "m < 7",
+      "n_A < 10",
+      "n_B < 10",
+      "matched units from < 5 patients"
+     ],
+     "unmatched_A": 0,
+     "unmatched_B": 0,
+     "wording_class": "not estimable"
+    },
+    "stratified_chapman_N": "not estimable",
+    "surgical": {
+     "bootstrap_dropped": 2000,
+     "estimable": false,
+     "leave_one_subject_out_max_change": null,
+     "m": 0,
+     "matched_patients": 0,
+     "n_A": 0,
+     "n_B": 0,
+     "not_estimable_reasons": [
+      "m < 7",
+      "n_A < 10",
+      "n_B < 10",
+      "matched units from < 5 patients",
+      "bootstrap unstable (> 5% replicates with n_B = 0)"
+     ],
+     "unmatched_A": 0,
+     "unmatched_B": 0,
+     "wording_class": "not estimable"
+    }
+   }
+  },
+  "L1": {
+   "S1_w0": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 923.01,
+    "chapman_N_bootstrap_95": [
+     717.0,
+     1158.0
+    ],
+    "chapman_variance_seber": 0.01,
+    "estimable": true,
+    "f0_unseen_by_both": 0.01,
+    "leave_one_subject_out_max_change": 0.0011,
+    "m": 915,
+    "matched_patients": 98,
+    "n_A": 916,
+    "n_A_over_N": 0.9924,
+    "n_B": 922,
+    "n_B_over_N": 0.9989,
+    "not_estimable_reasons": [],
+    "p_A": 0.9924,
+    "p_A_bootstrap_95": [
+     0.9856,
+     0.9972
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9844,
+     0.9972
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9844,
+     0.9969
+    ],
+    "p_B": 0.9989,
+    "p_B_bootstrap_95": [
+     0.9962,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9939,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 7,
+    "wording_class": "recorded nearly all"
+   },
+   "S1_w15": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 923.01,
+    "chapman_N_bootstrap_95": [
+     717.0,
+     1158.0
+    ],
+    "chapman_variance_seber": 0.01,
+    "estimable": true,
+    "f0_unseen_by_both": 0.01,
+    "leave_one_subject_out_max_change": 0.0011,
+    "m": 915,
+    "matched_patients": 98,
+    "n_A": 916,
+    "n_A_over_N": 0.9924,
+    "n_B": 922,
+    "n_B_over_N": 0.9989,
+    "not_estimable_reasons": [],
+    "p_A": 0.9924,
+    "p_A_bootstrap_95": [
+     0.9856,
+     0.9972
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9844,
+     0.9972
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9844,
+     0.9969
+    ],
+    "p_B": 0.9989,
+    "p_B_bootstrap_95": [
+     0.9962,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9939,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 7,
+    "wording_class": "recorded nearly all"
+   },
+   "S1_w240": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 923.01,
+    "chapman_N_bootstrap_95": [
+     717.0,
+     1158.0
+    ],
+    "chapman_variance_seber": 0.01,
+    "estimable": true,
+    "f0_unseen_by_both": 0.01,
+    "leave_one_subject_out_max_change": 0.0011,
+    "m": 915,
+    "matched_patients": 98,
+    "n_A": 916,
+    "n_A_over_N": 0.9924,
+    "n_B": 922,
+    "n_B_over_N": 0.9989,
+    "not_estimable_reasons": [],
+    "p_A": 0.9924,
+    "p_A_bootstrap_95": [
+     0.9856,
+     0.9972
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9844,
+     0.9972
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9844,
+     0.9969
+    ],
+    "p_B": 0.9989,
+    "p_B_bootstrap_95": [
+     0.9962,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9939,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 7,
+    "wording_class": "recorded nearly all"
+   },
+   "S2_interior": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 895.0,
+    "chapman_N_bootstrap_95": [
+     692.96,
+     1126.0
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0011,
+    "m": 890,
+    "matched_patients": 97,
+    "n_A": 891,
+    "n_A_over_N": 0.9955,
+    "n_B": 894,
+    "n_B_over_N": 0.9989,
+    "not_estimable_reasons": [],
+    "p_A": 0.9955,
+    "p_A_bootstrap_95": [
+     0.99,
+     0.999
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9886,
+     0.999
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9886,
+     0.9988
+    ],
+    "p_B": 0.9989,
+    "p_B_bootstrap_95": [
+     0.9961,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9938,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 4,
+    "wording_class": "recorded nearly all"
+   },
+   "S3_valuenum_null_included": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 923.01,
+    "chapman_N_bootstrap_95": [
+     717.0,
+     1158.0
+    ],
+    "chapman_variance_seber": 0.01,
+    "estimable": true,
+    "f0_unseen_by_both": 0.01,
+    "leave_one_subject_out_max_change": 0.0011,
+    "m": 915,
+    "matched_patients": 98,
+    "n_A": 916,
+    "n_A_over_N": 0.9924,
+    "n_B": 922,
+    "n_B_over_N": 0.9989,
+    "not_estimable_reasons": [],
+    "p_A": 0.9924,
+    "p_A_bootstrap_95": [
+     0.9856,
+     0.9972
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9844,
+     0.9972
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9844,
+     0.9969
+    ],
+    "p_B": 0.9989,
+    "p_B_bootstrap_95": [
+     0.9962,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9939,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 7,
+    "wording_class": "recorded nearly all"
+   },
+   "S5_all_stays": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 923.01,
+    "chapman_N_bootstrap_95": [
+     717.0,
+     1158.0
+    ],
+    "chapman_variance_seber": 0.01,
+    "estimable": true,
+    "f0_unseen_by_both": 0.01,
+    "leave_one_subject_out_max_change": 0.0011,
+    "m": 915,
+    "matched_patients": 98,
+    "n_A": 916,
+    "n_A_over_N": 0.9924,
+    "n_B": 922,
+    "n_B_over_N": 0.9989,
+    "not_estimable_reasons": [],
+    "p_A": 0.9924,
+    "p_A_bootstrap_95": [
+     0.9856,
+     0.9972
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9844,
+     0.9972
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9844,
+     0.9969
+    ],
+    "p_B": 0.9989,
+    "p_B_bootstrap_95": [
+     0.9962,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9939,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 7,
+    "wording_class": "recorded nearly all"
+   },
+   "S7_stay_day": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 507.0,
+    "chapman_N_bootstrap_95": [
+     400.0,
+     633.0
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.002,
+    "m": 503,
+    "matched_patients": 98,
+    "n_A": 503,
+    "n_A_over_N": 0.9921,
+    "n_B": 507,
+    "n_B_over_N": 1.0,
+    "not_estimable_reasons": [],
+    "p_A": 0.9921,
+    "p_A_bootstrap_95": [
+     0.9824,
+     0.9983
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9799,
+     0.9983
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9799,
+     0.9978
+    ],
+    "p_B": 1.0,
+    "p_B_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9927,
+     1.0
+    ],
+    "unmatched_A": 0,
+    "unmatched_B": 4,
+    "wording_class": "recorded nearly all"
+   },
+   "S8_careunit": {
+    "cardiac": {
+     "bootstrap_dropped": 0,
+     "chapman_N": 209.0,
+     "chapman_N_bootstrap_95": [
+      121.97,
+      310.02
+     ],
+     "chapman_variance_seber": 0.0,
+     "estimable": true,
+     "f0_unseen_by_both": 0.0,
+     "leave_one_subject_out_max_change": 0.0047,
+     "m": 207,
+     "matched_patients": 35,
+     "n_A": 207,
+     "n_A_over_N": 0.9904,
+     "n_B": 209,
+     "n_B_over_N": 1.0,
+     "not_estimable_reasons": [],
+     "p_A": 0.9904,
+     "p_A_bootstrap_95": [
+      0.9716,
+      1.0
+     ],
+     "p_A_classifying_envelope_95": [
+      0.9659,
+      1.0
+     ],
+     "p_A_clopper_pearson_95": [
+      0.9659,
+      0.9988
+     ],
+     "p_B": 1.0,
+     "p_B_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_B_clopper_pearson_95": [
+      0.9823,
+      1.0
+     ],
+     "unmatched_A": 0,
+     "unmatched_B": 2,
+     "wording_class": "recorded nearly all"
+    },
+    "medical": {
+     "bootstrap_dropped": 0,
+     "chapman_N": 417.0,
+     "chapman_N_bootstrap_95": [
+      259.0,
+      597.02
+     ],
+     "chapman_variance_seber": 0.0,
+     "estimable": true,
+     "f0_unseen_by_both": 0.0,
+     "leave_one_subject_out_max_change": 0.0024,
+     "m": 416,
+     "matched_patients": 36,
+     "n_A": 416,
+     "n_A_over_N": 0.9976,
+     "n_B": 417,
+     "n_B_over_N": 1.0,
+     "not_estimable_reasons": [],
+     "p_A": 0.9976,
+     "p_A_bootstrap_95": [
+      0.9909,
+      1.0
+     ],
+     "p_A_classifying_envelope_95": [
+      0.9867,
+      1.0
+     ],
+     "p_A_clopper_pearson_95": [
+      0.9867,
+      0.9999
+     ],
+     "p_B": 1.0,
+     "p_B_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_B_clopper_pearson_95": [
+      0.9912,
+      1.0
+     ],
+     "unmatched_A": 0,
+     "unmatched_B": 1,
+     "wording_class": "recorded nearly all"
+    },
+    "stratified_chapman_N": 910.01,
+    "surgical": {
+     "bootstrap_dropped": 0,
+     "chapman_N": 284.01,
+     "chapman_N_bootstrap_95": [
+      165.02,
+      426.05
+     ],
+     "chapman_variance_seber": 0.01,
+     "estimable": true,
+     "f0_unseen_by_both": 0.01,
+     "leave_one_subject_out_max_change": 0.0035,
+     "m": 279,
+     "matched_patients": 38,
+     "n_A": 280,
+     "n_A_over_N": 0.9859,
+     "n_B": 283,
+     "n_B_over_N": 0.9964,
+     "not_estimable_reasons": [],
+     "p_A": 0.9859,
+     "p_A_bootstrap_95": [
+      0.9706,
+      0.9967
+     ],
+     "p_A_classifying_envelope_95": [
+      0.9642,
+      0.9967
+     ],
+     "p_A_clopper_pearson_95": [
+      0.9642,
+      0.9961
+     ],
+     "p_B": 0.9964,
+     "p_B_bootstrap_95": [
+      0.9861,
+      1.0
+     ],
+     "p_B_clopper_pearson_95": [
+      0.9803,
+      0.9999
+     ],
+     "unmatched_A": 1,
+     "unmatched_B": 4,
+     "wording_class": "recorded nearly all"
+    }
+   }
+  },
+  "L10": {
+   "S1_w0": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 70.0,
+    "chapman_N_bootstrap_95": [
+     49.0,
+     94.0
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0,
+    "m": 70,
+    "matched_patients": 32,
+    "n_A": 70,
+    "n_A_over_N": 1.0,
+    "n_B": 70,
+    "n_B_over_N": 1.0,
+    "not_estimable_reasons": [],
+    "p_A": 1.0,
+    "p_A_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9487,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9487,
+     1.0
+    ],
+    "p_B": 1.0,
+    "p_B_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9487,
+     1.0
+    ],
+    "unmatched_A": 0,
+    "unmatched_B": 0,
+    "wording_class": "inconclusive at this sample size"
+   },
+   "S1_w15": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 70.0,
+    "chapman_N_bootstrap_95": [
+     49.0,
+     94.0
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0,
+    "m": 70,
+    "matched_patients": 32,
+    "n_A": 70,
+    "n_A_over_N": 1.0,
+    "n_B": 70,
+    "n_B_over_N": 1.0,
+    "not_estimable_reasons": [],
+    "p_A": 1.0,
+    "p_A_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9487,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9487,
+     1.0
+    ],
+    "p_B": 1.0,
+    "p_B_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9487,
+     1.0
+    ],
+    "unmatched_A": 0,
+    "unmatched_B": 0,
+    "wording_class": "inconclusive at this sample size"
+   },
+   "S1_w240": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 70.0,
+    "chapman_N_bootstrap_95": [
+     49.0,
+     94.0
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0,
+    "m": 70,
+    "matched_patients": 32,
+    "n_A": 70,
+    "n_A_over_N": 1.0,
+    "n_B": 70,
+    "n_B_over_N": 1.0,
+    "not_estimable_reasons": [],
+    "p_A": 1.0,
+    "p_A_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9487,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9487,
+     1.0
+    ],
+    "p_B": 1.0,
+    "p_B_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9487,
+     1.0
+    ],
+    "unmatched_A": 0,
+    "unmatched_B": 0,
+    "wording_class": "inconclusive at this sample size"
+   },
+   "S2_interior": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 61.0,
+    "chapman_N_bootstrap_95": [
+     41.0,
+     82.0
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0,
+    "m": 61,
+    "matched_patients": 32,
+    "n_A": 61,
+    "n_A_over_N": 1.0,
+    "n_B": 61,
+    "n_B_over_N": 1.0,
+    "not_estimable_reasons": [],
+    "p_A": 1.0,
+    "p_A_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9413,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9413,
+     1.0
+    ],
+    "p_B": 1.0,
+    "p_B_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9413,
+     1.0
+    ],
+    "unmatched_A": 0,
+    "unmatched_B": 0,
+    "wording_class": "inconclusive at this sample size"
+   },
+   "S3_valuenum_null_included": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 70.0,
+    "chapman_N_bootstrap_95": [
+     49.0,
+     94.0
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0,
+    "m": 70,
+    "matched_patients": 32,
+    "n_A": 70,
+    "n_A_over_N": 1.0,
+    "n_B": 70,
+    "n_B_over_N": 1.0,
+    "not_estimable_reasons": [],
+    "p_A": 1.0,
+    "p_A_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9487,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9487,
+     1.0
+    ],
+    "p_B": 1.0,
+    "p_B_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9487,
+     1.0
+    ],
+    "unmatched_A": 0,
+    "unmatched_B": 0,
+    "wording_class": "inconclusive at this sample size"
+   },
+   "S5_all_stays": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 70.0,
+    "chapman_N_bootstrap_95": [
+     49.0,
+     94.0
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0,
+    "m": 70,
+    "matched_patients": 32,
+    "n_A": 70,
+    "n_A_over_N": 1.0,
+    "n_B": 70,
+    "n_B_over_N": 1.0,
+    "not_estimable_reasons": [],
+    "p_A": 1.0,
+    "p_A_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9487,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9487,
+     1.0
+    ],
+    "p_B": 1.0,
+    "p_B_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9487,
+     1.0
+    ],
+    "unmatched_A": 0,
+    "unmatched_B": 0,
+    "wording_class": "inconclusive at this sample size"
+   },
+   "S7_stay_day": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 40.0,
+    "chapman_N_bootstrap_95": [
+     27.0,
+     54.0
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0,
+    "m": 40,
+    "matched_patients": 32,
+    "n_A": 40,
+    "n_A_over_N": 1.0,
+    "n_B": 40,
+    "n_B_over_N": 1.0,
+    "not_estimable_reasons": [],
+    "p_A": 1.0,
+    "p_A_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9119,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9119,
+     1.0
+    ],
+    "p_B": 1.0,
+    "p_B_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9119,
+     1.0
+    ],
+    "unmatched_A": 0,
+    "unmatched_B": 0,
+    "wording_class": "inconclusive at this sample size"
+   },
+   "S8_careunit": {
+    "cardiac": {
+     "bootstrap_dropped": 0,
+     "chapman_N": 43.0,
+     "chapman_N_bootstrap_95": [
+      26.0,
+      61.02
+     ],
+     "chapman_variance_seber": 0.0,
+     "estimable": true,
+     "f0_unseen_by_both": 0.0,
+     "leave_one_subject_out_max_change": 0.0,
+     "m": 43,
+     "matched_patients": 20,
+     "n_A": 43,
+     "n_A_over_N": 1.0,
+     "n_B": 43,
+     "n_B_over_N": 1.0,
+     "not_estimable_reasons": [],
+     "p_A": 1.0,
+     "p_A_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_A_classifying_envelope_95": [
+      0.9178,
+      1.0
+     ],
+     "p_A_clopper_pearson_95": [
+      0.9178,
+      1.0
+     ],
+     "p_B": 1.0,
+     "p_B_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_B_clopper_pearson_95": [
+      0.9178,
+      1.0
+     ],
+     "unmatched_A": 0,
+     "unmatched_B": 0,
+     "wording_class": "inconclusive at this sample size"
+    },
+    "medical": {
+     "bootstrap_dropped": 0,
+     "chapman_N": 18.0,
+     "chapman_N_bootstrap_95": [
+      8.0,
+      29.0
+     ],
+     "chapman_variance_seber": 0.0,
+     "estimable": true,
+     "f0_unseen_by_both": 0.0,
+     "leave_one_subject_out_max_change": 0.0,
+     "m": 18,
+     "matched_patients": 11,
+     "n_A": 18,
+     "n_A_over_N": 1.0,
+     "n_B": 18,
+     "n_B_over_N": 1.0,
+     "not_estimable_reasons": [],
+     "p_A": 1.0,
+     "p_A_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_A_classifying_envelope_95": [
+      0.8147,
+      1.0
+     ],
+     "p_A_clopper_pearson_95": [
+      0.8147,
+      1.0
+     ],
+     "p_B": 1.0,
+     "p_B_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_B_clopper_pearson_95": [
+      0.8147,
+      1.0
+     ],
+     "unmatched_A": 0,
+     "unmatched_B": 0,
+     "wording_class": "inconclusive at this sample size"
+    },
+    "stratified_chapman_N": "not estimable",
+    "surgical": {
+     "bootstrap_dropped": 80,
+     "estimable": false,
+     "leave_one_subject_out_max_change": 0.0,
+     "m": 9,
+     "matched_patients": 3,
+     "n_A": 9,
+     "n_B": 9,
+     "not_estimable_reasons": [
+      "n_A < 10",
+      "n_B < 10",
+      "matched units from < 5 patients"
+     ],
+     "unmatched_A": 0,
+     "unmatched_B": 0,
+     "wording_class": "not estimable"
+    }
+   }
+  },
+  "L2": {
+   "S1_w0": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 989.01,
+    "chapman_N_bootstrap_95": [
+     765.96,
+     1238.0
+    ],
+    "chapman_variance_seber": 0.01,
+    "estimable": true,
+    "f0_unseen_by_both": 0.01,
+    "leave_one_subject_out_max_change": 0.001,
+    "m": 981,
+    "matched_patients": 99,
+    "n_A": 982,
+    "n_A_over_N": 0.9929,
+    "n_B": 988,
+    "n_B_over_N": 0.999,
+    "not_estimable_reasons": [],
+    "p_A": 0.9929,
+    "p_A_bootstrap_95": [
+     0.9864,
+     0.9974
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9855,
+     0.9974
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9855,
+     0.9971
+    ],
+    "p_B": 0.999,
+    "p_B_bootstrap_95": [
+     0.9964,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9943,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 7,
+    "wording_class": "recorded nearly all"
+   },
+   "S1_w15": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 989.01,
+    "chapman_N_bootstrap_95": [
+     765.96,
+     1238.0
+    ],
+    "chapman_variance_seber": 0.01,
+    "estimable": true,
+    "f0_unseen_by_both": 0.01,
+    "leave_one_subject_out_max_change": 0.001,
+    "m": 981,
+    "matched_patients": 99,
+    "n_A": 982,
+    "n_A_over_N": 0.9929,
+    "n_B": 988,
+    "n_B_over_N": 0.999,
+    "not_estimable_reasons": [],
+    "p_A": 0.9929,
+    "p_A_bootstrap_95": [
+     0.9864,
+     0.9974
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9855,
+     0.9974
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9855,
+     0.9971
+    ],
+    "p_B": 0.999,
+    "p_B_bootstrap_95": [
+     0.9964,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9943,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 7,
+    "wording_class": "recorded nearly all"
+   },
+   "S1_w240": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 989.01,
+    "chapman_N_bootstrap_95": [
+     765.96,
+     1238.0
+    ],
+    "chapman_variance_seber": 0.01,
+    "estimable": true,
+    "f0_unseen_by_both": 0.01,
+    "leave_one_subject_out_max_change": 0.001,
+    "m": 981,
+    "matched_patients": 99,
+    "n_A": 982,
+    "n_A_over_N": 0.9929,
+    "n_B": 988,
+    "n_B_over_N": 0.999,
+    "not_estimable_reasons": [],
+    "p_A": 0.9929,
+    "p_A_bootstrap_95": [
+     0.9864,
+     0.9974
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9855,
+     0.9974
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9855,
+     0.9971
+    ],
+    "p_B": 0.999,
+    "p_B_bootstrap_95": [
+     0.9964,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9943,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 7,
+    "wording_class": "recorded nearly all"
+   },
+   "S2_interior": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 960.0,
+    "chapman_N_bootstrap_95": [
+     741.95,
+     1203.0
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.001,
+    "m": 955,
+    "matched_patients": 98,
+    "n_A": 956,
+    "n_A_over_N": 0.9958,
+    "n_B": 959,
+    "n_B_over_N": 0.999,
+    "not_estimable_reasons": [],
+    "p_A": 0.9958,
+    "p_A_bootstrap_95": [
+     0.9908,
+     0.9991
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9894,
+     0.9991
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9894,
+     0.9989
+    ],
+    "p_B": 0.999,
+    "p_B_bootstrap_95": [
+     0.9963,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9942,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 4,
+    "wording_class": "recorded nearly all"
+   },
+   "S3_valuenum_null_included": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 992.01,
+    "chapman_N_bootstrap_95": [
+     771.03,
+     1241.04
+    ],
+    "chapman_variance_seber": 0.01,
+    "estimable": true,
+    "f0_unseen_by_both": 0.01,
+    "leave_one_subject_out_max_change": 0.001,
+    "m": 981,
+    "matched_patients": 99,
+    "n_A": 982,
+    "n_A_over_N": 0.9899,
+    "n_B": 991,
+    "n_B_over_N": 0.999,
+    "not_estimable_reasons": [],
+    "p_A": 0.9899,
+    "p_A_bootstrap_95": [
+     0.9821,
+     0.9955
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9815,
+     0.9955
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9815,
+     0.9952
+    ],
+    "p_B": 0.999,
+    "p_B_bootstrap_95": [
+     0.9964,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9943,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 10,
+    "wording_class": "recorded nearly all"
+   },
+   "S5_all_stays": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 989.01,
+    "chapman_N_bootstrap_95": [
+     765.96,
+     1238.0
+    ],
+    "chapman_variance_seber": 0.01,
+    "estimable": true,
+    "f0_unseen_by_both": 0.01,
+    "leave_one_subject_out_max_change": 0.001,
+    "m": 981,
+    "matched_patients": 99,
+    "n_A": 982,
+    "n_A_over_N": 0.9929,
+    "n_B": 988,
+    "n_B_over_N": 0.999,
+    "not_estimable_reasons": [],
+    "p_A": 0.9929,
+    "p_A_bootstrap_95": [
+     0.9864,
+     0.9974
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9855,
+     0.9974
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9855,
+     0.9971
+    ],
+    "p_B": 0.999,
+    "p_B_bootstrap_95": [
+     0.9964,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9943,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 7,
+    "wording_class": "recorded nearly all"
+   },
+   "S7_stay_day": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 510.0,
+    "chapman_N_bootstrap_95": [
+     402.98,
+     636.0
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0019,
+    "m": 506,
+    "matched_patients": 99,
+    "n_A": 506,
+    "n_A_over_N": 0.9922,
+    "n_B": 510,
+    "n_B_over_N": 1.0,
+    "not_estimable_reasons": [],
+    "p_A": 0.9922,
+    "p_A_bootstrap_95": [
+     0.9825,
+     0.9983
+    ],
+    "p_A_classifying_envelope_95": [
+     0.98,
+     0.9983
+    ],
+    "p_A_clopper_pearson_95": [
+     0.98,
+     0.9979
+    ],
+    "p_B": 1.0,
+    "p_B_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9927,
+     1.0
+    ],
+    "unmatched_A": 0,
+    "unmatched_B": 4,
+    "wording_class": "recorded nearly all"
+   },
+   "S8_careunit": {
+    "cardiac": {
+     "bootstrap_dropped": 0,
+     "chapman_N": 237.0,
+     "chapman_N_bootstrap_95": [
+      140.97,
+      348.0
+     ],
+     "chapman_variance_seber": 0.0,
+     "estimable": true,
+     "f0_unseen_by_both": 0.0,
+     "leave_one_subject_out_max_change": 0.0042,
+     "m": 235,
+     "matched_patients": 35,
+     "n_A": 235,
+     "n_A_over_N": 0.9916,
+     "n_B": 237,
+     "n_B_over_N": 1.0,
+     "not_estimable_reasons": [],
+     "p_A": 0.9916,
+     "p_A_bootstrap_95": [
+      0.9755,
+      1.0
+     ],
+     "p_A_classifying_envelope_95": [
+      0.9699,
+      1.0
+     ],
+     "p_A_clopper_pearson_95": [
+      0.9699,
+      0.999
+     ],
+     "p_B": 1.0,
+     "p_B_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_B_clopper_pearson_95": [
+      0.9844,
+      1.0
+     ],
+     "unmatched_A": 0,
+     "unmatched_B": 2,
+     "wording_class": "recorded nearly all"
+    },
+    "medical": {
+     "bootstrap_dropped": 0,
+     "chapman_N": 447.0,
+     "chapman_N_bootstrap_95": [
+      274.98,
+      650.02
+     ],
+     "chapman_variance_seber": 0.0,
+     "estimable": true,
+     "f0_unseen_by_both": 0.0,
+     "leave_one_subject_out_max_change": 0.0022,
+     "m": 446,
+     "matched_patients": 36,
+     "n_A": 446,
+     "n_A_over_N": 0.9978,
+     "n_B": 447,
+     "n_B_over_N": 1.0,
+     "not_estimable_reasons": [],
+     "p_A": 0.9978,
+     "p_A_bootstrap_95": [
+      0.9913,
+      1.0
+     ],
+     "p_A_classifying_envelope_95": [
+      0.9876,
+      1.0
+     ],
+     "p_A_clopper_pearson_95": [
+      0.9876,
+      0.9999
+     ],
+     "p_B": 1.0,
+     "p_B_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_B_clopper_pearson_95": [
+      0.9918,
+      1.0
+     ],
+     "unmatched_A": 0,
+     "unmatched_B": 1,
+     "wording_class": "recorded nearly all"
+    },
+    "stratified_chapman_N": 976.01,
+    "surgical": {
+     "bootstrap_dropped": 0,
+     "chapman_N": 292.01,
+     "chapman_N_bootstrap_95": [
+      169.98,
+      437.08
+     ],
+     "chapman_variance_seber": 0.01,
+     "estimable": true,
+     "f0_unseen_by_both": 0.01,
+     "leave_one_subject_out_max_change": 0.0034,
+     "m": 287,
+     "matched_patients": 39,
+     "n_A": 288,
+     "n_A_over_N": 0.9863,
+     "n_B": 291,
+     "n_B_over_N": 0.9965,
+     "not_estimable_reasons": [],
+     "p_A": 0.9863,
+     "p_A_bootstrap_95": [
+      0.9713,
+      0.9968
+     ],
+     "p_A_classifying_envelope_95": [
+      0.9652,
+      0.9968
+     ],
+     "p_A_clopper_pearson_95": [
+      0.9652,
+      0.9962
+     ],
+     "p_B": 0.9965,
+     "p_B_bootstrap_95": [
+      0.9865,
+      1.0
+     ],
+     "p_B_clopper_pearson_95": [
+      0.9808,
+      0.9999
+     ],
+     "unmatched_A": 1,
+     "unmatched_B": 4,
+     "wording_class": "recorded nearly all"
+    }
+   }
+  },
+  "L3": {
+   "S1_w0": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 988.01,
+    "chapman_N_bootstrap_95": [
+     764.02,
+     1238.01
+    ],
+    "chapman_variance_seber": 0.01,
+    "estimable": true,
+    "f0_unseen_by_both": 0.01,
+    "leave_one_subject_out_max_change": 0.001,
+    "m": 980,
+    "matched_patients": 99,
+    "n_A": 981,
+    "n_A_over_N": 0.9929,
+    "n_B": 987,
+    "n_B_over_N": 0.999,
+    "not_estimable_reasons": [],
+    "p_A": 0.9929,
+    "p_A_bootstrap_95": [
+     0.9864,
+     0.9974
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9854,
+     0.9974
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9854,
+     0.9971
+    ],
+    "p_B": 0.999,
+    "p_B_bootstrap_95": [
+     0.9964,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9943,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 7,
+    "wording_class": "recorded nearly all"
+   },
+   "S1_w15": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 988.01,
+    "chapman_N_bootstrap_95": [
+     764.02,
+     1238.01
+    ],
+    "chapman_variance_seber": 0.01,
+    "estimable": true,
+    "f0_unseen_by_both": 0.01,
+    "leave_one_subject_out_max_change": 0.001,
+    "m": 980,
+    "matched_patients": 99,
+    "n_A": 981,
+    "n_A_over_N": 0.9929,
+    "n_B": 987,
+    "n_B_over_N": 0.999,
+    "not_estimable_reasons": [],
+    "p_A": 0.9929,
+    "p_A_bootstrap_95": [
+     0.9864,
+     0.9974
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9854,
+     0.9974
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9854,
+     0.9971
+    ],
+    "p_B": 0.999,
+    "p_B_bootstrap_95": [
+     0.9964,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9943,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 7,
+    "wording_class": "recorded nearly all"
+   },
+   "S1_w240": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 988.01,
+    "chapman_N_bootstrap_95": [
+     764.02,
+     1238.01
+    ],
+    "chapman_variance_seber": 0.01,
+    "estimable": true,
+    "f0_unseen_by_both": 0.01,
+    "leave_one_subject_out_max_change": 0.001,
+    "m": 980,
+    "matched_patients": 99,
+    "n_A": 981,
+    "n_A_over_N": 0.9929,
+    "n_B": 987,
+    "n_B_over_N": 0.999,
+    "not_estimable_reasons": [],
+    "p_A": 0.9929,
+    "p_A_bootstrap_95": [
+     0.9864,
+     0.9974
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9854,
+     0.9974
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9854,
+     0.9971
+    ],
+    "p_B": 0.999,
+    "p_B_bootstrap_95": [
+     0.9964,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9943,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 7,
+    "wording_class": "recorded nearly all"
+   },
+   "S2_interior": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 959.0,
+    "chapman_N_bootstrap_95": [
+     739.01,
+     1204.0
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.001,
+    "m": 954,
+    "matched_patients": 98,
+    "n_A": 955,
+    "n_A_over_N": 0.9958,
+    "n_B": 958,
+    "n_B_over_N": 0.999,
+    "not_estimable_reasons": [],
+    "p_A": 0.9958,
+    "p_A_bootstrap_95": [
+     0.9908,
+     0.9991
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9893,
+     0.9991
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9893,
+     0.9989
+    ],
+    "p_B": 0.999,
+    "p_B_bootstrap_95": [
+     0.9963,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9942,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 4,
+    "wording_class": "recorded nearly all"
+   },
+   "S3_valuenum_null_included": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 988.01,
+    "chapman_N_bootstrap_95": [
+     764.02,
+     1238.01
+    ],
+    "chapman_variance_seber": 0.01,
+    "estimable": true,
+    "f0_unseen_by_both": 0.01,
+    "leave_one_subject_out_max_change": 0.001,
+    "m": 980,
+    "matched_patients": 99,
+    "n_A": 981,
+    "n_A_over_N": 0.9929,
+    "n_B": 987,
+    "n_B_over_N": 0.999,
+    "not_estimable_reasons": [],
+    "p_A": 0.9929,
+    "p_A_bootstrap_95": [
+     0.9864,
+     0.9974
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9854,
+     0.9974
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9854,
+     0.9971
+    ],
+    "p_B": 0.999,
+    "p_B_bootstrap_95": [
+     0.9964,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9943,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 7,
+    "wording_class": "recorded nearly all"
+   },
+   "S5_all_stays": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 988.01,
+    "chapman_N_bootstrap_95": [
+     764.02,
+     1238.01
+    ],
+    "chapman_variance_seber": 0.01,
+    "estimable": true,
+    "f0_unseen_by_both": 0.01,
+    "leave_one_subject_out_max_change": 0.001,
+    "m": 980,
+    "matched_patients": 99,
+    "n_A": 981,
+    "n_A_over_N": 0.9929,
+    "n_B": 987,
+    "n_B_over_N": 0.999,
+    "not_estimable_reasons": [],
+    "p_A": 0.9929,
+    "p_A_bootstrap_95": [
+     0.9864,
+     0.9974
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9854,
+     0.9974
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9854,
+     0.9971
+    ],
+    "p_B": 0.999,
+    "p_B_bootstrap_95": [
+     0.9964,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9943,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 7,
+    "wording_class": "recorded nearly all"
+   },
+   "S7_stay_day": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 510.0,
+    "chapman_N_bootstrap_95": [
+     402.98,
+     636.0
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0019,
+    "m": 506,
+    "matched_patients": 99,
+    "n_A": 506,
+    "n_A_over_N": 0.9922,
+    "n_B": 510,
+    "n_B_over_N": 1.0,
+    "not_estimable_reasons": [],
+    "p_A": 0.9922,
+    "p_A_bootstrap_95": [
+     0.9825,
+     0.9983
+    ],
+    "p_A_classifying_envelope_95": [
+     0.98,
+     0.9983
+    ],
+    "p_A_clopper_pearson_95": [
+     0.98,
+     0.9979
+    ],
+    "p_B": 1.0,
+    "p_B_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9927,
+     1.0
+    ],
+    "unmatched_A": 0,
+    "unmatched_B": 4,
+    "wording_class": "recorded nearly all"
+   },
+   "S8_careunit": {
+    "cardiac": {
+     "bootstrap_dropped": 0,
+     "chapman_N": 236.0,
+     "chapman_N_bootstrap_95": [
+      141.0,
+      346.02
+     ],
+     "chapman_variance_seber": 0.0,
+     "estimable": true,
+     "f0_unseen_by_both": 0.0,
+     "leave_one_subject_out_max_change": 0.0042,
+     "m": 234,
+     "matched_patients": 35,
+     "n_A": 234,
+     "n_A_over_N": 0.9915,
+     "n_B": 236,
+     "n_B_over_N": 1.0,
+     "not_estimable_reasons": [],
+     "p_A": 0.9915,
+     "p_A_bootstrap_95": [
+      0.9756,
+      1.0
+     ],
+     "p_A_classifying_envelope_95": [
+      0.9697,
+      1.0
+     ],
+     "p_A_clopper_pearson_95": [
+      0.9697,
+      0.999
+     ],
+     "p_B": 1.0,
+     "p_B_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_B_clopper_pearson_95": [
+      0.9844,
+      1.0
+     ],
+     "unmatched_A": 0,
+     "unmatched_B": 2,
+     "wording_class": "recorded nearly all"
+    },
+    "medical": {
+     "bootstrap_dropped": 0,
+     "chapman_N": 447.0,
+     "chapman_N_bootstrap_95": [
+      272.0,
+      651.02
+     ],
+     "chapman_variance_seber": 0.0,
+     "estimable": true,
+     "f0_unseen_by_both": 0.0,
+     "leave_one_subject_out_max_change": 0.0022,
+     "m": 446,
+     "matched_patients": 36,
+     "n_A": 446,
+     "n_A_over_N": 0.9978,
+     "n_B": 447,
+     "n_B_over_N": 1.0,
+     "not_estimable_reasons": [],
+     "p_A": 0.9978,
+     "p_A_bootstrap_95": [
+      0.9913,
+      1.0
+     ],
+     "p_A_classifying_envelope_95": [
+      0.9876,
+      1.0
+     ],
+     "p_A_clopper_pearson_95": [
+      0.9876,
+      0.9999
+     ],
+     "p_B": 1.0,
+     "p_B_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_B_clopper_pearson_95": [
+      0.9918,
+      1.0
+     ],
+     "unmatched_A": 0,
+     "unmatched_B": 1,
+     "wording_class": "recorded nearly all"
+    },
+    "stratified_chapman_N": 975.01,
+    "surgical": {
+     "bootstrap_dropped": 0,
+     "chapman_N": 292.01,
+     "chapman_N_bootstrap_95": [
+      170.0,
+      437.08
+     ],
+     "chapman_variance_seber": 0.01,
+     "estimable": true,
+     "f0_unseen_by_both": 0.01,
+     "leave_one_subject_out_max_change": 0.0034,
+     "m": 287,
+     "matched_patients": 39,
+     "n_A": 288,
+     "n_A_over_N": 0.9863,
+     "n_B": 291,
+     "n_B_over_N": 0.9965,
+     "not_estimable_reasons": [],
+     "p_A": 0.9863,
+     "p_A_bootstrap_95": [
+      0.9712,
+      0.9968
+     ],
+     "p_A_classifying_envelope_95": [
+      0.9652,
+      0.9968
+     ],
+     "p_A_clopper_pearson_95": [
+      0.9652,
+      0.9962
+     ],
+     "p_B": 0.9965,
+     "p_B_bootstrap_95": [
+      0.9865,
+      1.0
+     ],
+     "p_B_clopper_pearson_95": [
+      0.9808,
+      0.9999
+     ],
+     "unmatched_A": 1,
+     "unmatched_B": 4,
+     "wording_class": "recorded nearly all"
+    }
+   }
+  },
+  "L4": {
+   "S1_w0": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 903.08,
+    "chapman_N_bootstrap_95": [
+     698.17,
+     1127.02
+    ],
+    "chapman_variance_seber": 0.09,
+    "estimable": true,
+    "f0_unseen_by_both": 0.08,
+    "leave_one_subject_out_max_change": 0.0012,
+    "m": 835,
+    "matched_patients": 96,
+    "n_A": 902,
+    "n_A_over_N": 0.9988,
+    "n_B": 836,
+    "n_B_over_N": 0.9257,
+    "not_estimable_reasons": [],
+    "p_A": 0.9988,
+    "p_A_bootstrap_95": [
+     0.9958,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9934,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9934,
+     1.0
+    ],
+    "p_B": 0.9257,
+    "p_B_bootstrap_95": [
+     0.8998,
+     0.9493
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9066,
+     0.942
+    ],
+    "unmatched_A": 67,
+    "unmatched_B": 1,
+    "wording_class": "recorded nearly all"
+   },
+   "S1_w15": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 903.08,
+    "chapman_N_bootstrap_95": [
+     698.17,
+     1127.02
+    ],
+    "chapman_variance_seber": 0.09,
+    "estimable": true,
+    "f0_unseen_by_both": 0.08,
+    "leave_one_subject_out_max_change": 0.0012,
+    "m": 835,
+    "matched_patients": 96,
+    "n_A": 902,
+    "n_A_over_N": 0.9988,
+    "n_B": 836,
+    "n_B_over_N": 0.9257,
+    "not_estimable_reasons": [],
+    "p_A": 0.9988,
+    "p_A_bootstrap_95": [
+     0.9958,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9934,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9934,
+     1.0
+    ],
+    "p_B": 0.9257,
+    "p_B_bootstrap_95": [
+     0.8998,
+     0.9493
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9066,
+     0.942
+    ],
+    "unmatched_A": 67,
+    "unmatched_B": 1,
+    "wording_class": "recorded nearly all"
+   },
+   "S1_w240": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 903.08,
+    "chapman_N_bootstrap_95": [
+     698.17,
+     1127.02
+    ],
+    "chapman_variance_seber": 0.09,
+    "estimable": true,
+    "f0_unseen_by_both": 0.08,
+    "leave_one_subject_out_max_change": 0.0012,
+    "m": 835,
+    "matched_patients": 96,
+    "n_A": 902,
+    "n_A_over_N": 0.9988,
+    "n_B": 836,
+    "n_B_over_N": 0.9257,
+    "not_estimable_reasons": [],
+    "p_A": 0.9988,
+    "p_A_bootstrap_95": [
+     0.9958,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9934,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9934,
+     1.0
+    ],
+    "p_B": 0.9257,
+    "p_B_bootstrap_95": [
+     0.8998,
+     0.9493
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9066,
+     0.942
+    ],
+    "unmatched_A": 67,
+    "unmatched_B": 1,
+    "wording_class": "recorded nearly all"
+   },
+   "S2_interior": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 860.0,
+    "chapman_N_bootstrap_95": [
+     660.98,
+     1081.0
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0,
+    "m": 805,
+    "matched_patients": 95,
+    "n_A": 860,
+    "n_A_over_N": 1.0,
+    "n_B": 805,
+    "n_B_over_N": 0.936,
+    "not_estimable_reasons": [],
+    "p_A": 1.0,
+    "p_A_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9954,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9954,
+     1.0
+    ],
+    "p_B": 0.936,
+    "p_B_bootstrap_95": [
+     0.9114,
+     0.9574
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9176,
+     0.9515
+    ],
+    "unmatched_A": 55,
+    "unmatched_B": 0,
+    "wording_class": "recorded nearly all"
+   },
+   "S3_valuenum_null_included": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 904.16,
+    "chapman_N_bootstrap_95": [
+     699.05,
+     1127.16
+    ],
+    "chapman_variance_seber": 0.17,
+    "estimable": true,
+    "f0_unseen_by_both": 0.16,
+    "leave_one_subject_out_max_change": 0.0012,
+    "m": 835,
+    "matched_patients": 96,
+    "n_A": 902,
+    "n_A_over_N": 0.9976,
+    "n_B": 837,
+    "n_B_over_N": 0.9257,
+    "not_estimable_reasons": [],
+    "p_A": 0.9976,
+    "p_A_bootstrap_95": [
+     0.994,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9914,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9914,
+     0.9997
+    ],
+    "p_B": 0.9257,
+    "p_B_bootstrap_95": [
+     0.8998,
+     0.9493
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9066,
+     0.942
+    ],
+    "unmatched_A": 67,
+    "unmatched_B": 2,
+    "wording_class": "recorded nearly all"
+   },
+   "S4_one_sided_additions": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 914.01,
+    "chapman_N_bootstrap_95": [
+     713.05,
+     1138.0
+    ],
+    "chapman_variance_seber": 0.01,
+    "estimable": true,
+    "f0_unseen_by_both": 0.01,
+    "leave_one_subject_out_max_change": 0.0054,
+    "m": 901,
+    "matched_patients": 96,
+    "n_A": 902,
+    "n_A_over_N": 0.9869,
+    "n_B": 913,
+    "n_B_over_N": 0.9989,
+    "not_estimable_reasons": [],
+    "note": "one-sided B additions: can only lower p_A",
+    "p_A": 0.9869,
+    "p_A_bootstrap_95": [
+     0.9699,
+     0.9974
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9699,
+     0.9974
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9772,
+     0.9932
+    ],
+    "p_B": 0.9989,
+    "p_B_bootstrap_95": [
+     0.9962,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9938,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 12,
+    "wording_class": "recorded nearly all"
+   },
+   "S5_all_stays": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 903.08,
+    "chapman_N_bootstrap_95": [
+     698.17,
+     1127.02
+    ],
+    "chapman_variance_seber": 0.09,
+    "estimable": true,
+    "f0_unseen_by_both": 0.08,
+    "leave_one_subject_out_max_change": 0.0012,
+    "m": 835,
+    "matched_patients": 96,
+    "n_A": 902,
+    "n_A_over_N": 0.9988,
+    "n_B": 836,
+    "n_B_over_N": 0.9257,
+    "not_estimable_reasons": [],
+    "p_A": 0.9988,
+    "p_A_bootstrap_95": [
+     0.9958,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9934,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9934,
+     1.0
+    ],
+    "p_B": 0.9257,
+    "p_B_bootstrap_95": [
+     0.8998,
+     0.9493
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9066,
+     0.942
+    ],
+    "unmatched_A": 67,
+    "unmatched_B": 1,
+    "wording_class": "recorded nearly all"
+   },
+   "S7_stay_day": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 492.0,
+    "chapman_N_bootstrap_95": [
+     384.0,
+     617.02
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0,
+    "m": 492,
+    "matched_patients": 96,
+    "n_A": 492,
+    "n_A_over_N": 1.0,
+    "n_B": 492,
+    "n_B_over_N": 1.0,
+    "not_estimable_reasons": [],
+    "p_A": 1.0,
+    "p_A_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9925,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9925,
+     1.0
+    ],
+    "p_B": 1.0,
+    "p_B_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9925,
+     1.0
+    ],
+    "unmatched_A": 0,
+    "unmatched_B": 0,
+    "wording_class": "recorded nearly all"
+   },
+   "S8_careunit": {
+    "cardiac": {
+     "bootstrap_dropped": 0,
+     "chapman_N": 237.0,
+     "chapman_N_bootstrap_95": [
+      156.0,
+      330.0
+     ],
+     "chapman_variance_seber": 0.0,
+     "estimable": true,
+     "f0_unseen_by_both": 0.0,
+     "leave_one_subject_out_max_change": 0.0,
+     "m": 198,
+     "matched_patients": 35,
+     "n_A": 237,
+     "n_A_over_N": 1.0,
+     "n_B": 198,
+     "n_B_over_N": 0.8354,
+     "not_estimable_reasons": [],
+     "p_A": 1.0,
+     "p_A_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_A_classifying_envelope_95": [
+      0.9815,
+      1.0
+     ],
+     "p_A_clopper_pearson_95": [
+      0.9815,
+      1.0
+     ],
+     "p_B": 0.8354,
+     "p_B_bootstrap_95": [
+      0.7576,
+      0.9007
+     ],
+     "p_B_clopper_pearson_95": [
+      0.782,
+      0.8803
+     ],
+     "unmatched_A": 39,
+     "unmatched_B": 0,
+     "wording_class": "recorded nearly all"
+    },
+    "medical": {
+     "bootstrap_dropped": 0,
+     "chapman_N": 414.0,
+     "chapman_N_bootstrap_95": [
+      248.97,
+      605.0
+     ],
+     "chapman_variance_seber": 0.0,
+     "estimable": true,
+     "f0_unseen_by_both": 0.0,
+     "leave_one_subject_out_max_change": 0.0,
+     "m": 393,
+     "matched_patients": 34,
+     "n_A": 414,
+     "n_A_over_N": 1.0,
+     "n_B": 393,
+     "n_B_over_N": 0.9493,
+     "not_estimable_reasons": [],
+     "p_A": 1.0,
+     "p_A_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_A_classifying_envelope_95": [
+      0.9907,
+      1.0
+     ],
+     "p_A_clopper_pearson_95": [
+      0.9907,
+      1.0
+     ],
+     "p_B": 0.9493,
+     "p_B_bootstrap_95": [
+      0.9066,
+      0.9805
+     ],
+     "p_B_clopper_pearson_95": [
+      0.9235,
+      0.9683
+     ],
+     "unmatched_A": 21,
+     "unmatched_B": 0,
+     "wording_class": "recorded nearly all"
+    },
+    "stratified_chapman_N": 891.03,
+    "surgical": {
+     "bootstrap_dropped": 0,
+     "chapman_N": 240.03,
+     "chapman_N_bootstrap_95": [
+      142.03,
+      353.0
+     ],
+     "chapman_variance_seber": 0.03,
+     "estimable": true,
+     "f0_unseen_by_both": 0.03,
+     "leave_one_subject_out_max_change": 0.0043,
+     "m": 232,
+     "matched_patients": 38,
+     "n_A": 239,
+     "n_A_over_N": 0.9957,
+     "n_B": 233,
+     "n_B_over_N": 0.9707,
+     "not_estimable_reasons": [],
+     "p_A": 0.9957,
+     "p_A_bootstrap_95": [
+      0.9844,
+      1.0
+     ],
+     "p_A_classifying_envelope_95": [
+      0.9763,
+      1.0
+     ],
+     "p_A_clopper_pearson_95": [
+      0.9763,
+      0.9999
+     ],
+     "p_B": 0.9707,
+     "p_B_bootstrap_95": [
+      0.9457,
+      0.9958
+     ],
+     "p_B_clopper_pearson_95": [
+      0.9406,
+      0.9881
+     ],
+     "unmatched_A": 7,
+     "unmatched_B": 1,
+     "wording_class": "recorded nearly all"
+    }
+   }
+  },
+  "L5": {
+   "S1_w0": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 922.01,
+    "chapman_N_bootstrap_95": [
+     717.96,
+     1155.06
+    ],
+    "chapman_variance_seber": 0.01,
+    "estimable": true,
+    "f0_unseen_by_both": 0.01,
+    "leave_one_subject_out_max_change": 0.0011,
+    "m": 914,
+    "matched_patients": 98,
+    "n_A": 915,
+    "n_A_over_N": 0.9924,
+    "n_B": 921,
+    "n_B_over_N": 0.9989,
+    "not_estimable_reasons": [],
+    "p_A": 0.9924,
+    "p_A_bootstrap_95": [
+     0.9856,
+     0.9972
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9844,
+     0.9972
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9844,
+     0.9969
+    ],
+    "p_B": 0.9989,
+    "p_B_bootstrap_95": [
+     0.9962,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9939,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 7,
+    "wording_class": "recorded nearly all"
+   },
+   "S1_w15": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 922.01,
+    "chapman_N_bootstrap_95": [
+     717.96,
+     1155.06
+    ],
+    "chapman_variance_seber": 0.01,
+    "estimable": true,
+    "f0_unseen_by_both": 0.01,
+    "leave_one_subject_out_max_change": 0.0011,
+    "m": 914,
+    "matched_patients": 98,
+    "n_A": 915,
+    "n_A_over_N": 0.9924,
+    "n_B": 921,
+    "n_B_over_N": 0.9989,
+    "not_estimable_reasons": [],
+    "p_A": 0.9924,
+    "p_A_bootstrap_95": [
+     0.9856,
+     0.9972
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9844,
+     0.9972
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9844,
+     0.9969
+    ],
+    "p_B": 0.9989,
+    "p_B_bootstrap_95": [
+     0.9962,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9939,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 7,
+    "wording_class": "recorded nearly all"
+   },
+   "S1_w240": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 922.01,
+    "chapman_N_bootstrap_95": [
+     717.96,
+     1155.06
+    ],
+    "chapman_variance_seber": 0.01,
+    "estimable": true,
+    "f0_unseen_by_both": 0.01,
+    "leave_one_subject_out_max_change": 0.0011,
+    "m": 914,
+    "matched_patients": 98,
+    "n_A": 915,
+    "n_A_over_N": 0.9924,
+    "n_B": 921,
+    "n_B_over_N": 0.9989,
+    "not_estimable_reasons": [],
+    "p_A": 0.9924,
+    "p_A_bootstrap_95": [
+     0.9856,
+     0.9972
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9844,
+     0.9972
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9844,
+     0.9969
+    ],
+    "p_B": 0.9989,
+    "p_B_bootstrap_95": [
+     0.9962,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9939,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 7,
+    "wording_class": "recorded nearly all"
+   },
+   "S2_interior": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 894.0,
+    "chapman_N_bootstrap_95": [
+     692.95,
+     1125.03
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0011,
+    "m": 889,
+    "matched_patients": 97,
+    "n_A": 890,
+    "n_A_over_N": 0.9955,
+    "n_B": 893,
+    "n_B_over_N": 0.9989,
+    "not_estimable_reasons": [],
+    "p_A": 0.9955,
+    "p_A_bootstrap_95": [
+     0.99,
+     0.999
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9886,
+     0.999
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9886,
+     0.9988
+    ],
+    "p_B": 0.9989,
+    "p_B_bootstrap_95": [
+     0.9961,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9938,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 4,
+    "wording_class": "recorded nearly all"
+   },
+   "S3_valuenum_null_included": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 922.01,
+    "chapman_N_bootstrap_95": [
+     717.96,
+     1155.06
+    ],
+    "chapman_variance_seber": 0.01,
+    "estimable": true,
+    "f0_unseen_by_both": 0.01,
+    "leave_one_subject_out_max_change": 0.0011,
+    "m": 914,
+    "matched_patients": 98,
+    "n_A": 915,
+    "n_A_over_N": 0.9924,
+    "n_B": 921,
+    "n_B_over_N": 0.9989,
+    "not_estimable_reasons": [],
+    "p_A": 0.9924,
+    "p_A_bootstrap_95": [
+     0.9856,
+     0.9972
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9844,
+     0.9972
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9844,
+     0.9969
+    ],
+    "p_B": 0.9989,
+    "p_B_bootstrap_95": [
+     0.9962,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9939,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 7,
+    "wording_class": "recorded nearly all"
+   },
+   "S5_all_stays": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 922.01,
+    "chapman_N_bootstrap_95": [
+     717.96,
+     1155.06
+    ],
+    "chapman_variance_seber": 0.01,
+    "estimable": true,
+    "f0_unseen_by_both": 0.01,
+    "leave_one_subject_out_max_change": 0.0011,
+    "m": 914,
+    "matched_patients": 98,
+    "n_A": 915,
+    "n_A_over_N": 0.9924,
+    "n_B": 921,
+    "n_B_over_N": 0.9989,
+    "not_estimable_reasons": [],
+    "p_A": 0.9924,
+    "p_A_bootstrap_95": [
+     0.9856,
+     0.9972
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9844,
+     0.9972
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9844,
+     0.9969
+    ],
+    "p_B": 0.9989,
+    "p_B_bootstrap_95": [
+     0.9962,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9939,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 7,
+    "wording_class": "recorded nearly all"
+   },
+   "S7_stay_day": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 507.0,
+    "chapman_N_bootstrap_95": [
+     400.0,
+     633.0
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.002,
+    "m": 503,
+    "matched_patients": 98,
+    "n_A": 503,
+    "n_A_over_N": 0.9921,
+    "n_B": 507,
+    "n_B_over_N": 1.0,
+    "not_estimable_reasons": [],
+    "p_A": 0.9921,
+    "p_A_bootstrap_95": [
+     0.9824,
+     0.9983
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9799,
+     0.9983
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9799,
+     0.9978
+    ],
+    "p_B": 1.0,
+    "p_B_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9927,
+     1.0
+    ],
+    "unmatched_A": 0,
+    "unmatched_B": 4,
+    "wording_class": "recorded nearly all"
+   },
+   "S8_careunit": {
+    "cardiac": {
+     "bootstrap_dropped": 0,
+     "chapman_N": 209.0,
+     "chapman_N_bootstrap_95": [
+      121.97,
+      310.02
+     ],
+     "chapman_variance_seber": 0.0,
+     "estimable": true,
+     "f0_unseen_by_both": 0.0,
+     "leave_one_subject_out_max_change": 0.0047,
+     "m": 207,
+     "matched_patients": 35,
+     "n_A": 207,
+     "n_A_over_N": 0.9904,
+     "n_B": 209,
+     "n_B_over_N": 1.0,
+     "not_estimable_reasons": [],
+     "p_A": 0.9904,
+     "p_A_bootstrap_95": [
+      0.9716,
+      1.0
+     ],
+     "p_A_classifying_envelope_95": [
+      0.9659,
+      1.0
+     ],
+     "p_A_clopper_pearson_95": [
+      0.9659,
+      0.9988
+     ],
+     "p_B": 1.0,
+     "p_B_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_B_clopper_pearson_95": [
+      0.9823,
+      1.0
+     ],
+     "unmatched_A": 0,
+     "unmatched_B": 2,
+     "wording_class": "recorded nearly all"
+    },
+    "medical": {
+     "bootstrap_dropped": 0,
+     "chapman_N": 418.0,
+     "chapman_N_bootstrap_95": [
+      260.95,
+      597.05
+     ],
+     "chapman_variance_seber": 0.0,
+     "estimable": true,
+     "f0_unseen_by_both": 0.0,
+     "leave_one_subject_out_max_change": 0.0024,
+     "m": 417,
+     "matched_patients": 36,
+     "n_A": 417,
+     "n_A_over_N": 0.9976,
+     "n_B": 418,
+     "n_B_over_N": 1.0,
+     "not_estimable_reasons": [],
+     "p_A": 0.9976,
+     "p_A_bootstrap_95": [
+      0.9909,
+      1.0
+     ],
+     "p_A_classifying_envelope_95": [
+      0.9867,
+      1.0
+     ],
+     "p_A_clopper_pearson_95": [
+      0.9867,
+      0.9999
+     ],
+     "p_B": 1.0,
+     "p_B_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_B_clopper_pearson_95": [
+      0.9912,
+      1.0
+     ],
+     "unmatched_A": 0,
+     "unmatched_B": 1,
+     "wording_class": "recorded nearly all"
+    },
+    "stratified_chapman_N": 909.01,
+    "surgical": {
+     "bootstrap_dropped": 0,
+     "chapman_N": 282.01,
+     "chapman_N_bootstrap_95": [
+      164.0,
+      423.0
+     ],
+     "chapman_variance_seber": 0.01,
+     "estimable": true,
+     "f0_unseen_by_both": 0.01,
+     "leave_one_subject_out_max_change": 0.0035,
+     "m": 277,
+     "matched_patients": 38,
+     "n_A": 278,
+     "n_A_over_N": 0.9858,
+     "n_B": 281,
+     "n_B_over_N": 0.9964,
+     "not_estimable_reasons": [],
+     "p_A": 0.9858,
+     "p_A_bootstrap_95": [
+      0.9703,
+      0.9967
+     ],
+     "p_A_classifying_envelope_95": [
+      0.964,
+      0.9967
+     ],
+     "p_A_clopper_pearson_95": [
+      0.964,
+      0.9961
+     ],
+     "p_B": 0.9964,
+     "p_B_bootstrap_95": [
+      0.986,
+      1.0
+     ],
+     "p_B_clopper_pearson_95": [
+      0.9801,
+      0.9999
+     ],
+     "unmatched_A": 1,
+     "unmatched_B": 4,
+     "wording_class": "recorded nearly all"
+    }
+   }
+  },
+  "L6": {
+   "S1_w0": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 846.0,
+    "chapman_N_bootstrap_95": [
+     648.0,
+     1064.03
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0012,
+    "m": 843,
+    "matched_patients": 95,
+    "n_A": 845,
+    "n_A_over_N": 0.9988,
+    "n_B": 844,
+    "n_B_over_N": 0.9976,
+    "not_estimable_reasons": [],
+    "p_A": 0.9988,
+    "p_A_bootstrap_95": [
+     0.9959,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9934,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9934,
+     1.0
+    ],
+    "p_B": 0.9976,
+    "p_B_bootstrap_95": [
+     0.9941,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9915,
+     0.9997
+    ],
+    "unmatched_A": 2,
+    "unmatched_B": 1,
+    "wording_class": "recorded nearly all"
+   },
+   "S1_w15": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 846.0,
+    "chapman_N_bootstrap_95": [
+     648.0,
+     1064.03
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0012,
+    "m": 843,
+    "matched_patients": 95,
+    "n_A": 845,
+    "n_A_over_N": 0.9988,
+    "n_B": 844,
+    "n_B_over_N": 0.9976,
+    "not_estimable_reasons": [],
+    "p_A": 0.9988,
+    "p_A_bootstrap_95": [
+     0.9959,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9934,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9934,
+     1.0
+    ],
+    "p_B": 0.9976,
+    "p_B_bootstrap_95": [
+     0.9941,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9915,
+     0.9997
+    ],
+    "unmatched_A": 2,
+    "unmatched_B": 1,
+    "wording_class": "recorded nearly all"
+   },
+   "S1_w240": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 846.0,
+    "chapman_N_bootstrap_95": [
+     648.0,
+     1064.03
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0012,
+    "m": 843,
+    "matched_patients": 95,
+    "n_A": 845,
+    "n_A_over_N": 0.9988,
+    "n_B": 844,
+    "n_B_over_N": 0.9976,
+    "not_estimable_reasons": [],
+    "p_A": 0.9988,
+    "p_A_bootstrap_95": [
+     0.9959,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9934,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9934,
+     1.0
+    ],
+    "p_B": 0.9976,
+    "p_B_bootstrap_95": [
+     0.9941,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9915,
+     0.9997
+    ],
+    "unmatched_A": 2,
+    "unmatched_B": 1,
+    "wording_class": "recorded nearly all"
+   },
+   "S2_interior": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 816.0,
+    "chapman_N_bootstrap_95": [
+     622.98,
+     1030.0
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0,
+    "m": 814,
+    "matched_patients": 94,
+    "n_A": 816,
+    "n_A_over_N": 1.0,
+    "n_B": 814,
+    "n_B_over_N": 0.9975,
+    "not_estimable_reasons": [],
+    "p_A": 1.0,
+    "p_A_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9955,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9955,
+     1.0
+    ],
+    "p_B": 0.9975,
+    "p_B_bootstrap_95": [
+     0.9939,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9912,
+     0.9997
+    ],
+    "unmatched_A": 2,
+    "unmatched_B": 0,
+    "wording_class": "recorded nearly all"
+   },
+   "S3_valuenum_null_included": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 847.0,
+    "chapman_N_bootstrap_95": [
+     649.98,
+     1064.05
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0012,
+    "m": 844,
+    "matched_patients": 95,
+    "n_A": 845,
+    "n_A_over_N": 0.9976,
+    "n_B": 846,
+    "n_B_over_N": 0.9988,
+    "not_estimable_reasons": [],
+    "p_A": 0.9976,
+    "p_A_bootstrap_95": [
+     0.9936,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9915,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9915,
+     0.9997
+    ],
+    "p_B": 0.9988,
+    "p_B_bootstrap_95": [
+     0.9959,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9934,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 2,
+    "wording_class": "recorded nearly all"
+   },
+   "S5_all_stays": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 846.0,
+    "chapman_N_bootstrap_95": [
+     648.0,
+     1064.03
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0012,
+    "m": 843,
+    "matched_patients": 95,
+    "n_A": 845,
+    "n_A_over_N": 0.9988,
+    "n_B": 844,
+    "n_B_over_N": 0.9976,
+    "not_estimable_reasons": [],
+    "p_A": 0.9988,
+    "p_A_bootstrap_95": [
+     0.9959,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9934,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9934,
+     1.0
+    ],
+    "p_B": 0.9976,
+    "p_B_bootstrap_95": [
+     0.9941,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9915,
+     0.9997
+    ],
+    "unmatched_A": 2,
+    "unmatched_B": 1,
+    "wording_class": "recorded nearly all"
+   },
+   "S7_stay_day": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 489.0,
+    "chapman_N_bootstrap_95": [
+     381.0,
+     615.0
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0,
+    "m": 489,
+    "matched_patients": 95,
+    "n_A": 489,
+    "n_A_over_N": 1.0,
+    "n_B": 489,
+    "n_B_over_N": 1.0,
+    "not_estimable_reasons": [],
+    "p_A": 1.0,
+    "p_A_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9925,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9925,
+     1.0
+    ],
+    "p_B": 1.0,
+    "p_B_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9925,
+     1.0
+    ],
+    "unmatched_A": 0,
+    "unmatched_B": 0,
+    "wording_class": "recorded nearly all"
+   },
+   "S8_careunit": {
+    "cardiac": {
+     "bootstrap_dropped": 0,
+     "chapman_N": 201.0,
+     "chapman_N_bootstrap_95": [
+      128.0,
+      289.0
+     ],
+     "chapman_variance_seber": 0.0,
+     "estimable": true,
+     "f0_unseen_by_both": 0.0,
+     "leave_one_subject_out_max_change": 0.0,
+     "m": 201,
+     "matched_patients": 35,
+     "n_A": 201,
+     "n_A_over_N": 1.0,
+     "n_B": 201,
+     "n_B_over_N": 1.0,
+     "not_estimable_reasons": [],
+     "p_A": 1.0,
+     "p_A_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_A_classifying_envelope_95": [
+      0.9818,
+      1.0
+     ],
+     "p_A_clopper_pearson_95": [
+      0.9818,
+      1.0
+     ],
+     "p_B": 1.0,
+     "p_B_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_B_clopper_pearson_95": [
+      0.9818,
+      1.0
+     ],
+     "unmatched_A": 0,
+     "unmatched_B": 0,
+     "wording_class": "recorded nearly all"
+    },
+    "medical": {
+     "bootstrap_dropped": 0,
+     "chapman_N": 399.0,
+     "chapman_N_bootstrap_95": [
+      237.0,
+      588.05
+     ],
+     "chapman_variance_seber": 0.0,
+     "estimable": true,
+     "f0_unseen_by_both": 0.0,
+     "leave_one_subject_out_max_change": 0.0,
+     "m": 398,
+     "matched_patients": 34,
+     "n_A": 399,
+     "n_A_over_N": 1.0,
+     "n_B": 398,
+     "n_B_over_N": 0.9975,
+     "not_estimable_reasons": [],
+     "p_A": 1.0,
+     "p_A_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_A_classifying_envelope_95": [
+      0.9908,
+      1.0
+     ],
+     "p_A_clopper_pearson_95": [
+      0.9908,
+      1.0
+     ],
+     "p_B": 0.9975,
+     "p_B_bootstrap_95": [
+      0.9923,
+      1.0
+     ],
+     "p_B_clopper_pearson_95": [
+      0.9861,
+      0.9999
+     ],
+     "unmatched_A": 1,
+     "unmatched_B": 0,
+     "wording_class": "recorded nearly all"
+    },
+    "stratified_chapman_N": 834.0,
+    "surgical": {
+     "bootstrap_dropped": 0,
+     "chapman_N": 234.0,
+     "chapman_N_bootstrap_95": [
+      138.98,
+      340.02
+     ],
+     "chapman_variance_seber": 0.0,
+     "estimable": true,
+     "f0_unseen_by_both": 0.0,
+     "leave_one_subject_out_max_change": 0.0043,
+     "m": 232,
+     "matched_patients": 37,
+     "n_A": 233,
+     "n_A_over_N": 0.9957,
+     "n_B": 233,
+     "n_B_over_N": 0.9957,
+     "not_estimable_reasons": [],
+     "p_A": 0.9957,
+     "p_A_bootstrap_95": [
+      0.9844,
+      1.0
+     ],
+     "p_A_classifying_envelope_95": [
+      0.9763,
+      1.0
+     ],
+     "p_A_clopper_pearson_95": [
+      0.9763,
+      0.9999
+     ],
+     "p_B": 0.9957,
+     "p_B_bootstrap_95": [
+      0.9844,
+      1.0
+     ],
+     "p_B_clopper_pearson_95": [
+      0.9763,
+      0.9999
+     ],
+     "unmatched_A": 1,
+     "unmatched_B": 1,
+     "wording_class": "recorded nearly all"
+    }
+   }
+  },
+  "L7": {
+   "S1_w0": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 825.0,
+    "chapman_N_bootstrap_95": [
+     634.0,
+     1031.03
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0012,
+    "m": 823,
+    "matched_patients": 96,
+    "n_A": 824,
+    "n_A_over_N": 0.9988,
+    "n_B": 824,
+    "n_B_over_N": 0.9988,
+    "not_estimable_reasons": [],
+    "p_A": 0.9988,
+    "p_A_bootstrap_95": [
+     0.9958,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9933,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9933,
+     1.0
+    ],
+    "p_B": 0.9988,
+    "p_B_bootstrap_95": [
+     0.9958,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9933,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 1,
+    "wording_class": "recorded nearly all"
+   },
+   "S1_w15": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 825.0,
+    "chapman_N_bootstrap_95": [
+     634.0,
+     1031.03
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0012,
+    "m": 823,
+    "matched_patients": 96,
+    "n_A": 824,
+    "n_A_over_N": 0.9988,
+    "n_B": 824,
+    "n_B_over_N": 0.9988,
+    "not_estimable_reasons": [],
+    "p_A": 0.9988,
+    "p_A_bootstrap_95": [
+     0.9958,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9933,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9933,
+     1.0
+    ],
+    "p_B": 0.9988,
+    "p_B_bootstrap_95": [
+     0.9958,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9933,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 1,
+    "wording_class": "recorded nearly all"
+   },
+   "S1_w240": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 825.0,
+    "chapman_N_bootstrap_95": [
+     634.0,
+     1031.03
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0012,
+    "m": 823,
+    "matched_patients": 96,
+    "n_A": 824,
+    "n_A_over_N": 0.9988,
+    "n_B": 824,
+    "n_B_over_N": 0.9988,
+    "not_estimable_reasons": [],
+    "p_A": 0.9988,
+    "p_A_bootstrap_95": [
+     0.9958,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9933,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9933,
+     1.0
+    ],
+    "p_B": 0.9988,
+    "p_B_bootstrap_95": [
+     0.9958,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9933,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 1,
+    "wording_class": "recorded nearly all"
+   },
+   "S2_interior": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 795.0,
+    "chapman_N_bootstrap_95": [
+     608.98,
+     996.02
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0,
+    "m": 794,
+    "matched_patients": 95,
+    "n_A": 795,
+    "n_A_over_N": 1.0,
+    "n_B": 794,
+    "n_B_over_N": 0.9987,
+    "not_estimable_reasons": [],
+    "p_A": 1.0,
+    "p_A_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9954,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9954,
+     1.0
+    ],
+    "p_B": 0.9987,
+    "p_B_bootstrap_95": [
+     0.9957,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.993,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 0,
+    "wording_class": "recorded nearly all"
+   },
+   "S3_valuenum_null_included": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 825.0,
+    "chapman_N_bootstrap_95": [
+     634.0,
+     1031.03
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0012,
+    "m": 823,
+    "matched_patients": 96,
+    "n_A": 824,
+    "n_A_over_N": 0.9988,
+    "n_B": 824,
+    "n_B_over_N": 0.9988,
+    "not_estimable_reasons": [],
+    "p_A": 0.9988,
+    "p_A_bootstrap_95": [
+     0.9958,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9933,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9933,
+     1.0
+    ],
+    "p_B": 0.9988,
+    "p_B_bootstrap_95": [
+     0.9958,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9933,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 1,
+    "wording_class": "recorded nearly all"
+   },
+   "S4_one_sided_additions": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 825.0,
+    "chapman_N_bootstrap_95": [
+     634.0,
+     1031.03
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0012,
+    "m": 823,
+    "matched_patients": 96,
+    "n_A": 824,
+    "n_A_over_N": 0.9988,
+    "n_B": 824,
+    "n_B_over_N": 0.9988,
+    "not_estimable_reasons": [],
+    "note": "one-sided B additions: can only lower p_A",
+    "p_A": 0.9988,
+    "p_A_bootstrap_95": [
+     0.9958,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9933,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9933,
+     1.0
+    ],
+    "p_B": 0.9988,
+    "p_B_bootstrap_95": [
+     0.9958,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9933,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 1,
+    "wording_class": "recorded nearly all"
+   },
+   "S5_all_stays": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 825.0,
+    "chapman_N_bootstrap_95": [
+     634.0,
+     1031.03
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0012,
+    "m": 823,
+    "matched_patients": 96,
+    "n_A": 824,
+    "n_A_over_N": 0.9988,
+    "n_B": 824,
+    "n_B_over_N": 0.9988,
+    "not_estimable_reasons": [],
+    "p_A": 0.9988,
+    "p_A_bootstrap_95": [
+     0.9958,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9933,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9933,
+     1.0
+    ],
+    "p_B": 0.9988,
+    "p_B_bootstrap_95": [
+     0.9958,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9933,
+     1.0
+    ],
+    "unmatched_A": 1,
+    "unmatched_B": 1,
+    "wording_class": "recorded nearly all"
+   },
+   "S7_stay_day": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 490.0,
+    "chapman_N_bootstrap_95": [
+     382.98,
+     615.0
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0,
+    "m": 490,
+    "matched_patients": 96,
+    "n_A": 490,
+    "n_A_over_N": 1.0,
+    "n_B": 490,
+    "n_B_over_N": 1.0,
+    "not_estimable_reasons": [],
+    "p_A": 1.0,
+    "p_A_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9925,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9925,
+     1.0
+    ],
+    "p_B": 1.0,
+    "p_B_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9925,
+     1.0
+    ],
+    "unmatched_A": 0,
+    "unmatched_B": 0,
+    "wording_class": "recorded nearly all"
+   },
+   "S8_careunit": {
+    "cardiac": {
+     "bootstrap_dropped": 0,
+     "chapman_N": 195.0,
+     "chapman_N_bootstrap_95": [
+      124.0,
+      281.0
+     ],
+     "chapman_variance_seber": 0.0,
+     "estimable": true,
+     "f0_unseen_by_both": 0.0,
+     "leave_one_subject_out_max_change": 0.0,
+     "m": 195,
+     "matched_patients": 35,
+     "n_A": 195,
+     "n_A_over_N": 1.0,
+     "n_B": 195,
+     "n_B_over_N": 1.0,
+     "not_estimable_reasons": [],
+     "p_A": 1.0,
+     "p_A_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_A_classifying_envelope_95": [
+      0.9813,
+      1.0
+     ],
+     "p_A_clopper_pearson_95": [
+      0.9813,
+      1.0
+     ],
+     "p_B": 1.0,
+     "p_B_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_B_clopper_pearson_95": [
+      0.9813,
+      1.0
+     ],
+     "unmatched_A": 0,
+     "unmatched_B": 0,
+     "wording_class": "recorded nearly all"
+    },
+    "medical": {
+     "bootstrap_dropped": 0,
+     "chapman_N": 384.0,
+     "chapman_N_bootstrap_95": [
+      229.0,
+      566.02
+     ],
+     "chapman_variance_seber": 0.0,
+     "estimable": true,
+     "f0_unseen_by_both": 0.0,
+     "leave_one_subject_out_max_change": 0.0,
+     "m": 384,
+     "matched_patients": 34,
+     "n_A": 384,
+     "n_A_over_N": 1.0,
+     "n_B": 384,
+     "n_B_over_N": 1.0,
+     "not_estimable_reasons": [],
+     "p_A": 1.0,
+     "p_A_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_A_classifying_envelope_95": [
+      0.9904,
+      1.0
+     ],
+     "p_A_clopper_pearson_95": [
+      0.9904,
+      1.0
+     ],
+     "p_B": 1.0,
+     "p_B_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_B_clopper_pearson_95": [
+      0.9904,
+      1.0
+     ],
+     "unmatched_A": 0,
+     "unmatched_B": 0,
+     "wording_class": "recorded nearly all"
+    },
+    "stratified_chapman_N": 813.0,
+    "surgical": {
+     "bootstrap_dropped": 0,
+     "chapman_N": 234.0,
+     "chapman_N_bootstrap_95": [
+      139.01,
+      339.03
+     ],
+     "chapman_variance_seber": 0.0,
+     "estimable": true,
+     "f0_unseen_by_both": 0.0,
+     "leave_one_subject_out_max_change": 0.0043,
+     "m": 232,
+     "matched_patients": 38,
+     "n_A": 233,
+     "n_A_over_N": 0.9957,
+     "n_B": 233,
+     "n_B_over_N": 0.9957,
+     "not_estimable_reasons": [],
+     "p_A": 0.9957,
+     "p_A_bootstrap_95": [
+      0.9844,
+      1.0
+     ],
+     "p_A_classifying_envelope_95": [
+      0.9763,
+      1.0
+     ],
+     "p_A_clopper_pearson_95": [
+      0.9763,
+      0.9999
+     ],
+     "p_B": 0.9957,
+     "p_B_bootstrap_95": [
+      0.9844,
+      1.0
+     ],
+     "p_B_clopper_pearson_95": [
+      0.9763,
+      0.9999
+     ],
+     "unmatched_A": 1,
+     "unmatched_B": 1,
+     "wording_class": "recorded nearly all"
+    }
+   }
+  },
+  "L8": {
+   "S1_w0": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 523.0,
+    "chapman_N_bootstrap_95": [
+     377.98,
+     684.02
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0019,
+    "m": 522,
+    "matched_patients": 69,
+    "n_A": 522,
+    "n_A_over_N": 0.9981,
+    "n_B": 523,
+    "n_B_over_N": 1.0,
+    "not_estimable_reasons": [],
+    "p_A": 0.9981,
+    "p_A_bootstrap_95": [
+     0.9932,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9894,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9894,
+     1.0
+    ],
+    "p_B": 1.0,
+    "p_B_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.993,
+     1.0
+    ],
+    "unmatched_A": 0,
+    "unmatched_B": 1,
+    "wording_class": "recorded nearly all"
+   },
+   "S1_w15": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 523.0,
+    "chapman_N_bootstrap_95": [
+     377.98,
+     684.02
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0019,
+    "m": 522,
+    "matched_patients": 69,
+    "n_A": 522,
+    "n_A_over_N": 0.9981,
+    "n_B": 523,
+    "n_B_over_N": 1.0,
+    "not_estimable_reasons": [],
+    "p_A": 0.9981,
+    "p_A_bootstrap_95": [
+     0.9932,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9894,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9894,
+     1.0
+    ],
+    "p_B": 1.0,
+    "p_B_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.993,
+     1.0
+    ],
+    "unmatched_A": 0,
+    "unmatched_B": 1,
+    "wording_class": "recorded nearly all"
+   },
+   "S1_w240": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 523.0,
+    "chapman_N_bootstrap_95": [
+     377.98,
+     684.02
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0019,
+    "m": 522,
+    "matched_patients": 69,
+    "n_A": 522,
+    "n_A_over_N": 0.9981,
+    "n_B": 523,
+    "n_B_over_N": 1.0,
+    "not_estimable_reasons": [],
+    "p_A": 0.9981,
+    "p_A_bootstrap_95": [
+     0.9932,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9894,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9894,
+     1.0
+    ],
+    "p_B": 1.0,
+    "p_B_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.993,
+     1.0
+    ],
+    "unmatched_A": 0,
+    "unmatched_B": 1,
+    "wording_class": "recorded nearly all"
+   },
+   "S2_interior": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 497.0,
+    "chapman_N_bootstrap_95": [
+     355.0,
+     654.0
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0,
+    "m": 497,
+    "matched_patients": 65,
+    "n_A": 497,
+    "n_A_over_N": 1.0,
+    "n_B": 497,
+    "n_B_over_N": 1.0,
+    "not_estimable_reasons": [],
+    "p_A": 1.0,
+    "p_A_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9926,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9926,
+     1.0
+    ],
+    "p_B": 1.0,
+    "p_B_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9926,
+     1.0
+    ],
+    "unmatched_A": 0,
+    "unmatched_B": 0,
+    "wording_class": "recorded nearly all"
+   },
+   "S3_valuenum_null_included": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 523.0,
+    "chapman_N_bootstrap_95": [
+     377.98,
+     684.02
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0019,
+    "m": 522,
+    "matched_patients": 69,
+    "n_A": 522,
+    "n_A_over_N": 0.9981,
+    "n_B": 523,
+    "n_B_over_N": 1.0,
+    "not_estimable_reasons": [],
+    "p_A": 0.9981,
+    "p_A_bootstrap_95": [
+     0.9932,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9894,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9894,
+     1.0
+    ],
+    "p_B": 1.0,
+    "p_B_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.993,
+     1.0
+    ],
+    "unmatched_A": 0,
+    "unmatched_B": 1,
+    "wording_class": "recorded nearly all"
+   },
+   "S5_all_stays": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 523.0,
+    "chapman_N_bootstrap_95": [
+     377.98,
+     684.02
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0019,
+    "m": 522,
+    "matched_patients": 69,
+    "n_A": 522,
+    "n_A_over_N": 0.9981,
+    "n_B": 523,
+    "n_B_over_N": 1.0,
+    "not_estimable_reasons": [],
+    "p_A": 0.9981,
+    "p_A_bootstrap_95": [
+     0.9932,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9894,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9894,
+     1.0
+    ],
+    "p_B": 1.0,
+    "p_B_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.993,
+     1.0
+    ],
+    "unmatched_A": 0,
+    "unmatched_B": 1,
+    "wording_class": "recorded nearly all"
+   },
+   "S7_stay_day": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 221.0,
+    "chapman_N_bootstrap_95": [
+     163.0,
+     287.0
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0045,
+    "m": 220,
+    "matched_patients": 69,
+    "n_A": 220,
+    "n_A_over_N": 0.9955,
+    "n_B": 221,
+    "n_B_over_N": 1.0,
+    "not_estimable_reasons": [],
+    "p_A": 0.9955,
+    "p_A_bootstrap_95": [
+     0.9841,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.975,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.975,
+     0.9999
+    ],
+    "p_B": 1.0,
+    "p_B_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9834,
+     1.0
+    ],
+    "unmatched_A": 0,
+    "unmatched_B": 1,
+    "wording_class": "recorded nearly all"
+   },
+   "S8_careunit": {
+    "cardiac": {
+     "bootstrap_dropped": 0,
+     "chapman_N": 152.0,
+     "chapman_N_bootstrap_95": [
+      83.0,
+      234.0
+     ],
+     "chapman_variance_seber": 0.0,
+     "estimable": true,
+     "f0_unseen_by_both": 0.0,
+     "leave_one_subject_out_max_change": 0.0,
+     "m": 152,
+     "matched_patients": 29,
+     "n_A": 152,
+     "n_A_over_N": 1.0,
+     "n_B": 152,
+     "n_B_over_N": 1.0,
+     "not_estimable_reasons": [],
+     "p_A": 1.0,
+     "p_A_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_A_classifying_envelope_95": [
+      0.976,
+      1.0
+     ],
+     "p_A_clopper_pearson_95": [
+      0.976,
+      1.0
+     ],
+     "p_B": 1.0,
+     "p_B_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_B_clopper_pearson_95": [
+      0.976,
+      1.0
+     ],
+     "unmatched_A": 0,
+     "unmatched_B": 0,
+     "wording_class": "recorded nearly all"
+    },
+    "medical": {
+     "bootstrap_dropped": 0,
+     "chapman_N": 256.0,
+     "chapman_N_bootstrap_95": [
+      142.97,
+      393.0
+     ],
+     "chapman_variance_seber": 0.0,
+     "estimable": true,
+     "f0_unseen_by_both": 0.0,
+     "leave_one_subject_out_max_change": 0.0039,
+     "m": 255,
+     "matched_patients": 25,
+     "n_A": 255,
+     "n_A_over_N": 0.9961,
+     "n_B": 256,
+     "n_B_over_N": 1.0,
+     "not_estimable_reasons": [],
+     "p_A": 0.9961,
+     "p_A_bootstrap_95": [
+      0.9858,
+      1.0
+     ],
+     "p_A_classifying_envelope_95": [
+      0.9784,
+      1.0
+     ],
+     "p_A_clopper_pearson_95": [
+      0.9784,
+      0.9999
+     ],
+     "p_B": 1.0,
+     "p_B_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_B_clopper_pearson_95": [
+      0.9856,
+      1.0
+     ],
+     "unmatched_A": 0,
+     "unmatched_B": 1,
+     "wording_class": "recorded nearly all"
+    },
+    "stratified_chapman_N": 521.0,
+    "surgical": {
+     "bootstrap_dropped": 0,
+     "chapman_N": 113.0,
+     "chapman_N_bootstrap_95": [
+      51.0,
+      189.0
+     ],
+     "chapman_variance_seber": 0.0,
+     "estimable": true,
+     "f0_unseen_by_both": 0.0,
+     "leave_one_subject_out_max_change": 0.0,
+     "m": 113,
+     "matched_patients": 24,
+     "n_A": 113,
+     "n_A_over_N": 1.0,
+     "n_B": 113,
+     "n_B_over_N": 1.0,
+     "not_estimable_reasons": [],
+     "p_A": 1.0,
+     "p_A_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_A_classifying_envelope_95": [
+      0.9679,
+      1.0
+     ],
+     "p_A_clopper_pearson_95": [
+      0.9679,
+      1.0
+     ],
+     "p_B": 1.0,
+     "p_B_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_B_clopper_pearson_95": [
+      0.9679,
+      1.0
+     ],
+     "unmatched_A": 0,
+     "unmatched_B": 0,
+     "wording_class": "recorded nearly all"
+    }
+   }
+  },
+  "L9": {
+   "S1_w0": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 199.0,
+    "chapman_N_bootstrap_95": [
+     139.0,
+     263.0
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.005,
+    "m": 198,
+    "matched_patients": 42,
+    "n_A": 198,
+    "n_A_over_N": 0.995,
+    "n_B": 199,
+    "n_B_over_N": 1.0,
+    "not_estimable_reasons": [],
+    "p_A": 0.995,
+    "p_A_bootstrap_95": [
+     0.9817,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9723,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9723,
+     0.9999
+    ],
+    "p_B": 1.0,
+    "p_B_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9815,
+     1.0
+    ],
+    "unmatched_A": 0,
+    "unmatched_B": 1,
+    "wording_class": "recorded nearly all"
+   },
+   "S1_w15": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 199.0,
+    "chapman_N_bootstrap_95": [
+     139.0,
+     263.0
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.005,
+    "m": 198,
+    "matched_patients": 42,
+    "n_A": 198,
+    "n_A_over_N": 0.995,
+    "n_B": 199,
+    "n_B_over_N": 1.0,
+    "not_estimable_reasons": [],
+    "p_A": 0.995,
+    "p_A_bootstrap_95": [
+     0.9817,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9723,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9723,
+     0.9999
+    ],
+    "p_B": 1.0,
+    "p_B_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9815,
+     1.0
+    ],
+    "unmatched_A": 0,
+    "unmatched_B": 1,
+    "wording_class": "recorded nearly all"
+   },
+   "S1_w240": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 199.0,
+    "chapman_N_bootstrap_95": [
+     139.0,
+     263.0
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.005,
+    "m": 198,
+    "matched_patients": 42,
+    "n_A": 198,
+    "n_A_over_N": 0.995,
+    "n_B": 199,
+    "n_B_over_N": 1.0,
+    "not_estimable_reasons": [],
+    "p_A": 0.995,
+    "p_A_bootstrap_95": [
+     0.9817,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9723,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9723,
+     0.9999
+    ],
+    "p_B": 1.0,
+    "p_B_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9815,
+     1.0
+    ],
+    "unmatched_A": 0,
+    "unmatched_B": 1,
+    "wording_class": "recorded nearly all"
+   },
+   "S2_interior": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 178.0,
+    "chapman_N_bootstrap_95": [
+     120.0,
+     238.0
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0,
+    "m": 178,
+    "matched_patients": 41,
+    "n_A": 178,
+    "n_A_over_N": 1.0,
+    "n_B": 178,
+    "n_B_over_N": 1.0,
+    "not_estimable_reasons": [],
+    "p_A": 1.0,
+    "p_A_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9795,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9795,
+     1.0
+    ],
+    "p_B": 1.0,
+    "p_B_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9795,
+     1.0
+    ],
+    "unmatched_A": 0,
+    "unmatched_B": 0,
+    "wording_class": "recorded nearly all"
+   },
+   "S3_valuenum_null_included": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 199.0,
+    "chapman_N_bootstrap_95": [
+     139.0,
+     263.0
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.005,
+    "m": 198,
+    "matched_patients": 42,
+    "n_A": 198,
+    "n_A_over_N": 0.995,
+    "n_B": 199,
+    "n_B_over_N": 1.0,
+    "not_estimable_reasons": [],
+    "p_A": 0.995,
+    "p_A_bootstrap_95": [
+     0.9817,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9723,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9723,
+     0.9999
+    ],
+    "p_B": 1.0,
+    "p_B_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9815,
+     1.0
+    ],
+    "unmatched_A": 0,
+    "unmatched_B": 1,
+    "wording_class": "recorded nearly all"
+   },
+   "S5_all_stays": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 199.0,
+    "chapman_N_bootstrap_95": [
+     139.0,
+     263.0
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.005,
+    "m": 198,
+    "matched_patients": 42,
+    "n_A": 198,
+    "n_A_over_N": 0.995,
+    "n_B": 199,
+    "n_B_over_N": 1.0,
+    "not_estimable_reasons": [],
+    "p_A": 0.995,
+    "p_A_bootstrap_95": [
+     0.9817,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9723,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9723,
+     0.9999
+    ],
+    "p_B": 1.0,
+    "p_B_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9815,
+     1.0
+    ],
+    "unmatched_A": 0,
+    "unmatched_B": 1,
+    "wording_class": "recorded nearly all"
+   },
+   "S7_stay_day": {
+    "bootstrap_dropped": 0,
+    "chapman_N": 81.0,
+    "chapman_N_bootstrap_95": [
+     56.0,
+     109.0
+    ],
+    "chapman_variance_seber": 0.0,
+    "estimable": true,
+    "f0_unseen_by_both": 0.0,
+    "leave_one_subject_out_max_change": 0.0123,
+    "m": 80,
+    "matched_patients": 42,
+    "n_A": 80,
+    "n_A_over_N": 0.9877,
+    "n_B": 81,
+    "n_B_over_N": 1.0,
+    "not_estimable_reasons": [],
+    "p_A": 0.9877,
+    "p_A_bootstrap_95": [
+     0.9559,
+     1.0
+    ],
+    "p_A_classifying_envelope_95": [
+     0.9331,
+     1.0
+    ],
+    "p_A_clopper_pearson_95": [
+     0.9331,
+     0.9997
+    ],
+    "p_B": 1.0,
+    "p_B_bootstrap_95": [
+     1.0,
+     1.0
+    ],
+    "p_B_clopper_pearson_95": [
+     0.9549,
+     1.0
+    ],
+    "unmatched_A": 0,
+    "unmatched_B": 1,
+    "wording_class": "inconclusive at this sample size"
+   },
+   "S8_careunit": {
+    "cardiac": {
+     "bootstrap_dropped": 0,
+     "chapman_N": 127.0,
+     "chapman_N_bootstrap_95": [
+      78.0,
+      179.0
+     ],
+     "chapman_variance_seber": 0.0,
+     "estimable": true,
+     "f0_unseen_by_both": 0.0,
+     "leave_one_subject_out_max_change": 0.0,
+     "m": 127,
+     "matched_patients": 25,
+     "n_A": 127,
+     "n_A_over_N": 1.0,
+     "n_B": 127,
+     "n_B_over_N": 1.0,
+     "not_estimable_reasons": [],
+     "p_A": 1.0,
+     "p_A_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_A_classifying_envelope_95": [
+      0.9714,
+      1.0
+     ],
+     "p_A_clopper_pearson_95": [
+      0.9714,
+      1.0
+     ],
+     "p_B": 1.0,
+     "p_B_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_B_clopper_pearson_95": [
+      0.9714,
+      1.0
+     ],
+     "unmatched_A": 0,
+     "unmatched_B": 0,
+     "wording_class": "recorded nearly all"
+    },
+    "medical": {
+     "bootstrap_dropped": 0,
+     "chapman_N": 52.0,
+     "chapman_N_bootstrap_95": [
+      19.0,
+      100.0
+     ],
+     "chapman_variance_seber": 0.0,
+     "estimable": true,
+     "f0_unseen_by_both": 0.0,
+     "leave_one_subject_out_max_change": 0.0192,
+     "m": 51,
+     "matched_patients": 14,
+     "n_A": 51,
+     "n_A_over_N": 0.9808,
+     "n_B": 52,
+     "n_B_over_N": 1.0,
+     "not_estimable_reasons": [],
+     "p_A": 0.9808,
+     "p_A_bootstrap_95": [
+      0.9167,
+      1.0
+     ],
+     "p_A_classifying_envelope_95": [
+      0.8974,
+      1.0
+     ],
+     "p_A_clopper_pearson_95": [
+      0.8974,
+      0.9995
+     ],
+     "p_B": 1.0,
+     "p_B_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_B_clopper_pearson_95": [
+      0.9302,
+      1.0
+     ],
+     "unmatched_A": 0,
+     "unmatched_B": 1,
+     "wording_class": "inconclusive at this sample size"
+    },
+    "stratified_chapman_N": 199.0,
+    "surgical": {
+     "bootstrap_dropped": 2,
+     "chapman_N": 20.0,
+     "chapman_N_bootstrap_95": [
+      3.0,
+      46.0
+     ],
+     "chapman_variance_seber": 0.0,
+     "estimable": true,
+     "f0_unseen_by_both": 0.0,
+     "leave_one_subject_out_max_change": 0.0,
+     "m": 20,
+     "matched_patients": 6,
+     "n_A": 20,
+     "n_A_over_N": 1.0,
+     "n_B": 20,
+     "n_B_over_N": 1.0,
+     "not_estimable_reasons": [],
+     "p_A": 1.0,
+     "p_A_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_A_classifying_envelope_95": [
+      0.8316,
+      1.0
+     ],
+     "p_A_clopper_pearson_95": [
+      0.8316,
+      1.0
+     ],
+     "p_B": 1.0,
+     "p_B_bootstrap_95": [
+      1.0,
+      1.0
+     ],
+     "p_B_clopper_pearson_95": [
+      0.8316,
+      1.0
+     ],
+     "unmatched_A": 0,
+     "unmatched_B": 0,
+     "wording_class": "inconclusive at this sample size"
+    }
+   }
+  }
+ },
+ "wording": [
+  "In the open MIMIC-IV demo 2.2 (100 patients, 140 ICU stays), within the ICU stays that both sources observe, chartevents recorded 915 of the 922 creatinine results that labevents holds (p = 0.9924; patient-bootstrap 95% interval 0.9856 to 0.9972; exact 95% interval 0.9844 to 0.9969): \"recorded nearly all\".",
+  "The two sources are not independent: the exact-key share is 99.9%, which is consistent with chartevents' laboratory items being a feed from the same laboratory system. So this measures transfer into the ICU record, not the completeness of either source against what happened.",
+  "Norepinephrine: not estimable (unclassified emar statuses (> 1% of the drug's rows in the analysed stays)).",
+  "All intervals are per pair and not simultaneous. This is evidence from one public sample. It changes no rule, answer or served result. The coverage rule stays parked under the owner's 2026-12-13 ruling, and whether this evidence bears on its reopen condition is the owner's decision."
+ ]
+}
