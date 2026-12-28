@@ -6,7 +6,10 @@ point, an end time in another range. `after` constrains the gap between two poin
 step's start (the default) or its end (W5: `from_point`, `to_point`); a step's `duration`
 constrains its end minus its start; `during` puts a start inside another step's exposure,
 up to a grace period after it ends. A step whose end is read by a point or a duration binds
-only events with an end of their own (`ended_steps`, the synthetic `with-end:` name).
+only events with an end of their own (`ended_steps`, the synthetic `with-end:` name). An
+`absent` relation (W6) says that no record of a concept overlaps the open period between its
+two ends; it is tested per record for exactness and jointly for possibility, never compiled
+into the kernel's constraints (`compile_absences`).
 Times are variables named by the events. An event's start and end variables default to
 its own, and two events that name the same variable, or one event bound to two steps,
 share one time. A patient's times form one simple temporal network: each variable lies in
@@ -170,13 +173,19 @@ def validate_query(query):
     require(isinstance(relations, list), 'INVALID_RELATIONS')
     relation_ids = []
     for r in relations:
-        require(isinstance(r, dict) and r.get('kind') in ('after', 'during'), 'UNSUPPORTED_RELATION')
-        allowed = {'id', 'kind', 'from', 'to', 'min', 'max', 'from_point', 'to_point'} if r['kind'] == 'after' else {'id', 'kind', 'from', 'to', 'grace'}
+        require(isinstance(r, dict) and r.get('kind') in ('after', 'during', 'absent'), 'UNSUPPORTED_RELATION')
+        allowed = ({'id', 'kind', 'from', 'to', 'min', 'max', 'from_point', 'to_point'} if r['kind'] == 'after' else
+                   {'id', 'kind', 'from', 'to', 'concept', 'from_point', 'to_point'} if r['kind'] == 'absent' else
+                   {'id', 'kind', 'from', 'to', 'grace'})
         require(set(r) <= allowed and {'id', 'from', 'to'} <= set(r), 'INVALID_RELATION_FIELDS')
         require(type(r['id']) is str and r['id'], 'INVALID_RELATION_ID')
-        require(r['from'] in ids or (r['kind'] == 'after' and r['from'] in ANCHORS), 'UNKNOWN_RELATION_STEP')
-        require(r['to'] in ids or (r['kind'] == 'after' and r['to'] in ANCHORS), 'UNKNOWN_RELATION_STEP')
-        require(r['from'] != r['to'] and not (r['from'] in ANCHORS and r['to'] in ANCHORS), 'DEGENERATE_RELATION')
+        anchored = r['kind'] in ('after', 'absent')  # W6: an absence's period may start or end at an anchor, or both
+        require(r['from'] in ids or (anchored and r['from'] in ANCHORS), 'UNKNOWN_RELATION_STEP')
+        require(r['to'] in ids or (anchored and r['to'] in ANCHORS), 'UNKNOWN_RELATION_STEP')
+        require(r['from'] != r['to'] and not (r['kind'] != 'absent' and r['from'] in ANCHORS and r['to'] in ANCHORS),
+                'DEGENERATE_RELATION')
+        if r['kind'] == 'absent':  # W6: the concept (or W4 list) whose records may not overlap the period
+            require('concept' in r and _valid_concept(r['concept']), 'INVALID_CONCEPT')
         for side in ('from', 'to'):  # W5: a point is 'start' (the default) or 'end'; an anchor has no end
             if side + '_point' in r:
                 require(r[side + '_point'] in ('start', 'end'), 'INVALID_RELATION_POINT')
@@ -186,10 +195,14 @@ def validate_query(query):
             require(lo is None or type(lo) is int, 'INTEGER_BOUND_REQUIRED')
             require(hi is None or type(hi) is int, 'INTEGER_BOUND_REQUIRED')
             require(lo is None or hi is None or lo <= hi, 'INVALID_BOUNDS')
-        else:
+        elif r['kind'] == 'during':
             require(type(r.get('grace', 0)) is int and r.get('grace', 0) >= 0, 'INVALID_GRACE')
         relation_ids.append(r['id'])
     require(len(relation_ids) == len(set(relation_ids)), 'DUPLICATE_RELATION')
+    absent = absences(query)
+    require(len(absent) <= MAX_ABSENCES, 'TOO_MANY_ABSENCES')
+    # W6: the concepts the absences name (no relaxation names an absence: `RELAXATION_KINDS` has none for it)
+    absent_named = [c for r in absent for c in ([r['concept']] if type(r['concept']) is str else r['concept'])]
     by_relation = {r['id']: r for r in relations}
     relaxation_ids = []
     for x in query.get('relaxations', []):
@@ -208,16 +221,19 @@ def validate_query(query):
             require(type(x[field]) is int and original is not None and x[field] >= original, 'RELAXATION_MUST_WIDEN')
         relaxation_ids.append(x['id'])
     require(len(relaxation_ids) == len(set(relaxation_ids)), 'DUPLICATE_RELAXATION')
-    if any(type(s['concept']) is list for s in steps):  # W4: no string concept may stand for a union by name
+    if any(type(s['concept']) is list for s in steps) or any(type(r['concept']) is list for r in absent):
+        # W4: no string concept may stand for a union by name (W6: an absence's concept, or a list on one, included)
         named = [c for s in steps for c in ([s['concept']] if type(s['concept']) is str else s['concept'])]
         named += [x['concept'] for x in query.get('relaxations', []) if x['kind'] == 'widen_concept']
-        require(not any(c.startswith(ALTERNATIVES_PREFIX) for c in named), 'RESERVED_CONCEPT_PREFIX')
+        require(not any(c.startswith(ALTERNATIVES_PREFIX) for c in named + absent_named), 'RESERVED_CONCEPT_PREFIX')
     ends = ended_steps(query)
     if ends:  # W5: `with-end:` is the store's alone (a CompiledQuery), and there only on an end-read step or its widening
         mine = isinstance(query, CompiledQuery)
         named = [(s['id'], c) for s in steps for c in ([s['concept']] if type(s['concept']) is str else s['concept'])]
         named += [(x['step'], x['concept']) for x in query.get('relaxations', []) if x['kind'] == 'widen_concept']
         require(all(not c.startswith(ENDED_PREFIX) or (mine and sid in ends) for sid, c in named), 'RESERVED_CONCEPT_PREFIX')
+        # W6: never in an absence's concept, compiled or not (the store names no `with-end:` for X)
+        require(not any(c.startswith(ENDED_PREFIX) for c in absent_named), 'RESERVED_CONCEPT_PREFIX')
         # and a CompiledQuery names them on every end-read step and widening on one: one never compiled would bind nothing,
         # since `PreparedQuery` adds no name for the type (review-core-1, nit 6)
         require(not mine or all(c.startswith(ENDED_PREFIX) for sid, c in named if sid in ends) and
@@ -451,10 +467,400 @@ def compile_constraints(query, relations):
             hi = INF if r.get('max') is None else r['max']
             part = lambda side: 'f' if r.get(side + '_point') == 'end' else 's'
             out.append(Constraint(term(r['from'], part('from')), term(r['to'], part('to')), lo, hi, r['id']))
-        else:
+        elif r['kind'] == 'during' or (r['kind'] == 'absent' and _DEFECT == 'absence_read_as_during'):  # W6: by name
             out.append(Constraint((r['from'], 's'), (r['to'], 's'), 0, INF, r['id']))
             out.append(Constraint((r['from'], 'f'), (r['to'], 's'), -INF, r.get('grace', 0), r['id']))
     return out
+
+
+def absences(query):
+    """W6: the absent relations. The one gate predicate: a request reads an absence iff this is non-empty, and every W6
+    branch tests that (or the plan's compiled absences, empty exactly then) and nothing else."""
+    return [r for r in query.get('relations', []) if r.get('kind') == 'absent']
+
+
+# W6: an absence (`kind: absent`) says that no record of its concept X lies inside the open period between its two ends,
+# f = value(from, from_point) and t = value(to, to_point): a record [s, e] (a point has e = s) lies inside when f < t, s < t
+# and e > f. Every record of X counts, the endpoints' own included. Absences are not `Constraint`s: pruning, the forest
+# test, the hull and the point programme never see them (each over-approximates, and an absence only removes bindings).
+# The exact phase tests them per record (`_absence_certain`), the possible phase jointly (`_absence_feasible`).
+#
+# Switches, True in every real run (False only to plant a reviewed miss, or for the tests and profiles that show what each
+# moves); as the others here, module globals that worker processes never see changed.
+_ABSENCE_END_READ = True      # B1: an absence's end point puts its step in `during_from` (D30's safety and D31's cover)
+_ABSENT_COUPLES = True        # an ordered step whose family holds a record of X is coupled (not safe)
+_STAIRCASE_COMPONENTS = True  # B2: a record is independent only if its component holds no binding variable or other record
+_SHARED_LINKED = True         # S1 case 10708: ... and only if no other live absence's period can hold it (else branched)
+_ABSENCE_SPLIT_GATE = True    # D35's split is refused when a split step's family holds a record of X
+_DROP_DEAD = True             # S5 (i): an absence whose X has no record in the patient (and reads no end) is dropped for it
+_UNARY_FILTER = True          # S4: records outside the endpoints' domains are dropped before any check
+_PER_ABSENCE_BOXES = True     # S4: with several absences, each one's ways to hold are checked alone before the product
+_UNARY_BOXES = True           # STOP 2: a way to hold whose bounds f's and t's own ranges cannot meet is left out unchecked
+_CERTAIN_CLOSED = True        # L2: the plain exact phase decides a record over unlinked variables without a network
+_CERTAIN_FILTER = True        # L2: the exact test skips a record of X (or a period) that the domains alone keep out, unchecked
+_PAIRS_REFUTE = True          # L2: the pair pass refutes a pair by the domains alone when a record of X is inside in every world
+_ABSENCE_PAIRS = True         # U1: before the possible search, an absence's endpoint candidates with no partner that passes
+                              # the pair's own check are dropped (`_absence_pairs`)
+_DROP_VACUOUS = True          # S5 (iv): an absence an `after` of the request forces empty is dropped
+_DROP_FIRST_OWN = True        # an absence of a plain `first` step's own concept from START to it is dropped
+_FIRST_OWN_GUARD = True       # ... only when the step's family is every record of X (no duration, no end read)
+_WITNESS_FROM_ABSENCE = True  # S3: the served witness comes from the network that proved the absences
+_STOPPED_AS_NONE = False      # plant only: the absence search spends a private copy of the budget left and reads its stop
+                              # as "no world"
+# W6: at most this many absences in one query (the mockup server allows fewer hosted).
+MAX_ABSENCES = 8
+
+# W6's planted misses of the meaning that have no switch above, as the repo's other modules carry them: a measuring tool
+# sets `_DEFECT` to one of `DEFECTS`; None (every real run) changes nothing.
+#   closed_period            the period is closed: a record at an endpoint's instant is inside
+#   starts_only              a record's end is not read (it is a point at its start)
+#   empty_period_violates    an empty period (t <= f) violates the absence
+#   endpoint_records_exempt  the records bound to the period's own endpoints do not count
+#   possible_per_record      each record of X is placed alone, not jointly with the others
+#   absence_read_as_during   `compile_constraints` compiles an absence as a `during`
+#   unary_boxes_overprune    each unary box test is one unit too eager
+#   absence_pairs_overprune  `_absence_pairs` keeps a candidate only with a partner the absence holds with for certain
+#   certain_filter_overprune `_absence_certain`'s domain tests are each one unit too eager
+#   certain_closed_strict    `_absence_certain`'s closed form asks one unit more of a record to be inside
+#   pairs_refute_overeager   `_absence_pairs`' refutation by domains is one unit too eager
+DEFECTS = ('closed_period', 'starts_only', 'empty_period_violates', 'endpoint_records_exempt', 'possible_per_record',
+           'absence_read_as_during', 'unary_boxes_overprune', 'absence_pairs_overprune',
+           'certain_filter_overprune', 'certain_closed_strict', 'pairs_refute_overeager')
+_DEFECT = None
+
+
+def _point(r, side):
+    """A relation side's point: 'start' (the default) or 'end' on a step, None on an anchor."""
+    return r.get(side + '_point', 'start') if r[side] not in ANCHORS else None
+
+
+def forced_empty(query):
+    """W6 (S5 iv): the ids of the absences that an `after` of the request forces empty: an absence from P to Q, and an
+    `after` from Q to P with the same points and `min` >= 0. In every world where the request holds, t <= f, so the absence
+    holds nothing and dropping it is an identity. No relaxation lowers a `min`, and a part keeps both relations or neither
+    (they share their ends). The store applies the same test before `index_simplify` (N6)."""
+    relations = query.get('relations', [])
+    forced = {(r['to'], _point(r, 'to'), r['from'], _point(r, 'from')) for r in relations
+              if r.get('kind') == 'after' and r.get('min') is not None and r['min'] >= 0}
+    return {r['id'] for r in absences(query)
+            if (r['from'], _point(r, 'from'), r['to'], _point(r, 'to')) in forced}
+
+
+def compile_absences(query):
+    """W6: (f term, t term, concept key, id) per absence, a term as in `compile_constraints`, after two drops, each an
+    identity: an absence the request forces empty (`forced_empty`), and the first-own absence: from START to a `first` step
+    A at A's start, of A's own concept. In every world where A is the first, every record of X starts no earlier than A, and
+    A's own record does not meet (START, A.start), so the absence holds; but only when A's family is every record of X: no
+    duration on A and no relation reading A's end (W5's restriction would narrow the family to courses)."""
+    relations = query.get('relations', [])
+    vacuous = forced_empty(query) if _DROP_VACUOUS else set()
+    ends_read = {r[side] for r in relations for side in ('from', 'to') if _point(r, side) == 'end'}
+    first_plain = {st['id']: concept_key(st['concept']) for st in query['steps']
+                   if st.get('occurrence') == 'first'
+                   and (not _FIRST_OWN_GUARD or ('duration' not in st and st['id'] not in ends_read))}
+    out = []
+    for r in absences(query):
+        if r['id'] in vacuous:
+            continue
+        if _DROP_FIRST_OWN and r['from'] == 'START' and r['to'] in first_plain and _point(r, 'to') == 'start' \
+                and concept_key(r['concept']) == first_plain[r['to']]:
+            continue
+        term = lambda side: (r[side], None) if r[side] in ANCHORS else (r[side], 'f' if _point(r, side) == 'end' else 's')
+        out.append((term('from'), term('to'), concept_key(r['concept']), r['id']))
+    return out
+
+
+def _x_records(times, key):
+    """W6: the records of X, the patient's own events only (kernel records never include `Times.synthetic` points, so an
+    envelope point carrying a step's concepts is never a record of X)."""
+    return [r[_EVENT] for r in times.candidate_records(key)]
+
+
+def _period_records(times, key, binding, f, t):
+    """The records of X an absence from f to t reads under a binding: every one, the endpoints' own included."""
+    records = _x_records(times, key)
+    if _DEFECT != 'endpoint_records_exempt':
+        return records
+    own = {binding[x[0]].id for x in (f, t) if x[0] in binding}
+    return [e for e in records if e.id not in own]
+
+
+def _x_index(times, keys, end_var, given=None):
+    """The records of X of each live absence (by concept key, in candidate order), the same sorted by earliest end, each
+    record's components, and whether its components hold no other record of X of any live absence (B2). Patient-level,
+    so kept on `times` per list of keys (`given`, the records already chosen per absence, is never kept)."""
+    cache = {}
+    if given is None:  # a scenario view (D35) copies the patient's __dict__ with its own `dom`: never share the cache
+        owner = times.__dict__.get('_w6_index')
+        if owner is None or owner[0] is not times.dom:
+            owner = times._w6_index = (times.dom, {})
+        cache = owner[1]
+    tag = (tuple(keys), end_var(_ENDS_PROBE))
+    if tag not in cache:
+        comp = times.component
+        recs = given if given is not None else [_x_records(times, key) for key in keys]
+        holders, cs_of = {}, {}
+        for group in recs:
+            for e in group:
+                cs_of[e.id] = cs = frozenset((comp[e.sv], comp[e.fv]))
+                for c in cs:
+                    holders.setdefault(c, set()).add(e.id)
+        alone = {i: all(holders[c] == {i} for c in cs) for i, cs in cs_of.items()}
+        by_end = [sorted(group, key=lambda e: times.dom[end_var(e)][0]) for group in recs]
+        cache[tag] = (recs, by_end, cs_of, alone)
+    return cache[tag]
+
+
+class _EndsProbe:
+    sv, fv = 's', 'f'
+
+
+_ENDS_PROBE = _EndsProbe()
+
+
+def _pseudo(binding, e, k):
+    """The binding with record e under a name of its own, so a network over it names e's variables."""
+    name = '\x00x' + str(k)
+    b = dict(binding)
+    b[name] = e
+    return b, name
+
+
+def _gap():
+    """1 for the open period (f < t, s < t, e > f on the integer grid); 0 for the closed one (a planted miss)."""
+    return 0 if _DEFECT == 'closed_period' else 1
+
+
+def _end_term(name):
+    return (name, 's') if _DEFECT == 'starts_only' else (name, 'f')
+
+
+def _absence_certain(binding, plan, times, facts=(), plain=False):
+    """W6: every choice of times the patient's facts (and the order facts the binding meets) allow puts no record of X
+    inside any absence's period whose ends the binding binds: per record, f < t, s < t and e > f is infeasible. One network
+    check over the record's own variables with the binding's, so any bound the patient puts on e - s is respected. No search:
+    it spends no budget.
+
+    L2 (`_CERTAIN_FILTER`): a check the patient's own domains already refute is not made. When t's latest value is less
+    than g after f's earliest, no world has a non-empty period; a record whose latest end is less than g after f's earliest
+    value, or whose earliest start is less than g before t's latest, is inside in no world. Each such network is infeasible
+    (the domains bound every variable of it), so the verdict is the same, with fewer networks built.
+
+    L2 (`_CERTAIN_CLOSED`, `plain`: the plain exact phase, over the patient's own `Times`, with no order facts): when f's
+    variable, t's variable and the record's two variables lie in three distinct components (shared variables), and no other
+    bound variable lies in one of them, the record's network is the four variables' domains, the patient's bound on the
+    record's e - s, and the three inside constraints; the rest of the network is the patient's own components, satisfiable
+    alone. Its feasibility is then exact interval arithmetic: f at its earliest and t at its latest is best for every
+    constraint, so the record fits iff t's latest is at least g after f's earliest and some s <= hi(t) - g and e >= lo(f) + g
+    in their domains have e - s within the patient's bound. The same verdict as the network's, without building it."""
+    g = _gap()
+    m = 1 if _DEFECT == 'certain_filter_overprune' else 0  # the plant: each test one unit too eager
+    end_var = (lambda e: e.sv) if _DEFECT == 'starts_only' else (lambda e: e.fv)
+    applying = _applying(facts, binding, times) if facts else []
+    closed = plain and not facts and _CERTAIN_CLOSED
+    dom, comp = times.dom, times.component
+    for f, t, key, _ in plan.absences:
+        if not all(x[0] in ANCHORS or x[0] in binding for x in (f, t)):
+            continue
+        if _DEFECT == 'empty_period_violates' and \
+                feasible(binding, [Constraint(f, t, -INF, g - 1, 'w6')] + applying, times).feasible:
+            return False
+        fv, tv = _var(f, binding), _var(t, binding)
+        flo, thi = dom[fv][0], dom[tv][1]
+        if _CERTAIN_FILTER and thi - flo < g + m:
+            continue  # the period is empty in every world
+        if closed:
+            cf, ct = comp.get(fv, fv), comp.get(tv, tv)
+            busy = {comp.get(v, v) for s_, ev in binding.items() if s_ not in (f[0], t[0]) for v in (ev.sv, ev.fv)}
+            if f[0] in binding and t[0] in binding and f[0] != t[0]:
+                busy |= {comp.get(v, v) for v in (binding[f[0]].sv, binding[f[0]].fv) if v != fv and comp.get(v, v) != cf}
+                busy |= {comp.get(v, v) for v in (binding[t[0]].sv, binding[t[0]].fv) if v != tv and comp.get(v, v) != ct}
+            apart = cf != ct and not ({cf, ct} & busy)
+        for i, e in enumerate(_period_records(times, key, binding, f, t)):
+            ev_ = end_var(e)
+            if _CERTAIN_FILTER and (dom[ev_][1] - flo < g + m or thi - dom[e.sv][0] < g + m):
+                continue  # inside in no world
+            if closed and apart:
+                cs, ce = comp.get(e.sv, e.sv), comp.get(ev_, ev_)
+                if not ({cs, ce} & ({cf, ct} | busy)):
+                    gc = g + (1 if _DEFECT == 'certain_closed_strict' else 0)  # the plant: one unit more asked
+                    s1, s2 = dom[e.sv][0], min(dom[e.sv][1], thi - gc)
+                    e1, e2 = max(dom[ev_][0], flo + gc), dom[ev_][1]
+                    if ev_ == e.sv:
+                        lo_d, hi_d = 0, 0
+                    elif times.linked(e.sv, ev_):
+                        lo_d, hi_d = -times.gap(ev_, e.sv), times.gap(e.sv, ev_)
+                    else:
+                        lo_d, hi_d = -INF, INF
+                    if thi - flo >= gc and s1 <= s2 and e1 <= e2 and max(e1 - s2, lo_d) <= min(e2 - s1, hi_d):
+                        return False
+                    continue
+            b, n = _pseudo(binding, e, i)
+            inside = [Constraint(f, t, g, INF, 'w6'), Constraint(t, (n, 's'), -INF, -g, 'w6'),
+                      Constraint(f, _end_term(n), g, INF, 'w6')]
+            if feasible(b, inside + applying, times).feasible:
+                return False
+    return True
+
+
+def _absence_feasible(binding, base, plan, times, meter):
+    """W6: a network over the binding, the positive constraints `base` and, for each absence whose ends the binding binds, a
+    way for it to hold: an empty period, or every record of X placed before the period (e <= f) or after it (s >= t); or
+    None when there is none, or 'stopped' when the meter is spent. Each network check spends one step of the search's meter.
+
+    - A record that every world puts before f's earliest value or after t's latest is dropped first, at no cost.
+    - A record is independent when the components (through shared variables) of its start and end hold no variable of the
+      binding and no other record of X (of any live absence, B2). For independent records the records before the period are
+      a prefix when sorted by earliest end, so they give at most k + 1 boxes on (f, t), each two unary bounds.
+    - A record that the periods of two or more live absences can hold (the same record of X, read by each) is never
+      independent: each box places a record at its own extreme, so two absences' boxes could place it twice, at
+      different times (S1 case 10708). It is branched on in each, under one name, so it is placed once, jointly.
+    - The other records are branched on, before or after, depth-first.
+    - With several absences, each absence's ways to hold (its empty period and its boxes) are first checked alone with the
+      binding, and only those that survive enter the product across absences (S4).
+    The network returned is the one that proved the absences, so the witness read from it satisfies them (S3)."""
+    live = [a for a in plan.absences if all(x[0] in ANCHORS or x[0] in binding for x in a[:2])]
+    if not live:
+        return feasible(binding, base, times)
+    g = _gap()
+    bvars = {v for e in binding.values() for v in (e.sv, e.fv)}
+    comp = times.component
+    bcomps = {comp[v] for v in bvars if v in comp}
+    end_var = (lambda e: e.sv) if _DEFECT == 'starts_only' else (lambda e: e.fv)
+    index = _x_index(times, [a[2] for a in live], end_var, None if _DEFECT != 'endpoint_records_exempt' else
+                     [_period_records(times, a[2], binding, *a[:2]) for a in live])
+    per = [(f, t, index[0][j], index[1][j]) for j, (f, t, _, _) in enumerate(live)]
+    cs_of, alone = index[2], index[3]
+    ws = times.dom[('anchor', 'START')][0]
+
+    def kept_by(j):
+        """Absence j's test that some world puts the record inside its period's reach (`_UNARY_FILTER`)."""
+        f, t = per[j][:2]
+        flo, thi = times.dom[_var(f, binding)][0], times.dom[_var(t, binding)][1]
+        if not _UNARY_FILTER:
+            return lambda e: True
+        return lambda e: not (times.dom[end_var(e)][1] <= flo - (1 - g) or times.dom[e.sv][0] >= thi + (1 - g))
+    shared = set()
+    if _SHARED_LINKED and len(per) > 1:
+        seen_in = {}
+        for j in range(len(per)):
+            test = kept_by(j)
+            for e in per[j][2]:
+                if test(e):
+                    seen_in[e.id] = seen_in.get(e.id, 0) + 1
+        shared = {i for i, k in seen_in.items() if k > 1}
+
+    def independent(e):
+        if e.id in shared:
+            return False
+        if not _STAIRCASE_COMPONENTS:
+            return not any(times.linked(v, w) for v in (e.sv, e.fv) for w in bvars)
+        return alone[e.id] and not (cs_of[e.id] & bcomps)
+    stopped = [False]
+    if _STOPPED_AS_NONE:  # the plant: a private copy of what is left, never charged back, its stop read as no world
+        meter = Budget(max(0, meter.limit - meter.steps))
+
+    def check(b, cons):
+        if not meter.spend():
+            stopped[0] = True
+            return None
+        n = feasible(b, cons, times)
+        return n if n.feasible else None
+
+    def empty(f, t):
+        return Constraint(f, t, -INF, g - 1, 'w6:empty')
+
+    def before(f, n):
+        return Constraint(f, _end_term(n), -INF, g - 1, 'w6:before')
+
+    def after(t, n):
+        return Constraint(t, (n, 's'), 1 - g, INF, 'w6:after')
+
+    def ways(j):
+        """Absence j's ways to hold, in order: (constraints, linked records still to place). A way whose unary bounds
+        f's and t's own ranges cannot meet is left out at no cost (`_UNARY_BOXES`): its network check could only fail."""
+        f, t, recs, by_end = per[j]
+        (flo, fhi), (tlo, thi) = times.dom[_var(f, binding)], times.dom[_var(t, binding)]
+        out = []
+        m = 1 if _DEFECT == 'unary_boxes_overprune' else 0  # the plant: each test one minute too eager
+        if _DEFECT != 'empty_period_violates' and not (_UNARY_BOXES and tlo + m > fhi + g - 1):
+            out.append(([empty(f, t)], []))
+        if _UNARY_BOXES and flo + g + m > thi:
+            return out  # no non-empty period in any world
+        nonempty = Constraint(f, t, g, INF, 'w6:nonempty')
+        kept = kept_by(j)  # S4: a record every world puts before f or after t costs nothing
+        ind = [e for e in by_end if kept(e) and independent(e)]   # sorted by earliest end (`_x_index`)
+        linked = [e for e in recs if kept(e) and not independent(e)]
+        suffix = [INF] * (len(ind) + 1)
+        for i in range(len(ind) - 1, -1, -1):
+            suffix[i] = min(times.dom[ind[i].sv][1], suffix[i + 1])
+        seen = set()
+        for cut in range(len(ind) + 1):
+            lo_f = times.dom[end_var(ind[cut - 1])][0] + (1 - g) if cut else -INF
+            hi_t = suffix[cut] - (1 - g)
+            if (lo_f, hi_t) in seen:
+                continue
+            seen.add((lo_f, hi_t))
+            if _UNARY_BOXES and (lo_f + m > fhi or hi_t < tlo + m or max(lo_f, flo) + g + m > min(hi_t, thi)):
+                continue
+            box = [nonempty]
+            if lo_f != -INF:
+                box.append(Constraint(('START', None), f, lo_f - ws, INF, 'w6:before'))
+            if hi_t != INF:
+                box.append(Constraint(('START', None), t, -INF, hi_t - ws, 'w6:after'))
+            out.append((box, linked))
+        return out
+
+    if _DEFECT == 'possible_per_record':  # the plant: each record placed alone, never jointly with the others
+        for j, (f, t, recs, _) in enumerate(per):
+            if _DEFECT != 'empty_period_violates' and check(binding, base + [empty(f, t)]) is not None:
+                continue
+            nonempty = Constraint(f, t, g, INF, 'w6:nonempty')
+            for i, e in enumerate(recs):
+                b, n = _pseudo(binding, e, f'{j}.{i}')
+                if check(b, base + [nonempty, before(f, n)]) is None and check(b, base + [nonempty, after(t, n)]) is None:
+                    return 'stopped' if stopped[0] else None
+        return feasible(binding, base, times)
+
+    options = [[(cons, linked, None) for cons, linked in ways(j)] for j in range(len(per))]
+    if _PER_ABSENCE_BOXES and len(per) > 1:
+        for j in range(len(per)):
+            kept = []
+            for cons, linked, _ in options[j]:
+                n = check(binding, base + cons)
+                if n is not None:
+                    kept.append((cons, linked, n if j == 0 else None))
+                elif stopped[0]:
+                    break
+            if stopped[0] or not kept:
+                options = None
+                break
+            options[j] = kept
+
+    def walk(j, b, cons):
+        for extra, linked, known in options[j]:
+            r = branch(j, linked, 0, b, cons + extra, known)
+            if r is not None or stopped[0]:
+                return r
+        return None
+
+    def branch(j, linked, i, b, cons, known=None):
+        n = known if known is not None else check(b, cons)
+        if n is None:
+            return None
+        if i == len(linked):
+            return n if j + 1 == len(per) else walk(j + 1, b, cons)
+        e = linked[i]
+        b2, name = _pseudo(b, e, f'{j}.{i}')
+        for c in (before(per[j][0], name), after(per[j][1], name)):
+            r = branch(j, linked, i + 1, b2, cons + [c])
+            if r is not None or stopped[0]:
+                return r
+        return None
+    found = None if options is None else walk(0, dict(binding), list(base))
+    if found is None and stopped[0]:
+        return None if _STOPPED_AS_NONE else 'stopped'
+    return found
 
 
 def _var(term, binding):
@@ -1175,7 +1581,7 @@ class _Plan:
     """What `decide` derives from a query and one relaxation set before it sees any patient."""
 
     __slots__ = ('concepts', 'constraints', 'unary', 'binary', 'forest', 'adjacency', 'occurrence',
-                 'arcs', 'unary_spec', 'ordered', 'during_from')
+                 'arcs', 'unary_spec', 'ordered', 'during_from', 'absences')
 
     def __init__(self, query, relaxations):
         step_ids = [s['id'] for s in query['steps']]
@@ -1188,6 +1594,9 @@ class _Plan:
         # an end point or a duration (for a request that reads no end, exactly the `during` sources).
         self.ordered = [s for s in step_ids if self.occurrence[s] != 'any']
         self.during_from = {t[0] for c in self.constraints for t in (c.x, c.y) if t[1] == 'f'}
+        self.absences = compile_absences(query)  # W6: never `Constraint`s, so the kernel's pruning never reads them
+        if _ABSENCE_END_READ:  # W6 (B1): an absence that reads a step's end reads it as a constraint does
+            self.during_from |= {t[0] for a in self.absences for t in a[:2] if t[1] == 'f'}
         # The pairwise kernel's compiled tests, per test: the arcs, and each step's unary closed form.
         self.arcs = {test: _arcs(self.binary, test) for test in (certain, plausible)}
         self.unary_spec = {test: {s: _unary_spec(self.unary[s], test.__name__) for s in step_ids}
@@ -1219,15 +1628,28 @@ class PreparedQuery:
         self.budget = query.get('search_budget', 40_000)
         self.sets = relaxation_sets(query)
         self._plans = {}
+        # W6: whether the query reads an absence (the gate), and its twins without some, prepared once (`live_prepared`)
+        self.absent, self._without = bool(absences(query)), {}
         # W4: {name: the alternatives} for each step listing alternatives; empty for a query without a list.
         self.alternatives = {alternatives_name(s['concept']): frozenset(s['concept'])
                              for s in query['steps'] if type(s['concept']) is list}
+        self.alternatives.update({alternatives_name(r['concept']): frozenset(r['concept'])
+                                  for r in absences(query) if type(r['concept']) is list})  # W6: an absence's list
         # W5: {with-end name: its base key} for each end-read step's concept and each widening on it, which `match_prepared`
         # adds to the events with an end; empty for a CompiledQuery, whose events the store tagged at load.
         ends = ended_steps(query)
         bases = [concept_key(s['concept']) for s in query['steps'] if s['id'] in ends]
         bases += [x['concept'] for x in query.get('relaxations', []) if x['kind'] == 'widen_concept' and x['step'] in ends]
         self.ended = {} if isinstance(query, CompiledQuery) else {ended_key(b): b for b in bases}
+
+    def without(self, ids):
+        """W6: this query with the absences `ids` removed, prepared once (`match_prepared`'s per-patient drop)."""
+        if ids not in self._without:
+            q = {**self.query, 'relations': [r for r in self.query.get('relations', []) if r['id'] not in ids]}
+            if isinstance(self.query, CompiledQuery):
+                q = type(self.query)(q)
+            self._without[ids] = PreparedQuery(q)
+        return self._without[ids]
 
     def plan(self, relaxations=()):
         key = tuple(x['id'] for x in relaxations)
@@ -1316,13 +1738,14 @@ def decide(query, times, relaxations, budget, plan=None, override=None, exact=Tr
         arcs = plan.arcs[certain]
         if not all(domains.values()) or not _arc_consistency(domains, arcs, times):
             result['exact'] = {'found': False, 'complete': True, 'method': 'arc_consistency'}
-        elif forest:
+        elif forest and not plan.absences:  # W6: the tree assignment reads no absence
             result['exact'] = {'found': True, 'complete': True, 'method': 'forest_arc_consistency',
                                'binding': _tree_assign(step_ids, adjacency, domains, arcs, times)}
         else:
             def accept(b):
                 return all(certain(c, b, times) for c in constraints
-                           if all(t[0] in ANCHORS or t[0] in b for t in (c.x, c.y)))
+                           if all(t[0] in ANCHORS or t[0] in b for t in (c.x, c.y))) and \
+                    (not plan.absences or _absence_certain(b, plan, times, plain=True))
             meter = Budget(budget)
             order = sorted(step_ids, key=lambda s: len(domains[s]))
             found = _backtrack(order, events(domains), accept, meter)
@@ -1350,7 +1773,7 @@ def decide(query, times, relaxations, budget, plan=None, override=None, exact=Tr
         return result
     domains = events(domains)
     points = all(e.point for s in step_ids for e in domains[s])
-    if forest and points:
+    if forest and points and not plan.absences:  # W6: nor does the point programme
         # Without the order facts, which the programme does not see: a refutation stands, a binding is checked.
         solved = _point_forest(step_ids, adjacency, domains, unary, binary, times)
         if solved is None:
@@ -1371,16 +1794,106 @@ def decide(query, times, relaxations, budget, plan=None, override=None, exact=Tr
             return result
     meter = _meter(budget, lambda: _hull_refutes(step_ids, domains, constraints, facts, times))
     order = sorted(step_ids, key=lambda s: len(domains[s]))
-    ok = lambda b: feasible(b, joint(b), times).feasible
-    found = _backtrack(order, domains, ok, meter, _dead_ends(order, domains, ok) if _DEAD_ENDS else None)
+    if plan.absences:  # W6: the absences are tested jointly once their ends are bound; no dead-end pass (it reads none)
+        proved = {}
+        def ok(b):
+            n = feasible(b, joint(b), times)
+            if not n.feasible:
+                return False
+            if any(all(x[0] in ANCHORS or x[0] in b for x in a[:2]) for a in plan.absences):
+                n = _absence_feasible(b, joint(b), plan, times, meter)
+            if n == 'stopped' or n is None:
+                return False
+            proved[tuple(sorted((k, id(v)) for k, v in b.items()))] = n
+            return True
+        if _ABSENCE_PAIRS:
+            domains = _absence_pairs(plan, domains, order, joint, times, budget)
+        found = _backtrack(order, domains, ok, meter, None)
+    else:
+        ok = lambda b: feasible(b, joint(b), times).feasible
+        found = _backtrack(order, domains, ok, meter, _dead_ends(order, domains, ok) if _DEAD_ENDS else None)
     result['possible'] = {'found': found is not None, 'complete': found is not None or meter.steps <= meter.limit,
                           'method': 'bounded_backtracking', 'search_steps': meter.steps}
     if getattr(meter, 'refuted', False):
         result['possible']['hull_refuted'] = True
     if found is not None:
-        witness = feasible(found, joint(found), times).witness()
+        # W6 (S3): with absences, the witness comes from the network that proved them
+        network = proved.get(tuple(sorted((k, id(v)) for k, v in found.items()))) if plan.absences and _WITNESS_FROM_ABSENCE else None
+        witness = (network or feasible(found, joint(found), times)).witness()
         result['possible'].update(binding=found, witness={s: witness[_node(e.sv)] for s, e in found.items()})
     return result
+
+
+def _absence_pairs(plan, domains, order, joint, times, budget):
+    """U1: `domains` without the candidates of an absence's endpoint steps that no binding can hold. For each absence whose
+    two ends are distinct steps, when some other step comes before one of them in the search `order` (so the search would
+    try every pair again under each of that step's candidates), a candidate of either end is kept only if some candidate of
+    the other end passes the pair's own test: the joint network and `_absence_feasible` over the two-step binding, which
+    read only the constraints, facts and absences whose terms it binds. A binding of every step holds those and more, so
+    it fails wherever its pair fails: a dropped candidate is in no binding, and the search finds the same first binding.
+
+    The tests spend a meter of their own (`budget` network checks for the whole pass), never the search's; a test the
+    meter stops keeps its candidate. So the search walks a subtree of the tree it walked before: never more steps, the
+    same binding, and complete wherever it was before. Planted: `absence_pairs_overprune` keeps a candidate only with a
+    partner the absence holds with for certain (`_absence_certain`), which drops candidates a binding can still use,
+    within the pass's own scope."""
+    pairs = []
+    for f, t, _, _ in plan.absences:
+        a, b = f[0], t[0]
+        if a in ANCHORS or b in ANCHORS or a == b or (a, b) in pairs:
+            continue
+        if any(s not in (a, b) for s in order[:max(order.index(a), order.index(b))]):
+            pairs.append((a, b))
+    if not pairs:
+        return domains
+    meter = Budget(budget)
+    memo = {}
+
+    g = _gap()
+    end_var = (lambda e: e.sv) if _DEFECT == 'starts_only' else (lambda e: e.fv)
+    dom = times.dom
+
+    def refuted(pair):
+        # L2 (`_PAIRS_REFUTE`): some record of X is inside the period in every world the domains allow (t's earliest at
+        # least g after f's latest and after the record's latest start; its earliest end at least g after f's latest), so
+        # no world holds the absence: the network test could only fail. No check, no step of the pass's meter.
+        gr = g - (1 if _DEFECT == 'pairs_refute_overeager' else 0)  # the plant: one unit too eager
+        for f, t, key, _ in plan.absences:
+            if not all(x[0] in ANCHORS or x[0] in pair for x in (f, t)):
+                continue
+            fhi, tlo = dom[_var(f, pair)][1], dom[_var(t, pair)][0]
+            if tlo - fhi < gr:
+                continue
+            if any(tlo - dom[e.sv][1] >= gr and dom[end_var(e)][0] - fhi >= gr for e in _period_records(times, key, pair, f, t)):
+                return True
+        return False
+
+    def holds(a, ea, b, eb):
+        key = (a, id(ea), b, id(eb))
+        if key not in memo:
+            pair = {a: ea, b: eb}
+            if _DEFECT == 'absence_pairs_overprune':
+                memo[key] = feasible(pair, joint(pair), times).feasible and _absence_certain(pair, plan, times)
+            elif _PAIRS_REFUTE and refuted(pair):
+                memo[key] = False
+            elif not meter.spend():
+                memo[key] = True  # unknown: kept
+            elif not feasible(pair, joint(pair), times).feasible:
+                memo[key] = False
+            else:
+                n = _absence_feasible(pair, joint(pair), plan, times, meter)
+                memo[key] = n == 'stopped' or n is not None
+        return memo[key]
+    out = dict(domains)
+    changed = True
+    while changed:
+        changed = False
+        for a, b in pairs:
+            keep_a = [ea for ea in out[a] if any(holds(a, ea, b, eb) for eb in out[b])]
+            keep_b = [eb for eb in out[b] if any(holds(a, ea, b, eb) for ea in keep_a)]
+            if len(keep_a) < len(out[a]) or len(keep_b) < len(out[b]):
+                out[a], out[b], changed = keep_a, keep_b, True
+    return out
 
 
 # D30: the order rule for `first` and `last` steps. Switch, for the tests that show what each fix moves.
@@ -1392,6 +1905,8 @@ def _coupled(plan, s, targets, step_ids):
     carries, or a `first` or `last` step whose possible targets include one (its picked event if that is certain,
     else every event that can be its target: D30 review, M1)."""
     concept, records = plan.concepts[s], targets[s].records
+    if _ABSENT_COUPLES and any(a[2] in r[_EVENT].concepts for a in plan.absences for r in records):
+        return True  # W6: a record of X in the family ties the target's time to the absence's records
     for t in step_ids:
         if t == s:
             continue
@@ -1778,6 +2293,8 @@ def _exact_with_facts(times, plan, base, facts, budget, step_ids):
             return False
         if not _certain_jointly(b, constraints, facts, times):
             return False
+        if plan.absences and not _absence_certain(b, plan, times, facts):  # W6: with the order facts that apply
+            return False
         return feasible(b, constraints + _applying(facts, b, times), times).feasible
     meter = _meter(budget, lambda: _hull_refutes(step_ids, domains, constraints, facts, times))
     order = sorted(step_ids, key=lambda s: len(domains[s]))
@@ -2022,6 +2539,9 @@ def _target_split(query, times, relaxations, budget, plan, targets, safe, unsafe
     split = [s for s in uncertain if s in split]
     if not all(targets[s].unlinked for s in split):
         return None
+    if _ABSENCE_SPLIT_GATE and plan.absences and any(a[2] in r[_EVENT].concepts for a in plan.absences
+                                                     for s in split for r in targets[s].records):
+        return None  # W6: a split family holds a record of X; its view would not carry the records' order
     if math.prod(len(targets[s].possible()) for s in split) > SPLIT_LIMIT:
         return None
     scenarios = []
@@ -2103,6 +2623,8 @@ def _split_exact(times, plan, budget, step_ids, split, safe, targets, scenarios)
             if _SCOPED and tested[k] >= late[k] and _refused(scopes[k], memo, k, full, facts, view):
                 return False
             if not _certain_jointly(full, constraints, facts, view):
+                return False
+            if plan.absences and not _absence_certain(full, plan, view, facts):  # W6: in every kept scenario
                 return False
         return True
 
@@ -2229,6 +2751,17 @@ def match(query, patient):
     return match_prepared(PreparedQuery(query), patient)
 
 
+def live_prepared(pq, times):
+    """W6 (S5 i, N1): `pq` without the absences that read no end and whose X has no record in this patient (each holds in
+    every world), so the patient takes exactly its twin's path. Every path that decides a patient from a PreparedQuery
+    calls it: `match_prepared` and the store's `_coupled_match` (D32), which bypasses `match_prepared`."""
+    if not (_DROP_DEAD and pq.absent):
+        return pq
+    dead = frozenset(r['id'] for r in absences(pq.query) if 'end' not in (r.get('from_point'), r.get('to_point'))
+                     and not times.candidate_records(concept_key(r['concept'])))
+    return pq.without(dead) if dead else pq
+
+
 def match_prepared(pq, patient, trusted=False):
     """`match` for a `PreparedQuery`; `trusted` skips the patient record's checks (see `patient_times`).
 
@@ -2246,6 +2779,8 @@ def match_prepared(pq, patient, trusted=False):
             validate_patient(patient)
         patient, trusted = with_ended(pq.ended, patient), True
     times = patient_times(patient, trusted)
+    pq = live_prepared(pq, times)  # W6: the absences that hold in every world for this patient are dropped
+    query = pq.query
     pid, window = patient['patient_id'], patient.get('window')
     if window is None:
         return {'patient_id': pid, 'status': 'excluded', 'reason': 'NO_INDEX_WINDOW'}

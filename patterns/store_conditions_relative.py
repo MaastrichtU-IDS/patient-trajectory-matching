@@ -129,6 +129,7 @@ class Request(es.Request):
             raise es.StoreError('UNKNOWN_CONDITION_STEP', ', '.join(unknown))
         es.refuse_alternatives(query, given)  # W4
         es.refuse_end_points(query, given)  # W5
+        es.refuse_absences(query, given)  # W6
         own, derived_of = {}, {}
         relative_ok = self.profile == CONDITIONS_PROFILE_1_2
         allowed = es._VALUE_KEYS | {'occurrence', 'count'} | ({'relative'} if relative_ok else set())
@@ -722,8 +723,9 @@ def _derived_chunk(store, request, idxs, pids, windows, linked):
     """Each candidate's `Derived` (D32), from its loaded events: the request's plain concepts and value tags, the
     concepts and value tags its derived tags count included; with a relative condition (D33), its readings too."""
     tags = request.used
-    events = (es._load_events(store, idxs, request.load, linked, tags, alternatives=request.alternatives) if tags
-              else es._load_events(store, idxs, request.load, linked, alternatives=request.alternatives))
+    load = es.load_concepts(request.query, request.load, request.alternatives)  # W6 (option F): records of X too
+    events = (es._load_events(store, idxs, load, linked, tags, alternatives=request.alternatives) if tags
+              else es._load_events(store, idxs, load, linked, alternatives=request.alternatives))
     mentions = es._mentions(store, idxs)
     readings = _readings(store, idxs, request) if request.relative else {}
     return [(idx, derive_patient(request, pid, w, events.get(idx, []), mentions.get(idx, set()), readings.get(idx)))
@@ -784,7 +786,8 @@ def _worker_unit(unit):
         if _W.get('key') != key:
             request = Request(query, conditions)
             pq = tg.PreparedQuery(request.query)
-            _W.update(key=key, pq=pq, per_step=es._step_concepts(pq.query, alternatives=request.alternatives), request=request)
+            _W.update(key=key, pq=pq, per_step=es.load_concepts(  # W6: what is loaded, X included
+                pq.query, es._step_concepts(pq.query, alternatives=request.alternatives), request.alternatives), request=request)
         pq, per_step, request, store = _W['pq'], _W['per_step'], _W['request'], es._W['store']
         if request.derived:
             return ('ok', _match_derived_chunk(store, pq, request, idxs, pids, windows, linked), es._peak_rss())
@@ -887,10 +890,11 @@ def match(store, query, windows, detail='full', chunk=es.CHUNK_PATIENTS, workers
             results.update(_match_derived_chunk(store, pq, request, part, [pid_of[i] for i in part],
                                                 [windows_by_idx[i] for i in part], [i for i in part if i in linked]))
     else:
+        load = es.load_concepts(query, per_step, request.alternatives)  # W6: `per_step` itself without an absence
         for part in parts:
             mine = [i for i in part if i in linked]
-            events = (es._load_events(store, part, per_step, mine, tags, alternatives=request.alternatives) if tags
-                      else es._load_events(store, part, per_step, mine, alternatives=request.alternatives))
+            events = (es._load_events(store, part, load, mine, tags, alternatives=request.alternatives) if tags
+                      else es._load_events(store, part, load, mine, alternatives=request.alternatives))
             for idx in part:
                 results[idx] = tg.match_prepared(
                     pq, {'patient_id': pid_of[idx], 'window': windows_by_idx[idx], 'events': events.get(idx, [])}, trusted=True)
@@ -928,6 +932,8 @@ def match(store, query, windows, detail='full', chunk=es.CHUNK_PATIENTS, workers
     for idx, (hit, every) in touched.items():
         results[idx] = es.apply_exclusions(query, results[idx] if idx in results else filtered_result(idx),
                                            hit, starts.get(idx, {}), every, occurrence)
+    if tg.absences(query):  # W6
+        es.apply_absence_rules(store, query, results, windows_by_idx, request.alternatives, per_step=base)
     counts = {}
     for r in results.values():
         counts[r['status']] = counts.get(r['status'], 0) + 1
@@ -939,7 +945,7 @@ def match(store, query, windows, detail='full', chunk=es.CHUNK_PATIENTS, workers
         counts['excluded'] = counts.get('excluded', 0) + windowless
     context, context_id = match_context(store, given, windows, conditions)
     out = {'profile': es.MATCH_PROFILE, 'engine': tg.PROFILE_ID, 'snapshot_id': store.snapshot_id,
-           'verified': store.verified, 'coverage_rule': es.COVERAGE_RULE, 'exclusion_rule': es.EXCLUSION_RULE,
+           'verified': store.verified, 'coverage_rule': es.COVERAGE_RULE, 'exclusion_rule': es.exclusion_rule(query),
            'labels': store.manifest.get('labels'), 'context': context, 'context_id': context_id,
            'plan': found['plan'], 'candidates': len(found['patient_idx']), 'counts': dict(sorted(counts.items()))}
     if request.tags or not derived:

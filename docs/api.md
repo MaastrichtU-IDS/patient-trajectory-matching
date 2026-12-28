@@ -1,7 +1,7 @@
 # Public engine API
 
 What other code may call, in place of reaching into the engine's internals. It is one module, `patterns/api.py`, version
-**1.2.0** (roadmap W3; 1.1.0 adds step alternatives, W4; 1.2.0 adds end points and durations, W5). Changes are recorded in [api-changelog.md](api-changelog.md).
+**1.3.0** (roadmap W3; 1.1.0 adds step alternatives, W4; 1.2.0 adds end points and durations, W5; 1.3.0 adds absences, W6). Changes are recorded in [api-changelog.md](api-changelog.md).
 
 ```python
 from patterns import api
@@ -27,7 +27,7 @@ then made together with `API_VERSION` and the changelog.
 
 | Name | Signature | Calls, at call time |
 |---|---|---|
-| `API_VERSION` | `'1.2.0'` | none. Semver; equal to the `x-api-version` of `schemas/served-request.schema.json` |
+| `API_VERSION` | `'1.3.0'` | none. Semver; equal to the `x-api-version` of `schemas/served-request.schema.json` |
 | `engine_profile()` | | `trajectory_graph.PROFILE_ID` |
 | `conditions_profiles()` | | `store_conditions.profiles()` |
 | `match_events(query, patients)` | | `trajectory_graph.run`. The engine's form: each patient is `{patient_id, window, events}` |
@@ -108,6 +108,50 @@ inside the exposure, plus a grace) and is not Allen's. A minimum overlap is not 
 **A switch between two steps of one concept can bind one course twice.** Two steps may bind the same event, and an ongoing
 course's end can be at its start, so "A meets C" with A and C both "an anti-seizure drug" is `possible` for every patient with
 one ongoing course. Use two different medicines for a switch.
+
+## Absences (1.3.0)
+
+A request may say that no record of a concept lies between two moments (roadmap W6): "no anti-seizure medicine recorded
+between the first seizure and status epilepticus". `match_events` and `match` accept it; a request without one is unchanged,
+byte for byte.
+
+- **The relation.** `{"id": "n", "kind": "absent", "from": "A", "to": "B", "concept": "antiseizure"}`. `from` and `to` are
+  steps or the anchors `START` and `END`, both anchors allowed ("none in the window"). `concept` is one concept or a list
+  (W4). `from_point` and `to_point` are W5's: `"end"` reads a step's stop, so that step binds only events that have an end.
+  An absence takes no `min`, `max` or `grace`, and no relaxation names it.
+- **The meaning, in one world.** Let f and t be the values of the period's two ends. A record of X with start s and end e (a
+  point has e = s) **lies inside** when f < t, s < t and e > f: it overlaps the open period. The absence **holds** when no
+  record of X lies inside.
+  - Every record of X counts, including the records bound to the period's own ends.
+  - A point record exactly at an end of the period is not inside. On a day grid a same-day record makes the absence `possible`,
+    not `exact`.
+  - A course that started before the period and is still running overlaps it. On the store an ongoing course ends anywhere
+    after its start, so it makes the absence at best `possible`.
+  - An empty period (t at or before f) holds nothing, and the absence orders nothing: the request's `after` relations order
+    the ends.
+- **The results keep their meaning.** `exact` means the absence holds in every world the records allow, `possible` that it
+  holds in some, `none` that it holds in none. A spent search budget is `unresolved` (`SEARCH_BUDGET_EXHAUSTED`), never `none`. An absence only removes
+  bindings.
+- **The wording.** The answer says "no X recorded between A and B", never "X did not happen". The records are what the source
+  holds: under "coded records only" a letter's mention of X is not a record of X.
+- **The flag.** A result carries `absence_unobserved: [ids]` for each absence whose period no source that records X
+  observed (no coverage period of such a source meets the period). The answer is given as usual and the page says "no source
+  recording X observed this period". The status is unchanged.
+- **Records left out.** When records of X that the source left out (`exclude_kinds`, unit-less measurements) could lie in the
+  period, a decided answer is withdrawn to `unresolved` with the reason `ABSENCE_EXCLUDED_RECORDS`, `excluded_absences`, and
+  the withdrawn result beside it as `absence_match` (or `relaxed_match`). A result that was already `unresolved` keeps its
+  reason and gains `excluded_absences`; its match beside gains the note `EXCLUDED_RECORDS_MAY_BREAK_ABSENCE`.
+  `exclusion_rule` is `excluded_records_scope_v3` for a request with an absence.
+- **Refusals.** `ABSENCE_ON_CONDITIONED_STEP`: an end of the absence is a step with a condition entry (a value, a count, a rise
+  or fall, a gene, an Nth occurrence). `ABSENCE_UNSUPPORTED`: the reference store, the prepared reference and the SULO route
+  do not answer absences. `INVALID_RELATION_FIELDS`, `DEGENERATE_RELATION`, `RESERVED_CONCEPT_PREFIX`, `POINT_ON_ANCHOR` and
+  `UNKNOWN_RELAXATION_RELATION` apply as to other relations.
+- **Index windows and partial matches.** Under an `index` block an absence with a `START` or `END` end is refused by the
+  mockup server, `INDEX_WINDOW_ABSENCE_UNSUPPORTED` (`by: server`): the rewrite that places the window at an event cannot
+  carry the anchor's offset. An absence that names steps only is answered. A partial answer keeps an absence in a part when
+  both its ends are kept.
+- **Hosted caps.** At most 2 absences (`TOO_MANY_ABSENCES`); an absence's alternatives count toward the caps of
+  `TOO_MANY_ALTERNATIVES`, and an absence counts as a relation toward `TOO_MANY_RELATIONS`.
 
 ## The store's clock
 

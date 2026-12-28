@@ -526,6 +526,8 @@ def derived_request(rng, pool, ingest, values, feature):
     carries a value condition (a count of readings meeting it), and one count in two a `widen_count`. A step a `during`
     reads the end of is not made an Nth step (the store refuses that, `NTH_STEP_HAS_NO_END`)."""
     query, windows = random_query(rng, pool, ingest), random_windows(rng, ingest)
+    if any(r['kind'] == 'absent' for r in query['relations']):  # W6: never drawn here; refused by name if it were
+        raise ValueError('ABSENCE_UNSUPPORTED')
     ends = {r['from'] for r in query['relations'] if r['kind'] == 'during'}
     candidates = [s for s in query['steps'] if feature != 'nth' or s['id'] not in ends]
     if not candidates:

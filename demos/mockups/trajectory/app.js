@@ -109,7 +109,30 @@ const lastsOf = n => {
 };
 const endRead = def => new Set([
   ...def.edges.filter(e => e.rel === 'after').flatMap(e => [edgePoint(e, 'from') === 'end' && !isAnchor(e.from) ? e.from : null, edgePoint(e, 'to') === 'end' ? e.to : null]),
+  ...def.edges.filter(isAbsent).flatMap(e => [edgePoint(e, 'from') === 'end' && !isAnchor(e.from) ? e.from : null, edgePoint(e, 'to') === 'end' && !isAnchor(e.to) ? e.to : null]),
   ...def.nodes.filter(n => lastsOf(n)).map(n => n.id)].filter(Boolean));
+/* W6: an absence, "no X recorded between A and B". An edge `{from, to, rel: 'absent', concept, or?, fromPoint?, toPoint?}`: `from`
+   and `to` are steps or the anchors, `concept` and `or` are X (W4's list), the points are W5's. It orders nothing, so the
+   cycle test, the shape and the order leave it out; it is read at a full binding by `absenceDecision`. The page says "not
+   recorded" for it (a partial match's missing step is "not found"). */
+const isAbsent = e => e.rel === 'absent';
+const absenceEdges = def => def.edges.flatMap((e, k) => isAbsent(e) ? [{e, k}] : []);
+const absenceConcepts = e => [e.concept, ...(e.or || [])];
+const absenceItem = e => ({id: '@absence', concept: e.concept, ...(hasOr(e) ? {or: e.or} : {}), occ: 'any'});
+const ABSENCE_KINDS = ['phenotype', 'diagnosis', 'medication', 'drug_class'];
+const ABSENCES_HOSTED = 2, ABSENCES_LOCAL = 8;
+const absenceLimit = () => state.limits || state.limitsFailed ? ABSENCES_HOSTED : ABSENCES_LOCAL;
+const eventPlaced = w => !!w && (w.start.kind === 'event' || w.end.kind === 'event');
+// An endpoint step with a condition entry in the store's sense (a value, a gene, a count, an Nth beyond the first).
+const conditionedEnd = n => ['measure', 'gene'].includes(stepKind(n)) || n.occ === 'count' || ((n.occ === 'nth' || n.occ === 'nth_last') && Math.max(1, +n.n || 1) > 1);
+const endName = (id, point) => isAnchor(id) ? `the ${ANCHORS[id].toLowerCase()}` : point === 'end' ? `${id} stops` : id;
+function absenceText(e) {
+  const x = absenceConcepts(e).map(c => c ? label(c).toLowerCase() : 'unset').join(' or ');
+  return `no ${x} recorded between ${endName(e.from, e.fromPoint)} and ${endName(e.to, e.toPoint)}`;
+}
+const sentenceCase = text => text ? text[0].toUpperCase() + text.slice(1) : text;
+// The first cell of a constraint row: a relation reads "<later step> <what it says>", an absence its own sentence.
+const constraintLabel = e => isAbsent(e) ? esc(sentenceCase(absenceText(e))) : `<span class="tj-id">${esc(e.to)}</span> ${esc(edgeText(e))}`;
 // The editor's two ready-made timings between a medicine and the next step (written as ordinary `after` edges).
 const MEETS = {fromPoint: 'end', toPoint: 'start', min: 0, max: 0, unit: 'day'};
 const BEFORE = {fromPoint: 'end', toPoint: 'start', min: 1, max: null, unit: 'day'};
@@ -121,7 +144,8 @@ const isMeets = e => e.rel === 'after' && presetOf(e) === 'meets';
 function analyse(def) {
   const errors = [], warnings = [];
   const ids = def.nodes.map(n => n.id), byId = nodeById(def);
-  const inner = def.edges.filter(e => !isAnchor(e.from));
+  const positive = def.edges.filter(e => !isAbsent(e));
+  const inner = positive.filter(e => !isAnchor(e.from));
   def.nodes.forEach(n => { if (!stepKind(n)) errors.push(`Step ${n.id} has no event yet: search for one by name or code.`); });
   def.nodes.filter(hasOr).forEach(n => {
     const kind = stepKind(n), all = stepConcepts(n);
@@ -144,6 +168,9 @@ function analyse(def) {
   // The most alternatives this server takes (the engine's 64 a step; hosted, /api/limits' 8 a step and 16 a request).
   {
     const limit = alternativesLimit(), counted = def.nodes.filter(hasOr).filter(n => stepKind(n)).map(n => [n, new Set(stepConcepts(n).filter(Boolean)).size]);
+    // W6: an absence's alternatives count toward the same caps.
+    const absent = def.edges.map((e, k) => [e, k]).filter(([e]) => isAbsent(e) && hasOr(e)).map(([e, k]) => [{id: `of constraint ${k + 1}`}, new Set(absenceConcepts(e).filter(Boolean)).size]);
+    counted.push(...absent);
     for (const [n, size] of counted) if (size > limit.perStep) errors.push(`Step ${n.id} lists ${size} alternatives; this server allows at most ${limit.perStep} in a step.`);
     const total = counted.reduce((sum, [, size]) => sum + size, 0);
     if (total > limit.total && counted.every(([, size]) => size <= limit.perStep)) errors.push(`The steps list ${total} alternatives in all; this server allows at most ${limit.total} in a query.`);
@@ -151,17 +178,31 @@ function analyse(def) {
   def.edges.forEach((e, k) => {
     const name = `Constraint ${k + 1}`;
     if (!(e.from in byId) && !isAnchor(e.from)) errors.push(`${name} starts from a step that no longer exists.`);
-    if (!(e.to in byId)) errors.push(`${name} points to a step that no longer exists.`);
+    if (!(e.to in byId) && !(isAbsent(e) && isAnchor(e.to))) errors.push(`${name} points to a step that no longer exists.`);
     if (e.from === e.to) errors.push(`${name} relates ${e.to} to itself.`);
     if (e.rel === 'during' && (isAnchor(e.from) || stepKind(byId[e.from] || {}) !== 'medicine')) errors.push(`${name}: "while taking" needs a medicine as its first step, because only a medicine has an end.`);
     if (e.rel === 'after' && finite(e.max) && finite(e.min) && +e.max < +e.min) errors.push(`${name}: the latest gap is smaller than the earliest.`);
-    if (e.rel === 'after') for (const [id, side] of [[e.from, 'from'], [e.to, 'to']]) {
+    if (isAbsent(e)) {
+      // W6: what X may be, which ends it may have, and where the index window forbids an anchor end.
+      const all = absenceConcepts(e);
+      if (!e.concept || all.some(c => !conceptKind(c))) errors.push(`${name}: choose the event that is not recorded (and give every alternative an event, or remove it).`);
+      else if (all.some(c => !ABSENCE_KINDS.includes(state.concepts[c].kind))) errors.push(`${name}: only a finding, a diagnosis or a medicine can be not recorded, not a gene or a measurement.`);
+      else if (new Set(all).size < all.length) errors.push(`${name} lists the same event twice: choose a different alternative or remove it.`);
+      else if (new Set(all.map(conceptKind)).size > 1) errors.push(`${name}: the alternatives must be of one kind (findings and diagnoses, or medicines and drug classes).`);
+      for (const id of [e.from, e.to]) if (id in byId && conditionedEnd(byId[id]))
+        errors.push(`${name}: step ${id} has a condition of its own (a count, an Nth occurrence, a measurement or a gene), so an absence cannot start or end at it (ABSENCE_ON_CONDITIONED_STEP).`);
+      if ((isAnchor(e.from) || isAnchor(e.to)) && eventPlaced(def.window))
+        errors.push(`${name}: an absence cannot start or end at the window's edge when the window is set from an event (INDEX_WINDOW_ABSENCE_UNSUPPORTED).`);
+    }
+    if (e.rel === 'after' || isAbsent(e)) for (const [id, side] of [[e.from, 'from'], [e.to, 'to']]) {
       if (edgePoint(e, side) !== 'end') continue;
       if (isAnchor(id)) errors.push(`${name}: the ${ANCHORS[id].toLowerCase()} has no stop to time from.`);
       else if (id in byId && stepKind(byId[id]) !== 'medicine') errors.push(`${name}: only a medicine has a stop, and step ${id} is not one.`);
       else if (id in byId && byId[id].occ === 'count') errors.push(`${name}: step ${id} counts several records, so it has no single course to read a stop from.`);
     }
   });
+  const nAbsences = absenceEdges(def).length;
+  if (nAbsences > absenceLimit()) errors.push(`The definition has ${nAbsences} absences; this server allows at most ${absenceLimit()} (TOO_MANY_ABSENCES).`);
   const indeg = Object.fromEntries(ids.map(id => [id, 0])), outdeg = {...indeg}, adj = Object.fromEntries(ids.map(id => [id, []]));
   for (const e of inner) if (e.from in adj && e.to in adj && e.from !== e.to) { adj[e.from].push(e.to); indeg[e.to] += 1; outdeg[e.from] += 1; }
   const deg = {...indeg}, queue = ids.filter(id => !deg[id]), order = [];
@@ -171,7 +212,7 @@ function analyse(def) {
   const find = id => parent[id] === id ? id : (parent[id] = find(parent[id]));
   for (const e of inner) if (e.from in parent && e.to in parent) parent[find(e.from)] = find(e.to);
   const parts = new Set(ids.map(find)).size;
-  const loose = ids.filter(id => !indeg[id] && !outdeg[id] && !def.edges.some(e => e.to === id));
+  const loose = ids.filter(id => !indeg[id] && !outdeg[id] && !positive.some(e => e.to === id));
   if (ids.length > 1 && loose.length) warnings.push(`${loose.join(', ')} ${loose.length > 1 ? 'are' : 'is'} not connected to any other step, so ${loose.length > 1 ? 'they match' : 'it matches'} independently.`);
   let shape = 'empty';
   if (errors.some(e => e.includes('cycle'))) shape = 'cycle';
@@ -207,6 +248,7 @@ function lastsText(l) {
 }
 
 function edgeText(e) {
+  if (isAbsent(e)) return absenceText(e);
   if (e.rel === 'during') return `while taking ${e.from}${+e.grace ? ` (or within ${gapText(e, e.grace)} after it stops)` : ''}`;
   const lo = finite(e.min) ? +e.min : null, hi = finite(e.max) ? +e.max : null, unit = `${e.unit || 'day'}s`;
   const ref = (isAnchor(e.from) ? `the ${ANCHORS[e.from].toLowerCase()}` : e.from) + (edgePoint(e, 'from') === 'end' ? ' stops' : '');
@@ -221,13 +263,13 @@ function edgeText(e) {
 
 function reading(def, a) {
   if (a.errors.length || !def.nodes.length) return '';
-  const byId = nodeById(def);
+  const byId = nodeById(def), positive = def.edges.filter(e => !isAbsent(e));
   let text;
-  if (a.shape === 'sequence' && !def.edges.some(e => isAnchor(e.from))) {
+  if (a.shape === 'sequence' && !positive.some(e => isAnchor(e.from))) {
     let id = a.order[0];
     const parts = [`${id} (${nodeText(byId[id])})`];
     for (;;) {
-      const e = def.edges.find(x => x.from === id);
+      const e = positive.find(x => x.from === id);
       if (!e) break;
       parts.push(e.rel === 'during' ? `then, while taking ${id}, ${e.to} (${nodeText(byId[e.to])})`
         : edgePoint(e, 'from') === 'end' || edgePoint(e, 'to') === 'end' ? `then ${e.to} (${nodeText(byId[e.to])}): ${edgeText(e)}`
@@ -237,11 +279,12 @@ function reading(def, a) {
     text = parts.join(', ');
   } else {
     text = a.order.map(id => {
-      const ins = def.edges.filter(e => e.to === id);
+      const ins = positive.filter(e => e.to === id);
       return `${id}, ${nodeText(byId[id])}${ins.length ? ': ' + ins.map(edgeText).join(' and ') : ''}`;
     }).join('; ');
   }
-  return `${text}. Every step falls ${SCOPES[def.scope]}.`;
+  const none = absenceEdges(def).map(({e}) => `${sentenceCase(absenceText(e))}. `).join('');
+  return `${text}. ${none}Every step falls ${SCOPES[def.scope]}.`;
 }
 
 /* Candidates: the events a step can be bound to in one patient */
@@ -326,6 +369,7 @@ function compile(def, win, bind, relax) {
     term[id] = {s: `${k}.s`, f: c.point ? `${k}.s` : `${k}.f`};  // a point ends when it starts
   }
   const ref = (id, part) => isAnchor(id) ? id : term[id][part];
+  const exact = {at, term};
   const C = (i, j, lo, hi, tag) => cons.push({i: at[i], j: at[j], lo, hi, tag});
   for (const [id, c] of bind) {
     if (!c.point) C(term[id].s, term[id].f, 0, Infinity, 'self');
@@ -340,7 +384,7 @@ function compile(def, win, bind, relax) {
   }
   def.edges.forEach((e, k) => {
     const ok = id => isAnchor(id) || bind.has(id);
-    if (!ok(e.from) || !ok(e.to)) return;
+    if (isAbsent(e) || !ok(e.from) || !ok(e.to)) return;  // an absence is no constraint: absenceDecision reads it
     if (e.rel === 'after') {
       const hi = finite(e.max) ? toDays(e.max, e.unit) * (relax.has(`edge:${k}`) ? 1.5 : 1) : Infinity;
       C(ref(e.from, edgePoint(e, 'from') === 'end' ? 'f' : 's'), ref(e.to, edgePoint(e, 'to') === 'end' ? 'f' : 's'), finite(e.min) ? toDays(e.min, e.unit) : -Infinity, hi, k);
@@ -349,7 +393,7 @@ function compile(def, win, bind, relax) {
       C(ref(e.from, 'f'), ref(e.to, 's'), -Infinity, toDays(+e.grace || 0, e.unit) + (relax.has(`edge:${k}`) ? 30 : 0), k);
     }
   });
-  return {vars, cons};
+  return {vars, cons, ...exact};
 }
 
 // Shortest paths with variable k at index k + 1 and time zero at 0: d[i + 1][j + 1] is the
@@ -380,23 +424,170 @@ function certainCon(net, c) {
 }
 const certainAll = net => net.cons.filter(c => c.tag !== 'self').every(c => certainCon(net, c));
 
+/* W6: absences, at a full binding. The records of X are the page's candidates for X, as every step's are (so "Coded records
+   only" leaves mentions out, and a medicine's courses end at the last contact or later). A record lies inside the period
+   when f < t, s < t and e > f on the engine's grid (one minute is the least gap), so a record that is also a bound step is
+   one record with its variables shared, and an endpoint's own point is never inside.
+   - exact: no record can lie inside in any world the recorded ranges allow (the facts alone, as `certainCon` reads them);
+   - possible: some world that satisfies the constraints puts the period empty, or every record before its start or after
+     its end. A record that shares no variable with the binding or with another record of X is independent: only its
+     earliest end and latest start matter, so they form a staircase of at most k + 1 boxes, each two unary bounds. A record
+     that shares one (it is a bound step's event, or another absence lists it) is branched on, before or after. A record
+     that no world puts inside is dropped first. The boxes of each absence are checked alone, and only the survivors are
+     combined across absences.
+   - every network check of the possible phase spends one step of the search budget, so a spent budget stops the search
+     (`truncated`): never "no match". The exact phase spends none, as in the engine. */
+const ABS_EPS = 1 / 1440, ABS_TOL = 1e-9;
+const ABS_STOPPED = Symbol('stopped');
+
+// Is the closed network D (`distances`: index 0 is time zero, variable k is k + 1) consistent with these added constraints
+// [i, j, lo, hi] (x_j - x_i in [lo, hi])? A negative cycle through the added edges is made of added edges and shortest
+// paths of D between the nodes they touch, so only those nodes are searched.
+function feasibleWith(D, extras) {
+  const nodes = [...new Set(extras.flatMap(x => [x[0], x[1]]))], at = new Map(nodes.map((n, k) => [n, k]));
+  const g = nodes.map(a => nodes.map(b => D[a][b]));
+  for (const [i, j, lo, hi] of extras) {
+    const a = at.get(i), b = at.get(j);
+    if (hi < g[a][b]) g[a][b] = hi;
+    if (-lo < g[b][a]) g[b][a] = -lo;
+  }
+  for (let k = 0; k < nodes.length; k++) for (let i = 0; i < nodes.length; i++) {
+    if (g[i][k] === Infinity) continue;
+    for (let j = 0; j < nodes.length; j++) if (g[i][k] + g[k][j] < g[i][j]) g[i][j] = g[i][k] + g[k][j];
+  }
+  return g.every((row, k) => row[k] >= -ABS_TOL);
+}
+
+// The absences with a record in this patient: [{e, k, recs}]. An absence with no record holds in every world and is left out
+// (the engine's twin path); an absence whose end is not bound (a step left out) is not read.
+// An absence the request forces empty (the engine's `forced_empty`, S5 iv): from P to Q, with an "after" from Q to P at the
+// same points and a least gap of 0 or more. In every world where the request holds the period is empty and holds nothing, so
+// dropping it is an identity (the page never lowers a least gap in a relaxation).
+function forcedEmpty(def) {
+  const side = (e, s) => isAnchor(e[s]) ? null : edgePoint(e, s);
+  const forced = new Set(def.edges.filter(e => e.rel === 'after' && finite(e.min) && +e.min >= 0).map(e => [e.to, side(e, 'to'), e.from, side(e, 'from')].join('|')));
+  return new Set(absenceEdges(def).filter(({e}) => forced.has([e.from, side(e, 'from'), e.to, side(e, 'to')].join('|'))).map(({k}) => k));
+}
+function absencesOf(view, def, win, stepIds) {
+  const vacuous = forcedEmpty(def);
+  return absenceEdges(def).filter(({e, k}) => !vacuous.has(k) && (isAnchor(e.from) || stepIds.has(e.from)) && (isAnchor(e.to) || stepIds.has(e.to)))
+    .map(({e, k}) => ({e, k, recs: candidates(view, absenceItem(e), new Set(), win)})).filter(a => a.recs.length);
+}
+
+// {exact, feasible, stopped, each: [{k, exact}]} for a full binding. `spend` takes one step of the budget and says whether
+// the budget is still there.
+function absenceDecision(comp, bind, absences, spend, withPossible = true) {
+  const vars = comp.vars.map(v => ({...v})), at = {...comp.at}, cons = comp.cons.slice();
+  const addVar = (key, lo, hi) => {
+    if (key in at) { const v = vars[at[key]]; v.lo = Math.max(v.lo, lo); v.hi = Math.min(v.hi, hi); }
+    else { at[key] = vars.length; vars.push({lo, hi}); }
+    return at[key];
+  };
+  const bound = new Set([...bind.values()].map(eventKey)), listed = new Map();
+  const list = absences.map(({e, k, recs}) => {
+    const end = (id, point) => 1 + (isAnchor(id) ? at[id] : at[comp.term[id][point === 'end' ? 'f' : 's']]);
+    const rs = recs.map(c => {
+      const key = eventKey(c), had = `${key}.s` in at, s = addVar(`${key}.s`, c.e, c.l);
+      let f = s;
+      if (!c.point) { f = addVar(`${key}.f`, c.fe, c.fl); if (!had) cons.push({i: s, j: f, lo: 0, hi: Infinity, tag: 'self'}); }
+      listed.set(key, (listed.get(key) || 0) + 1);
+      return {s: s + 1, f: f + 1, key};
+    });
+    return {k, f: end(e.from, e.fromPoint), t: end(e.to, e.toPoint), rs};
+  });
+  const facts = distances(vars, cons.filter(c => c.tag === 'self'));
+  const each = list.map(a => ({k: a.k, exact: a.rs.every(r =>
+    !feasibleWith(facts, [[a.f, a.t, ABS_EPS, Infinity], [r.s, a.t, ABS_EPS, Infinity], [a.f, r.f, ABS_EPS, Infinity]]))}));
+  const exact = each.every(x => x.exact);
+  if (exact || !withPossible) return {exact, feasible: exact ? true : undefined, stopped: false, each};
+  const D = distances(vars, cons);
+  const lo = v => -D[v][0], hi = v => D[0][v];
+  const options = [];
+  for (const a of list) {
+    const opts = [{extras: [[a.t, a.f, 0, Infinity]], linked: []}];   // the period is empty: t <= f
+    const live = a.rs.filter(r => !(hi(r.f) <= lo(a.f) + ABS_TOL) && !(lo(r.s) >= hi(a.t) - ABS_TOL));
+    const base = [[a.f, a.t, ABS_EPS, Infinity]];
+    const independent = live.filter(r => !bound.has(r.key) && listed.get(r.key) === 1).sort((x, y) => lo(x.f) - lo(y.f));
+    const linked = live.filter(r => !(!bound.has(r.key) && listed.get(r.key) === 1));
+    const seen = new Set();
+    for (let j = 0; j <= independent.length; j++) {
+      const floor = j > 0 ? lo(independent[j - 1].f) : -Infinity;
+      const ceil = Math.min(Infinity, ...independent.slice(j).map(r => hi(r.s)));
+      const id = `${floor}|${ceil}`;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      opts.push({extras: [...base, ...(floor > -Infinity ? [[0, a.f, floor, Infinity]] : []), ...(ceil < Infinity ? [[0, a.t, -Infinity, ceil]] : [])], linked});
+    }
+    // each absence's options alone first (a check apiece)
+    const survivors = [];
+    for (const o of opts) {
+      if (!spend()) return {exact, feasible: undefined, stopped: true, each};
+      if (feasibleWith(D, o.extras)) survivors.push(o);
+    }
+    options.push({a, opts: survivors});
+  }
+  const solve = (ai, extras) => {
+    if (ai === options.length) return true;
+    const {a, opts} = options[ai];
+    for (const o of opts) {
+      if (!spend()) return ABS_STOPPED;
+      const now = [...extras, ...o.extras];
+      if (!feasibleWith(D, now)) continue;
+      const r = branch(a, o.linked, 0, now, ai);
+      if (r !== false) return r;
+    }
+    return false;
+  };
+  const branch = (a, linked, li, extras, ai) => {
+    if (li === linked.length) return solve(ai + 1, extras);
+    const r = linked[li];
+    for (const add of [[r.f, a.f, 0, Infinity], [a.t, r.s, 0, Infinity]]) {   // e_x <= f, or s_x >= t
+      if (!spend()) return ABS_STOPPED;
+      const now = [...extras, add];
+      if (!feasibleWith(D, now)) continue;
+      const res = branch(a, linked, li + 1, now, ai);
+      if (res !== false) return res;
+    }
+    return false;
+  };
+  const r = solve(0, []);
+  return {exact, feasible: r === true, stopped: r === ABS_STOPPED, each};
+}
+
+// Each absence's certainty for a bound result, for the drawer: [{k, exact}] (an absence with no record is exact).
+function absenceVerdicts(view, def, win, bind) {
+  const ids = new Set(bind.keys()), have = absencesOf(view, def, win, ids);
+  const comp = compile(def, win, bind, new Set());
+  const got = have.length ? absenceDecision(comp, bind, have, () => true, false).each : [];
+  return absenceEdges(def).map(({k}) => ({k, exact: (got.find(x => x.k === k) || {exact: true}).exact}));
+}
+
 function search(view, def, a, win, relax) {
   const byId = nodeById(def);
   const order = a.order;
   const cands = order.map(id => candidates(view, byId[id], relax, win));
+  const absences = absencesOf(view, def, win, new Set(order));
   const bind = new Map(), blind = [];
   let best = null, calls = 0;
+  const spend = () => { calls += 1; return calls <= SEARCH_BUDGET; };
   const walk = k => {
     if (best?.status === 'exact' || calls > SEARCH_BUDGET) return;
     if (k === order.length) {
       const net = compile(def, win, bind, relax);
-      const exact = certainAll(net);
+      let exact = certainAll(net);
+      if (absences.length) {
+        // An absence only removes bindings: a binding whose absences cannot hold in any world is no binding.
+        const d = absenceDecision(net, bind, absences, spend);
+        if (d.stopped) return;
+        if (!d.feasible && !d.exact) return;
+        exact = exact && d.exact;
+      }
       if (!best || exact) best = {status: exact ? 'exact' : 'possible', bind: new Map(bind), net};
       return;
     }
     const id = order[k];
     if (stepKind(byId[id]) === 'measure') {
-      for (const e of def.edges.filter(x => x.to === id && bind.has(x.from))) {
+      for (const e of def.edges.filter(x => x.to === id && !isAbsent(x) && bind.has(x.from))) {
         const p = bind.get(e.from);
         const within = e.rel === 'after' ? (finite(e.max) ? toDays(e.max, e.unit) : 365) : (Number.isFinite(p.fl) ? p.fl - p.e : 365) + toDays(+e.grace || 0, e.unit);
         if (!measureObservable(view.series[byId[id].concept] || [], byId[id].cond, p, within)) { blind.push({id, after: e.from, p}); return; }
@@ -495,7 +686,11 @@ const durationGrid = l => ({...(l.min != null ? {min: toGrid(l.min)} : {}), ...(
 function engineRequest(def, pids, relax = true) {
   const opts = relax ? relaxOptions(def) : [];
   const lookup = new Map(), windows = new Map();
-  const relations = def.edges.map((e, k) => e.rel === 'after'
+  const relations = def.edges.map((e, k) => isAbsent(e)
+    // W6: X's records are this page's candidates for X, sent as events named for the absence (the translator writes X itself)
+    ? {id: `edge:${k}`, kind: 'absent', from: e.from, to: e.to, concept: `absent:${k}`,
+       ...(edgePoint(e, 'from') === 'end' ? {from_point: 'end'} : {}), ...(edgePoint(e, 'to') === 'end' ? {to_point: 'end'} : {})}
+    : e.rel === 'after'
     ? {id: `edge:${k}`, kind: 'after', from: e.from, to: e.to,
        ...(edgePoint(e, 'from') === 'end' ? {from_point: 'end'} : {}), ...(edgePoint(e, 'to') === 'end' ? {to_point: 'end'} : {}),
        ...(finite(e.min) ? {min: toGrid(toDays(e.min, e.unit))} : {}), ...(finite(e.max) ? {max: toGrid(toDays(e.max, e.unit))} : {})}
@@ -526,6 +721,7 @@ function engineRequest(def, pids, relax = true) {
       add(n, new Set(), n.id);
       for (const o of opts.filter(o => !o.key.startsWith('edge:') && o.key.endsWith(`:${n.id}`))) add(n, new Set([o.key]), `${n.id}~${o.key.split(':')[0]}`);
     }
+    for (const {e, k} of absenceEdges(def)) add(absenceItem(e), new Set(), `absent:${k}`);
     return {patient_id: pid, window: {start: toGrid(win.start), end: toGrid(win.end)}, events};
   });
   const query = {profile: 'trajectory-graph-1.0', scope: def.scope || 'any', steps: def.nodes.map(n => ({id: n.id, concept: n.id, ...(lastsOf(n) ? {duration: durationGrid(lastsOf(n))} : {})})),
@@ -592,14 +788,14 @@ function* engineSteps(def) {
   // A measurement that follows a step must be observable after the event bound to that step.
   // For patients with no match, the other steps go to the engine; if they match, the
   // measurement is checked after the bound event, as the browser search checks it.
-  const measured = def.nodes.filter(n => stepKind(n) === 'measure' && def.edges.some(e => e.to === n.id && !isAnchor(e.from)));
+  const measured = def.nodes.filter(n => stepKind(n) === 'measure' && def.edges.some(e => e.to === n.id && !isAnchor(e.from) && !isAbsent(e)));
   const unmatched = [...out.values()].filter(r => r.status === 'none' && !r.reason).map(r => r.pid);
   if (measured.length && unmatched.length) {
     const rest = withoutNodes(def, new Set(measured.map(n => n.id)));
     if (rest.nodes.length) for (const [r, req] of yield* ask(rest, unmatched, false)) {
       if (!['exact', 'possible'].includes(r.status)) continue;
       const view = evidenceFor(r.patient_id), bind = new Map(Object.entries(r.binding).map(([s, id]) => [s, req.lookup.get(`${r.patient_id}/${id}`)]));
-      for (const n of measured) for (const e of def.edges.filter(x => x.to === n.id && bind.has(x.from))) {
+      for (const n of measured) for (const e of def.edges.filter(x => x.to === n.id && !isAbsent(x) && bind.has(x.from))) {
         const p = bind.get(e.from);
         const within = e.rel === 'after' ? (finite(e.max) ? toDays(e.max, e.unit) : 365) : (Number.isFinite(p.fl) ? p.fl - p.e : 365) + toDays(+e.grace || 0, e.unit);
         if (!measureObservable(view.series[n.concept] || [], n.cond, p, within) && out.get(r.patient_id).status === 'none')
@@ -687,6 +883,11 @@ const STORE_REFUSAL = {
   // W5: the store's own words for the shapes the page does not send (analyse refuses them first) or cannot fold into a request.
   END_ON_CONDITIONED_STEP: 'the store reads a stop or a duration only on a step with no condition of its own',
   INDEX_END_UNSUPPORTED: 'the store places an index period by an event\'s start, not by a stop or a duration',
+  // W6: "not recorded" (never "did not happen"); `analyse` refuses these first.
+  ABSENCE_ON_CONDITIONED_STEP: 'the store reads "not recorded between" only from and to a step with no condition of its own (not a count, an Nth occurrence, a measurement or a gene)',
+  ABSENCE_CONCEPT_UNSUPPORTED: 'only a finding, a diagnosis or a medicine can be "not recorded", not a gene or a measurement',
+  TOO_MANY_ABSENCES: () => `this server allows at most ${ABSENCES_HOSTED} "not recorded" constraints in a query`,
+  INDEX_WINDOW_ABSENCE_UNSUPPORTED: 'a "not recorded" constraint cannot start or end at the window\'s edge when the window is set from an event',
   INVALID_DURATION: 'a duration needs a shortest at most the longest, neither below 0',
   INVALID_RELATION_POINT: 'a relation reads a start or a stop',
   POINT_ON_ANCHOR: 'the index start and end have no stop',
@@ -735,6 +936,8 @@ const STORE_REASON = {
   OCCURRENCE_TIME_COUPLED: 'the Nth occurrence of {steps} can share events with another step, so a possible match is left undecided',
   OCCURRENCE_ORDER_UNCERTAIN: 'the records leave it uncertain which event is the first or last, and the match depends on it',
   SEARCH_BUDGET_EXHAUSTED: 'the search stopped at its budget before deciding',
+  // W6: filled in by absenceReasons (it names the event), not by reasonText.
+  ABSENCE_EXCLUDED_RECORDS: 'records that this source left out could lie in the period of an absence',
   // D52: the server places the period from the store's records (index_hull_v1); a patient it cannot place is excluded.
   // D52c (review M2): never where the store holds an excluded record of the event; that patient is matched and is not
   // comparable for it (ADMISSION_EXCLUDED_RECORDS).
@@ -753,11 +956,23 @@ const STORE_NOTE = {
   RELAXATION_ORDER_UNCERTAIN: 'a relaxed match was left undecided because the first or last event is uncertain',
   RELAXATION_OCCURRENCE_COUPLED: 'a relaxed match was left undecided because an Nth occurrence shares events with another step',
   EXCLUDED_RECORDS_MAY_MAKE_EXACT: 'excluded records could make the match exact',
+  EXCLUDED_RECORDS_MAY_BREAK_ABSENCE: 'records left out of this source could lie in the period of an absence and break it',
   // D52c: the server matched the period's event as any record of its concept (index_simplify_v1, c3); where this patient's
   // records leave which one is first open in a way a single record cannot settle, a possible match may in fact be exact.
   ANCHOR_ORDER_MAY_MAKE_EXACT: 'which record is the period\'s first event is uncertain, and that could make the match exact',
 };
 const STORE_STATUS = {not_comparable: 'incomparable'};
+// W6 (the owner's wording): what the store says of an absence, as "not recorded", never "did not happen". An absence id is
+// the page's own `edge:<k>`. `absence_unobserved` lists the absences for which no source that records X observed the period;
+// the answer is given as usual and flagged. `excluded_absences` lists those whose period meets a record the source left out.
+const absenceName = (def, id) => { const e = def.edges[+String(id).split(':')[1]]; return e && isAbsent(e) ? absenceConcepts(e).map(c => c ? label(c).toLowerCase() : 'the event').join(' or ') : String(id); };
+function absenceReasons(def, r) {
+  const out = [];
+  if (r.reason === 'ABSENCE_EXCLUDED_RECORDS' || (r.excluded_absences || []).length)
+    out.push(`records of ${[...new Set((r.excluded_absences || []).map(id => absenceName(def, id)))].join(' and ') || 'the event'} were left out of this source and could lie in the period${r.reason === 'ABSENCE_EXCLUDED_RECORDS' ? ' (ABSENCE_EXCLUDED_RECORDS)' : ''}`);
+  for (const id of r.absence_unobserved || []) out.push(`no source recording ${absenceName(def, id)} observed this period`);
+  return out;
+}
 const storeSteps = r => Object.entries(r).filter(([k, v]) => k.endsWith('_steps') && Array.isArray(v)).flatMap(([, v]) => v);
 const reasonText = (dict, code, steps) => `${(dict[code] || '').replace('{steps}', steps.length ? `step ${steps.join(', ')}` : 'a step') || code} (${code})`;
 
@@ -943,7 +1158,7 @@ function partialTable(r, def) {
     // other end is in the part, and otherwise the missing end is named
     const toOwn = [e.from, e.to].some(x => anchor.includes(x)), held = (p.relations || {})[`edge:${k}`] === 'holds' || (toOwn && !missing.length);
     const verdict = !p.largest ? '—' : held ? '■ holds' : `not in this part (${esc(missing.join(', '))} missing)`;
-    return [`<tr><td><span class="tj-id">${esc(e.to)}</span> ${esc(edgeText(e))}</td><td>${verdict}</td></tr>`];
+    return [`<tr><td>${constraintLabel(e)}</td><td>${verdict}</td></tr>`];
   });
   const unrelated = Object.entries(p.relations || {}).filter(([, v]) => v === 'unrelated').map(([key]) =>
     `<tr><td>${esc(key.split('+').join(' and '))}</td><td>not related in this part (no constraint links them)</td></tr>`);
@@ -968,15 +1183,18 @@ function fromStore(answer, def) {
     if (r.status === 'excluded') return {...base, status: 'excluded', reason: win.reason || reasonText(reasonDict, r.reason, [])};
     const m = r.relaxed_match, u = r.unverified_match, keys = r.relaxations || (m && m.relaxations) || [];
     const reasons = [];
-    if (r.reason) reasons.push(reasonText(reasonDict, r.reason, storeSteps(r)));
+    const am = r.absence_match;
+    if (r.reason && r.reason !== 'ABSENCE_EXCLUDED_RECORDS') reasons.push(reasonText(reasonDict, r.reason, storeSteps(r)));
     if (u) reasons.push(`an unrelaxed ${u.certainty} match was found but is not verified`);
     if (m) reasons.push(`relaxing ${keys.flatMap(textOf).join('; ')} gives ${m.certainty === 'exact' ? 'an exact' : 'a possible'} match at cost ${+m.cost}, but the unrelaxed query is undecided`);
+    if (am) reasons.push(`without the records this source left out, a ${am.certainty} match was found, withdrawn because they could lie in an absence's period`);
     for (const note of (r.note || '').split('; ').filter(Boolean)) reasons.push(reasonText(STORE_NOTE, note, []));
+    reasons.push(...absenceReasons(def, r));
     return {...base, status: STORE_STATUS[r.status] || r.status, certainty: r.certainty, cost: r.cost === undefined ? 0 : +r.cost,
             relaxations: r.status === 'relaxed' ? keys.flatMap(textOf) : [], relaxKeys: keys.length ? new Set(keys.flatMap(k => k.split('+'))) : null,
             reason: reasons.join('; '), unverified: !!(u && !r.binding),
-            best: storeBest(view, r.binding || (u && u.binding) || (m && m.binding), r.witness || (u && u.witness) || (m && m.witness),
-                            r.certainty || (u && u.certainty) || (m && m.certainty) || r.status)};
+            best: storeBest(view, r.binding || (u && u.binding) || (m && m.binding) || (am && am.binding), r.witness || (u && u.witness) || (m && m.witness) || (am && am.witness),
+                            r.certainty || (u && u.certainty) || (m && m.certainty) || (am && am.certainty) || r.status)};
   });
 }
 
@@ -1006,13 +1224,16 @@ function fromStoreIndexed(answer, def) {
     const base = {pid, win, backend: 'store', store: r, truncated: false, indexed: true, hullOnly};
     const m = r.relaxed_match, u = r.unverified_match, keys = r.relaxations || (m && m.relaxations) || [];
     const reasons = [];
-    if (r.reason) reasons.push(reasonText(reasonDict, r.reason, storeSteps(r).map(st => INDEX_STEP(st) ? 'the period\'s event' : st)));
+    const am = r.absence_match;
+    if (r.reason && r.reason !== 'ABSENCE_EXCLUDED_RECORDS') reasons.push(reasonText(reasonDict, r.reason, storeSteps(r).map(st => INDEX_STEP(st) ? 'the period\'s event' : st)));
     if (u) reasons.push(`an unrelaxed ${u.certainty} match was found but is not verified`);
     if (m) reasons.push(`relaxing ${keys.flatMap(textOf).join('; ')} gives ${m.certainty === 'exact' ? 'an exact' : 'a possible'} match at cost ${+m.cost}, but the unrelaxed query is undecided`);
+    if (am) reasons.push(`without the records this source left out, a ${am.certainty} match was found, withdrawn because they could lie in an absence's period`);
     for (const note of (r.note || '').split('; ').filter(Boolean)) reasons.push(reasonText(STORE_NOTE, note, []));
-    const binding = r.binding || (u && u.binding) || (m && m.binding);
-    const witness = r.witness || (u && u.witness) || (m && m.witness);
-    const best = storeBest(view, binding, witness, r.certainty || (u && u.certainty) || (m && m.certainty) || r.status);
+    reasons.push(...absenceReasons(def, r));
+    const binding = r.binding || (u && u.binding) || (m && m.binding) || (am && am.binding);
+    const witness = r.witness || (u && u.witness) || (m && m.witness) || (am && am.witness);
+    const best = storeBest(view, binding, witness, r.certainty || (u && u.certainty) || (m && m.certainty) || (am && am.certainty) || r.status);
     let anchor = null, period = null;
     if (best) {
       anchor = new Map([...best.bind].filter(([id]) => INDEX_STEP(id)));
@@ -1072,6 +1293,14 @@ function declaredCauses(r, page) {
   if (r.indexed || (r.store && r.status === 'excluded' && hasEventBound(def.window) && state.storeMeta?.index))
     add('index anchor', 'index anchor (the store places the period from its own records of the event, over every time they allow; this page places it at one time)');
   if (page.status === 'incomparable' && /do not cover the time around/.test(page.reason || '')) add('measurement observability', 'measurement observability (a page-only check)');
+  // W6: an absence reads every record of X. The store reads each dispensing as a point record and gives an ongoing course
+  // any stop after its start; this page folds dispensings into courses and ends an ongoing course at the last contact or later.
+  for (const {e} of absenceEdges(def)) {
+    const mentions = state.freeText !== 'off', kinds = absenceConcepts(e).map(conceptKind);
+    if (mentions && kinds.includes('occurrence')) add('letter mentions');
+    if (kinds.includes('occurrence')) add('record reconciliation');
+    if (kinds.includes('medicine')) { add('medication records'); add('absence dispensings', 'absence dispensings (the store reads each dispensing as a record of the event; this page folds them into courses)'); }
+  }
   for (const n of def.nodes) {
     const kind = stepKind(n);
     const mentions = state.freeText !== 'off';  // with coded records only, the page reads no letter mention
@@ -1156,14 +1385,15 @@ function renderTrajectory() {
   const froms = [...Object.entries(ANCHORS), ...ends];
   const sel = (list, value, i, f) => `<select data-action="edge-field" data-i="${i}" data-f="${f}">${list.map(([k, t]) => `<option value="${k}" ${k === value ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   $('#edges').innerHTML = `<table class="tj-table"><thead><tr><th>Later step</th><th>Relation</th><th>Earlier step</th><th>Gap</th><th></th></tr></thead><tbody>${def.edges.map((e, i) => `<tr>
-      <td>${sel(ends, e.to, i, 'to')}${e.rel === 'after' && hasStop(e.to) ? pointSelect(e, i, 'toPoint') : ''}</td>
+      <td>${sel(isAbsent(e) ? froms : ends, e.to, i, 'to')}${(e.rel === 'after' || isAbsent(e)) && hasStop(e.to) ? pointSelect(e, i, 'toPoint') : ''}</td>
       <td><select data-action="edge-field" data-i="${i}" data-f="rel">${relationOptions(e, hasStop(e.from))}</select></td>
-      <td>${sel(froms, e.from, i, 'from')}${e.rel === 'after' && hasStop(e.from) ? pointSelect(e, i, 'fromPoint') : ''}</td>
-      <td>${e.rel === 'after' ? `<span class="inline"><input type="number" step="any" value="${e.min ?? ''}" data-action="edge-field" data-i="${i}" data-f="min" aria-label="Earliest gap">–<input type="number" step="any" value="${e.max ?? ''}" placeholder="∞" data-action="edge-field" data-i="${i}" data-f="max" aria-label="Latest gap">${unitSelect(e.unit || 'day', `data-action="edge-field" data-i="${i}" data-f="unit"`)}</span>`
+      <td>${sel(froms, e.from, i, 'from')}${(e.rel === 'after' || isAbsent(e)) && hasStop(e.from) ? pointSelect(e, i, 'fromPoint') : ''}</td>
+      <td>${isAbsent(e) ? absenceEditor(def, e, i) : e.rel === 'after' ? `<span class="inline"><input type="number" step="any" value="${e.min ?? ''}" data-action="edge-field" data-i="${i}" data-f="min" aria-label="Earliest gap">–<input type="number" step="any" value="${e.max ?? ''}" placeholder="∞" data-action="edge-field" data-i="${i}" data-f="max" aria-label="Latest gap">${unitSelect(e.unit || 'day', `data-action="edge-field" data-i="${i}" data-f="unit"`)}</span>`
         : `<span class="inline">or up to <input type="number" step="any" min="0" value="${e.grace ?? 0}" data-action="edge-field" data-i="${i}" data-f="grace" aria-label="Time after stopping">${unitSelect(e.unit || 'day', `data-action="edge-field" data-i="${i}" data-f="unit"`)} after stopping</span>`}</td>
       <td><button class="btn small" data-action="remove-edge" data-i="${i}" aria-label="Remove constraint ${i + 1}">Remove</button></td></tr>`).join('')}</tbody></table>
-    <div class="actions"><button class="btn small" data-action="add-edge" ${def.nodes.length ? '' : 'disabled'}>Add constraint</button></div>
-    <p class="hint">Leave the latest gap empty for no upper limit. A negative earliest gap allows the later step to start up to that many days before. Constraints from the index start or end tie a step to each patient's own period. For a medicine you can time from when it stopped (choose "stops"), or ask how long it lasted. "Meets (same day)" is the next step starting on the day the first stops (the server's own "meets" is the same instant, so this page sends the same day to it); "before" is a stop at least a day before the next start. A medicine still being taken has no recorded stop: this page assumes it continued to the last visit or later, while the store accepts any stop after its start, so the two can answer differently.</p>`;
+    <div class="actions"><button class="btn small" data-action="add-edge" ${def.nodes.length ? '' : 'disabled'}>Add constraint</button>
+      <button class="btn small" data-action="add-absence" ${def.nodes.length && absenceEdges(def).length < absenceLimit() ? '' : 'disabled'}${absenceEdges(def).length < absenceLimit() ? '' : ' title="The most absences this server allows"'}>Add "not recorded"</button></div>
+    <p class="hint">Leave the latest gap empty for no upper limit. A negative earliest gap allows the later step to start up to that many days before. Constraints from the index start or end tie a step to each patient's own period. For a medicine you can time from when it stopped (choose "stops"), or ask how long it lasted. "Meets (same day)" is the next step starting on the day the first stops (the server's own "meets" is the same instant, so this page sends the same day to it); "before" is a stop at least a day before the next start. A medicine still being taken has no recorded stop: this page assumes it continued to the last visit or later, while the store accepts any stop after its start, so the two can answer differently. A "not recorded" constraint says that no record of an event lies between two steps (or the index start or end): it speaks of what the sources record, never that the event did not happen.</p>`;
   $('#evidence-options').innerHTML = `<div class="options">${Object.entries(EVIDENCE_OPTIONS).map(([v, t]) =>
     `<label><input type="radio" name="freetext" value="${v}" data-action="freetext" ${state.freeText === v ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>
     <p class="hint">${esc(EVIDENCE_HINT)}</p>`;
@@ -1174,9 +1404,22 @@ function renderTrajectory() {
 const pointSelect = (e, i, f) => `<select data-action="edge-field" data-i="${i}" data-f="${f}" aria-label="${f === 'fromPoint' ? 'Earlier' : 'Later'} step: start or stop"><option value="start" ${e[f] !== 'end' ? 'selected' : ''}>starts</option><option value="end" ${e[f] === 'end' ? 'selected' : ''}>stops</option></select>`;
 function relationOptions(e, medicineFirst) {
   const now = presetOf(e);
-  const opts = [['after', 'starts after'], ['during', 'happens while taking']];
+  const opts = [['after', 'starts after'], ['during', 'happens while taking'], ['absent', 'has no record between it and']];
   if (medicineFirst) opts.push(['meets', 'meets (same day)'], ['before', 'before (stops at least a day earlier)']);
   return opts.map(([k, text]) => `<option value="${k}" ${now === k ? 'selected' : ''}>${text}</option>`).join('');
+}
+
+// W6: the event an absence says is not recorded (a finding, diagnosis or medicine; "or" as on a step), in the Gap column.
+function absenceEditor(def, e, i) {
+  const group = KIND_GROUP_KINDS[conceptKind(e.concept)] || ABSENCE_KINDS;
+  const limit = alternativesLimit();
+  const used = def.nodes.reduce((sum, x) => sum + (hasOr(x) ? stepConcepts(x).length : 0), 0)
+    + def.edges.reduce((sum, x) => sum + (isAbsent(x) && hasOr(x) ? absenceConcepts(x).length : 0), 0);
+  const rows = (e.or || []).map((c, k) => `<div class="tj-or"><span class="hint">or</span> ${combo({value: c || null, kinds: group, action: 'edge-or', data: {i, k}, placeholder: 'Search an alternative'})}${c ? comboCodes(c, 2) : ''}
+      <button class="btn small" data-action="edge-remove-or" data-i="${i}" data-k="${k}" aria-label="Remove alternative ${k + 2} of constraint ${i + 1}">Remove</button></div>`).join('');
+  const room = absenceConcepts(e).length < limit.perStep && used + (hasOr(e) ? 1 : 2) <= limit.total;
+  return `<span class="hint">of</span> ${combo({value: e.concept, kinds: ABSENCE_KINDS, action: 'edge-concept', data: {i}, placeholder: 'Search a finding, diagnosis or medicine'})}${e.concept ? comboCodes(e.concept, 2) : ''}${rows}
+    <div class="actions"><button class="btn small" data-action="edge-add-or" data-i="${i}" ${room && e.concept ? '' : 'disabled'}${room ? '' : ' title="The most alternatives this server allows"'}>or…</button></div>`;
 }
 
 function occurrenceSelect(n, i, extra, noun = 'occurrence') {
@@ -1233,10 +1476,10 @@ function diagram(def, a, view = {}) {
   const byId = nodeById(def), depth = {};
   const order = a.errors.length ? def.nodes.map(n => n.id) : a.order;
   for (const id of order) {
-    const parents = def.edges.filter(e => e.to === id && !isAnchor(e.from) && e.from in byId && e.from !== id).map(e => depth[e.from]).filter(d => d != null);
+    const parents = def.edges.filter(e => !isAbsent(e) && e.to === id && !isAnchor(e.from) && e.from in byId && e.from !== id).map(e => depth[e.from]).filter(d => d != null);
     depth[id] = parents.length ? Math.max(...parents) + 1 : 0;
   }
-  const anchors = Object.keys(ANCHORS).filter(k => def.edges.some(e => e.from === k));
+  const anchors = Object.keys(ANCHORS).filter(k => def.edges.some(e => !isAbsent(e) && e.from === k));
   const shift = anchors.length ? 1 : 0;
   const W = 134, GX = 58, GY = 16, P = 8, H = view.counts ? 58 : 46;
   const cols = {};
@@ -1254,9 +1497,10 @@ function diagram(def, a, view = {}) {
     if (!s || !t || e.from === e.to) return;
     const x1 = s.x + W, y1 = s.y + H / 2, x2 = t.x, y2 = t.y + H / 2, mx = (x1 + x2) / 2;
     const u = unitShort(e.unit || 'day');
-    const text = e.rel === 'during' ? `during${+e.grace ? ` +${e.grace} ${u}` : ''}` : `${finite(e.min) ? e.min : '−∞'}…${finite(e.max) ? e.max : '∞'} ${u}`;
+    const none = isAbsent(e);
+    const text = none ? `no ${absenceConcepts(e).map(c => c ? label(c).toLowerCase() : '…').join(' or ')}` : e.rel === 'during' ? `during${+e.grace ? ` +${e.grace} ${u}` : ''}` : `${finite(e.min) ? e.min : '−∞'}…${finite(e.max) ? e.max : '∞'} ${u}`;
     const lw = text.length * 5.4 + 12;
-    out.push(`<path d="M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2 - 2} ${y2}" fill="none" stroke="${e.rel === 'during' ? '#126B5D' : '#475569'}" stroke-width="1.6" ${e.rel === 'during' ? 'stroke-dasharray="5 3"' : ''} marker-end="url(#arrow)"/>`,
+    out.push(`<path d="M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2 - 2} ${y2}" fill="none" stroke="${none ? '#B42318' : e.rel === 'during' ? '#126B5D' : '#475569'}" stroke-width="1.6" ${none ? 'stroke-dasharray="2 3"' : e.rel === 'during' ? 'stroke-dasharray="5 3"' : ''} marker-end="url(#arrow)"/>`,
              `<rect x="${mx - lw / 2}" y="${(y1 + y2) / 2 - 9}" width="${lw}" height="16" rx="8" fill="#fff" stroke="#D9E1E8"/><text x="${mx}" y="${(y1 + y2) / 2 + 3}" font-size="10" text-anchor="middle" fill="#334155">${esc(text)}</text>`);
   });
   for (const [id, p] of Object.entries(pos)) {
@@ -1354,6 +1598,10 @@ function renderMatches() {
   }).join('') || `<p class="hint">${state.filter.size ? 'No patients with the selected results.' : 'Select at least one result type.'}</p>`;
 }
 
+// W6: one absence's verdict for a bound result: no record can lie in the period in any recorded time, or only in some.
+const absenceVerdictText = v => v && v.exact ? '<span class="status exact">■ no such record for every recorded time</span>'
+  : '<span class="status possible">◧ no such record only for some times in the recorded ranges</span>';
+
 // W5: a step whose end is read and whose bound course has no recorded stop. The two matchers read it differently.
 function stopNotes(def, bind, store) {
   const ended = endRead(def), out = [];
@@ -1395,7 +1643,7 @@ function renderDetail() {
       return cs.length && cs.every(c => certainCon(net, c)) ? '<span class="status exact">■ holds for every recorded time</span>' : '<span class="status possible">◧ holds only for some times in the recorded ranges</span>';
     };
     out.push('<table class="tj-table"><thead><tr><th>Constraint</th><th>Verdict</th></tr></thead><tbody>'
-      + def.edges.map((e, k) => `<tr><td><span class="tj-id">${esc(e.to)}</span> ${esc(edgeText(e))}${r.relaxKeys?.has(`edge:${k}`) ? ' <em>(relaxed)</em>' : ''}</td><td>${verdict(k)}</td></tr>`).join('')
+      + def.edges.map((e, k) => `<tr><td>${constraintLabel(e)}${r.relaxKeys?.has(`edge:${k}`) ? ' <em>(relaxed)</em>' : ''}</td><td>${isAbsent(e) ? absenceVerdictText(absenceVerdicts(view, def, r.win, bind).find(x => x.k === k)) : verdict(k)}</td></tr>`).join('')
       + (def.scope !== 'any' ? `<tr><td>Every step falls ${esc(SCOPES[def.scope])}</td><td>${verdict('scope')}</td></tr>` : '')
       + '</tbody></table>');
   }
@@ -1529,16 +1777,28 @@ function handle(action, el) {
       def.edges.push({from: prev ? prev.id : 'START', to: last.id, rel: 'after', min: 0, max: 12, unit: 'month'});
       break;
     }
+    case 'add-absence': {
+      const last = def.nodes[def.nodes.length - 1], prev = def.nodes[def.nodes.length - 2];
+      def.edges.push({from: prev ? prev.id : 'START', to: last.id, rel: 'absent', concept: 'antiseizure'});
+      break;
+    }
+    case 'edge-concept': { const e = def.edges[i]; e.concept = el.value; if (conceptKind(e.concept) !== conceptKind((e.or || [])[0])) delete e.or; break; }
+    case 'edge-add-or': def.edges[i].or = [...(def.edges[i].or || []), null]; break;
+    case 'edge-or': { const e = def.edges[i], k = +el.dataset.k; e.or = e.or.map((c, j) => j === k ? el.value : c); break; }
+    case 'edge-remove-or': { const e = def.edges[i]; e.or = e.or.filter((c, j) => j !== +el.dataset.k); if (!e.or.length) delete e.or; break; }
     case 'remove-edge': def.edges.splice(i, 1); break;
     case 'edge-field': {
       const e = def.edges[i], f = el.dataset.f;
       if (f === 'rel' && (el.value === 'meets' || el.value === 'before')) {
         // W5: the ready-made timings are ordinary `after` edges from the stop to the next start.
-        for (const k of ['grace']) delete e[k];
+        for (const k of ['grace', 'concept', 'or']) delete e[k];
         Object.assign(e, {rel: 'after'}, el.value === 'meets' ? MEETS : BEFORE);
       } else if (f === 'rel') {
         e.rel = el.value;
-        if (e.rel === 'during') { e.grace = e.grace ?? 0; delete e.fromPoint; delete e.toPoint; } else { e.min = e.min ?? 0; e.max = e.max ?? 12; delete e.fromPoint; delete e.toPoint; }
+        if (e.rel === 'absent') { e.concept = e.concept || 'antiseizure'; for (const k of ['min', 'max', 'grace', 'unit']) delete e[k]; }
+        else { delete e.concept; delete e.or; }
+        if (e.rel === 'during') { e.grace = e.grace ?? 0; delete e.fromPoint; delete e.toPoint; }
+        else if (e.rel === 'after') { e.min = e.min ?? 0; e.max = e.max ?? 12; e.unit = e.unit || 'day'; delete e.fromPoint; delete e.toPoint; }
       }
       else if (f === 'fromPoint' || f === 'toPoint') { if (el.value === 'end') e[f] = 'end'; else delete e[f]; }
       else if (f === 'min' || f === 'max') e[f] = el.value === '' ? null : +el.value;

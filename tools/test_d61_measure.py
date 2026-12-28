@@ -1951,6 +1951,117 @@ class W5GroupB(unittest.TestCase):
         self.assertIs(m.COMMANDS['scope_w5'], m.scope_w5)
 
 
+
+class W6GroupB(unittest.TestCase):
+    """W6's group B and G1 (W6 plan v1 3.2.1): `ruled_w6` is `ruled_w4` with `scope_w6` and its own profile; `scope_w6_of` names
+    every path W6 may change. Nothing here spends a ruled seed."""
+
+    def test_w6s_scope_names_every_path_and_needs_the_engine_and_the_store(self):
+        ok = [*m.ALLOWED_CHANGES_W6, *m.PATTERNS_W6, *m.W6_REPORTS, *m.RERUN_W6, *m.RERUN_W5, *m.RERUN_W4, *m.REPORTS.values(),
+              *(v[2] for v in m.REGENERATED.values()), 'patterns/test_trajectory_graph.py', 'tools/test_w6_measure.py',
+              'demos/mockups/test_relation_kinds.cjs']
+        self.assertEqual(m.scope_w6_of(ok)['failure_total'], 0, m.scope_w6_of(ok))
+        # W6 plan 3.2: 27 + 5 + 9 (W4's groups C-H) + 7 (group W) + 9 (group V) = 57 reruns; the eight frozen records are not among them
+        self.assertEqual(len(m.REGENERATED) + len(m.REPORTS) + len(m.RERUN_W4) + len(m.RERUN_W5) + len(m.RERUN_W6), 57)
+        self.assertFalse(set(m.FROZEN_W6) & set(m.RERUN_W6))
+        self.assertFalse(set(m.FROZEN_W5) & set(m.RERUN_W6))
+        self.assertIn('verification/w5-unchanged-report.json', m.RERUN_W6)
+        untouched = ['demos/mockups/endpoint_sweep.js', 'demos/mockups/match_worker.py', 'demos/mockups/synthetic/generate.py',
+                     'demos/mockups/w5_requests.cjs', 'patterns/__init__.py', 'patterns/a_new_module.py', 'patterns/temporal_stn.py',
+                     'patterns/trajectory_times.py', 'tools/w4_measure.py', 'tools/w5_measure.py']
+        bad = m.scope_w6_of(['patterns/trajectory_graph.py', 'patterns/execution_store.py', *untouched, 'tools/e3d_measure.py',
+                             *m.FROZEN_W6, *m.FROZEN_W5])
+        self.assertEqual(sorted(bad['untouched_changed']), untouched)
+        self.assertEqual(bad['not_allowed'], ['tools/e3d_measure.py', *m.FROZEN_W6, *m.FROZEN_W5])
+        self.assertEqual(bad['failure_total'], len(untouched) + 1 + len(m.FROZEN_W6) + len(m.FROZEN_W5))
+        vacuous = m.scope_w6_of(['tools/d61_measure.py', 'patterns/trajectory_graph.py'])
+        self.assertEqual((vacuous['served_changes_missing'], vacuous['failure_total']), (['patterns/execution_store.py'], 1))
+        for f in m.UNTOUCHED_W6:
+            self.assertNotIn(f, m.ALLOWED_CHANGES_W6)
+            self.assertNotIn(f, m.PATTERNS_W6)
+
+    def test_the_branchs_own_diff_passes_w6s_scope(self):
+        """G1 on the branch itself, not on a made-up list (STOP 6 rule review, finding 1: W5's G1 miss in a new form). Skipped
+        where there is no merge base, or where the tree holds no W6 change against it (main after the merge)."""
+        base, why = m.merge_base()
+        if base is None:
+            self.skipTest(f'no merge base: {why}')
+        paths = m.changed_paths(base)
+        if 'tools/w6_measure.py' not in paths:
+            self.skipTest('no W6 change against the merge base')
+        scope = m.scope_w6_of(paths)
+        self.assertEqual(scope['failure_total'], 0, scope)
+
+    def test_ruled_w6_is_ruled_w4_with_its_scope_and_profile(self):
+        seen = {}
+
+        def fake_ruled_w4(args, commands=None, profile='w4-d61-compare-1.0'):
+            seen.update(args=args, commands=commands, profile=profile)
+            return 0
+        args = types.SimpleNamespace(node='node', output='/tmp/w6-d61.json')
+        with patch.object(m, 'ruled_w4', fake_ruled_w4):
+            self.assertEqual(m.ruled_w6(args), 0)
+        self.assertIs(seen['args'], args)
+        self.assertIs(seen['commands']['scope'], m.scope_w6)
+        self.assertEqual(seen['profile'], 'w6-d61-compare-1.0')
+        self.assertEqual({k: v for k, v in seen['commands'].items() if k != 'scope'},
+                         {k: v for k, v in m.COMMANDS.items() if k != 'scope'})
+
+    def test_ruled_w6_and_scope_w6_are_not_run_by_accident(self):
+        for argv in (['ruled_w6'], ['ruled_w6', '--ruled'], ['ruled_w6', '--ruled', '--output', str(m.ROOT / 'verification/x.json')],
+                     ['scope_w6']):
+            with self.assertRaises(SystemExit):
+                m.main(argv)
+        self.assertIs(m.COMMANDS['ruled_w6'], m.ruled_w6)
+        self.assertIs(m.COMMANDS['scope_w6'], m.scope_w6)
+
+
+class W6AnchoredAbsence(unittest.TestCase):
+    """W6 plan v3, N4: the anchored harness reads an absence over the open period between its endpoints' starts, every record of X
+    counted with both its variables, and refuses an absence that reads an end by name."""
+
+    def question(self, relations, events):
+        Q = m.derived_question()
+        q = object.__new__(Q)
+        bound = {'A': {'id': 'a', 'sv': 'a.s', 'fv': 'a.f'}, 'B': {'id': 'b', 'sv': 'b.s', 'fv': 'b.f'}}
+        q.anch = types.SimpleNamespace(period=lambda t: (0, 1000))
+        q.steps, q.derived, q.scope = ['A', 'B'], {}, 'all'
+        q.occurrence = {'A': 'first', 'B': 'first'}
+        q.target = lambda st, t: bound[st]
+        q.relations, q.events = relations, events
+        return q
+
+    def x(self, s, f, concept='x'):
+        return {'id': f'x{s}', 'concepts': [concept], 'sv': f'x{s}.s', 'fv': f'x{s}.f'}
+
+    def t(self, **extra):
+        return {'a.s': 10, 'a.f': 10, 'b.s': 50, 'b.f': 50, **extra}
+
+    def test_a_record_inside_the_open_period_breaks_the_absence(self):
+        no = {'id': 'n', 'kind': 'absent', 'from': 'A', 'to': 'B', 'concept': 'x'}
+        rec = self.x(1, 1)
+        for (s, f), holds in (((20, 20), False), ((10, 10), True), ((50, 50), True), ((0, 11), False), ((0, 10), True),
+                              ((49, 70), False), ((50, 70), True), ((0, 100), False)):
+            with self.subTest(s=s, f=f):
+                q = self.question([no], [rec])
+                self.assertEqual(q.holds(self.t(**{'x1.s': s, 'x1.f': f}), {}), holds)
+        q = self.question([no], [self.x(1, 1, concept='y')])
+        self.assertTrue(q.holds(self.t(**{'x1.s': 20, 'x1.f': 20}), {}))           # another concept never counts
+        q = self.question([{**no, 'concept': ['y', 'x']}], [rec])
+        self.assertFalse(q.holds(self.t(**{'x1.s': 20, 'x1.f': 20}), {}))          # W4's list: any of its concepts
+        q = self.question([{**no, 'from': 'B', 'to': 'A'}], [rec])
+        self.assertTrue(q.holds(self.t(**{'x1.s': 20, 'x1.f': 20}), {}))           # an empty period (f at or after t) holds
+        q = self.question([{**no, 'from': 'START', 'to': 'A'}], [rec])
+        self.assertFalse(q.holds(self.t(**{'x1.s': 5, 'x1.f': 5}), {}))            # from START (the period's start) to A
+
+    def test_an_absence_reading_an_end_is_refused_by_name(self):
+        Q = m.derived_question()
+        query = {'steps': [{'id': 'A', 'concept': 'a'}, {'id': 'B', 'concept': 'b'}],
+                 'relations': [{'id': 'n', 'kind': 'absent', 'from': 'A', 'to': 'B', 'concept': 'x', 'to_point': 'end'}]}
+        with self.assertRaises(ValueError) as refused:
+            Q(query, None, [], [], {}, {})
+        self.assertEqual(str(refused.exception), 'ABSENCE_END_POINT_UNSUPPORTED_IN_ANCHORED_HARNESS')
+
 class RegenerateTable(unittest.TestCase):
     """Every command of `regenerate`'s table parses against its own tool, without running a measurement."""
 

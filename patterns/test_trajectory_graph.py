@@ -3313,5 +3313,662 @@ class EndPointTests(unittest.TestCase):
         self.assertEqual(tg.ended_steps(q), {'a'})
 
 
+
+# W6: absences ("no X recorded between A and B"). S1's draw at development size: `random_case`'s stream unchanged, then
+# from the same rng one of seven families (plan v3 section 5 S1; family V at 15%, raised at STOP 1 so that its plant
+# reaches 30 catches in 6,000 cases), and small search budgets on 15% of draws (80% of family W's, raised at STOP 2 for
+# `stopped_absence_as_none` once the absence search spent fewer checks).
+W6_ANCHORS = ('START', 'END')
+
+
+def _w6_minimal_o(rng):
+    """Family O: one ordered step over 2-4 overlapping records of its concept, optionally one `any` step, the aimed
+    absence before the first (after the last) of its own concept, scopes drawn; 60% of `first` cases end-read A."""
+    which = rng.choice(['first', 'last'])
+    steps = [{'id': 'A', 'concept': 'x', 'occurrence': which}]
+    rel = []
+    if rng.random() < 0.5:
+        steps.append({'id': 'B', 'concept': 'y', 'occurrence': 'any'})
+        rel.append({'id': 'r', 'kind': 'after', 'from': 'A', 'to': 'B', 'min': 0} if which == 'first' else
+                   {'id': 'r', 'kind': 'after', 'from': 'B', 'to': 'A', 'min': 0})
+    a, b = ('START', 'A') if which == 'first' else ('A', 'END')
+    rel.append({'id': 'no', 'kind': 'absent', 'from': a, 'to': b, 'concept': 'x'})
+    q = query(steps, rel, scope=rng.choice(['any', 'any', 'from_start', 'within', 'after']), relaxations=[], budget=0,
+              search_budget=10 ** 7)
+    if which == 'first' and rng.random() < 0.6:  # W5's restriction narrows A's family: the first-own drop must not apply
+        if rng.random() < 0.5:
+            steps[0]['duration'] = {'min': rng.choice([0, 1, 3])}
+        else:
+            rel.append({'id': 'e', 'kind': 'absent', 'from': 'A', 'from_point': 'end', 'to': 'END', 'concept': 'y'})
+    ev, r0 = [], rng.randint(5, 50)
+    for i in range(rng.randint(2, 4)):
+        lo, w = r0 + rng.randint(-3, 3), rng.choice([0, 2, 5])
+        e = event(f'u{i}', 'x', (lo, lo + w), None, 'any')
+        if rng.random() < 0.3:
+            e['end'] = [lo + w + 1, lo + w + rng.choice([2, 8])]
+        ev.append(e)
+    for i in range(rng.randint(0, 2)):
+        s = rng.randint(10, 70)
+        ev.append(event(f'y{i}', 'y', (s, s + rng.choice([0, 3])), None, 'any'))
+    return q, patient(ev, (10, 70))
+
+
+def _w6_end_read_ordered(rng):
+    """Family R (B1): an uncertain `first`/`last` step over courses, an absence reading its end."""
+    which = rng.choice(['first', 'last'])
+    a, b = ('A', 'END') if rng.random() < 0.5 else ('START', 'A')
+    r = {'id': 'no', 'kind': 'absent', 'from': a, 'to': b, 'concept': 'y'}
+    r[('from' if a == 'A' else 'to') + '_point'] = 'end'
+    q = query([{'id': 'A', 'concept': 'x', 'occurrence': which}], [r], scope='any', relaxations=[], budget=0,
+              search_budget=10 ** 7)
+    ev, r0 = [], rng.randint(15, 40)
+    for i in range(rng.randint(2, 3)):
+        lo, w = r0 + rng.randint(-2, 2), rng.choice([2, 4])
+        e, end = event(f'u{i}', 'x', (lo, lo + w), None, 'any'), lo + w + rng.randint(1, 15)
+        e['end'] = [end, end + rng.choice([0, 5, 10])]
+        ev.append(e)
+    for i in range(rng.randint(1, 3)):
+        s = rng.randint(10, 69)
+        ev.append(event(f'y{i}', 'y', (s, s + rng.choice([0, 2])), None, 'any'))
+    return q, patient(ev, (10, 70))
+
+
+def _w6_general(rng, family):
+    """Families G and E: `random_case` (its stream unchanged), then 1-2 absences (E: between two steps, so either order),
+    concepts x, y, z or [x, z], end points 25%, extra z records (some open-ended), durations on a step 20%."""
+    q, p = random_case(rng, rng.choice(['chain', 'tree', 'graph']), True)
+    names = [s['id'] for s in q['steps']]
+    for j in range(rng.choice([1, 1, 1, 2])):
+        if family == 'E':
+            a, b = rng.sample(names, 2) if len(names) > 1 else (names[0], 'END')
+        else:
+            a, b = rng.sample(names + list(W6_ANCHORS), 2)
+            if a in W6_ANCHORS and b in W6_ANCHORS:
+                a = names[0]
+        r = {'id': f'no{j}', 'kind': 'absent', 'from': a, 'to': b, 'concept': rng.choice(['x', 'y', 'z', 'z', ['x', 'z']])}
+        for side in ('from', 'to'):
+            if r[side] not in W6_ANCHORS and rng.random() < 0.25:
+                r[side + '_point'] = 'end'
+        q['relations'].append(r)
+    for i in range(rng.choice([1, 2, 3])):
+        st, w = rng.randint(0, 80), rng.choice([0, 0, 3])
+        e = {'id': f'z{i}', 'concepts': ['z', 'any'], 'start': [st, st + w]}
+        if rng.random() < 0.3:
+            e['end'] = [st + w + rng.randint(0, 10), rng.choice([st + w + 12, None])]
+        p['events'].append(e)
+    if rng.random() < 0.2:
+        s = rng.choice(q['steps'])
+        s['duration'] = rng.choice([{'min': rng.randint(0, 8)}, {'max': rng.randint(3, 20)}])
+    return q, p
+
+
+def _w6_linked_records(rng):
+    """Family L (B2): two records of X joined end-to-start between two steps; sometimes a third linked to a step's record."""
+    a0 = rng.randint(5, 25)
+    b0, wa, wb = a0 + rng.randint(3, 20), rng.choice([0, 0, 4]), rng.choice([0, 0, 4])
+    rel = [{'id': 'r', 'kind': 'after', 'from': 'A', 'to': 'B', 'min': 0}] if rng.random() < 0.7 else []
+    rel.append({'id': 'no', 'kind': 'absent', 'from': 'A', 'to': 'B', 'concept': 'x'})
+    q = query([{'id': 'A', 'concept': 'a'}, {'id': 'B', 'concept': 'b'}], rel, scope='any', relaxations=[], budget=0,
+              search_budget=10 ** 7)
+    s1, top = rng.randint(0, a0), b0 + wb + rng.randint(0, 15)
+    x1 = event('x1', 'x', (s1, s1), None, 'any')
+    x1['end'], x1['end_var'] = [s1 + rng.randint(0, 5), top], 'u'
+    x2 = event('x2', 'x', (s1, top), None, 'any')
+    x2['start_var'], x2['end'] = 'u', [rng.randint(a0, b0 + wb + 5), top + 5 + rng.randint(0, 5)]
+    ev = [event('a1', 'a', (a0, a0 + wa), None, 'any'), event('b1', 'b', (b0, b0 + wb), None, 'any'), x1, x2]
+    if rng.random() < 0.3:
+        x3 = event('x3', 'x', (a0, a0 + wa), None, 'any')
+        x3['start_var'] = 'a1.s'
+        ev.append(x3)
+    return q, patient(ev, (0, top + 10))
+
+
+def _w6_witness(rng):
+    """Family W (S3): an uncertain step and a record of X inside its range."""
+    lo, w = rng.randint(10, 30), rng.randint(6, 20)
+    xs = lo + rng.randint(1, w - 1)
+    a, b = ('A', 'END') if rng.random() < 0.5 else ('START', 'A')
+    q = query([{'id': 'A', 'concept': 'a'}], [{'id': 'no', 'kind': 'absent', 'from': a, 'to': b, 'concept': 'x'}],
+              scope='any', relaxations=[], budget=0, search_budget=10 ** 7)
+    return q, patient([event('a1', 'a', (lo, lo + w), None, 'any'),
+                       event('x1', 'x', (xs, xs + rng.choice([0, 0, 2])), None, 'any')], (0, 80))
+
+
+def _w6_vacuous(rng):
+    """Family V (S5 iv): first/last steps over uncertain records, an `after` A -> B (min >= 0) and an absence B -> A."""
+    which = rng.choice(['first', 'last'])
+    rel = [{'id': 'r', 'kind': 'after', 'from': 'A', 'to': 'B', 'min': rng.choice([0, 0, 1])},
+           {'id': 'no', 'kind': 'absent', 'from': 'B', 'to': 'A', 'concept': rng.choice(['x', 'y', 'z'])}]
+    q = query([{'id': 'A', 'concept': 'x', 'occurrence': which}, {'id': 'B', 'concept': 'y'}], rel, scope='any',
+              relaxations=[], budget=0, search_budget=10 ** 7)
+    r0, ev = rng.randint(15, 40), []
+    for i in range(rng.randint(2, 3)):
+        lo = r0 + rng.randint(-3, 3)
+        ev.append(event(f'u{i}', 'x', (lo, lo + rng.choice([0, 3, 5])), None, 'any'))
+    for i in range(rng.randint(1, 2)):
+        s = r0 + rng.randint(-5, 10)
+        ev.append(event(f'b{i}', 'y', (s, s + rng.choice([0, 2])), None, 'any'))
+    if rng.random() < 0.5:
+        s = r0 + rng.randint(-5, 5)
+        ev.append(event('z0', 'z', (s, s), None, 'any'))
+    return q, patient(ev, (10, 70))
+
+
+def absence_case(rng):
+    """(family, small budget, query, patient): one S1 draw."""
+    u = rng.random()
+    family = ('O' if u < 0.18 else 'R' if u < 0.27 else 'L' if u < 0.37 else 'W' if u < 0.44 else 'V' if u < 0.59
+              else 'E' if u < 0.68 else 'G')
+    make = {'O': _w6_minimal_o, 'R': _w6_end_read_ordered, 'L': _w6_linked_records, 'W': _w6_witness, 'V': _w6_vacuous}
+    q, p = make[family](rng) if family in make else _w6_general(rng, family)
+    small = rng.random() < (0.8 if family == 'W' else 0.15)  # W at 80% (STOP 2): `stopped_absence_as_none`'s aim
+    if small:
+        q['search_budget'] = rng.choice([rng.randint(1, 5), rng.randint(5, 40), rng.randint(40, 200)])
+    return family, small, q, p
+
+
+# W6: the engine's planted misses, each a switch (or `_DEFECT`) and its planted value (S1 must catch every one).
+ABSENCE_PLANTS = {
+    'no_couple': ('_ABSENT_COUPLES', False), 'absence_end_not_read': ('_ABSENCE_END_READ', False),
+    'staircase_ignores_record_links': ('_STAIRCASE_COMPONENTS', False), 'stopped_absence_as_none': ('_STOPPED_AS_NONE', True),
+    'witness_ignores_absence': ('_WITNESS_FROM_ABSENCE', False), 'engine_split_ungated': ('_ABSENCE_SPLIT_GATE', False),
+    'vacuous_absence_kept': ('_DROP_VACUOUS', False), 'first_own_kept': ('_DROP_FIRST_OWN', False),
+    'first_own_drop_unguarded': ('_FIRST_OWN_GUARD', False), 'shared_record_placed_twice': ('_SHARED_LINKED', False),
+    **{name: ('_DEFECT', name) for name in tg.DEFECTS}}
+
+
+def absence_witness_holds(q, p, r):
+    """Whether a `possible` result's witness (each step's start) extends to a choice of times where every relation,
+    absences included, holds (the reference's machinery)."""
+    _, constraints = ref._constraints(q, ())
+    events = ref._events(p)
+    constraints = ref._with_events(constraints, events)
+    by = {e['id']: e for e in events}
+    binding = {s: by[i] for s, i in r['binding'].items()}
+    pins = []
+    for s, t in r['witness'].items():
+        node = ('time', binding[s]['var']['s'])
+        pins += [('ZERO', node, t), (node, 'ZERO', -t)]
+    return ref.is_possible(binding, constraints, ref._facts(events, p['window']) + pins)
+
+
+def absence_failures(q, p, small, engine=None, oracle=None):
+    """S1's failures of the engine on one case against the reference, or a named skip: (failures, skip)."""
+    e = tg.match(q, p) if engine is None else engine
+    if e['status'] == 'unresolved' and e.get('reason') == 'SEARCH_BUDGET_EXHAUSTED':
+        return [], 'budget'
+    if e.get('note') == 'RELAXATION_SEARCH_STOPPED':
+        return [], 'relaxation_stopped'
+    if small and e['status'] == 'unresolved':
+        return [], 'small_unresolved'
+    r = ref.match(q, p) if oracle is None else oracle
+    out = []
+    if small and e['status'] == 'none' and r['status'] != 'none':
+        out.append('none where the reference is not none')
+    elif small and (e['status'], e.get('note'), r['status']) == ('possible', 'EXACT_SEARCH_STOPPED', 'exact'):
+        return out, 'small_exact_stopped'   # a stopped exact search claims nothing about exactness
+    elif e['status'] != r['status'] or (e['status'] == 'relaxed' and (e['relaxations'], e['certainty']) !=
+                                        (r['relaxations'], r['certainty'])):
+        out.append(f"status {e['status']} vs reference {r['status']}")
+    elif not small:
+        for certainty, relaxations, binding in reported_bindings(e):
+            chosen = [x for x in q['relaxations'] if x['id'] in relaxations]
+            if not ref.binding_reaches(q, p, chosen, binding, certainty):
+                out.append(f'binding {binding} does not reach {certainty}')
+    if e['status'] == 'possible' and not absence_witness_holds(q, p, e):
+        out.append('the witness puts a record of X inside')
+    return out, None
+
+
+@contextlib.contextmanager
+def absence_plant(name):
+    switch, value = ABSENCE_PLANTS[name]
+    with mock.patch.object(tg, switch, value):
+        yield
+
+
+class AbsenceTests(unittest.TestCase):
+    """W6: an absence, `{kind: absent, from, to, concept}`, says no record of X lies inside the open period between its
+    ends. S1 at development size against the reference with every engine plant, the worlds check, the reviewer's hand
+    cases (B1, B2, S3), the drops, the budget, the refusals, and byte-identity of a request without an absence."""
+
+    CASES = 1500
+
+    @classmethod
+    def setUpClass(cls):
+        rng = random.Random('w6-dev-s1-tests')
+        cls.cases = [absence_case(rng) for _ in range(cls.CASES)]
+        cls.engine = [tg.match(q, p) for _, _, q, p in cls.cases]
+        cls.oracle = [ref.match(q, p) for _, _, q, p in cls.cases]
+
+    def test_s1_the_engine_equals_the_reference_with_absences(self):
+        tally, failures = Counter(), []
+        for (family, small, q, p), e, r in zip(self.cases, self.engine, self.oracle):
+            found, skip = absence_failures(q, p, small, e, r)
+            tally[skip or 'decided'] += 1
+            tally['family ' + family] += 1
+            if found:
+                failures.append((found, q, p))
+            if skip is None:
+                twin = ref.match({**q, 'relations': [x for x in q['relations'] if x['kind'] != 'absent']}, p)
+                tally['absence changes'] += (twin['status'], twin.get('certainty')) != (r['status'], r.get('certainty'))
+            absent = tg.absences(q)
+            tally['two absences'] += len(absent) >= 2
+            tally['end point'] += any('end' in (x.get('from_point'), x.get('to_point')) for x in absent)
+            tally['alternatives on X'] += any(type(x['concept']) is list for x in absent)
+            tally['duration'] += any('duration' in s for s in q['steps'])
+            tally['small'] += small
+            tally[e['status']] += 1
+        self.assertEqual(failures[:3], [])
+        # floors at a quarter of the development probe's 6,000 cases, with margin
+        for name, floor in (('decided', 1300), ('absence changes', 400), ('family O', 200), ('family L', 100),
+                            ('family E', 100), ('family R', 100), ('family W', 70), ('family V', 150), ('two absences', 150),
+                            ('end point', 300), ('alternatives on X', 100), ('duration', 100), ('small', 150),
+                            ('exact', 150), ('possible', 150), ('none', 400), ('relaxed', 10)):
+            self.assertGreaterEqual(tally[name], floor, (name, tally))
+
+    def test_s1_catches_every_engine_plant(self):
+        caught = Counter()
+        for name in ABSENCE_PLANTS:
+            with absence_plant(name):
+                for (_, small, q, p), r in zip(self.cases, self.oracle):
+                    try:
+                        found, _ = absence_failures(q, p, small, oracle=r)
+                    except Exception:  # noqa: BLE001 (a plant may also break the engine outright)
+                        found = ['error']
+                    if found:
+                        caught[name] += 1
+                        if caught[name] >= 5:
+                            break
+        # The pair pass's plants act only where the pass runs (another step searched before an absence's ends), which the
+        # random families seldom draw: here at least once, with an aimed case each in the pair-pass tests (and w6-tool's
+        # S1 family aimed at the pass for the counts).
+        aimed = {'absence_pairs_overprune', 'pairs_refute_overeager'}
+        # A record that two absences' periods can both hold, with no other link, is rarer still (w6-tool's S1 drew one in
+        # about 10,000 cases): caught by its hand case (`test_a_record_two_absences_read_is_placed_once`), not here.
+        hand = {'shared_record_placed_twice'}
+        self.assertEqual({n for n in ABSENCE_PLANTS if caught[n] < (0 if n in hand else 1 if n in aimed else 5)}, set(), caught)
+
+    def test_the_worlds_check_finds_no_violation(self):
+        checked = Counter()
+        for (family, small, q, p), e in zip(self.cases, self.engine):
+            if family == 'G' or worlds.count_worlds(p, worlds._horizon(q, p)) > 20_000:
+                continue
+            self.assertEqual(worlds.check(e, q, p), [], (q, p, e))
+            checked[family] += 1
+            if not undecided(e) and not incomplete(e) and not small:
+                self.assertEqual(worlds.result_key(e), worlds.truth(q, p), (q, p, e))
+        self.assertGreaterEqual(sum(checked.values()), 300, checked)
+
+    def test_the_reviewer_s_hand_cases(self):
+        # B1: an absence from a first step's end; the order rule must see the end read
+        q = query([{'id': 'A', 'concept': 'x', 'occurrence': 'first'}],
+                  [{'id': 'no', 'kind': 'absent', 'from': 'A', 'from_point': 'end', 'to': 'END', 'concept': 'y'}],
+                  search_budget=1000)
+        u0, u1 = event('u0', 'x', (15, 19), (30, 40)), event('u1', 'x', (16, 18), (20, 22))
+        p = patient([u0, u1, event('y', 'y', (25, 25))], (10, 60))
+        self.assertEqual((tg.match(q, p)['status'], ref.match(q, p)['status'], worlds.truth(q, p)[0]),
+                         ('possible', 'possible', 'possible'))
+        with absence_plant('absence_end_not_read'):
+            self.assertEqual(tg.match(q, p)['status'], 'none')
+        # B2: two records of X linked to each other (x2 starts when x1 ends): no placement exists
+        q = query([{'id': 'A', 'concept': 'a'}, {'id': 'B', 'concept': 'b'}],
+                  [{'id': 'r', 'kind': 'after', 'from': 'A', 'to': 'B', 'min': 0},
+                   {'id': 'no', 'kind': 'absent', 'from': 'A', 'to': 'B', 'concept': 'x'}], search_budget=1000)
+        x1 = {**event('x1', 'x', (0, 0), (0, 30)), 'end_var': 'u'}
+        x2 = {**event('x2', 'x', (0, 30), (25, 30)), 'start_var': 'u'}
+        p = patient([event('a1', 'a', (10, 10)), event('b1', 'b', (20, 20)), x1, x2], (0, 40))
+        self.assertEqual((tg.match(q, p)['status'], ref.match(q, p)['status'], worlds.truth(q, p)[0]), ('none', 'none', 'none'))
+        with absence_plant('staircase_ignores_record_links'):
+            self.assertEqual(tg.match(q, p)['status'], 'possible')
+        # S3: x certain at 15, A in [10, 20], no x from START to A: the witness must put A at 15 or before
+        q = query([{'id': 'A', 'concept': 'a'}], [{'id': 'no', 'kind': 'absent', 'from': 'START', 'to': 'A', 'concept': 'x'}])
+        p = patient([event('a1', 'a', (10, 20)), event('x1', 'x', (15, 15))], (0, 30))
+        r = tg.match(q, p)
+        self.assertEqual(r['status'], 'possible')
+        self.assertLessEqual(r['witness']['A'], 15)
+        self.assertTrue(absence_witness_holds(q, p, r))
+        with absence_plant('witness_ignores_absence'):
+            self.assertFalse(absence_witness_holds(q, p, tg.match(q, p)))
+
+    def test_a_record_two_absences_read_is_placed_once(self):
+        # w6-tool's S1 (w6-dev-alt, case 10708, family G): zp1 is a record of z read by both absences. A -> B (A at 5,
+        # B from 14) keeps it out only at 14 or later; START -> C (window start 10, C at 28) only at 10 or earlier. Each
+        # absence's boxes alone place it at their own extreme, so without `_SHARED_LINKED` the product of the two
+        # absences' boxes held; placed once, jointly, no world exists.
+        q = query([{'id': 'A', 'concept': 'a'}, {'id': 'B', 'concept': 'b'}, {'id': 'C', 'concept': 'c'}],
+                  [{'id': 'nop', 'kind': 'absent', 'from': 'A', 'to': 'B', 'concept': 'z'},
+                   {'id': 'no1', 'kind': 'absent', 'from': 'START', 'to': 'C', 'concept': 'z'}], search_budget=1000)
+        p = patient([event('a1', 'a', (5, 5)), event('b1', 'b', (14, 16)), event('c1', 'c', (28, 28)),
+                     event('zp1', 'z', (9, 15))], (10, 40))
+        self.assertEqual((tg.match(q, p)['status'], ref.match(q, p)['status'], worlds.truth(q, p)[0]), ('none', 'none', 'none'))
+        with absence_plant('shared_record_placed_twice'):
+            self.assertEqual(tg.match(q, p)['status'], 'possible')
+        # either absence alone holds (zp1 at 14 or 15 for the first, at 9 or 10 for the second)
+        for keep in ('nop', 'no1'):
+            one = {**q, 'relations': [r for r in q['relations'] if r['id'] == keep]}
+            self.assertEqual((tg.match(one, p)['status'], ref.match(one, p)['status']), ('possible', 'possible'), keep)
+        # the case as S1 drew it: the served binding (A=e1, B=e4, C=w0) reached no world
+        q = query([{'id': 'A', 'concept': 'y'}, {'id': 'B', 'concept': 'y'}, {'id': 'C', 'concept': 'w'}],
+                  [{'id': 'r0', 'kind': 'during', 'from': 'A', 'to': 'B', 'grace': 15},
+                   {'id': 'r1', 'kind': 'during', 'from': 'B', 'to': 'C', 'grace': 5},
+                   {'id': 'r2', 'kind': 'after', 'from': 'A', 'to': 'C', 'min': 3, 'max': 10},
+                   {'id': 'nop', 'kind': 'absent', 'from': 'A', 'to': 'B', 'concept': 'z'},
+                   {'id': 'no0', 'kind': 'absent', 'from': 'START', 'to': 'A', 'concept': 'y'},
+                   {'id': 'no1', 'kind': 'absent', 'from': 'START', 'to': 'C', 'concept': 'z'}],
+                  relaxations=[{'id': 'longer', 'kind': 'extend_max', 'cost': '0.25', 'relation': 'r2', 'max': 25}],
+                  scope='any', budget=1, search_budget=10 ** 7)
+        p = patient([event('e0', 'x', (10, 10)), event('e1', 'y', (5, 5)), event('e2', 'y', (42, 42), (49, 54)),
+                     event('e3', 'y', (56, 56)), event('e4', 'y', (14, 16), (27, None)), event('w0', 'w', (28, 31)),
+                     event('zp0', 'z', (76, 87)), event('zp1', 'z', (9, 15)), event('zb0', 'z', (42, 42)),
+                     event('za0', 'z', (56, 56)), event('z0', 'z', (31, 34), (43, 46))], (10, 70))
+        self.assertEqual(absence_failures(q, p, False), ([], None))
+        with absence_plant('shared_record_placed_twice'):
+            self.assertTrue(absence_failures(q, p, False)[0])
+
+    def test_the_meaning_on_small_cases(self):
+        between = lambda concept='x', **points: query(
+            [{'id': 'A', 'concept': 'a'}, {'id': 'B', 'concept': 'b'}],
+            [{'id': 'r', 'kind': 'after', 'from': 'A', 'to': 'B', 'min': 0},
+             {'id': 'no', 'kind': 'absent', 'from': 'A', 'to': 'B', 'concept': concept, **points}])
+        ab = [event('a1', 'a', (10, 10)), event('b1', 'b', (20, 20))]
+        status = lambda q, *more: tg.match(q, patient(ab + list(more), (0, 100)))['status']
+        self.assertEqual(status(between()), 'exact')                                     # no record of X at all
+        self.assertEqual(status(between(), event('x1', 'x', (15, 15))), 'none')           # a point inside
+        self.assertEqual(status(between(), event('x1', 'x', (10, 10))), 'exact')          # at an endpoint: not inside
+        self.assertEqual(status(between(), event('x1', 'x', (20, 20))), 'exact')
+        self.assertEqual(status(between(), event('x1', 'x', (5, 5), (12, 12))), 'none')   # overlaps from before
+        self.assertEqual(status(between(), event('x1', 'x', (5, 5), (10, 10))), 'exact')  # ends at A: not inside
+        self.assertEqual(status(between(), event('x1', 'x', (5, 5), (5, None))), 'possible')  # ongoing: may have ended
+        self.assertEqual(status(between(), event('x1', 'x', (5, 5), (12, None))), 'none')     # still running at 12
+        self.assertEqual(status(between(), event('x1', 'x', (12, 25))), 'possible')       # may lie after B
+        self.assertEqual(status(between(['x', 'z']), event('z1', 'z', (15, 15))), 'none')  # a list: any alternative
+        self.assertEqual(status(between('z'), event('x1', 'x', (15, 15))), 'exact')
+        # the endpoints' own records count: no a between the first a and b fails for a continuing course
+        own = query([{'id': 'A', 'concept': 'a'}, {'id': 'B', 'concept': 'b'}],
+                    [{'id': 'no', 'kind': 'absent', 'from': 'A', 'to': 'B', 'concept': 'a'}])
+        self.assertEqual(tg.match(own, patient([event('a1', 'a', (10, 10), (30, 30)), event('b1', 'b', (20, 20))]))['status'],
+                         'none')
+        # an empty period holds nothing; both anchors: no x in the window
+        empty = query([{'id': 'A', 'concept': 'a'}, {'id': 'B', 'concept': 'b'}],
+                      [{'id': 'no', 'kind': 'absent', 'from': 'B', 'to': 'A', 'concept': 'x'}])
+        self.assertEqual(status(empty, event('x1', 'x', (15, 15))), 'exact')
+        window = query([{'id': 'A', 'concept': 'a'}], [{'id': 'no', 'kind': 'absent', 'from': 'START', 'to': 'END', 'concept': 'x'}])
+        self.assertEqual(tg.match(window, patient([event('a1', 'a', (10, 10)), event('x1', 'x', (150, 150))], (0, 100)))['status'],
+                         'exact')
+        self.assertEqual(tg.match(window, patient([event('a1', 'a', (10, 10)), event('x1', 'x', (50, 50))], (0, 100)))['status'],
+                         'none')
+        # an end point: from A's stop
+        stop = query([{'id': 'A', 'concept': 'a'}], [{'id': 'no', 'kind': 'absent', 'from': 'A', 'from_point': 'end',
+                                                      'to': 'END', 'concept': 'x'}])
+        self.assertEqual(tg.match(stop, patient([event('a1', 'a', (10, 10), (40, 40)), event('x1', 'x', (30, 30))], (0, 100)))[
+            'status'], 'exact')
+        self.assertEqual(tg.match(stop, patient([event('a1', 'a', (10, 10)), event('x1', 'x', (30, 30))], (0, 100)))['status'],
+                         'none')                                                         # a point binds no end-read step
+
+    def test_records_of_x_never_include_an_envelope_point(self):
+        p = patient([event('u0', 'x', (10, 15)), event('u1', 'x', (12, 14))], (0, 50))
+        times = tg.patient_times(p, False)
+        before = [e.id for e in tg._x_records(times, 'x')]
+        target = times.occurrence('x', 'first')
+        self.assertFalse(target.certain)
+        point = target.synthetic()
+        self.assertIn(point[tg._EVENT].sv, times.synthetic)
+        self.assertEqual([e.id for e in tg._x_records(times, 'x')], before)
+        self.assertEqual(sorted(before), ['u0', 'u1'])
+
+    def test_a_spent_budget_is_unresolved_never_none(self):
+        # a chain of records of X linked to each other end to start: every placement must be tried before "no world"
+        chain = []
+        for i in range(6):
+            e = event(f'x{i}', 'x', (0, 40), (0, 40))
+            e['start_var'], e['end_var'] = f'v{i}', f'v{i + 1}'
+            chain.append(e)
+        chain[0]['start'] = [0, 0]
+        chain[-1]['end'] = [40, 40]
+        q = query([{'id': 'A', 'concept': 'a'}, {'id': 'B', 'concept': 'b'}],
+                  [{'id': 'r', 'kind': 'after', 'from': 'A', 'to': 'B', 'min': 1},
+                   {'id': 'no', 'kind': 'absent', 'from': 'A', 'to': 'B', 'concept': 'x'}], search_budget=10 ** 6)
+        p = patient([event('a1', 'a', (10, 10)), event('b1', 'b', (20, 20))] + chain, (0, 40))
+        self.assertEqual(tg.match(q, p)['status'], 'none')
+        self.assertEqual(ref.match(q, p)['status'], 'none')
+        small = {**q, 'search_budget': 5}
+        r = tg.match(small, p)
+        self.assertEqual((r['status'], r.get('reason')), ('unresolved', 'SEARCH_BUDGET_EXHAUSTED'))
+        # the planted miss `absence_budget_free` (the absence search's checks spend nothing) answers `none` there
+        real = tg._absence_feasible
+        free = lambda binding, base, plan, times, meter: real(binding, base, plan, times, tg.Budget(10 ** 9))
+        with mock.patch.object(tg, '_absence_feasible', free):
+            self.assertEqual(tg.match(small, p)['status'], 'none')
+        with absence_plant('stopped_absence_as_none'):
+            self.assertEqual(tg.match(small, p)['status'], 'none')
+
+    def test_the_pair_pass_spares_the_search_the_pairs_no_binding_holds(self):
+        # U1's shape: a step C searched before the absence's ends (fewest candidates), and a record of X between every A and
+        # every B. Without the pass the search tries every pair again under each C; with it, A has no partner and the
+        # search refutes at once: `none`, complete, where it used to stop. The same answer at any budget large enough.
+        events = [event(f'c{i}', 'c', (i, i)) for i in range(4)] + [event(f'a{i}', 'a', (10 + i, 10 + i)) for i in range(5)] + \
+            [event(f'b{i}', 'b', (30 + i, 30 + i)) for i in range(8)] + [event('x1', 'x', (20, 20))]
+        q = query([{'id': 'C', 'concept': 'c'}, {'id': 'A', 'concept': 'a'}, {'id': 'B', 'concept': 'b'}],
+                  [{'id': 'r', 'kind': 'after', 'from': 'A', 'to': 'B', 'min': 0},
+                   {'id': 's', 'kind': 'after', 'from': 'C', 'to': 'B', 'min': 0},
+                   {'id': 'no', 'kind': 'absent', 'from': 'A', 'to': 'B', 'concept': 'x'}], search_budget=10 ** 6)
+        p = patient(events, (0, 100))
+        self.assertEqual(ref.match(q, p)['status'], 'none')
+        for on in (False, True):
+            with mock.patch.object(tg, '_ABSENCE_PAIRS', on):
+                self.assertEqual(tg.match(q, p), {'patient_id': 'P1', 'status': 'none', 'complete': True}, on)
+        small = {**q, 'search_budget': 100}
+        with mock.patch.object(tg, '_ABSENCE_PAIRS', False):
+            self.assertEqual(tg.match(small, p)['reason'], 'SEARCH_BUDGET_EXHAUSTED')
+        self.assertEqual(tg.match(small, p), {'patient_id': 'P1', 'status': 'none', 'complete': True})
+        # a B after x leaves exactly one partner for each A: the pass keeps them, and the binding is the search's own
+        late = patient(events[:-1] + [event('x1', 'x', (20, 20)), event('b9', 'b', (15, 15))], (0, 100))
+        got = tg.match(q, late)
+        with mock.patch.object(tg, '_ABSENCE_PAIRS', False):
+            self.assertEqual(got, tg.match(q, late))
+        self.assertEqual(got['status'], 'exact')
+        # the planted over-prune (a partner only where the absence holds for certain) drops what a binding can use
+        unsure = patient(events[:-1] + [event('x1', 'x', (5, 40))], (0, 100))
+        self.assertEqual(tg.match(q, unsure)['status'], 'possible')
+        with absence_plant('absence_pairs_overprune'):
+            self.assertEqual(tg.match(q, unsure)['status'], 'none')
+        # a record of X starting by B's earliest instant (25..30) may be outside the period from any A to b0 (when it starts at
+        # 30, s < t fails): the domains refute no such pair, so the answer is `possible`; the planted refutation, one unit
+        # too eager, drops every pair
+        edge = patient(events[:-1] + [event('x1', 'x', (25, 30))], (0, 100))
+        self.assertEqual(ref.match(q, edge)['status'], 'possible')
+        self.assertEqual(tg.match(q, edge)['status'], 'possible')
+        with absence_plant('pairs_refute_overeager'):
+            self.assertEqual(tg.match(q, edge)['status'], 'none')
+
+    def test_the_pair_pass_changes_no_answer_a_search_completed(self):
+        # on S1's development cases: with the pass off and on, the same answer wherever the search without it did not stop
+        moved = Counter()
+        for (_, _, q, p), e in zip(self.cases, self.engine):
+            with mock.patch.object(tg, '_ABSENCE_PAIRS', False):
+                off = tg.match(q, p)
+            if off.get('reason') == 'SEARCH_BUDGET_EXHAUSTED' or 'STOPPED' in str(off.get('note') or ''):
+                moved['stopped without the pass'] += 1
+                continue
+            self.assertEqual(e, off, q)
+            moved['compared'] += 1
+        self.assertGreater(moved['compared'], 1000)
+
+    def test_the_exact_test_s_closed_form_gives_the_network_s_verdict(self):
+        # L2: `_absence_certain`'s closed form (records over unlinked variables) against its network, on every plain call
+        real, tally = tg._absence_certain, Counter()
+
+        def both(binding, plan, times, facts=(), plain=False):
+            got = real(binding, plan, times, facts, plain)
+            if plain:
+                with mock.patch.object(tg, '_CERTAIN_CLOSED', False), mock.patch.object(tg, '_CERTAIN_FILTER', False):
+                    self.assertEqual(got, real(binding, plan, times, facts, plain))
+                tally[got] += 1
+            return got
+        with mock.patch.object(tg, '_absence_certain', both):
+            for _, _, q, p in self.cases:
+                tg.match(q, p)
+        self.assertGreater(min(tally[True], tally[False]), 100, tally)
+
+    def test_the_l2_savings_change_no_answer(self):
+        # `_CERTAIN_FILTER`, `_CERTAIN_CLOSED` and `_PAIRS_REFUTE` off and on: the same answers on S1's development cases
+        for switch in ('_CERTAIN_FILTER', '_CERTAIN_CLOSED', '_PAIRS_REFUTE'):
+            with mock.patch.object(tg, switch, False):
+                off = [tg.match(q, p) for _, _, q, p in self.cases]
+            for e, o, (_, _, q, _) in zip(self.engine, off, self.cases):
+                if o.get('reason') == 'SEARCH_BUDGET_EXHAUSTED' or 'STOPPED' in str(o.get('note') or ''):
+                    continue
+                self.assertEqual(e, o, (switch, q))
+
+    def test_two_absences_check_each_one_s_boxes_alone_first(self):
+        # two absences over many independent records: checking each one's boxes alone first changes no decision
+        rng = random.Random('w6-dev-boxes')
+        for _ in range(40):
+            ev = [event('a1', 'a', (20, 30)), event('b1', 'b', (50, 60)), event('c1', 'c', (80, 90))]
+            for i in range(rng.randint(5, 25)):
+                s = rng.randint(0, 100)
+                ev.append(event(f'x{i}', 'x', (s, s + rng.choice([0, 3])), *(((s + 4, s + 9),) if rng.random() < 0.3 else ())))
+            q = query([{'id': 'A', 'concept': 'a'}, {'id': 'B', 'concept': 'b'}, {'id': 'C', 'concept': 'c'}],
+                      [{'id': 'n1', 'kind': 'absent', 'from': 'A', 'to': 'B', 'concept': 'x'},
+                       {'id': 'n2', 'kind': 'absent', 'from': 'B', 'to': 'C', 'concept': 'x'}])
+            p = patient(ev, (0, 110))
+            with_boxes = tg.match(q, p)
+            with mock.patch.object(tg, '_PER_ABSENCE_BOXES', False):
+                without = tg.match(q, p)
+            self.assertEqual(with_boxes['status'], without['status'])
+            self.assertEqual(with_boxes['status'], ref.match(q, p)['status'])
+
+    def test_the_drops(self):
+        # forced empty (S5 iv): an absence from B to A beside an `after` from A to B, min >= 0, same points
+        q = query([{'id': 'A', 'concept': 'x'}, {'id': 'B', 'concept': 'y'}],
+                  [{'id': 'r', 'kind': 'after', 'from': 'A', 'to': 'B', 'min': 0},
+                   {'id': 'no', 'kind': 'absent', 'from': 'B', 'to': 'A', 'concept': 'z'}])
+        self.assertEqual(tg.forced_empty(q), {'no'})
+        self.assertEqual(tg.compile_absences(q), [])
+        for change in ({'min': -1}, {'min': None}, {'from_point': 'end'}):
+            other = deepcopy(q)
+            other['relations'][0].update(change)
+            if other['relations'][0]['min'] is None:
+                del other['relations'][0]['min']
+            self.assertEqual(tg.forced_empty(other), set(), change)
+        # first-own: from START to a plain `first` step, its own concept; not with a duration or an end read on it
+        first = query([{'id': 'A', 'concept': 'x', 'occurrence': 'first'}],
+                      [{'id': 'no', 'kind': 'absent', 'from': 'START', 'to': 'A', 'concept': 'x'}])
+        self.assertEqual(tg.compile_absences(first), [])
+        for change in ({'duration': {'min': 0}}, {'concept': 'y'}, {'occurrence': 'last'}):
+            other = deepcopy(first)
+            other['steps'][0].update(change)
+            self.assertEqual(len(tg.compile_absences(other)), 1, change)
+        read = deepcopy(first)
+        read['relations'].append({'id': 'e', 'kind': 'absent', 'from': 'A', 'from_point': 'end', 'to': 'END', 'concept': 'y'})
+        self.assertEqual([a[3] for a in tg.compile_absences(read)], ['no', 'e'])
+        # no record in the patient (S5 i): the twin's path exactly, unless the absence reads an end
+        q = query([{'id': 'A', 'concept': 'a', 'occurrence': 'first'}, {'id': 'B', 'concept': 'b'}],
+                  [{'id': 'r', 'kind': 'after', 'from': 'A', 'to': 'B', 'min': 0},
+                   {'id': 'no', 'kind': 'absent', 'from': 'A', 'to': 'B', 'concept': 'nowhere'}])
+        twin = query(q['steps'], q['relations'][:1])
+        rng = random.Random('w6-dev-dead')
+        for _ in range(60):
+            ev = [event(f'a{i}', 'a', (s, s + rng.choice([0, 5]))) for i, s in enumerate(rng.sample(range(50), 3))]
+            ev += [event(f'b{i}', 'b', (s, s + rng.choice([0, 5]))) for i, s in enumerate(rng.sample(range(50), 2))]
+            p = patient(ev, (0, 60))
+            self.assertEqual(tg.match(q, p), tg.match(twin, p))
+        pq = tg.PreparedQuery(q)
+        times = tg.patient_times(patient([event('a0', 'a', (1, 1))]), False)
+        self.assertIs(tg.live_prepared(pq, times), pq.without(frozenset({'no'})))
+        ended = query(q['steps'], q['relations'][:1] + [{**q['relations'][1], 'from_point': 'end'}])
+        pe = tg.PreparedQuery(ended)
+        self.assertIs(tg.live_prepared(pe, times), pe)
+
+    def test_the_request_is_refused_by_name(self):
+        ok = [{'id': 'a', 'concept': 'x'}, {'id': 'b', 'concept': 'y'}]
+        absent = {'id': 'n', 'kind': 'absent', 'from': 'a', 'to': 'b', 'concept': 'z'}
+        refused = [
+            *((query(ok, [{**absent, key: 1}]), 'INVALID_RELATION_FIELDS') for key in ('min', 'max', 'grace', 'unit')),
+            (query(ok, [{k: v for k, v in absent.items() if k != 'concept'}]), 'INVALID_CONCEPT'),
+            *((query(ok, [{**absent, 'concept': c}]), 'INVALID_CONCEPT') for c in ('', ['z'], ['z', 'z'], 5, None, ['z', ''])),
+            (query(ok, [{**absent, 'to': 'c'}]), 'UNKNOWN_RELATION_STEP'),
+            (query(ok, [{**absent, 'to': 'a'}]), 'DEGENERATE_RELATION'),
+            (query(ok, [{**absent, 'from': 'START', 'from_point': 'end'}]), 'POINT_ON_ANCHOR'),
+            (query(ok, [{**absent, 'to_point': 'stop'}]), 'INVALID_RELATION_POINT'),
+            (query(ok, [{**absent, 'concept': ['z', 'any-of:x']}]), 'RESERVED_CONCEPT_PREFIX'),
+            (query([{'id': 'a', 'concept': ['x', 'w']}, ok[1]], [{**absent, 'concept': 'any-of:x'}]), 'RESERVED_CONCEPT_PREFIX'),
+            (query(ok, [{**absent, 'concept': 'with-end:z', 'from_point': 'end'}]), 'RESERVED_CONCEPT_PREFIX'),
+            (tg.CompiledQuery(query([{'id': 'a', 'concept': 'with-end:x', 'duration': {'min': 0}}, ok[1]],
+                                    [{**absent, 'concept': 'with-end:z'}])), 'RESERVED_CONCEPT_PREFIX'),
+            (query(ok, [{**absent, 'id': f'n{i}'} for i in range(tg.MAX_ABSENCES + 1)]), 'TOO_MANY_ABSENCES'),
+            (query(ok, [absent], relaxations=[{'id': 'w', 'kind': 'extend_max', 'cost': 1, 'relation': 'n', 'max': 5}]),
+             'UNKNOWN_RELAXATION_RELATION'),
+            (query(ok, [absent], relaxations=[{'id': 'w', 'kind': 'extend_grace', 'cost': 1, 'relation': 'n', 'grace': 5}]),
+             'UNKNOWN_RELAXATION_RELATION'),
+            (query(ok, [{**absent, 'from': 'START', 'to': 'START'}]), 'DEGENERATE_RELATION'),
+            (query(ok, [{'id': 'r', 'kind': 'after', 'from': 'START', 'to': 'END'}]), 'DEGENERATE_RELATION'),
+        ]
+        for q, code in refused:
+            with self.subTest(q=q), self.assertRaisesRegex(tg.TrajectoryError, f'^{code}$'):
+                tg.validate_query(q)
+        for q in (query(ok, [absent]), query(ok, [{**absent, 'from': 'START', 'to': 'END'}]),
+                  query(ok, [{**absent, 'concept': ['z', 'w'], 'from_point': 'end', 'to_point': 'start'}]),
+                  query(ok, [{**absent, 'concept': 'with-end:z'}]),       # reads no end: a concept like any other
+                  query(ok, [{**absent, 'id': f'n{i}'} for i in range(tg.MAX_ABSENCES)])):
+            self.assertIs(tg.validate_query(q), q)
+
+    def test_an_absence_is_never_compiled_as_a_constraint(self):
+        q = query([{'id': 'a', 'concept': 'x'}, {'id': 'b', 'concept': 'y'}],
+                  [{'id': 'n', 'kind': 'absent', 'from': 'a', 'to': 'b', 'concept': 'z'}])
+        self.assertEqual(tg.compile_constraints(q, q['relations']), [])
+        self.assertEqual(tg.PreparedQuery(q).plan().during_from, set())
+        with absence_plant('absence_read_as_during'):
+            self.assertEqual(len(tg.compile_constraints(q, q['relations'])), 2)
+        read = query(q['steps'], [{**q['relations'][0], 'to_point': 'end'}])
+        self.assertEqual(tg.PreparedQuery(read).plan().during_from, {'b'})
+        self.assertEqual(tg.ended_steps(read), {'b'})
+
+    def test_the_horizon_takes_one_more_per_absence_that_reads_an_end(self):
+        steps = [{'id': 'a', 'concept': 'x'}, {'id': 'b', 'concept': 'y'}]
+        absent = {'id': 'n', 'kind': 'absent', 'from': 'a', 'to': 'b', 'concept': 'z'}
+        self.assertEqual(worlds._margin(query(steps, [absent])), 0)
+        self.assertEqual(worlds._margin(query(steps, [{**absent, 'from_point': 'end'}])), 1)
+        self.assertEqual(worlds._margin(query(steps, [{**absent, 'from_point': 'end', 'to_point': 'end'},
+                                                      {**absent, 'id': 'm', 'to_point': 'end'}])), 2)
+
+    def test_a_request_without_an_absence_takes_none_of_the_absence_paths(self):
+        rng = random.Random('w6-untouched')
+        for _ in range(60):
+            q, p = random_case(rng, rng.choice(['chain', 'tree', 'graph']), True)
+            pq = tg.PreparedQuery(q)
+            self.assertEqual((tg.absences(q), pq.absent, pq.plan().absences), ([], False, []))
+            with mock.patch.object(tg, '_absence_feasible', side_effect=AssertionError('called')), \
+                    mock.patch.object(tg, '_absence_certain', side_effect=AssertionError('called')):
+                self.assertIs(tg.live_prepared(pq, tg.patient_times(p, False)), pq)
+                tg.match(q, p)
+
+    def test_two_absences_over_dense_x_stay_within_the_hosted_budget(self):
+        # STOP 2 (U3): 160 records of X, two absences, budget 1,000. Without `_UNARY_BOXES` the boxes of the period
+        # before a seizure outrun the budget for most patients; with them every patient is decided, the same way
+        rng = random.Random('w6-dev-u3-test')
+        def patient(k):
+            ev = [{'id': f'x{i}', 'concepts': ['asm'], 'start': [s, s + rng.choice([0, 0, 1, 7])]}
+                  for i, s in enumerate(rng.randint(0, 3000) for _ in range(160))]
+            ev += [{'id': f's{i}', 'concepts': ['seizure'], 'start': [s, s + rng.choice([0, 2, 30])]}
+                   for i, s in enumerate(rng.randint(0, 3400) for _ in range(20))]
+            ev += [{'id': f'e{i}', 'concepts': ['status_epilepticus'], 'start': [s, s + 1]}
+                   for i, s in enumerate(rng.randint(200, 3600) for _ in range(3))]
+            return {'patient_id': f'P{k}', 'window': {'start': 0, 'end': 3650}, 'events': ev}
+        q = {'profile': tg.PROFILE_ID, 'search_budget': 1000,
+             'steps': [{'id': 'A', 'concept': 'seizure'}, {'id': 'B', 'concept': 'status_epilepticus'}],
+             'relations': [{'id': 'r', 'kind': 'after', 'from': 'A', 'to': 'B', 'min': 1},
+                           {'id': 'm', 'kind': 'absent', 'from': 'START', 'to': 'A', 'concept': 'asm'},
+                           {'id': 'n', 'kind': 'absent', 'from': 'A', 'to': 'B', 'concept': 'asm'}]}
+        ps = [patient(k) for k in range(12)]
+        got = [tg.match(q, p) for p in ps]
+        self.assertFalse([r for r in got if r['status'] == 'unresolved'])
+        with mock.patch.object(tg, '_UNARY_BOXES', False):
+            plain = [tg.match(q, p) for p in ps]
+        self.assertTrue([r for r in plain if r.get('reason') == 'SEARCH_BUDGET_EXHAUSTED'])
+        self.assertEqual([r for r in got], [r if r['status'] != 'unresolved' else g for r, g in zip(plain, got)])
+
+
 if __name__ == '__main__':
     unittest.main()

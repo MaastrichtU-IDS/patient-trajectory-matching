@@ -69,7 +69,10 @@ def reserved_concepts(query, conditions=None):
 
     W5: likewise, in a request that reads an end (`trajectory_graph.ended_steps` non-empty), a concept beginning
     `with-end:` is refused `RESERVED_CONCEPT_PREFIX`: the store compiles end-read steps to those names itself, so a
-    caller's own would let a point bind such a step on the routes that compile before the engine checks."""
+    caller's own would let a point bind such a step on the routes that compile before the engine checks.
+
+    W6: an absence's concept (a string or a list's members) is checked with the steps', and an absence's list makes the
+    request one with alternatives (`execution_store.has_alternatives`)."""
     from . import trajectory_graph as tg
     try:
         ends = tg.ended_steps(query)
@@ -82,6 +85,10 @@ def reserved_concepts(query, conditions=None):
     for s in query['steps']:
         c = s.get('concept') if isinstance(s, dict) else None
         named += c if type(c) is list else [c]
+    for r in query.get('relations') if isinstance(query.get('relations'), list) else []:  # W6
+        if isinstance(r, dict) and r.get('kind') == 'absent':
+            c = r.get('concept')
+            named += c if type(c) is list else [c]
     lists = [query.get('relaxations'), conditions.get('relaxations') if isinstance(conditions, dict) else None]
     for x in (x for xs in lists if isinstance(xs, list) for x in xs):
         if isinstance(x, dict):

@@ -435,6 +435,16 @@ def refuse_end_points(query):
         raise ValueError('END_POINT_UNSUPPORTED')
 
 
+def refuse_absences(query):
+    """W6: `ABSENCE_UNSUPPORTED` for a request with an absence (`tg.absences` non-empty), at each of this reference's entry
+    points (`exhaustive_match`, `DerivedQuery`, `PreparedReference.match`), before any other check. This reference hands
+    the query to the engine, so its answer would be the engine's, not an independent one; W6's references are
+    `trajectory_graph_reference` and `trajectory_graph_worlds`, and the store's answer is checked against the engine over
+    the reduction (S2)."""
+    if tg.absences(query):
+        raise ValueError('ABSENCE_UNSUPPORTED')
+
+
 def exhaustive_match(ingest, query, windows, conditions=None):
     """The engine on every patient's full, closure-expanded events; then the coverage rule on `none`,
     then the excluded-records rule on whatever the engine decided. With value `conditions` (D28) each event also
@@ -449,7 +459,10 @@ def exhaustive_match(ingest, query, windows, conditions=None):
     and in `prepared_reference.PreparedReference.match`. The reason is scope, not a missing name: this path hands the
     public query to the engine, which would tag the events itself (`tg.with_ended`), so its answer would be the engine's,
     not an independent one. W5's references are `trajectory_graph_reference` and `trajectory_graph_worlds` (native
-    restriction)."""
+    restriction).
+
+    W6: a request with an absence is refused first (`ABSENCE_UNSUPPORTED`, `refuse_absences`)."""
+    refuse_absences(query)
     if any(type(s.get('concept')) is not str for s in query.get('steps', []) if isinstance(s, dict)):
         raise ValueError('ALTERNATIVES_UNSUPPORTED')
     refuse_end_points(query)
@@ -507,6 +520,7 @@ class DerivedQuery:
     count, each named `derived-step:<step>/<own or relaxation id>`."""
 
     def __init__(self, ingest, query, conditions):
+        refuse_absences(query)  # W6: out of scope (`exhaustive_match`)
         refuse_end_points(query)  # W5: out of scope (`exhaustive_match`)
         own = {sid: {k: v for k, v in raw.items() if k in VALUE_KEYS} for sid, raw in conditions['steps'].items()}
         own = {sid: c for sid, c in own.items() if c}

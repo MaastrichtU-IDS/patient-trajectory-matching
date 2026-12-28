@@ -37,7 +37,7 @@ bridged to the surface or retired under roadmap W10.
 **The schema.** `schemas/served-request.schema.json` (JSON Schema 2020-12) describes the request's structure. It is
 structural only: it does not check that ids exist, that bounds are in order, that a concept is known, the one-relaxation-per-
 step rule, or that a relaxation widens. The server refuses those by name. The query's `relations` key is required, because the
-server cannot answer without it (F6). Its `x-api-version` (1.2.0 since W5's end points and durations; 1.1.0 was W4's step alternatives) moves with the facade's `API_VERSION` (roadmap W3), and W4 to
+server cannot answer without it (F6). Its `x-api-version` (1.3.0 since W6's absences; 1.2.0 was W5's end points and durations; 1.1.0 was W4's step alternatives) moves with the facade's `API_VERSION` (roadmap W3), and W4 to
 W7 bump both together. The wheel carries it under `patterns/_contracts/schemas/`; the server does not read it.
 
 **The path.** The served routes (`server.py:386-399, 448-452`) reach `TrajectoryStore.match` (`store_trajectory.py:389-440`):
@@ -62,6 +62,8 @@ sub-request refusal is prefixed `PARTIAL_` (`store_trajectory.py:467-471`).
 | `index:` relations above 3·steps−1 | TOO_MANY_INDEX_RELATIONS | `server.py:583-584` |
 | Relaxations above 40 (6 hosted) | TOO_MANY_RELAXATIONS | `server.py:585-586` |
 | A step's `duration` bound that is not a whole number of minutes (W5) | TIME_MUST_BE_WHOLE_MINUTES | `store_trajectory.py:164-169` |
+| Hosted only: more than 2 absences (`kind: absent`, W6) | TOO_MANY_ABSENCES | `server.py` `check_size` |
+| An absence with a `START` or `END` end in a request with an `index` block (W6) | INDEX_WINDOW_ABSENCE_UNSUPPORTED | `store_trajectory.py` `check_request` |
 | Hosted only: a step listing more than 8 alternatives, or a request more than 16 in all (W4) | TOO_MANY_ALTERNATIVES | `server.py:619-623` |
 | Hosted only: cost budget above 1 (and `search_budget` clamped to 1,000); a negative cost no longer buys past it, the engine refuses it (INVALID_COST, F5) | RELAXATION_BUDGET_ABOVE_HOSTED_MAX | `server.py:616-633` |
 | Query without a `relations` key | RELATIONS_REQUIRED | `store_trajectory.py:152` |
@@ -108,7 +110,7 @@ INVALID_COST, as for a negative cost, F5). Both are in §5.
 | `S` | stands aside: the routed module's answer is returned unchanged |
 | `D` | dropped by rule: a part carries no relaxation |
 | `NC` | not computed, and the page says so |
-| `NO` | not offered by the page's editor |
+| `NO` | not offered by the page's editor (`NO:CODE`: the page's `analyse` refuses it, by that name) |
 | `—` | the column never reads the feature |
 | `F1` to `F7` | answered wrongly (§5); all seven are fixed by W4, so the grid holds none |
 
@@ -142,10 +144,11 @@ tests; edit it only together with the evidence and the tests.
 | Q22 | step alternatives (`concept` a list) | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A · R:ALTERNATIVES_WITH_CONDITION@condition-on-step | A | A · R:INDEX_ALTERNATIVES_UNSUPPORTED@hidden-step | A · NO@gene-or-measure · NO@count-or-nth |
 | Q23 | relation end points (`from_point`, `to_point`) | A · R:END_ON_CONDITIONED_STEP@condition-on-step · R:NTH_STEP_HAS_NO_END@nth-step | A · R:END_ON_CONDITIONED_STEP@condition-on-step | A · R:END_ON_CONDITIONED_STEP@condition-on-step | A · R:END_ON_CONDITIONED_STEP@gene-step | A · R:END_ON_CONDITIONED_STEP@gene-step | A · R:END_ON_CONDITIONED_STEP@count-step | A | A · R:INDEX_END_UNSUPPORTED@hidden-step | A · NO@non-medicine · NO@count-step |
 | Q24 | step duration | A · R:END_ON_CONDITIONED_STEP@condition-on-step | A · R:END_ON_CONDITIONED_STEP@condition-on-step | A · R:END_ON_CONDITIONED_STEP@condition-on-step | A · R:END_ON_CONDITIONED_STEP@gene-step | A · R:END_ON_CONDITIONED_STEP@gene-step | A · R:END_ON_CONDITIONED_STEP@count-step | A | A · R:INDEX_END_UNSUPPORTED@hidden-step | A · NO@non-medicine · NO@count-step |
+| Q25 | absence (`kind: absent`) | A · R:ABSENCE_ON_CONDITIONED_STEP@condition-on-endpoint | A · R:ABSENCE_ON_CONDITIONED_STEP@condition-on-endpoint | A · R:ABSENCE_ON_CONDITIONED_STEP@condition-on-endpoint | A · R:ABSENCE_ON_CONDITIONED_STEP@gene-endpoint | A · R:ABSENCE_ON_CONDITIONED_STEP@gene-endpoint | A · R:ABSENCE_ON_CONDITIONED_STEP@count-endpoint | A | A · R:INDEX_WINDOW_ABSENCE_UNSUPPORTED@anchor-endpoint | A · NO:INDEX_WINDOW_ABSENCE_UNSUPPORTED@anchor-endpoint-under-index · NO@conditioned-endpoint |
 <!-- composition:end -->
 
 <!-- composition-counts:start -->
-Parsed by `test_query_surface.py`: 24 rows, 216 cells, 288 verdicts (72 sub-cases beyond each cell's first): 176 `A`, 12 `A↑`, 73 `R:CODE`, 2 `S`, 4 `D`, 1 `NC`, 8 `NO`, 12 `—`, 0 findings.
+Parsed by `test_query_surface.py`: 25 rows, 225 cells, 306 verdicts (81 sub-cases beyond each cell's first): 185 `A`, 12 `A↑`, 80 `R:CODE`, 2 `S`, 4 `D`, 1 `NC`, 10 `NO`, 12 `—`, 0 findings.
 <!-- composition-counts:end -->
 
 **How the cells are run** (`test_query_surface.py`, item 4). Every triple in columns B to IX has a request, run in process
@@ -411,6 +414,47 @@ column of every row is named.
 - BR: A. A medicine node's `lasts` ("lasting … to …" in the editor) is one constraint from the course's start to its end
   (`app:314`), sent as the step's `duration` in grid minutes (`app:495`, `sr:160`). NO for a step that is not a medicine and
   for a count step (`analyse`). No relaxation widens a duration.
+
+**Q25, absence (W6): "no X recorded between A and B".**
+- B to GC: the relation `kind: absent` (`{from, to, concept, from_point?, to_point?}`) is validated by `tg.validate_query` (`tg:153`, the cap at `tg:203`) and
+  compiled by `tg.compile_absences` (`tg:549`, with `tg.forced_empty`, `tg:537`), not into a constraint: exact is one joint network check per record of X (`tg:638`), possible the
+  empty-period branch and then a staircase over independent records, with branching over records linked to the binding or to
+  each other, each check one step of the search budget (`tg:706`; a spent budget is `unresolved`, never `none`). The store loads the
+  records of X beside the steps' events (`es.load_concepts`, `es:3116`), never as candidates, coverage or pruning terms, and Option F's
+  derived loaders do the same. An end of the absence that is a step with a condition entry (a value, a count, a rise or fall,
+  a gene, an Nth occurrence) is ABSENCE_ON_CONDITIONED_STEP, refused where END_ON_CONDITIONED_STEP is (`es:1659-1666`, `es.refuse_absences`, run beside `es.refuse_end_points`, `es:1645`). A record of X left out of the source that could lie in the period withdraws a decided
+  answer to `unresolved`, reason ABSENCE_EXCLUDED_RECORDS (`es.apply_absence_rules`, `es:3274`), and every result with an absence
+  lists in `absence_unobserved` (`es:3348`) the absences whose period no source recording X observed. The reference store, the prepared
+  reference and the SULO route refuse an absence, ABSENCE_UNSUPPORTED (`execution_store_reference.py:439-445`, `trajectory_graph_sulo.py:397-401`).
+- CNT: the post-pass builds the routed module's `Request` from the compiled query; a count on an end of the absence is
+  refused as in B (the count step is an endpoint with a condition entry).
+- PT: a part keeps a relation only when both its ends are kept (`store_partial.restrict`, `sp:98`, the filter at `sp:115`), the rule that keeps an absence too.
+- IX: an absence that names steps only (user steps or the hidden steps) is answered. An absence with a `START` or `END` end is
+  refused by `check_request` (`st:214`, `simp:159`, `simp:199`), INDEX_WINDOW_ABSENCE_UNSUPPORTED (`by: server`): the index rewrite shifts only the `min` and
+  `max` of a relation and rewrites only its `from`, so it would lose the anchor's offset. The refusal is the same code the
+  page's `analyse` gives; the cell has the request answered (no case name) and the request refused (`@anchor-endpoint`).
+- BR: A. An edge `rel: 'absent'` (`{from, to, concept, or?, fromPoint?, toPoint?}`; `from` and `to` are steps or the anchors) is
+  read by the page's own search (`app:479` `absenceDecision`, called from `search`, `app:565`, at a full binding; the drops `app:466` and `app:471`). The records of X are the page's candidates for
+  X (`candidates`, so "Coded records only" leaves mentions out, and a medicine's courses end at the last contact or later); a
+  record that is also a bound step is one record with shared variables. Exact: no record can lie inside in any world the
+  recorded ranges allow. Possible: the empty period, or a staircase over the records that share no variable with the binding or
+  another record of X (the engine's independence rule, B2), branching over the others, after dropping every record no world
+  puts inside; each possible-phase check spends one step of the page's search budget, so a spent budget is "search stopped",
+  never "no match". The page picks one candidate for a `first` or `last` step before it matches
+  (`pickOccurrence`, by the best estimate of the start) and sends the engine `any` steps over those candidates, so it has no D30
+  order rule and no D35 split: the engine's coupling (`_ABSENT_COUPLES`), end-read (B1, `during_from`) and split-gate rules have
+  no counterpart in it, and a `first` step's candidate is a real event with its own end range, never an envelope point (the
+  declared `occurrence-envelope` cause). The one drop that is an identity everywhere is on the page: an absence from P to Q
+  beside an `after` from Q to P at the same points, a least gap of 0 or more (`forcedEmpty`); an absence with no record in the
+  patient is left out. The first-own drop is not, since the page's `first` is a best estimate and a later record may start
+  before it. `analyse` leaves an absence out of the cycle test, the shape
+  and the order. The same candidates go to the engine as events named for the absence, and the translator
+  (`sr:109-114`, `sr:132-141`, the index guard `sr:176`, the concept rewrite `sr:199`) writes the relation with X itself, the engine route (`app:686`) with the records named `absent:<k>`. NO for an endpoint that is a count, an Nth beyond the first, a
+  measurement or a gene (`analyse`, named ABSENCE_ON_CONDITIONED_STEP as the store's), for an absence of a gene or a
+  measurement (`analyse`), and `NO:INDEX_WINDOW_ABSENCE_UNSUPPORTED` for an anchor end beside an index window (`analyse`, by the
+  same name as the server: the page's translator never sends it, so `indexRewrite` never meets an absence anchor). The page
+  says "no X recorded between A and B"; a store result flagged `absence_unobserved` reads "no source recording X observed this
+  period" (the page's own search has no coverage notion, the declared `coverage` cause); it never says "X did not happen".
 <!-- evidence:end -->
 
 ## 5. Findings: answered wrongly today
@@ -503,6 +547,16 @@ contact can match "after it stopped". The same question can then give different 
 page says "the stop is not recorded" where a result rests on an ongoing course. This is the declared `medication-records`
 cause in `test_store_parity.cjs`. "Meets" is the same instant on the server (`min = max = 0` from an end) and the same day on
 the page, which writes `[0, 1439]` minutes for it ([api.md](api.md)).
+
+**Absences (W6).** Two declared causes. `medication-records`: as for ongoing courses above, an ongoing course overlaps any
+period that starts after its start, so the store gives at best `possible` where the page, which ends an ongoing course at the
+last contact or later, can say `none`. `absence-dispensings`: the store reads each dispensing as a point record of X, while
+the page folds dispensings into courses, so a dispensing outside any course can lie in a period on one route and not the
+other.
+
+The page also refuses an absence of a gene or a measurement (`ABSENCE_CONCEPT_UNSUPPORTED`, a translator and page code, not a
+server code): neither has a period to lie in, and the server would read a concept with no records as "nothing recorded". It is
+a refusal, not a cause: no patient gets two answers. `REFUSALS` in `test_store_parity.cjs` holds both rows.
 
 ## 7. Other profiles, side by side
 

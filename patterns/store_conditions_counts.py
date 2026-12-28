@@ -79,7 +79,8 @@ COUNT_PROFILES = (es.CONDITIONS_PROFILE_1_1, 'execution-store-conditions-1.2', '
 # workers with each unit (D43b), so a defect acts at any worker count.
 DEFECTS = ('whole_range', 'coupling_ignored', 'certainty_from_two', 'point_without_end', 'two_copies',
            'decided_refined', 'no_d18', 'no_coverage', 'any_witness', 'over_prune_count', 'over_prune_first',
-           'over_prune_last')  # D43c: one usable candidate of a count, `first` or `last` pool dropped too many
+           'over_prune_last',  # D43c: one usable candidate of a count, `first` or `last` pool dropped too many
+           'counts_rerun_drops_absence')  # W6: the refined results lose the absence rule and flag (not re-applied)
 # D43b: the results to refine are cut into about POST_PASS_UNITS chunks of at least POST_PASS_MIN_CHUNK results (and at
 # most the request's `chunk`), whatever the worker count: enough units to keep a pool of 14 busy, each large enough to
 # amortise its loads. Any cut gives the same output.
@@ -175,13 +176,14 @@ def _narrowed(request, derived):
 
 def _coupled_counts(pq, request, derived, tags):
     """{relaxation set key: [count steps]}: the count steps with copies that are coupled in that set (their counted
-    records share a variable, or another step can bind one of them), as `execution_store._coupled_steps` reads an Nth
-    step."""
+    records share a variable, or another step can bind one of them, or one of them is a record of an absence's X), as
+    `execution_store._coupled_steps` reads an Nth step."""
     out = {}
     if _D43_DEFECT == 'coupling_ignored':
         return out
     for chosen in [()] + [chosen for _, chosen in pq.sets]:
         plan = pq.plan(chosen)
+        absent = {a[2] for a in plan.absences} if es._absent_couples_derived() else set()
         steps = []
         for s in pq.step_ids:
             name = plan.concepts[s]
@@ -189,8 +191,9 @@ def _coupled_counts(pq, request, derived, tags):
             if spec is None or spec['kind'] != 'count' or name not in tags:
                 continue
             family = derived.families[name]
-            # A family sharing a variable is never narrowed (`derived.inexact`), so only another step can couple it.
-            hit = False
+            # A family sharing a variable is never narrowed (`derived.inexact`), so only another step can couple it, or
+            # (W6) an absence whose X one of the counted records is.
+            hit = any(key in derived.concepts[eid] for key in absent for eid in family)
             for t in pq.step_ids:
                 if hit or t == s:
                     continue
@@ -451,6 +454,22 @@ class _Answering:
         return {idx: (reason, missing, unrecorded) for idx, reason, missing, unrecorded in found}
 
     def exclusions(self, store, query, refined, windows_by_idx, derived, findings):
+        """D18 on refined results ({patient_idx: result}), as the module's `match` applies it, in one pass; then, for a
+        request with an absence, W6's absence rule and flag (`execution_store.apply_absence_rules`), as the module's
+        `match` applies them after D18, with its own recording sources."""
+        out = self._d18(store, query, refined, windows_by_idx, derived, findings)
+        if refined and tg.absences(query) and _D43_DEFECT != 'counts_rerun_drops_absence':
+            request = self.request
+            exclude = getattr(request, 'exclude', None)
+            coded = self.module.__name__.endswith('store_conditions_coded') or (self.gene is not None and exclude)
+            if coded:
+                from . import store_conditions_coded as cc
+            recording = (lambda cs: set().union(*cc._sources(store, {'': cs}, {}, exclude).values())) if coded else None
+            out = es.apply_absence_rules(store, query, dict(out), windows_by_idx, request.alternatives,
+                                         recording=recording, per_step=request.base)
+        return out
+
+    def _d18(self, store, query, refined, windows_by_idx, derived, findings):
         """D18 on refined results ({patient_idx: result}), as the module's `match` applies it, in one pass."""
         if not refined:
             return refined
@@ -531,6 +550,16 @@ def unmarked(answer, v1):
                 out[key]['note'] = '; '.join(notes)
     if 'excluded_steps' in out and 'excluded_steps' not in v1:
         del out['excluded_steps']
+    # W6: the absence rule's marks on a result it keeps unresolved (its reason unchanged) and the flag, which `v1` has not
+    # seen either (a result the rule withdraws has reason ABSENCE_EXCLUDED_RECORDS and is never refined).
+    for key in es.BESIDE:
+        if key in out and es.MAY_BREAK_ABSENCE in (out[key].get('note') or '').split('; '):
+            notes = [n for n in out[key]['note'].split('; ') if n and n != es.MAY_BREAK_ABSENCE]
+            out[key] = {k: v for k, v in out[key].items() if k != 'note'}
+            if notes:
+                out[key]['note'] = '; '.join(notes)
+    for key in ('excluded_absences', 'absence_unobserved'):
+        out.pop(key, None)
     return out
 
 

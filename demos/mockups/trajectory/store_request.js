@@ -95,6 +95,8 @@ const jointGenes = options => codedOnlyMode(options) === 'store'
 // W5: the translator's own copies of app.js's end-point helpers (see the W4 note below).
 const storeEndRead = def => new Set([...def.edges.filter(e => e.rel === 'after')
   .flatMap(e => [e.fromPoint === 'end' && !(e.from in ANCHORS) ? e.from : null, e.toPoint === 'end' ? e.to : null]),
+  ...def.edges.filter(e => e.rel === 'absent')
+    .flatMap(e => [e.fromPoint === 'end' && !(e.from in ANCHORS) ? e.from : null, e.toPoint === 'end' && !(e.to in ANCHORS) ? e.to : null]),
   ...def.nodes.filter(n => n.lasts && (finite(n.lasts.min) || finite(n.lasts.max))).map(n => n.id)].filter(Boolean));
 const storeDuration = n => {
   const l = n.lasts;
@@ -102,6 +104,14 @@ const storeDuration = n => {
   return {...(finite(l.min) ? {min: toGrid(toDays(+l.min, l.unit || 'day'))} : {}), ...(finite(l.max) ? {max: toGrid(toDays(+l.max, l.unit || 'day'))} : {})};
 };
 const SAME_DAY = 1439;
+/* W6: an absence is `{kind: 'absent', from, to, concept, from_point?, to_point?}`, its `concept` a list only when at least
+   two distinct alternatives remain (W4's rule). The translator's own copies of app.js's helpers, as for W4 and W5. */
+const storeAbsences = def => def.edges.flatMap((e, k) => e.rel === 'absent' ? [{e, k}] : []);
+const storeAbsenceConcept = e => { const alts = [...new Set([e.concept, ...(e.or || [])].filter(Boolean))].sort(); return alts.length >= 2 ? alts : e.concept; };
+// A step with a condition entry in the store's sense: it may not be an end of an absence (ABSENCE_ON_CONDITIONED_STEP).
+const storeConditioned = n => ['measure', 'gene'].includes(stepKind(n)) || n.occ === 'count' || derivedOcc(n);
+// Hosted, at most 2 absences (TOO_MANY_ABSENCES); the page knows it is hosted as it knows the alternatives caps.
+const storeAbsenceCap = () => state.limits || state.limitsFailed ? 2 : Infinity;
 const derivedOcc = n => (n.occ === 'nth' || n.occ === 'nth_last') && Math.max(1, +n.n || 1) > 1;
 // W4: the translator's own copies of app.js's alternatives helpers. Producers that pair this file with main's
 // app.js (d46_windows, d47_page, d52_anchor) must still load it; distinct names avoid a redeclaration beside app.js.
@@ -118,6 +128,18 @@ function storeRefusals(def, freeText, options = {}) {
   const rises = options.rises === undefined ? STORE_RISES : options.rises;
   const genes = options.genes === undefined ? STORE_GENES : options.genes;
   const ended = storeEndRead(def);
+  // W6 (defensive: `analyse` refuses these first; the store and the server refuse them too).
+  const absences = storeAbsences(def);
+  if (absences.length > storeAbsenceCap()) throw new StoreRefusal('TOO_MANY_ABSENCES');
+  // The page reads X from findings, diagnoses and medicines only (a gene or a measurement has no period to lie in): a route difference.
+  for (const {e} of absences) {
+    const x = [e.concept, ...(e.or || [])].filter(Boolean).find(c => !ABSENCE_KINDS.includes(state.concepts[c]?.kind));
+    if (x) throw new StoreRefusal('ABSENCE_CONCEPT_UNSUPPORTED', x);
+  }
+  for (const {e} of absences) for (const id of [e.from, e.to]) {
+    const end = def.nodes.find(n => n.id === id);
+    if (end && storeConditioned(end)) throw new StoreRefusal('ABSENCE_ON_CONDITIONED_STEP', id);
+  }
   for (const n of def.nodes) {
     const kind = stepKind(n);
     // W4: an "or" step is a plain list of concepts. The page's `analyse` refuses these shapes first; the store refuses them too.
@@ -150,6 +172,8 @@ function storeRequest(def, freeText, pids, options = {}) {
     // D52 review, S2: a shape the rewrite cannot write keeps D49's point window, marked, so the store still answers it.
     const point = indexPointReason(def, freeText, options);
     if (point) return {...baseRequest(def, freeText, pids, options), index_anchor: {mode: 'point', reason: point}};
+    // W6, B3: the rewrite shifts only `min`, `max` and `from`, so it would lose an absence anchor's offset (the server refuses it too).
+    if (storeAbsences(def).some(({e}) => e.from in ANCHORS || e.to in ANCHORS)) throw new StoreRefusal('INDEX_WINDOW_ABSENCE_UNSUPPORTED');
     INDEX_REWRITES.calls += 1;
     return indexRewrite(baseRequest(def, freeText, pids, options), def, pids, options);
   }
@@ -171,6 +195,8 @@ function baseRequest(def, freeText, pids, options) {
   });
   // W5: "meets (same day)": a stop to a start with gaps 0 to 0 is the same calendar day on the page's day grid.
   for (const r of q.relations) if (r.kind === 'after' && r.from_point === 'end' && r.to_point === undefined && r.min === 0 && r.max === 0) r.max = SAME_DAY;
+  // W6: X is written itself (the engine route names the page's candidates for X after the absence).
+  for (const r of q.relations) if (r.kind === 'absent') r.concept = storeAbsenceConcept(def.edges[+r.id.split(':')[1]]);
   const steps11 = {}, relax11 = [], relaxations = [], valueRelax = [];
   for (const n of def.nodes) {
     if (stepKind(n) === 'measure' && relative(n.cond)) {

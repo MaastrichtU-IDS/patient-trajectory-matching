@@ -1624,9 +1624,13 @@ GENE_CONCEPT_PREFIX = 'gene:'
 
 
 def has_alternatives(query):
-    """Whether some step of `query` (as sent, not yet validated) lists alternatives."""
+    """Whether some step of `query` (as sent, not yet validated) lists alternatives. W6: or some absence does (a relation
+    of kind `absent` whose concept is a list); a request without an absence is judged exactly as before."""
     return (isinstance(query, dict) and isinstance(query.get('steps'), list)
-            and any(isinstance(s, dict) and type(s.get('concept')) is list for s in query['steps']))
+            and (any(isinstance(s, dict) and type(s.get('concept')) is list for s in query['steps'])
+                 or (isinstance(query.get('relations'), list)
+                     and any(isinstance(r, dict) and r.get('kind') == 'absent' and type(r.get('concept')) is list
+                             for r in query['relations']))))
 
 
 def refuse_alternatives(query, given):
@@ -1652,6 +1656,16 @@ def refuse_end_points(query, given):
             raise StoreError('END_ON_CONDITIONED_STEP', s['id'])
 
 
+def refuse_absences(query, given):
+    """W6 (Option F): an absence's endpoint step may carry no condition entry (`given`: the request's condition entries by
+    step: a value, an Nth occurrence, a count, a rise or fall, or a gene): `ABSENCE_ON_CONDITIONED_STEP`. Other steps may
+    carry any. Run on the validated request as sent, beside `refuse_end_points`."""
+    for r in tg.absences(query):
+        for side in ('from', 'to'):
+            if r[side] in given:
+                raise StoreError('ABSENCE_ON_CONDITIONED_STEP', r[side])
+
+
 class Ended(tuple):
     """W5: a `with-end:` name's entry in `alternatives`: its base's concepts (a list's sorted alternatives, or the one
     concept). Only an event with an end of its own is tagged with it (`with_alternative_names`); `_step_concepts` and
@@ -1673,11 +1687,12 @@ def compile_alternatives(query):
     """(a copy of the validated `query` with each list concept replaced by its name, {name: the sorted alternatives});
     `(query, {})` itself without alternatives. W5: then each end-read step's concept and each widening on it becomes
     `with-end:<key>`, its entry `Ended(base's concepts)`, and the copy is a `tg.CompiledQuery` (the store's private
-    type, under which the engine accepts the names and adds none)."""
+    type, under which the engine accepts the names and adds none). W6: an absence's list is replaced by its name too
+    (no `with-end:` name is ever made for an absence's concept)."""
     if not _needs_compiling(query):
         return query, {}
     compiled, alternatives = copy.deepcopy(query), {}
-    for step in compiled['steps']:
+    for step in [*compiled['steps'], *tg.absences(compiled)]:
         if type(step['concept']) is list:
             name = tg.alternatives_name(step['concept'])
             alternatives[name] = tuple(sorted(step['concept']))
@@ -1722,7 +1737,7 @@ def engine_query(query, request):
     tg.validate_query(query)
     refuse_alternatives(query, {})
     refuse_end_points(query, {})
-    return compile_alternatives(query)
+    return compile_alternatives(query)  # W6: no step is conditioned here, so `refuse_absences` has nothing to refuse
 
 
 def with_alternative_names(loaded, alternatives):
@@ -1795,6 +1810,7 @@ class Request:
             raise StoreError('UNKNOWN_CONDITION_STEP', ', '.join(unknown))
         refuse_alternatives(query, given)  # W4
         refuse_end_points(query, given)  # W5
+        refuse_absences(query, given)  # W6
         own, derived_of = {}, {}
         for sid, raw in given.items():
             if not later:
@@ -2290,10 +2306,19 @@ def derive_patient(request, pid, window, events, mentions):
     return out
 
 
+_ABSENT_COUPLES_DERIVED = True  # W6 (S4a): the coupling below; the plant `derived_absence_uncoupled` (in `DEFECTS`) undoes it
+
+
+def _absent_couples_derived():
+    """Whether a derived step counting a record of an absence's X is coupled (W6, S4a): the switch, less the plant."""
+    return _ABSENT_COUPLES_DERIVED and _DEFECT != 'derived_absence_uncoupled'
+
+
 def _coupled_steps(pq, request, derived):
     """{relaxation set key: [Nth steps whose possible result is not exact]} (D32). An Nth step on concept K is coupled
     when K's coded events share a variable, or another step can bind one of them: an `any`, `first` or `last` step
-    whose concept one of them carries, or a derived step whose counted events meet them. Its envelope point is then
+    whose concept one of them carries, or a derived step whose counted events meet them; W6: or one of them is a record of
+    an absence's X (the absence reads the records, the point stands for one of them). Its envelope point is then
     independent in the engine's model where the true Nth time is not, so `possible` may be wrong both ways; `exact` and
     `none` stay sound, since every true choice of times maps into the model with the point at the true Nth time."""
     out = {}
@@ -2301,6 +2326,7 @@ def _coupled_steps(pq, request, derived):
         return out
     for chosen in [()] + [chosen for _, chosen in pq.sets]:
         plan = pq.plan(chosen)
+        absent = {a[2] for a in plan.absences}
         coupled = []
         for s in pq.step_ids:
             name = plan.concepts[s]
@@ -2309,6 +2335,8 @@ def _coupled_steps(pq, request, derived):
                 continue
             family = derived.families[name]
             hit = spec['concept'] in derived.linked
+            if not hit and _absent_couples_derived():  # W6: a record of an absence's X among the counted events
+                hit = any(key in derived.concepts[eid] for key in absent for eid in family)
             for t in pq.step_ids:
                 if hit or t == s:
                     continue
@@ -2324,14 +2352,19 @@ def _coupled_steps(pq, request, derived):
     return out
 
 
+_LIVE_PREPARED = True  # W6 (N1): False only for the plant `dead_drop_bypassed_coupled`
+
+
 def _coupled_match(pq, patient, coupled):
     """`trajectory_graph.match_prepared` for a patient whose Nth steps are coupled in some set (D32): a set in which a
     coupled step's result would be `possible` is undecided, as D30 leaves a set an uncertain `first` or `last` step
     makes undecided, with reason OCCURRENCE_TIME_COUPLED (its binding beside an unresolved status, or the set passed
     over with note RELAXATION_OCCURRENCE_COUPLED or CHEAPER_RELAXATION_OCCURRENCE_COUPLED). Everything else is the
     engine's own `match_prepared`, line for line."""
-    query, budget = pq.query, pq.budget
     times = tg.patient_times(patient, True)
+    if _LIVE_PREPARED:  # W6 (N1): the per-patient drop of absences whose X has no record, as `match_prepared` takes it
+        pq = tg.live_prepared(pq, times)
+    query, budget = pq.query, pq.budget
     pid = patient['patient_id']
 
     def decide(chosen):
@@ -2791,6 +2824,8 @@ def _load_events(store, idxs, per_step, linked=(), tags=None, alternatives=None)
         else:
             event = engine_event(eid, cs or [], [slo, shi], None if elo is None else [elo, ehi], sv, fv, proper)
         out.setdefault(idx, []).append(event)
+    if ABSENT_LOAD in per_step and _DEFECT in ('x_concept_exact_only', 'x_mentions_dropped_stated'):  # W6 plants only
+        out = _x_planted(store, idxs, out, per_step)
     return with_alternative_names(out, alternatives)
 
 
@@ -2804,7 +2839,10 @@ def _load_tagged(store, idxs, per_step, linked, tags):
     if not idxs:
         return {}
     plain = sorted({c for cs in per_step.values() for c in cs if c not in tags})
-    loaded = _load_events(store, idxs, {'': sorted(set(plain) | {concept for concept, _ in tags.values()})}, linked)
+    inner = {'': sorted(set(plain) | {concept for concept, _ in tags.values()})}
+    if ABSENT_LOAD in per_step:  # W6: the absences' concepts stay marked for the loading plants
+        inner[ABSENT_LOAD] = per_step[ABSENT_LOAD]
+    loaded = _load_events(store, idxs, inner, linked)
     carried = {}
     try:
         _temp(store, '_m_tagged', [('idx', 'INTEGER')], list(idxs))
@@ -3023,6 +3061,294 @@ def _mark_beside(result, steps):
     return out
 
 
+# W6: absences ("no X recorded between A and B"; docs/execution-store.md, "Absences"). Every branch below is taken only
+# for a request that reads an absence (`tg.absences(query)` non-empty, the one gate predicate): a request without one
+# takes none of it, and its answer is byte-identical to before W6.
+#
+# - Loading: each absence's concepts are loaded beside the steps' (`load_concepts`, under the key `ABSENT_LOAD`), through
+#   the closure and not filtered by the window. They never enter `per_step`, so coverage, candidates and pruning are
+#   unchanged (an absence only removes bindings).
+# - The excluded-records rule for absences (`apply_absence_rules`, after `apply_exclusions`): a result with a binding,
+#   or a match beside, is withdrawn when an excluded record of an absence's concept meets the binding's period hull.
+# - The flag: an absence whose hull no source recording its concept covers is listed in `absence_unobserved`.
+# - The header's `exclusion_rule` is `excluded_records_scope_v3` for such a request (`exclusion_rule`).
+# - Coupling: an Nth step (`_coupled_steps`) or a count step with copies (the counts post-pass)
+#   whose counted records include a record of an absence's X is coupled (`_ABSENT_COUPLES_DERIVED`; the plant
+#   `derived_absence_uncoupled`, in `DEFECTS`, leaves it uncoupled: a unit-test plant, S4 seldom reaches it).
+
+EXCLUSION_RULE_ABSENCE = 'excluded_records_scope_v3'  # v2, plus the absence rule for every absence the request keeps
+MAY_BREAK_ABSENCE = 'EXCLUDED_RECORDS_MAY_BREAK_ABSENCE'
+ABSENCE_EXCLUDED = 'ABSENCE_EXCLUDED_RECORDS'
+# Event kinds that record medicines: a concept some event of these kinds carries can be a course (with
+# `concepts_with_ends`' reading, the course-capable test of the absence rule).
+MEDICINE_EVENT_KINDS = ('medication_exposure', 'dispensing')
+ABSENT_LOAD = '\x00absent'  # the loading map's key for the absences' concepts (no step id holds a NUL)
+# Planted defects of the W6 store rules (tests and tools/w6_measure.py only; None in every real run).
+DEFECTS = ('x_mentions_dropped_stated', 'x_concept_exact_only', 'exclusions_by_window', 'excluded_course_start_only',
+           'flag_by_window', 'flag_by_step_sources', 'derived_absence_uncoupled')
+_DEFECT = None
+
+
+def _reads_absence(query):
+    """`tg.absences(query)` non-empty, for a query that may not have been validated (malformed reads as no absence: the
+    store refuses it by name elsewhere)."""
+    try:
+        return bool(tg.absences(query))
+    except (AttributeError, TypeError):
+        return False
+
+
+def exclusion_rule(query):
+    """The excluded-records rule a match of `query` reports: `excluded_records_scope_v3` when it reads an absence, else
+    `EXCLUSION_RULE` (v2), exactly as before W6."""
+    return EXCLUSION_RULE_ABSENCE if _reads_absence(query) else EXCLUSION_RULE
+
+
+def absence_concepts(relation, alternatives=None):
+    """The concepts an absence's X stands for: a name in `alternatives` (a compiled list) by its alternatives, a list by
+    its members, sorted, else the one concept."""
+    c = relation['concept']
+    if type(c) is list:
+        return sorted(c)
+    return list((alternatives or {}).get(c, (c,)))
+
+
+def load_concepts(query, per_step, alternatives=None):
+    """What a loader reads: `per_step` itself (the same object) without an absence; with one, a copy that also holds,
+    under `ABSENT_LOAD`, every absence's concepts (`absence_concepts`), so records of X are loaded and tagged with the
+    names of their lists (`with_alternative_names`) without entering coverage, candidates or pruning."""
+    absent = tg.absences(query)
+    if not absent:
+        return per_step
+    return {**per_step, ABSENT_LOAD: sorted({c for r in absent for c in absence_concepts(r, alternatives)})}
+
+
+def _x_planted(store, idxs, out, per_step):
+    """`_load_events`' output under the loading plants (W6 tests only): `x_concept_exact_only` keeps an absence's concept
+    on an event only when the event carries it directly (the closure ignored for X); `x_mentions_dropped_stated` takes
+    the absences' concepts off every letter mention, as if under coded only."""
+    xs = set(per_step[ABSENT_LOAD]) - {c for k, cs in per_step.items() if k != ABSENT_LOAD for c in cs}
+    if not xs or not idxs:
+        return out
+    if _DEFECT == 'x_concept_exact_only':
+        rows = store.query(f'SELECT patient_idx, event_id FROM event_concepts WHERE patient_idx BETWEEN ? AND ? '
+                           f'AND concept IN {_in(sorted(xs))}', [min(idxs), max(idxs)] + sorted(xs))
+    else:
+        rows = store.query('SELECT patient_idx, event_id FROM events WHERE patient_idx BETWEEN ? AND ? AND kind = ?',
+                           [min(idxs), max(idxs), MENTION_KIND])
+    marked = set(rows)
+    keep = (lambda idx, e: (idx, e['id']) in marked) if _DEFECT == 'x_concept_exact_only' else \
+        (lambda idx, e: (idx, e['id']) not in marked)
+    for idx, events in out.items():
+        for e in events:
+            if not keep(idx, e):
+                e['concepts'] = [c for c in e['concepts'] if c not in xs]
+    return out
+
+
+def _period_hull(term, binding, times, window, side):
+    """The least (`side` 0) or greatest (1) value of an absence's end `term` ((step or anchor, None/'s'/'f')) under a
+    binding: an anchor's value is the window's; a step's start or end its bound event's bounds (an ongoing end has no
+    greatest, `INF`; an event without an end ends at its start). None when the binding does not bind the step."""
+    name, point = term
+    if name in tg.ANCHORS:
+        return window['start'] if name == 'START' else window['end']
+    eid = binding.get(name)
+    if eid is None or eid not in times:
+        return None
+    slo, shi, elo, ehi = times[eid]
+    if point == 'f' and elo is not None:
+        return elo if side == 0 else (INF if ehi is None else ehi)
+    return slo if side == 0 else shi
+
+
+INF = float('inf')
+
+
+def _bound_times(store, idxs):
+    """{patient_idx: {event_id: (start_lo, start_hi, end_lo, end_hi)}} of these patients' events (W6: the period hulls)."""
+    out = {}
+    if idxs:
+        try:
+            _temp(store, '_m_times', [('idx', 'INTEGER')], sorted(idxs))
+            for idx, eid, slo, shi, elo, ehi in store.db.execute(
+                    'SELECT e.patient_idx, e.event_id, e.start_lo, e.start_hi, e.end_lo, e.end_hi FROM _m_times t '
+                    'JOIN events e ON e.patient_idx = t.idx').fetchall():
+                out.setdefault(idx, {})[eid] = (slo, shi, elo, ehi)
+        finally:
+            _drop(store, '_m_times')
+    return out
+
+
+def _absence_excluded(store, idxs, concepts):
+    """{patient_idx: [(concept matched, the record's own concept, start_lo, start_hi)]}: the excluded records of these
+    patients in the closure of `concepts` (`x_concept_exact_only`: carrying one of them directly)."""
+    out = {}
+    if not idxs or not concepts:
+        return out
+    try:
+        _temp(store, '_m_absx', [('idx', 'INTEGER')], sorted(idxs))
+        if _DEFECT == 'x_concept_exact_only':
+            sql = (f'SELECT x.patient_idx, x.concept, x.concept, x.start_lo, x.start_hi FROM _m_absx m '
+                   f'JOIN excluded_records x ON x.patient_idx = m.idx WHERE x.concept IN {_in(concepts)}')
+        else:
+            sql = (f'SELECT x.patient_idx, cc.ancestor, x.concept, x.start_lo, x.start_hi FROM _m_absx m '
+                   f'JOIN excluded_records x ON x.patient_idx = m.idx JOIN concept_closure cc ON cc.concept = x.concept '
+                   f'WHERE cc.ancestor IN {_in(concepts)}')
+        for idx, matched, own, lo, hi in store.db.execute(sql, list(concepts)).fetchall():
+            out.setdefault(idx, []).append((matched, own, lo, hi))
+    finally:
+        _drop(store, '_m_absx')
+    return out
+
+
+_CAPABLE = {}  # (snapshot, files digest, concept) -> whether it can carry an end; a snapshot is immutable
+
+
+def course_capable(store, concepts):
+    """The concepts among `concepts` whose records can be courses (W6, the coordinator's pinned union): some event of a
+    medicine kind (`MEDICINE_EVENT_KINDS`) carries the concept through the closure, or some event with an end does (W5's
+    `concepts_with_ends` reading), or no event carries it at all (its kind is unknown to the store, as for an excluded
+    medicine course whose concept has no other record: unknown is read as open-ended, the conservative side). An
+    excluded record of such a concept has an unknown end, so the absence rule reads it as open-ended. Cached per
+    snapshot."""
+    snapshot = (store.snapshot_id, store.files_digest)
+    wanted = sorted({c for c in concepts if (*snapshot, c) not in _CAPABLE})
+    if wanted:
+        if len(_CAPABLE) > 4096:
+            _CAPABLE.clear()
+        found = {r[0] for r in store.query(f"""
+            SELECT DISTINCT cc.ancestor FROM events e JOIN event_concepts ec USING (patient_idx, event_id)
+            JOIN concept_closure cc ON cc.concept = ec.concept
+            WHERE cc.ancestor IN {_in(wanted)} AND (e.end_lo IS NOT NULL OR e.kind IN {_in(MEDICINE_EVENT_KINDS)})""",
+            wanted + list(MEDICINE_EVENT_KINDS))}
+        carried = {r[0] for r in store.query(f"""
+            SELECT DISTINCT cc.ancestor FROM event_concepts ec JOIN concept_closure cc ON cc.concept = ec.concept
+            WHERE cc.ancestor IN {_in(wanted)}""", wanted)}
+        for c in wanted:
+            _CAPABLE[(*snapshot, c)] = c in found or c not in carried
+    return {c for c in concepts if _CAPABLE[(*snapshot, c)]}
+
+
+def _match_of(result):
+    """(the binding an absence's hull is read from, the key holding it: None for the result itself, or the match beside)."""
+    if result.get('binding'):
+        return result['binding'], None
+    for key in ('absence_match', *BESIDE):
+        if result.get(key, {}).get('binding'):
+            return result[key]['binding'], key
+    return None, None
+
+
+def _withdraw(result, hit):
+    """§2.4's shape: `result` when excluded records may break the absences `hit` (ids, non-empty)."""
+    pid, status = result['patient_id'], result['status']
+    if status in ('exact', 'possible'):
+        m = {'certainty': status, 'binding': result['binding']}
+        if 'witness' in result:
+            m['witness'] = result['witness']
+        m['method'] = result['method']
+        m['note'] = _with_note(result, MAY_BREAK_ABSENCE)
+        if 'excluded_steps' in result:
+            m['excluded_steps'] = result['excluded_steps']
+        return {'patient_id': pid, 'status': 'unresolved', 'reason': ABSENCE_EXCLUDED, 'excluded_absences': hit,
+                'absence_match': m, 'complete': False}
+    if status == 'relaxed':
+        m = {k: result[k] for k in ('relaxations', 'cost', 'certainty', 'binding', 'method')}
+        m['note'] = _with_note(result, MAY_BREAK_ABSENCE)
+        out = {'patient_id': pid, 'status': 'unresolved', 'reason': ABSENCE_EXCLUDED, 'excluded_absences': hit,
+               'relaxed_match': m, 'complete': False}
+        if 'excluded_steps' in result:
+            out['excluded_steps'] = result['excluded_steps']
+        return out
+    out = {k: v for k, v in result.items() if k != 'complete'}  # `unresolved`: its reason is kept (precedence)
+    for k in BESIDE:
+        if k in out:
+            out[k] = {**out[k], 'note': _with_note(out[k], MAY_BREAK_ABSENCE)}
+    out['excluded_absences'] = hit
+    if 'complete' in result:
+        out['complete'] = result['complete']
+    return out
+
+
+def apply_absence_rules(store, query, results, windows_by_idx, alternatives=None, recording=None, per_step=None):
+    """W6, in place on `results` ({patient_idx: result}), after `apply_exclusions`: the absence rule and the flag, for a
+    request that reads an absence (else nothing). Each result with a binding, or a match beside it, is read under that
+    binding; an absence's period hull is [lo(f), hi(t)] (`_period_hull`), empty when lo(f) >= hi(t). The absences read
+    are those the engine keeps after its compile-time drops (`tg.compile_absences`: forced empty, first-own), each an
+    identity, so a dropped absence is never withdrawn or flagged.
+
+    - The rule: an absence is broken, possibly, when an excluded record in its concept's closure meets its non-empty hull:
+      a record whose own concept can be a course (`course_capable`) when its least start is before hi(t) (its end is
+      unknown); any other when its start range meets the open hull (start_lo < hi(t) and start_hi > lo(f)). The result is
+      then withdrawn (`_withdraw`): an exact or possible result becomes `unresolved` ABSENCE_EXCLUDED_RECORDS with
+      `absence_match`; a relaxed one, with `relaxed_match`; an `unresolved` keeps its reason. The absences are listed in
+      `excluded_absences`, and the match gains the note EXCLUDED_RECORDS_MAY_BREAK_ABSENCE.
+    - The flag: an absence whose non-empty hull no coverage period of a source recording its concept meets (lo <= hi(t)
+      and hi >= lo(f), the coverage rule's test) is listed in `absence_unobserved`. `recording(concepts)` gives the sources
+      recording any of them (the route's own function; by default the store's `source_concepts`). The status is
+      unchanged."""
+    if not tg.absences(query):
+        return results
+    live = tg.compile_absences(query)
+    if not live:
+        return results
+    by_id = {r['id']: r for r in tg.absences(query)}
+    xs = {aid: absence_concepts(by_id[aid], alternatives) for _, _, _, aid in live}
+    bound = sorted(idx for idx, r in results.items() if _match_of(r)[0] is not None and windows_by_idx.get(idx) is not None)
+    if not bound:
+        return results
+    times = _bound_times(store, bound)
+    excluded = _absence_excluded(store, bound, sorted({c for cs in xs.values() for c in cs}))
+    capable = course_capable(store, {own for rows in excluded.values() for _, own, _, _ in rows}) \
+        if _DEFECT != 'excluded_course_start_only' else set()
+
+    def hulls(idx, binding, defect):
+        w = windows_by_idx[idx]
+        out = {}
+        for f, t, _, aid in live:
+            lo, hi = ((w['start'], w['end']) if _DEFECT == defect else
+                      (_period_hull(f, binding, times.get(idx, {}), w, 0), _period_hull(t, binding, times.get(idx, {}), w, 1)))
+            if lo is not None and hi is not None and lo < hi:
+                out[aid] = (lo, hi)
+        return out
+    for idx in bound:
+        binding, _ = _match_of(results[idx])
+        mine = excluded.get(idx)
+        if not mine:
+            continue
+        hit = [aid for aid, (lo, hi) in hulls(idx, binding, 'exclusions_by_window').items()
+               if any(c in xs[aid] and slo < hi and (own in capable or shi > lo) for c, own, slo, shi in mine)]
+        if hit:
+            results[idx] = _withdraw(results[idx], hit)
+    if recording is None:
+        def recording(concepts):
+            if not concepts:
+                return set()
+            return {source for source, in store.query(
+                f'SELECT DISTINCT source FROM source_concepts WHERE concept IN {_in(concepts)}', list(concepts))}
+    if _DEFECT == 'flag_by_step_sources':
+        steps = sorted({c for cs in (per_step or {}).values() for c in cs})
+        sources = {aid: recording(steps) if steps else set() for aid in xs}
+    else:
+        sources = {aid: recording(cs) for aid, cs in xs.items()}
+    cover = {}
+    try:
+        _temp(store, '_m_cover', [('idx', 'INTEGER')], bound)
+        for idx, source, lo, hi in store.db.execute(
+                'SELECT c.patient_idx, c.source, c.lo, c.hi FROM _m_cover m JOIN coverage c ON c.patient_idx = m.idx').fetchall():
+            cover.setdefault(idx, []).append((source, lo, hi))
+    finally:
+        _drop(store, '_m_cover')
+    for idx in bound:
+        binding, _ = _match_of(results[idx])
+        unobserved = [aid for aid, (lo, hi) in hulls(idx, binding, 'flag_by_window').items()
+                      if not any(source in sources[aid] and c_lo <= hi and c_hi >= lo for source, c_lo, c_hi in cover.get(idx, ()))]
+        if unobserved:
+            results[idx] = {**results[idx], 'absence_unobserved': unobserved}
+    return results
+
+
 # Partition-parallel matching (D21 arm C).
 #
 # The engine runs on candidates in work units of `chunk` patients, each independent of the others.
@@ -3085,7 +3411,8 @@ def _worker_unit(unit):
             request = None if conditions is None else Request(query, conditions)
             compiled, alternatives = engine_query(query, request)  # W4: with no conditions, compiled here too
             pq = tg.PreparedQuery(compiled)
-            _W.update(key=key, pq=pq, per_step=_step_concepts(pq.query, alternatives=alternatives),
+            _W.update(key=key, pq=pq, per_step=load_concepts(pq.query, _step_concepts(pq.query, alternatives=alternatives),
+                                                             alternatives),  # W6: what is loaded, X included
                       tags=None if request is None else request.used, request=request, alternatives=alternatives)
         pq, per_step, store, alternatives = _W['pq'], _W['per_step'], _W['store'], _W['alternatives']
         if _W['request'] is not None and _W['request'].derived:  # D32
@@ -3235,8 +3562,9 @@ def _derived_chunk(store, request, idxs, pids, windows, linked):
     """Each candidate's `Derived` (D32), from its loaded events: the request's plain concepts and value tags, the
     concepts and value tags its derived tags count included."""
     tags = request.used
-    events = (_load_events(store, idxs, request.load, linked, tags, alternatives=request.alternatives) if tags
-              else _load_events(store, idxs, request.load, linked, alternatives=request.alternatives))
+    load = load_concepts(request.query, request.load, request.alternatives)  # W6 (option F): records of X too
+    events = (_load_events(store, idxs, load, linked, tags, alternatives=request.alternatives) if tags
+              else _load_events(store, idxs, load, linked, alternatives=request.alternatives))
     mentions = _mentions(store, idxs)
     return [(idx, derive_patient(request, pid, w, events.get(idx, []), mentions.get(idx, set())))
             for idx, pid, w in zip(idxs, pids, windows)]
@@ -3278,7 +3606,7 @@ def match_context(store, query, windows, conditions=None):
     context = {'snapshot_id': store.snapshot_id, 'query_digest': _digest(query),
                'windows_digest': _digest(dict(sorted(windows.items()))),
                'artifacts': {p: hashlib.sha256((ROOT / p).read_bytes()).hexdigest() for p in ENGINE_ARTIFACTS},
-               'coverage_rule': COVERAGE_RULE, 'exclusion_rule': EXCLUSION_RULE, 'verified': store.verified,
+               'coverage_rule': COVERAGE_RULE, 'exclusion_rule': exclusion_rule(query), 'verified': store.verified,
                'files_digest': store.files_digest, 'labels': store.manifest.get('labels')}
     if conditions is not None:
         context.update(conditions_digest=_digest(conditions), value_rule=VALUE_RULE)
@@ -3410,10 +3738,11 @@ def match(store, query, windows, detail='full', chunk=CHUNK_PATIENTS, workers=1,
             results.update(_match_derived_chunk(store, pq, request, part, [pid_of[i] for i in part],
                                                 [windows_by_idx[i] for i in part], [i for i in part if i in linked]))
     else:
+        load = load_concepts(query, per_step, alternatives)  # W6: `per_step` itself without an absence
         for part in parts:
             mine = [i for i in part if i in linked]
-            events = (_load_events(store, part, per_step, mine, tags, alternatives=alternatives) if tags
-                      else _load_events(store, part, per_step, mine, alternatives=alternatives))
+            events = (_load_events(store, part, load, mine, tags, alternatives=alternatives) if tags
+                      else _load_events(store, part, load, mine, alternatives=alternatives))
             for idx in part:
                 results[idx] = tg.match_prepared(
                     pq, {'patient_id': pid_of[idx], 'window': windows_by_idx[idx], 'events': events.get(idx, [])}, trusted=True)
@@ -3453,6 +3782,8 @@ def match(store, query, windows, detail='full', chunk=CHUNK_PATIENTS, workers=1,
     for idx, (hit, every) in touched.items():
         results[idx] = apply_exclusions(query, results[idx] if idx in results else filtered_result(idx),
                                         hit, starts.get(idx, {}), every, occurrence)
+    if tg.absences(query):  # W6
+        apply_absence_rules(store, query, results, windows_by_idx, alternatives, per_step=base)
     counts = {}
     for r in results.values():
         counts[r['status']] = counts.get(r['status'], 0) + 1
@@ -3464,7 +3795,7 @@ def match(store, query, windows, detail='full', chunk=CHUNK_PATIENTS, workers=1,
         counts['excluded'] = counts.get('excluded', 0) + windowless
     context, context_id = match_context(store, given, windows, conditions)
     out = {'profile': MATCH_PROFILE, 'engine': tg.PROFILE_ID, 'snapshot_id': store.snapshot_id,
-           'verified': store.verified, 'coverage_rule': COVERAGE_RULE, 'exclusion_rule': EXCLUSION_RULE,
+           'verified': store.verified, 'coverage_rule': COVERAGE_RULE, 'exclusion_rule': exclusion_rule(query),
            'labels': store.manifest.get('labels'), 'context': context, 'context_id': context_id,
            'plan': found['plan'], 'candidates': len(found['patient_idx']), 'counts': dict(sorted(counts.items()))}
     if request is not None and (request.tags or not derived):

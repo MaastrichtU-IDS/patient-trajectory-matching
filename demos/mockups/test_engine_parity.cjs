@@ -24,6 +24,11 @@ const post = body => JSON.parse(execFileSync(python, ['-c',
 const W5_ENGINE = execFileSync(python, ['-c', 'from patterns import trajectory_graph as t; print(hasattr(t, "ended_steps"))'],
   {cwd: root, encoding: 'utf8'}).trim() === 'True';
 
+// W6: absences need the engine of feature/w6-absence (`absences` is its one gate predicate); against an engine without it the
+// ABSENCE trajectories below are skipped (and said to be), and the coordinator runs this file again after the rebase.
+const W6_ENGINE = execFileSync(python, ['-c', 'from patterns import trajectory_graph as t; print(hasattr(t, "absences"))'],
+  {cwd: root, encoding: 'utf8'}).trim() === 'True';
+
 const stub = {addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; }};
 const context = vm.createContext({document: stub, addEventListener() {}, console, structuredClone, POST: post,
                                   DATA: fs.readFileSync(path.join(here, 'data/synthetic-paediatric-rare.json'), 'utf8')});
@@ -80,9 +85,32 @@ vm.runInContext(fs.readFileSync(path.join(here, 'shared/core.js'), 'utf8') + '\n
     'an end point and a while-taking beside it': {nodes: [med('A', 'carbamazepine'), seizure('B'), med('C', 'valproate')],
       edges: [{from: 'A', to: 'B', rel: 'after', fromPoint: 'end', min: 0, max: 12, unit: 'month'}, {from: 'C', to: 'B', rel: 'during', grace: 30, unit: 'day'}]},
   };
-  var parity = function (withEnd) {
+  // W6: "no X recorded between A and B". The page builds the absence itself (its candidates for X, the same independence rule,
+  // the unary filter); the engine path sends X's records as events named for the absence, so the two must agree: on the
+  // roadmap's example, two absences, an alternative list, an anchor as an end, both anchors, a stop as an end, an ongoing
+  // course, and an absence beside an end point and a duration.
+  var none = (from, to, concept, extra) => ({from, to, rel: 'absent', concept, ...extra});
+  var ABSENCE = {
+    'no anti-seizure medicine between the first seizure and status epilepticus': {nodes: [{id: 'A', concept: 'seizure', occ: 'first'}, {id: 'B', concept: 'status_epilepticus', occ: 'any'}],
+      edges: [{from: 'A', to: 'B', rel: 'after', min: 0, max: null, unit: 'day'}, none('A', 'B', 'antiseizure')]},
+    'no anti-seizure medicine before the first seizure, and none between it and status epilepticus': {nodes: [{id: 'A', concept: 'seizure', occ: 'first'}, {id: 'B', concept: 'status_epilepticus', occ: 'any'}],
+      edges: [{from: 'A', to: 'B', rel: 'after', min: 0, max: null, unit: 'day'}, none('START', 'A', 'antiseizure'), none('A', 'B', 'antiseizure')]},
+    'no seizure between any seizure and status epilepticus': {nodes: [seizure('A'), seizure('B')], edges: [{from: 'A', to: 'B', rel: 'after', min: 1, max: 60, unit: 'month'}, none('A', 'B', 'status_epilepticus')]},
+    'no sodium-channel blocker or valproate between the first seizure and the last': {nodes: [{id: 'A', concept: 'seizure', occ: 'first'}, {id: 'B', concept: 'seizure', occ: 'last'}],
+      edges: [{from: 'A', to: 'B', rel: 'after', min: 0, max: null, unit: 'day'}, none('A', 'B', 'sodium_channel_blocker', {or: ['valproate']})]},
+    'no valproate in the window': {nodes: [seizure('A')], edges: [{from: 'START', to: 'A', rel: 'after', min: 0, max: 36, unit: 'month'}, none('START', 'END', 'valproate')]},
+    'no seizure between carbamazepine stopping and the end of the window': {nodes: [med('A', 'carbamazepine')], edges: [none('A', 'END', 'seizure', {fromPoint: 'end'})]},
+    'no seizure from a carbamazepine course stopping to the next seizure': {nodes: [med('A', 'carbamazepine'), seizure('B')],
+      edges: [{from: 'A', to: 'B', rel: 'after', fromPoint: 'end', min: 0, max: 24, unit: 'month'}, none('A', 'B', 'status_epilepticus', {fromPoint: 'end'})]},
+    'no lamotrigine between the first carbamazepine and the last seizure': {nodes: [med('A', 'carbamazepine', {occ: 'first'}), {id: 'B', concept: 'seizure', occ: 'last'}],
+      edges: [{from: 'A', to: 'B', rel: 'after', min: 0, max: null, unit: 'day'}, none('A', 'B', 'lamotrigine')]},
+    'no anti-seizure medicine between a long course and a seizure': {nodes: [med('A', 'antiseizure', {lasts: {min: 6, unit: 'month'}}), seizure('B')],
+      edges: [{from: 'A', to: 'B', rel: 'after', min: 0, max: 36, unit: 'month'}, none('A', 'B', 'phenytoin')]},
+    'the sequence template with no anti-seizure medicine between its first two steps': {nodes: TEMPLATES.sequence.nodes, edges: [...TEMPLATES.sequence.edges, none('A', 'B', 'antiseizure')]},
+  };
+  var parity = function (withEnd, withAbsence) {
     const out = [];
-    const defs = [...Object.entries(TEMPLATES), ...Object.entries(HEAVY), ...Object.entries(ALTERNATIVES), ...(withEnd ? Object.entries(END) : [])].map(([name, t]) => [name, {...defaultDef(), ...clone(t)}]);
+    const defs = [...Object.entries(TEMPLATES), ...Object.entries(HEAVY), ...Object.entries(ALTERNATIVES), ...(withEnd ? Object.entries(END) : []), ...(withAbsence ? Object.entries(ABSENCE) : [])].map(([name, t]) => [name, {...defaultDef(), ...clone(t)}]);
     const key = x => x.status + (x.certainty ? '/' + x.certainty : '') + (x.relaxKeys ? ' ' + [...x.relaxKeys].sort().join('+') : '');
     for (const [name, def] of defs) {
       const a = analyse(def);
@@ -100,7 +128,7 @@ vm.runInContext(fs.readFileSync(path.join(here, 'shared/core.js'), 'utf8') + '\n
     return out;
   };`, context);
 
-const results = vm.runInContext(`parity(${W5_ENGINE})`, context);
+const results = vm.runInContext(`parity(${W5_ENGINE}, ${W6_ENGINE})`, context);
 let matched = 0, patients = 0;
 for (const {name, tally, diffs} of results) {
   // The arrays come from the sandbox's realm, so compare their contents, not their prototypes.
@@ -117,6 +145,34 @@ if (W5_ENGINE) {
   assert.ok(hit.length >= 6, `only ${hit.length} of ${end.length} end-point and duration trajectories matched anyone`);
   console.log(`W5 end points and durations: ${end.length} trajectories, ${hit.length} with matches, engine and page agree on each.`);
 } else console.log('W5 end points and durations: SKIPPED, the engine has no `ended_steps` (needs feature/w5-end-points; run after the rebase).');
+
+if (W6_ENGINE) {
+  // W6: the ABSENCE trajectories are non-vacuous: most match someone, and the absence changes some patient's answer against the
+  // same trajectory without it.
+  const names = vm.runInContext('Object.keys(ABSENCE)', context);
+  const hit = results.filter(r => names.includes(r.name) && Object.keys(r.tally).some(k => /^(exact|possible|relaxed)/.test(k)));
+  assert.ok(hit.length >= 7, `only ${hit.length} of ${names.length} absence trajectories matched anyone`);
+  const changed = vm.runInContext(`(() => {
+    let n = 0;
+    for (const def0 of Object.values(ABSENCE)) {
+      const def = {...defaultDef(), ...clone(def0)}, twin = {...def, edges: def.edges.filter(e => e.rel !== 'absent')};
+      const a = analyse(def), b = analyse(twin);
+      for (const pid of state.patients.keys()) if (matchPatient(pid, def, a).status !== matchPatient(pid, twin, b).status) { n += 1; break; }
+    }
+    return n;
+  })()`, context);
+  assert.ok(changed >= 6, `the absence changes some patient's answer on only ${changed} of ${names.length} trajectories`);
+  // The hand-built cases (w6_cases.cjs: a bound step as a record, a record shared by two absences, a stop as an end, the unary
+  // filter, a staircase), written as the page's engine route writes a request (`any` steps, X's records as events), must be
+  // answered as worked by hand: the same answers the page's own decision gives (test_absence_page.cjs).
+  const {CASES, engineBody} = require('./w6_cases.cjs');
+  for (const [name, c] of Object.entries(CASES)) {
+    const answer = post(engineBody(c)), r = (answer.results || answer).find(x => x.patient_id === 'p');
+    assert.equal(r.status, c.status, `${name}: the engine says ${r.status}, worked by hand ${c.status}`);
+  }
+  console.log(`W6 hand-built cases: ${Object.keys(CASES).length}, the engine answers each as worked by hand.`);
+  console.log(`W6 absences: ${names.length} trajectories, ${hit.length} with matches, ${changed} where the absence changes an answer; engine and page agree on each.`);
+} else console.log('W6 absences: SKIPPED, the engine has no `absences` (needs feature/w6-absence; run after the rebase).');
 
 /* D46: index periods are placed over the index view (shared/core.js, rule reconcile_v1), which reads no truth. Every
    window under the twelve period rules and three free-text settings is the same with every truth field removed from the

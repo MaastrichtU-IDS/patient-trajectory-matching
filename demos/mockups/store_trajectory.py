@@ -209,6 +209,9 @@ def check_request(spec, patient_ids):
         tried = [x for x in (*query.get('relaxations', []), *((conditions or {}).get('relaxations') or []))
                  if isinstance(x, dict)]
         require(not any(isinstance(x.get('step'), str) and x['step'] in named for x in tried), 'INDEX_STEP_RELAXATION_UNSUPPORTED')
+        # W6 (B3): an absence cannot start or end at the window's edge when the window is set from an event
+        import index_simplify
+        require(not index_simplify.index_absence_anchored(query, index), index_simplify.INDEX_ABSENCE_REFUSAL)
     point = spec.get('index_anchor')
     if point is not None:  # D52: a period kept as D49's point window, and why (echoed in the answer for the page)
         require(isinstance(point, dict) and set(point) == {'mode', 'reason'} and point['mode'] == 'point'
@@ -522,12 +525,12 @@ class TrajectoryStore:
     def _patient(self, r):
         """A store result with its binding described and its times in minutes from birth; every other field as is."""
         pid = r['patient_id']
-        out = {k: v for k, v in r.items() if k not in ('binding', 'witness', 'relaxed_match', 'unverified_match')}
+        out = {k: v for k, v in r.items() if k not in ('binding', 'witness', 'relaxed_match', 'unverified_match', 'absence_match')}
         if 'binding' in r:
             out['binding'] = self._binding(pid, r['binding'])
         if 'witness' in r:
             out['witness'] = {s: self._minutes(pid, t) for s, t in r['witness'].items()}
-        for key in ('relaxed_match', 'unverified_match'):  # a match reported beside an unresolved status
+        for key in ('relaxed_match', 'unverified_match', 'absence_match'):  # a match beside an unresolved status (W6: absence_match)
             if key in r:
                 m = dict(r[key])
                 if 'binding' in m:

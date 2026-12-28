@@ -208,6 +208,8 @@ def replay(case, found, inexact=()):
         return relative_replay(case, found, inexact)
     q = to_micros(case['query'])
     q['steps'] = [{**s, 'concept': 'step:' + s['id']} for s in q['steps']]
+    # W6: an absence names the key of its records of X (`candidates` lists them under `absent:<relation id>`).
+    q['relations'] = [{**r, 'concept': 'absent:' + r['id']} if r['kind'] == 'absent' else r for r in q['relations']]
     q['relaxations'] = [{**x, 'concept': x['id']} if x['kind'] == 'widen_concept' else x for x in q['relaxations']]
     for x in (case.get('conditions') or {}).get('relaxations', []):
         if x['kind'] == 'widen_value':
@@ -345,6 +347,8 @@ def relative_replay(case, found, inexact):
     from patterns import trajectory_graph as tg
     q = to_micros(case['query'])
     q['steps'] = [{**s, 'concept': 'step:' + s['id']} for s in q['steps']]
+    # W6: an absence names the key of its records of X (`candidates` lists them under `absent:<relation id>`).
+    q['relations'] = [{**r, 'concept': 'absent:' + r['id']} if r['kind'] == 'absent' else r for r in q['relations']]
     q['relaxations'] = [{**x, 'concept': x['id']} if x['kind'] == 'widen_concept' else x for x in q['relaxations']]
     conditions = conditions_micros(case.get('conditions'))
     steps = {sid: {'relative': raw['relative']} for sid, raw in conditions['steps'].items() if 'relative' in raw}

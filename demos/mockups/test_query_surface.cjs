@@ -24,9 +24,11 @@ const {pageContext} = require('./d61_partial.cjs');
 const here = __dirname;
 const DOC = fs.readFileSync(path.join(here, '../../docs/query-surface.md'), 'utf8');
 const COLUMNS = ['B', 'RF', 'C', 'G', 'GC', 'CNT', 'PT', 'IX', 'BR'];
-const VERDICT = /^(A↑|A|S|D|NC|NO|—|F[1-9]|R:[A-Z][A-Z0-9_]*)(?:@([a-z0-9.-]+))?$/;
+const VERDICT = /^(A↑|A|S|D|NC|NO(?::[A-Z][A-Z0-9_]*)?|—|F[1-9]|R:[A-Z][A-Z0-9_]*)(?:@([a-z0-9.-]+))?$/;
 
-/* {`row|case`: verdict} of column BR, from the grid between the doc's markers (case '' for a cell's first verdict). */
+/* {`row|case`: verdict} of column BR, from the grid between the doc's markers (case '' for a cell's first verdict). A `NO:CODE`
+   is a `NO` whose code the page's analyse names (W6): the codes are in `NO_CODES`, {`row|case`: code}. */
+const NO_CODES = {};
 function brColumn(text) {
   const start = '<!-- composition:start -->', end = '<!-- composition:end -->';
   assert.equal(text.split(start).length, 2);
@@ -39,7 +41,9 @@ function brColumn(text) {
     parts[2 + COLUMNS.indexOf('BR')].split(' · ').forEach((token, i) => {
       const m = VERDICT.exec(token.trim());
       assert.ok(m && (m[2] === undefined) === (i === 0), `${parts[0]} BR ${token}`);
-      out[`${parts[0]}|${m[2] || ''}`] = m[1];
+      const verdict = m[1].startsWith('NO:') ? 'NO' : m[1];
+      if (verdict !== m[1]) NO_CODES[`${parts[0]}|${m[2] || ''}`] = m[1].slice(3);
+      out[`${parts[0]}|${m[2] || ''}`] = verdict;
     });
   }
   return out;
@@ -123,6 +127,9 @@ const CELLS = {
   // at most 90 days, against any course.
   'Q23|': {on: def([cbz, seizureB], [{...after('A', 'B', 3), fromPoint: 'end'}]), off: {d: def([cbz, seizureB], [after('A', 'B', 3)])}},
   'Q24|': {on: def([{...cbz, lasts: {max: 90, unit: 'day'}}, seizureB], [after('A', 'B', 36)]), off: {d: def([cbz, seizureB], [after('A', 'B', 36)])}},
+  // W6: no anti-seizure medicine recorded between the first seizure and status epilepticus, against the same two steps without it.
+  'Q25|': {on: def([seizure('first'), {id: 'B', concept: 'status_epilepticus', occ: 'any'}], [after('A', 'B'), {from: 'A', to: 'B', rel: 'absent', concept: 'antiseizure'}]),
+           off: {d: def([seizure('first'), {id: 'B', concept: 'status_epilepticus', occ: 'any'}], [after('A', 'B')])}},
   'Q17|': {on: def([{id: 'A', concept: 'dravet', occ: 'first'}, {id: 'B', concept: 'seizure', occ: 'any'}], [after('A', 'B')]), freeText: 'off',
            off: {d: def([{id: 'A', concept: 'dravet', occ: 'first'}, {id: 'B', concept: 'seizure', occ: 'any'}], [after('A', 'B')])}},
 };
@@ -146,7 +153,7 @@ test('the BR triples are the cells, the editor checks, NC and the ones not run',
   assert.deepEqual(by('A'), Object.keys(CELLS).sort());
   assert.deepEqual(by('—'), Object.keys(NOT_RUN).sort());
   assert.deepEqual(by('NO'), ['Q22|count-or-nth', 'Q22|gene-or-measure', 'Q23|count-step', 'Q23|non-medicine', 'Q24|count-step', 'Q24|non-medicine',
-                                'Q4|from-non-medicine', 'Q8|eq-gt-lt']);
+                                'Q25|anchor-endpoint-under-index', 'Q25|conditioned-endpoint', 'Q4|from-non-medicine', 'Q8|eq-gt-lt']);
   assert.deepEqual(by('NC'), ['Q21|']);
   assert.deepEqual(Object.keys(column).filter(k => !['A', '—', 'NO', 'NC'].includes(column[k])), [], 'a BR verdict this test does not run');
   for (const [k, reason] of [...Object.entries(NOT_RUN), ...Object.entries(NO_EFFECT_ON_COHORT)]) {
@@ -199,6 +206,56 @@ test('Q23|count-step, Q24|count-step NO: a count has no single course to read a 
   assert.ok(endErrors([{...count, lasts: {min: 1, unit: 'day'}}]).length > 0);
   assert.ok(endErrors([{...cbz, occ: 'count', lasts: {min: 1, unit: 'day'}}]).some(e => e.includes('no single course')));
   assert.ok(endErrors([{...cbz, occ: 'count'}, seizureB], [{...after('A', 'B', 3), fromPoint: 'end'}]).some(e => e.includes('no single course')));
+});
+
+// W6: an absence's refusals in `analyse`: the codes the doc's NO:CODE cells name.
+const absentEdge = (from, to, extra = {}) => ({from, to, rel: 'absent', concept: 'antiseizure', ...extra});
+const sa = {id: 'A', concept: 'seizure', occ: 'first'}, sb = {id: 'B', concept: 'status_epilepticus', occ: 'any'};
+const absenceErrors = (nodes, edges, over = {}) => { page.context.__def = def(nodes, edges, over); return page.run('analyse(__def).errors'); };
+const EVENT_WINDOW = {start: {kind: 'event', event: 'seizure', which: 'first', n: 1, offset: 0, unit: 'month'}, end: {kind: 'span', amount: 24, unit: 'month'}};
+
+test('Q25|anchor-endpoint-under-index NO: an absence cannot start or end at the window\'s edge when the window is set from an event', () => {
+  assert.equal(NO_CODES['Q25|anchor-endpoint-under-index'], 'INDEX_WINDOW_ABSENCE_UNSUPPORTED');
+  const code = NO_CODES['Q25|anchor-endpoint-under-index'];
+  for (const edges of [[absentEdge('START', 'A')], [absentEdge('A', 'END')], [absentEdge('START', 'END')]])
+    assert.ok(absenceErrors([sa, sb], edges, {window: EVENT_WINDOW}).some(e => e.includes(code)), JSON.stringify(edges));
+  // by name only where it applies: a window set by ages, and an absence that names steps only, are answered
+  assert.deepEqual(absenceErrors([sa, sb], [absentEdge('START', 'A')]), []);
+  assert.deepEqual(absenceErrors([sa, sb], [absentEdge('A', 'B')], {window: EVENT_WINDOW}), []);
+});
+
+test('Q25|conditioned-endpoint NO: an absence cannot start or end at a step with a condition of its own', () => {
+  const code = 'ABSENCE_ON_CONDITIONED_STEP';
+  const count = {id: 'A', concept: 'seizure', occ: 'count', n: 3, within: {amount: 1, unit: 'month'}};
+  const nth = {id: 'A', concept: 'seizure', occ: 'nth', n: 2};
+  for (const [name, a] of [['a count', count], ['a 2nd occurrence', nth], ['a measurement', weight('above', 20)], ['a gene', {id: 'A', concept: 'gene:SCN1A'}]]) {
+    const node = a.id === 'A' ? a : {...a, id: 'A'};
+    assert.ok(absenceErrors([node, sb], [absentEdge('A', 'B')]).some(e => e.includes(code)), `${name} as the first end`);
+    assert.ok(absenceErrors([sb, node].map((n, i) => i ? node : {...n, id: 'B'}), [absentEdge('B', 'A')]).some(e => e.includes(code)), `${name} as the last end`);
+  }
+  // the Nth-1 step is the engine's first: no condition entry
+  assert.deepEqual(absenceErrors([{id: 'A', concept: 'seizure', occ: 'nth', n: 1}, sb], [absentEdge('A', 'B')]), []);
+});
+
+test('Q25| A: what X may be, the cap, and the page\'s wording', () => {
+  assert.ok(absenceErrors([sa, sb], [absentEdge('A', 'B', {concept: 'gene:SCN1A'})]).some(e => e.includes('only a finding, a diagnosis or a medicine')));
+  assert.ok(absenceErrors([sa, sb], [absentEdge('A', 'B', {concept: 'weight'})]).some(e => e.includes('only a finding, a diagnosis or a medicine')));
+  assert.ok(absenceErrors([sa, sb], [absentEdge('A', 'B', {concept: null})]).length > 0);
+  assert.ok(absenceErrors([sa, sb], [absentEdge('A', 'B', {or: ['antiseizure']})]).some(e => e.includes('same event twice')));
+  assert.ok(absenceErrors([sa, sb], [absentEdge('A', 'B', {or: ['seizure']})]).some(e => e.includes('one kind')));
+  // the local cap is 8, hosted 2 (TOO_MANY_ABSENCES)
+  const many = n => Array.from({length: n}, () => absentEdge('A', 'B'));
+  assert.deepEqual(absenceErrors([sa, sb], many(8)), []);
+  assert.ok(absenceErrors([sa, sb], many(9)).some(e => e.includes('TOO_MANY_ABSENCES')));
+  page.run('state.limits = {hosted: true}');
+  try { assert.ok(absenceErrors([sa, sb], many(3)).some(e => e.includes('TOO_MANY_ABSENCES'))); assert.deepEqual(absenceErrors([sa, sb], many(2)), []); }
+  finally { page.run('state.limits = null'); }
+  // an absence orders nothing: "A then B, and no X between A and B" is not a cycle
+  page.context.__def = def([sa, sb], [after('A', 'B'), absentEdge('A', 'B'), absentEdge('B', 'A')]);
+  assert.equal(page.run('analyse(__def).shape'), 'sequence');
+  const text = page.run('reading(__def, analyse(__def))');
+  assert.ok(/No antiseizure medication recorded between A and B\./.test(text), text);
+  assert.ok(!/did not happen/.test(text), 'the page never says an event did not happen');
 });
 
 const orErrors = (...nodes) => { page.context.__def = def(nodes); return page.run('analyse(__def).errors'); };
