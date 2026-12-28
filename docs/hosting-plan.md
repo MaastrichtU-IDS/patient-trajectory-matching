@@ -486,7 +486,8 @@ with the merge base's server, logs included).
 - **Counts.** `patients` (patients with a record of the concept) is off by default. It is given only when the dataset's
   kind is `synthetic-trajectory`, its snapshot's manifest names `synthetic-paediatric-rare-v0`, and the cohort's bytes
   equal the committed generator's output, checked once at start; never for a gene concept. No registry setting turns it
-  on. The count is synthetic-only and not disclosure-controlled. On the synthetic cohort it adds nothing the page does
+  on. The count is synthetic-only and not disclosure-controlled. A real cohort labelled with the synthetic id passes
+  the store's build, which checks labels only, but gets no counts because of the content check. On the synthetic cohort it adds nothing the page does
   not already download.
 - **Stop rule SR6:** putting any non-synthetic dataset on this route needs a D50-style disclosure review first. This
   covers the open MIMIC-IV demo, any approved or credentialed dataset, and any change to `counts_allowed` or to the

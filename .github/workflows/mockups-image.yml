@@ -491,6 +491,7 @@ jobs:
           # W8 (plan 6.2): the concept search, the modules not served, the entry point, and the server's peak resident size.
           test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/workspace_server.py)" = 404
           test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/concept_search.py)" = 404
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/synthetic/generate.py)" = 404
           python3 - <<'PY'
           import json, urllib.error, urllib.request
           def get(query):

@@ -566,6 +566,14 @@ class HttpServedTests(unittest.TestCase):
                                                    {'Content-Type': 'application/json'} if method == 'POST' else None)
                 self.assertEqual(status, 404, (method, path))
 
+    def test_sources_are_not_served(self):
+        """Hosted, no .py file is served: the image ships the generator now (amendment 1, the reviewer's v2.2 re-check)."""
+        for path in ('/synthetic/generate.py', '/workspace_server.py', '/concept_search.py', '/server.py'):
+            with contextlib.redirect_stdout(self.out):
+                status, _, body = self.client.raw('GET', path)
+            self.assertEqual(status, 404, path)
+            self.assertNotIn(b'def build', body, path)
+
     def test_h6_busy(self):
         gate = self.httpd._ws_gate
         for _ in range(cs.SEARCH_CONCURRENCY):
