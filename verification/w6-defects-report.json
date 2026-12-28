@@ -1,0 +1,2118 @@
+{
+ "label": "w6-defects-rule",
+ "cohorts": [
+  "page",
+  "8101",
+  "8102",
+  "8103"
+ ],
+ "min_items": 30,
+ "unit_like": [
+  [
+   "absence_path_slowed",
+   "speed"
+  ],
+  [
+   "index_rewrite_drops_offset",
+   "census"
+  ],
+  [
+   "order_certain_never",
+   "unresolved"
+  ],
+  [
+   "page_absence_as_presence",
+   "census"
+  ],
+  [
+   "page_absence_end_not_read",
+   "census"
+  ],
+  [
+   "page_staircase_ignores_record_links",
+   "census"
+  ],
+  [
+   "search_budget_tenth",
+   "stress"
+  ]
+ ],
+ "plants": {
+  "no_couple": {
+   "what": "an ordered step whose family holds a record of X is not coupled (engine `_ABSENT_COUPLES`)",
+   "rules": [
+    "reference",
+    "worlds"
+   ],
+   "must_catch": [
+    "reference",
+    "worlds"
+   ]
+  },
+  "absence_end_not_read": {
+   "what": "an absence's end point does not make its step end-read (engine `_ABSENCE_END_READ`, B1)",
+   "rules": [
+    "reference"
+   ],
+   "must_catch": [
+    "reference"
+   ]
+  },
+  "staircase_ignores_record_links": {
+   "what": "a record of X counts as independent although its component links it (engine `_STAIRCASE_COMPONENTS`, B2)",
+   "rules": [
+    "reference",
+    "worlds"
+   ],
+   "must_catch": [
+    "reference",
+    "worlds"
+   ]
+  },
+  "stopped_absence_as_none": {
+   "what": "the absence search's stop read as \"no world\", its budget never charged back (engine `_STOPPED_AS_NONE`)",
+   "rules": [
+    "reference",
+    "worlds"
+   ],
+   "must_catch": [
+    "reference",
+    "worlds"
+   ]
+  },
+  "witness_ignores_absence": {
+   "what": "the `possible` witness taken from a network that ignores the absences (engine `_WITNESS_FROM_ABSENCE`)",
+   "rules": [
+    "reference",
+    "served"
+   ],
+   "must_catch": [
+    "reference",
+    "served"
+   ]
+  },
+  "engine_split_ungated": {
+   "what": "D35's split taken although a split step's family holds a record of X (engine `_ABSENCE_SPLIT_GATE`)",
+   "rules": [
+    "reference"
+   ],
+   "must_catch": [
+    "reference"
+   ]
+  },
+  "vacuous_absence_kept": {
+   "what": "an absence an `after` forces empty is kept (engine `_DROP_VACUOUS`)",
+   "rules": [
+    "reference",
+    "metamorphic"
+   ],
+   "must_catch": [
+    "reference",
+    "metamorphic"
+   ]
+  },
+  "first_own_kept": {
+   "what": "the absence of a plain `first` step's own concept from START to it is kept (engine `_DROP_FIRST_OWN`)",
+   "rules": [
+    "reference"
+   ],
+   "must_catch": [
+    "reference"
+   ]
+  },
+  "first_own_drop_unguarded": {
+   "what": "the first-own drop taken under W5's with-end restriction too (engine `_FIRST_OWN_GUARD`)",
+   "rules": [
+    "reference"
+   ],
+   "must_catch": [
+    "reference"
+   ]
+  },
+  "closed_period": {
+   "what": "the period read closed: a record at an endpoint's own time counts (engine)",
+   "rules": [
+    "reference"
+   ],
+   "must_catch": [
+    "reference"
+   ]
+  },
+  "starts_only": {
+   "what": "a record counts only if it starts inside the period; one running through it is missed (engine)",
+   "rules": [
+    "reference"
+   ],
+   "must_catch": [
+    "reference"
+   ]
+  },
+  "empty_period_violates": {
+   "what": "an empty period (f at or after t) is read as violated (engine)",
+   "rules": [
+    "reference"
+   ],
+   "must_catch": [
+    "reference"
+   ]
+  },
+  "endpoint_records_exempt": {
+   "what": "the endpoints' own records of X never count (engine)",
+   "rules": [
+    "reference"
+   ],
+   "must_catch": [
+    "reference"
+   ]
+  },
+  "possible_per_record": {
+   "what": "`possible` taken when each record alone can lie outside, not all at once (engine)",
+   "rules": [
+    "reference"
+   ],
+   "must_catch": [
+    "reference"
+   ]
+  },
+  "absence_read_as_during": {
+   "what": "an absence between two steps compiled as a `during` (engine)",
+   "rules": [
+    "reference"
+   ],
+   "must_catch": [
+    "reference"
+   ]
+  },
+  "unary_boxes_overprune": {
+   "what": "the unary boxes (w6-core STOP 2, `_UNARY_BOXES`) cut a candidate some world keeps (engine)",
+   "rules": [
+    "reference"
+   ],
+   "must_catch": [
+    "reference"
+   ]
+  },
+  "absence_pairs_overprune": {
+   "what": "the U1 pair pass (w6-core 58b3728, `_absence_pairs`) keeps an endpoint candidate only with a partner the absence holds with for certain (engine)",
+   "rules": [
+    "reference"
+   ],
+   "must_catch": [
+    "reference"
+   ]
+  },
+  "shared_record_placed_twice": {
+   "what": "a record of X two absences' periods can hold is placed independently in each (engine `_SHARED_LINKED`)",
+   "rules": [
+    "reference"
+   ],
+   "must_catch": [
+    "reference"
+   ]
+  },
+  "derived_absence_uncoupled": {
+   "what": "a derived step (Nth or count) counting records of an absence's X is not coupled (store `_ABSENT_COUPLES_DERIVED`); a unit-test plant only (UNIT_ONLY): runnable under S4, caught by none",
+   "rules": [
+    "worlds"
+   ],
+   "must_catch": []
+  },
+  "certain_filter_overprune": {
+   "what": "`_absence_certain`'s domain tests are each one unit too eager (engine)",
+   "rules": [
+    "reference"
+   ],
+   "must_catch": [
+    "reference"
+   ]
+  },
+  "certain_closed_strict": {
+   "what": "`_absence_certain`'s closed form asks one unit more of a record to be inside (engine)",
+   "rules": [
+    "reference"
+   ],
+   "must_catch": [
+    "reference"
+   ]
+  },
+  "pairs_refute_overeager": {
+   "what": "`_absence_pairs`' refutation by domains is one unit too eager (engine)",
+   "rules": [
+    "reference"
+   ],
+   "must_catch": [
+    "reference"
+   ]
+  },
+  "x_not_loaded": {
+   "what": "the store gives the engine no record of X (only the steps' records)",
+   "rules": [
+    "served",
+    "census"
+   ],
+   "must_catch": [
+    "served",
+    "census"
+   ]
+  },
+  "x_window_filtered": {
+   "what": "the store gives the engine only the records of X that start inside the patient's window",
+   "rules": [
+    "served"
+   ],
+   "must_catch": [
+    "served"
+   ]
+  },
+  "x_mentions_kept_coded": {
+   "what": "under coded only, mentions of X are kept as records of X",
+   "rules": [
+    "served",
+    "worlds"
+   ],
+   "must_catch": [
+    "served",
+    "worlds"
+   ]
+  },
+  "x_mentions_dropped_stated": {
+   "what": "under stated findings, mentions of X are dropped",
+   "rules": [
+    "served"
+   ],
+   "must_catch": [
+    "served"
+   ]
+  },
+  "prune_reads_absence": {
+   "what": "`_prune` reads an absence as a step: a patient with no record of X is pruned",
+   "rules": [
+    "served"
+   ],
+   "must_catch": [
+    "served"
+   ]
+  },
+  "simplify_drops_absence": {
+   "what": "index_simplify drops an absent relation",
+   "rules": [
+    "served",
+    "worlds",
+    "census"
+   ],
+   "must_catch": [
+    "served",
+    "worlds",
+    "census"
+   ]
+  },
+  "partial_keeps_absence": {
+   "what": "store_partial.restrict keeps an absence whose endpoint the part dropped (moved to the anchor)",
+   "rules": [
+    "worlds"
+   ],
+   "must_catch": [
+    "worlds"
+   ]
+  },
+  "exclusions_ignored_for_absence": {
+   "what": "the excluded-records rule for absences never applied",
+   "rules": [
+    "exclusions"
+   ],
+   "must_catch": [
+    "exclusions"
+   ]
+  },
+  "exclusions_by_window": {
+   "what": "the excluded-records rule for absences tests the window, not the period hull",
+   "rules": [
+    "exclusions"
+   ],
+   "must_catch": [
+    "exclusions"
+   ]
+  },
+  "exclusion_reason_overwritten": {
+   "what": "a budget or order reason replaced by ABSENCE_EXCLUDED_RECORDS",
+   "rules": [
+    "exclusions"
+   ],
+   "must_catch": [
+    "exclusions"
+   ]
+  },
+  "absence_match_as_unverified": {
+   "what": "the withdrawn match written to `unverified_match`, not `absence_match`",
+   "rules": [
+    "exclusions"
+   ],
+   "must_catch": [
+    "exclusions"
+   ]
+  },
+  "flag_never": {
+   "what": "`absence_unobserved` never set",
+   "rules": [
+    "exclusions"
+   ],
+   "must_catch": [
+    "exclusions"
+   ]
+  },
+  "flag_by_window": {
+   "what": "the flag tests coverage against the window, not the period hull",
+   "rules": [
+    "exclusions"
+   ],
+   "must_catch": [
+    "exclusions"
+   ]
+  },
+  "flag_by_step_sources": {
+   "what": "the flag reads the sources of the steps' concepts, not of X",
+   "rules": [
+    "exclusions"
+   ],
+   "must_catch": [
+    "exclusions"
+   ]
+  },
+  "excluded_course_start_only": {
+   "what": "an excluded record of a concept that can carry an end read by its start range only, not as open-ended",
+   "rules": [
+    "exclusions"
+   ],
+   "must_catch": [
+    "exclusions"
+   ]
+  },
+  "c3_with_absence": {
+   "what": "index_simplify's c3 fires although an absence names the hidden step",
+   "rules": [
+    "worlds"
+   ],
+   "must_catch": [
+    "worlds"
+   ]
+  },
+  "dead_absence_kept": {
+   "what": "an absence whose X has no record in the patient is kept (engine `_DROP_DEAD`)",
+   "rules": [
+    "metamorphic"
+   ],
+   "must_catch": [
+    "metamorphic"
+   ]
+  },
+  "dead_drop_bypassed_coupled": {
+   "what": "the store's coupled path skips the per-patient drop (execution_store `_LIVE_PREPARED`)",
+   "rules": [
+    "metamorphic"
+   ],
+   "must_catch": [
+    "metamorphic"
+   ]
+  },
+  "x_concept_exact_only": {
+   "what": "an absence reads records coded X exactly, not X's descendants",
+   "rules": [
+    "metamorphic"
+   ],
+   "must_catch": [
+    "metamorphic"
+   ]
+  },
+  "absence_ignored_in_relaxed_sets": {
+   "what": "every relaxation set is tried without the absences",
+   "rules": [
+    "reference"
+   ],
+   "must_catch": [
+    "reference"
+   ]
+  },
+  "derived_x_not_loaded": {
+   "what": "Option F's derived routes give the engine no record of X",
+   "rules": [
+    "derived"
+   ],
+   "must_catch": [
+    "derived"
+   ]
+  },
+  "counts_rerun_drops_absence": {
+   "what": "the counts post-pass re-runs the request without its absences",
+   "rules": [
+    "derived"
+   ],
+   "must_catch": [
+    "derived"
+   ]
+  },
+  "search_budget_one": {
+   "what": "every request with an absence runs at search budget 1 (served)",
+   "rules": [
+    "unresolved",
+    "census"
+   ],
+   "must_catch": [
+    "unresolved"
+   ]
+  },
+  "order_certain_never": {
+   "what": "every decided result with a first or last absence endpoint is made order-uncertain (served)",
+   "rules": [
+    "unresolved",
+    "census"
+   ],
+   "must_catch": [
+    "unresolved"
+   ]
+  },
+  "search_budget_tenth": {
+   "what": "every request with an absence gets a tenth of its search budget (engine)",
+   "rules": [
+    "stress"
+   ],
+   "must_catch": [
+    "stress"
+   ]
+  },
+  "absence_gate_always": {
+   "what": "the gate predicate true for every request (the absence branch taken, v3 reported)",
+   "rules": [
+    "unchanged"
+   ],
+   "must_catch": [
+    "unchanged"
+   ]
+  },
+  "exclusion_v3_always": {
+   "what": "`exclusion_rule` v3 on every answer",
+   "rules": [
+    "unchanged"
+   ],
+   "must_catch": [
+    "unchanged"
+   ]
+  },
+  "context_key_always": {
+   "what": "the match context gains an absence slot on every answer",
+   "rules": [
+    "unchanged"
+   ],
+   "must_catch": [
+    "unchanged"
+   ]
+  },
+  "page_absence_as_presence": {
+   "what": "the page's matcher reads an absence as a presence",
+   "rules": [
+    "census"
+   ],
+   "must_catch": [
+    "census"
+   ]
+  },
+  "index_rewrite_drops_offset": {
+   "what": "the page's index rewrite drops an absence's offset to the anchor",
+   "rules": [
+    "census"
+   ],
+   "must_catch": [
+    "census"
+   ]
+  },
+  "page_absence_end_not_read": {
+   "what": "the page's matcher ignores an absence's end point (B1 mirrored)",
+   "rules": [
+    "census"
+   ],
+   "must_catch": [
+    "census"
+   ]
+  },
+  "page_staircase_ignores_record_links": {
+   "what": "the page's matcher ignores record links (B2 mirrored)",
+   "rules": [
+    "census"
+   ],
+   "must_catch": [
+    "census"
+   ]
+  },
+  "absence_path_slowed": {
+   "what": "a request with an absence runs its match three times (store_conditions.match)",
+   "rules": [
+    "speed"
+   ],
+   "must_catch": [
+    "speed"
+   ]
+  }
+ },
+ "pairs": 63,
+ "unplanted": {
+  "reference": {
+   "failure_total": 0,
+   "error": null,
+   "seconds": 63,
+   "failures": null
+  },
+  "worlds": {
+   "failure_total": 0,
+   "error": null,
+   "seconds": 547,
+   "failures": null
+  },
+  "served": {
+   "failure_total": 0,
+   "error": null,
+   "seconds": 183,
+   "failures": null
+  },
+  "metamorphic": {
+   "failure_total": 0,
+   "error": null,
+   "seconds": 53,
+   "failures": null
+  },
+  "census": {
+   "failure_total": 0,
+   "error": null,
+   "seconds": 147,
+   "failures": null
+  },
+  "exclusions": {
+   "failure_total": 0,
+   "error": null,
+   "seconds": 3080,
+   "failures": null
+  },
+  "derived": {
+   "failure_total": 0,
+   "error": null,
+   "seconds": 13,
+   "failures": null
+  },
+  "unresolved": {
+   "failure_total": 0,
+   "error": null,
+   "seconds": 67,
+   "failures": null
+  },
+  "stress": {
+   "failure_total": 0,
+   "error": null,
+   "seconds": 101,
+   "failures": []
+  },
+  "unchanged": {
+   "failure_total": 0,
+   "error": null,
+   "seconds": 101,
+   "failures": {
+    "own_budget": {}
+   }
+  }
+ },
+ "table": {
+  "no_couple": {
+   "reference": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 620,
+    "seconds": 63,
+    "error": null,
+    "failures": 329
+   },
+   "worlds": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 67,
+    "seconds": 546,
+    "error": null,
+    "failures": null
+   }
+  },
+  "absence_end_not_read": {
+   "reference": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 820,
+    "seconds": 62,
+    "error": null,
+    "failures": 438
+   }
+  },
+  "staircase_ignores_record_links": {
+   "reference": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 1975,
+    "seconds": 63,
+    "error": null,
+    "failures": 1047
+   },
+   "worlds": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 640,
+    "seconds": 552,
+    "error": null,
+    "failures": null
+   }
+  },
+  "stopped_absence_as_none": {
+   "reference": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 120,
+    "seconds": 63,
+    "error": null,
+    "failures": 120
+   },
+   "worlds": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 50,
+    "seconds": 549,
+    "error": null,
+    "failures": null
+   }
+  },
+  "witness_ignores_absence": {
+   "reference": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 545,
+    "seconds": 63,
+    "error": null,
+    "failures": 545
+   },
+   "served": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 141,
+    "seconds": 174,
+    "error": null,
+    "failures": {
+     "a served possible witness puts a record of X inside a period": 141
+    }
+   }
+  },
+  "engine_split_ungated": {
+   "reference": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 753,
+    "seconds": 63,
+    "error": null,
+    "failures": 396
+   }
+  },
+  "vacuous_absence_kept": {
+   "reference": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 214,
+    "seconds": 63,
+    "error": null,
+    "failures": 107
+   },
+   "metamorphic": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 71,
+    "seconds": 55,
+    "error": null,
+    "failures": {
+     "(iv) an absence an after forces empty changed the answer": 71
+    }
+   }
+  },
+  "first_own_kept": {
+   "reference": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 290,
+    "seconds": 63,
+    "error": null,
+    "failures": 145
+   }
+  },
+  "first_own_drop_unguarded": {
+   "reference": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 301,
+    "seconds": 62,
+    "error": null,
+    "failures": 165
+   }
+  },
+  "closed_period": {
+   "reference": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 1798,
+    "seconds": 62,
+    "error": null,
+    "failures": 960
+   }
+  },
+  "starts_only": {
+   "reference": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 3013,
+    "seconds": 62,
+    "error": null,
+    "failures": 1595
+   }
+  },
+  "empty_period_violates": {
+   "reference": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 1719,
+    "seconds": 63,
+    "error": null,
+    "failures": 916
+   }
+  },
+  "endpoint_records_exempt": {
+   "reference": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 611,
+    "seconds": 63,
+    "error": null,
+    "failures": 323
+   }
+  },
+  "possible_per_record": {
+   "reference": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 2864,
+    "seconds": 63,
+    "error": null,
+    "failures": 1736
+   }
+  },
+  "absence_read_as_during": {
+   "reference": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 8669,
+    "seconds": 59,
+    "error": null,
+    "failures": 5048
+   }
+  },
+  "unary_boxes_overprune": {
+   "reference": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 387,
+    "seconds": 62,
+    "error": null,
+    "failures": 211
+   }
+  },
+  "absence_pairs_overprune": {
+   "reference": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 476,
+    "seconds": 62,
+    "error": null,
+    "failures": 260
+   }
+  },
+  "shared_record_placed_twice": {
+   "reference": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 434,
+    "seconds": 63,
+    "error": null,
+    "failures": 235
+   }
+  },
+  "derived_absence_uncoupled": {},
+  "certain_filter_overprune": {
+   "reference": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 270,
+    "seconds": 63,
+    "error": null,
+    "failures": 185
+   }
+  },
+  "certain_closed_strict": {
+   "reference": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 217,
+    "seconds": 63,
+    "error": null,
+    "failures": 156
+   }
+  },
+  "pairs_refute_overeager": {
+   "reference": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 131,
+    "seconds": 63,
+    "error": null,
+    "failures": 71
+   }
+  },
+  "x_not_loaded": {
+   "served": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 6028,
+    "seconds": 209,
+    "error": null,
+    "failures": {
+     "served differs from the engine over the reduction": 5887,
+     "a served binding under a simplified index block is no match of the request as sent": 128,
+     "a served possible witness puts a record of X inside a period": 5,
+     "a served part's binding is no match of its sub-request": 8
+    }
+   },
+   "census": {
+    "caught": false,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 3,
+    "seconds": 144,
+    "error": null,
+    "failures": null
+   }
+  },
+  "x_window_filtered": {
+   "served": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 1384,
+    "seconds": 173,
+    "error": null,
+    "failures": {
+     "served differs from the engine over the reduction": 1384
+    }
+   }
+  },
+  "x_mentions_kept_coded": {
+   "served": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 2171,
+    "seconds": 173,
+    "error": null,
+    "failures": {
+     "served differs from the engine over the reduction": 1277,
+     "a served binding names a record the reduction does not hold": 886,
+     "a served binding under a simplified index block is no match of the request as sent": 8
+    }
+   },
+   "worlds": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 198,
+    "seconds": 557,
+    "error": null,
+    "failures": null
+   }
+  },
+  "x_mentions_dropped_stated": {
+   "served": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 276,
+    "seconds": 186,
+    "error": null,
+    "failures": {
+     "served differs from the engine over the reduction": 254,
+     "a served binding under a simplified index block is no match of the request as sent": 22
+    }
+   }
+  },
+  "prune_reads_absence": {
+   "served": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 15913,
+    "seconds": 153,
+    "error": null,
+    "failures": {
+     "served differs from the engine over the reduction": 15913
+    }
+   }
+  },
+  "simplify_drops_absence": {
+   "served": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 760,
+    "seconds": 210,
+    "error": null,
+    "failures": {
+     "served differs from the engine over the reduction": 632,
+     "a served binding under a simplified index block is no match of the request as sent": 128
+    }
+   },
+   "worlds": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 693,
+    "seconds": 543,
+    "error": null,
+    "failures": null
+   },
+   "census": {
+    "caught": false,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 4,
+    "seconds": 148,
+    "error": null,
+    "failures": null
+   }
+  },
+  "partial_keeps_absence": {
+   "worlds": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 716,
+    "seconds": 379,
+    "error": null,
+    "failures": null
+   }
+  },
+  "exclusions_ignored_for_absence": {
+   "exclusions": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 13685,
+    "seconds": 3182,
+    "error": null,
+    "failures": {
+     "(a) the served result is not plan 2.4's shape": 13685
+    }
+   }
+  },
+  "exclusions_by_window": {
+   "exclusions": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 5835,
+    "seconds": 3192,
+    "error": null,
+    "failures": {
+     "(a) the served result is not plan 2.4's shape": 5835
+    }
+   }
+  },
+  "exclusion_reason_overwritten": {
+   "exclusions": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 1570,
+    "seconds": 3197,
+    "error": null,
+    "failures": {
+     "(a) the served result is not plan 2.4's shape": 1570
+    }
+   }
+  },
+  "absence_match_as_unverified": {
+   "exclusions": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 9407,
+    "seconds": 3200,
+    "error": null,
+    "failures": {
+     "(a) the served result is not plan 2.4's shape": 9407
+    }
+   }
+  },
+  "flag_never": {
+   "exclusions": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 7108,
+    "seconds": 3192,
+    "error": null,
+    "failures": {
+     "(b) absence_unobserved differs from the evaluator's": 7108
+    }
+   }
+  },
+  "flag_by_window": {
+   "exclusions": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 12823,
+    "seconds": 3206,
+    "error": null,
+    "failures": {
+     "(b) absence_unobserved differs from the evaluator's": 4648,
+     "(b) an empty hull flagged": 8175
+    }
+   }
+  },
+  "flag_by_step_sources": {
+   "exclusions": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 6628,
+    "seconds": 3213,
+    "error": null,
+    "failures": {
+     "(b) absence_unobserved differs from the evaluator's": 6628
+    }
+   }
+  },
+  "excluded_course_start_only": {
+   "exclusions": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 7849,
+    "seconds": 3221,
+    "error": null,
+    "failures": {
+     "(a) the served result is not plan 2.4's shape": 7849
+    }
+   }
+  },
+  "c3_with_absence": {
+   "worlds": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 55,
+    "seconds": 551,
+    "error": null,
+    "failures": null
+   }
+  },
+  "dead_absence_kept": {
+   "metamorphic": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 336,
+    "seconds": 59,
+    "error": null,
+    "failures": {
+     "(i) an absence of a concept no patient carries changed the answer": 8,
+     "(i) coupled path: an absence of a concept no patient carries changed the result": 328
+    }
+   }
+  },
+  "dead_drop_bypassed_coupled": {
+   "metamorphic": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 328,
+    "seconds": 56,
+    "error": null,
+    "failures": {
+     "(i) coupled path: an absence of a concept no patient carries changed the result": 328
+    }
+   }
+  },
+  "x_concept_exact_only": {
+   "metamorphic": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 92,
+    "seconds": 52,
+    "error": null,
+    "failures": {
+     "(iii) widening X improved a result": 92
+    }
+   }
+  },
+  "absence_ignored_in_relaxed_sets": {
+   "reference": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 650,
+    "seconds": 63,
+    "error": null,
+    "failures": 354
+   }
+  },
+  "derived_x_not_loaded": {
+   "derived": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 120,
+    "seconds": 13,
+    "error": null,
+    "failures": {
+     "the derived route is better than the base route without the derived step": 120
+    }
+   }
+  },
+  "counts_rerun_drops_absence": {
+   "derived": {
+    "caught": false,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 0,
+    "seconds": 13,
+    "error": null,
+    "failures": null
+   }
+  },
+  "search_budget_one": {
+   "unresolved": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 798,
+    "seconds": 64,
+    "error": null,
+    "failures": {
+     "U1: a request over max(5%, 1 patient), counting patients not also exhausted on its twin": 797,
+     "U1: pooled SEARCH_BUDGET_EXHAUSTED over 1%": 1
+    }
+   }
+  },
+  "order_certain_never": {
+   "unresolved": {
+    "caught": true,
+    "unit_like": true,
+    "passes_unplanted": true,
+    "failing_items": 3,
+    "seconds": 63,
+    "error": null,
+    "failures": {
+     "U2(a): pooled OCCURRENCE_ORDER_UNCERTAIN more than 5 points above the twins' (not X-coupled)": 1,
+     "U2(b) coded: the X-coupled rate more than 5 points above its development rate": 1,
+     "U2(b) stated: the X-coupled rate more than 5 points above its development rate": 1
+    },
+    "margin": {
+     "U2(a)": {
+      "planted": 0.2409,
+      "bar": 0.05,
+      "unplanted": 0.0,
+      "fails": true,
+      "margin_in_slacks": 3.82
+     },
+     "U1 pooled": {
+      "planted": 2e-05,
+      "bar": 0.01,
+      "unplanted": 2e-05,
+      "fails": false,
+      "margin_in_slacks": -1.0
+     },
+     "U2(b) coded": {
+      "planted": 0.31701,
+      "bar": 0.07382,
+      "unplanted": 0.02416,
+      "fails": true,
+      "margin_in_slacks": 4.9
+     },
+     "U2(b) stated": {
+      "planted": 0.34299,
+      "bar": 0.10809,
+      "unplanted": 0.05625,
+      "fails": true,
+      "margin_in_slacks": 4.53
+     }
+    }
+   }
+  },
+  "search_budget_tenth": {
+   "stress": {
+    "caught": true,
+    "unit_like": true,
+    "passes_unplanted": true,
+    "failing_items": 11,
+    "seconds": 80,
+    "error": null,
+    "failures": [
+     "two absences | n=10 | budget 1000",
+     "two absences | n=40 | budget 1000",
+     "linked records | n=40 | budget 1000",
+     "one absence | n=160 | budget 1000",
+     "two absences | n=160 | budget 1000",
+     "linked records | n=160 | budget 1000",
+     "an alternatives list | n=160 | budget 1000",
+     "one absence | n=640 | budget 1000",
+     "two absences | n=640 | budget 1000",
+     "linked records | n=640 | budget 1000",
+     "an alternatives list | n=640 | budget 1000"
+    ],
+    "margin": {
+     "failing_cells": 11,
+     "cells": {
+      "two absences | n=10 | budget 1000": {
+       "count": 36,
+       "fails_at": 10,
+       "dev_count": 0,
+       "margin_in_slacks": 2.6
+      },
+      "two absences | n=40 | budget 1000": {
+       "count": 31,
+       "fails_at": 10,
+       "dev_count": 0,
+       "margin_in_slacks": 2.1
+      },
+      "linked records | n=40 | budget 1000": {
+       "count": 24,
+       "fails_at": 10,
+       "dev_count": 0,
+       "margin_in_slacks": 1.4
+      },
+      "one absence | n=160 | budget 1000": {
+       "count": 48,
+       "fails_at": 10,
+       "dev_count": 0,
+       "margin_in_slacks": 3.8
+      },
+      "two absences | n=160 | budget 1000": {
+       "count": 12,
+       "fails_at": 10,
+       "dev_count": 0,
+       "margin_in_slacks": 0.2
+      },
+      "linked records | n=160 | budget 1000": {
+       "count": 152,
+       "fails_at": 10,
+       "dev_count": 0,
+       "margin_in_slacks": 14.2
+      },
+      "an alternatives list | n=160 | budget 1000": {
+       "count": 48,
+       "fails_at": 10,
+       "dev_count": 0,
+       "margin_in_slacks": 3.8
+      },
+      "one absence | n=640 | budget 1000": {
+       "count": 65,
+       "fails_at": 10,
+       "dev_count": 0,
+       "margin_in_slacks": 5.5
+      },
+      "two absences | n=640 | budget 1000": {
+       "count": 10,
+       "fails_at": 10,
+       "dev_count": 0,
+       "margin_in_slacks": 0.0
+      },
+      "linked records | n=640 | budget 1000": {
+       "count": 195,
+       "fails_at": 56,
+       "dev_count": 28,
+       "margin_in_slacks": 4.96
+      },
+      "an alternatives list | n=640 | budget 1000": {
+       "count": 65,
+       "fails_at": 10,
+       "dev_count": 0,
+       "margin_in_slacks": 5.5
+      }
+     }
+    }
+   }
+  },
+  "absence_gate_always": {
+   "unchanged": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 934,
+    "seconds": 99,
+    "error": null,
+    "failures": {
+     "own_budget": {
+      "the answer differs from the merge base's": 934
+     }
+    }
+   }
+  },
+  "exclusion_v3_always": {
+   "unchanged": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 934,
+    "seconds": 99,
+    "error": null,
+    "failures": {
+     "own_budget": {
+      "the answer differs from the merge base's": 934
+     }
+    }
+   }
+  },
+  "context_key_always": {
+   "unchanged": {
+    "caught": true,
+    "unit_like": false,
+    "passes_unplanted": true,
+    "failing_items": 934,
+    "seconds": 100,
+    "error": null,
+    "failures": {
+     "own_budget": {
+      "the answer differs from the merge base's": 934
+     }
+    }
+   }
+  },
+  "page_absence_as_presence": {
+   "census": {
+    "caught": true,
+    "unit_like": true,
+    "passes_unplanted": true,
+    "failing_items": 2,
+    "seconds": 141,
+    "error": null,
+    "failures": {
+     "C2: test_engine_parity.cjs fails": 1,
+     "C2: test_absence_page.cjs fails": 1
+    },
+    "margin": {
+     "c2_failing": {
+      "test_engine_parity.cjs": "Node.js v24.22.1",
+      "test_absence_page.cjs": "Node.js v24.22.1"
+     },
+     "page_requests_changed": 758
+    }
+   }
+  },
+  "index_rewrite_drops_offset": {
+   "census": {
+    "caught": true,
+    "unit_like": true,
+    "passes_unplanted": true,
+    "failing_items": 2,
+    "seconds": 70,
+    "error": null,
+    "failures": {
+     "C2: test_store_parity.cjs fails": 1,
+     "C2: test_query_surface.cjs fails": 1
+    },
+    "margin": {
+     "c2_failing": {
+      "test_store_parity.cjs": "Node.js v24.22.1",
+      "test_query_surface.cjs": "Node.js v24.22.1"
+     },
+     "page_requests_changed": 93
+    }
+   }
+  },
+  "page_absence_end_not_read": {
+   "census": {
+    "caught": true,
+    "unit_like": true,
+    "passes_unplanted": true,
+    "failing_items": 2,
+    "seconds": 138,
+    "error": null,
+    "failures": {
+     "C2: test_engine_parity.cjs fails": 1,
+     "C2: test_absence_page.cjs fails": 1
+    },
+    "margin": {
+     "c2_failing": {
+      "test_engine_parity.cjs": "Node.js v24.22.1",
+      "test_absence_page.cjs": "Node.js v24.22.1"
+     },
+     "page_requests_changed": 54
+    }
+   }
+  },
+  "page_staircase_ignores_record_links": {
+   "census": {
+    "caught": true,
+    "unit_like": true,
+    "passes_unplanted": true,
+    "failing_items": 1,
+    "seconds": 153,
+    "error": null,
+    "failures": {
+     "C2: test_absence_page.cjs fails": 1
+    },
+    "margin": {
+     "c2_failing": {
+      "test_absence_page.cjs": "Node.js v24.22.1"
+     },
+     "page_requests_changed": 0
+    }
+   }
+  },
+  "absence_path_slowed": {
+   "speed": {
+    "caught": true,
+    "unit_like": true,
+    "seconds": 333,
+    "error": null,
+    "demonstration": {
+     "one absence on two steps": {
+      "requests": 14,
+      "passing_unplanted": 14,
+      "k_g": 9.589,
+      "status": "caught",
+      "passing_unplanted_failing_planted": [
+       [
+        "l2 one absence: no clobazam between febrile_seizure and levetiracetam | stated findings",
+        6.347,
+        20.05,
+        9.589
+       ]
+      ],
+      "count": 1
+     },
+     "a first/last endpoint": {
+      "requests": 78,
+      "passing_unplanted": 78,
+      "k_g": 3.366,
+      "status": "caught",
+      "passing_unplanted_failing_planted": [
+       [
+        "no febrile_seizure between A and B: sweep: first seizure then a febrile seizure / any / birth to 6 years | coded only",
+        1.646,
+        4.879,
+        3.366
+       ],
+       [
+        "no febrile_seizure between A and B: sweep: first seizure then a febrile seizure / any / birth to 6 years | stated findings",
+        2.195,
+        6.487,
+        3.366
+       ],
+       [
+        "no midazolam between A and B: sweep: first seizure then a febrile seizure / any / a month before the 2nd-to-last febrile seizure to 10 years | stated findings",
+        1.404,
+        4.086,
+        3.366
+       ],
+       [
+        "no valproate between A and B: sweep: first seizure then a febrile seizure / any / the first diagnosis for 2 years | coded only",
+        1.629,
+        4.944,
+        3.366
+       ],
+       [
+        "no valproate between A and B: sweep: first seizure then a febrile seizure / any / the first diagnosis for 2 years | stated findings",
+        1.569,
+        5.055,
+        3.366
+       ],
+       [
+        "no febrile_seizure between A and B: sweep: first seizure then a febrile seizure / any / the first genetic result for 2 years | coded only",
+        1.63,
+        5.548,
+        3.366
+       ],
+       [
+        "no febrile_seizure between A and B: sweep: first seizure then a febrile seizure / any / the first genetic result for 2 years | stated findings",
+        2.257,
+        6.73,
+        3.366
+       ],
+       [
+        "no status_epilepticus between A and B: sweep: first seizure then a febrile seizure / from_start / birth to 6 years | coded only",
+        1.358,
+        4.581,
+        3.366
+       ],
+       [
+        "no status_epilepticus between A and B: sweep: first seizure then a febrile seizure / from_start / birth to 6 years | stated findings",
+        1.435,
+        4.274,
+        3.366
+       ],
+       [
+        "no midazolam between A and B: sweep: first seizure then a febrile seizure / from_start / from 2020-01-01 for 3 years | coded only",
+        1.274,
+        3.828,
+        3.366
+       ],
+       [
+        "no midazolam between A and B: sweep: first seizure then a febrile seizure / from_start / from 2020-01-01 for 3 years | stated findings",
+        1.224,
+        3.625,
+        3.366
+       ],
+       [
+        "no status_epilepticus between A and B: sweep: first seizure then a febrile seizure / from_start / the first genetic result for 2 years | coded only",
+        1.187,
+        3.53,
+        3.366
+       ],
+       [
+        "no status_epilepticus between A and B: sweep: first seizure then a febrile seizure / from_start / the first genetic result for 2 years | stated findings",
+        1.127,
+        3.428,
+        3.366
+       ],
+       [
+        "no valproate between A and B: sweep: first seizure then a febrile seizure / within / birth to 6 years | coded only",
+        1.643,
+        5.45,
+        3.366
+       ],
+       [
+        "no valproate between A and B: sweep: first seizure then a febrile seizure / within / birth to 6 years | stated findings",
+        1.499,
+        4.431,
+        3.366
+       ],
+       [
+        "no febrile_seizure between A and B: sweep: first seizure then a febrile seizure / within / from 2020-01-01 for 3 years | coded only",
+        1.457,
+        4.203,
+        3.366
+       ],
+       [
+        "no febrile_seizure between A and B: sweep: first seizure then a febrile seizure / within / from 2020-01-01 for 3 years | stated findings",
+        1.41,
+        4.767,
+        3.366
+       ],
+       [
+        "no midazolam between A and B: sweep: first seizure then a febrile seizure / within / the first diagnosis for 2 years | coded only",
+        1.211,
+        3.55,
+        3.366
+       ],
+       [
+        "no midazolam between A and B: sweep: first seizure then a febrile seizure / within / the first diagnosis for 2 years | stated findings",
+        1.144,
+        3.436,
+        3.366
+       ],
+       [
+        "no valproate between A and B: sweep: first seizure then a febrile seizure / within / the first genetic result for 2 years | coded only",
+        1.297,
+        4.107,
+        3.366
+       ]
+      ],
+      "count": 66
+     },
+     "an anchor endpoint": {
+      "requests": 16,
+      "passing_unplanted": 16,
+      "k_g": 6.337,
+      "status": "caught",
+      "passing_unplanted_failing_planted": [
+       [
+        "from the start, no seizure before febrile_seizure (any) | stated findings",
+        2.698,
+        8.961,
+        6.337
+       ],
+       [
+        "no seizure after febrile_seizure (any) to the end | stated findings",
+        4.09,
+        13.219,
+        6.337
+       ]
+      ],
+      "count": 2
+     },
+     "two absences": {
+      "requests": 26,
+      "passing_unplanted": 25,
+      "k_g": 20.335,
+      "status": "caught",
+      "passing_unplanted_failing_planted": [
+       [
+        "two absences / seizure (any) then valproate | stated findings",
+        9.714,
+        30.251,
+        20.335
+       ],
+       [
+        "l2 slow: two absences over seizure and valproate, A any | stated findings",
+        9.821,
+        28.186,
+        20.335
+       ]
+      ],
+      "count": 2
+     },
+     "index window": {
+      "requests": 319,
+      "passing_unplanted": 318,
+      "k_g": 19.728,
+      "status": "caught",
+      "passing_unplanted_failing_planted": [
+       [
+        "no valproate between A and B: template graph | stated findings",
+        2.119,
+        6.701,
+        19.728
+       ],
+       [
+        "no midazolam or clobazam between A and B: sweep: any seizure / then a febrile seizure at least a day later / present | stated findings",
+        8.986,
+        27.451,
+        19.728
+       ],
+       [
+        "no status_epilepticus between A and B: sweep: last seizure / then a febrile seizure within 12 months / present | stated findings",
+        1.051,
+        3.287,
+        19.728
+       ],
+       [
+        "no midazolam between A and B: sweep: last seizure / then a febrile seizure within 12 months / off | stated findings",
+        1.193,
+        3.4,
+        19.728
+       ],
+       [
+        "no valproate between A and B: sweep: 1st-to-last seizure / then a febrile seizure within 12 months / present | stated findings",
+        1.262,
+        3.94,
+        19.728
+       ],
+       [
+        "no febrile_seizure between A and B: sweep: first febrile seizure / then a febrile seizure within 12 months / off | stated findings",
+        4.181,
+        11.864,
+        19.728
+       ],
+       [
+        "no midazolam or clobazam between A and B: sweep: first febrile seizure / then a febrile seizure at least a day later / present | stated findings",
+        4.597,
+        14.128,
+        19.728
+       ],
+       [
+        "index window / no status_epilepticus between seizure (any) and valproate | stated findings",
+        6.851,
+        20.761,
+        19.728
+       ],
+       [
+        "index window / no status_epilepticus between febrile_seizure (first) and valproate | stated findings",
+        7.813,
+        22.595,
+        19.728
+       ],
+       [
+        "index window / no status_epilepticus between febrile_seizure (any) and valproate | stated findings",
+        10.488,
+        31.922,
+        19.728
+       ],
+       [
+        "hosted: graph with two absences | stated findings",
+        2.127,
+        6.706,
+        19.728
+       ],
+       [
+        "l2 slow: two absences over seizure and valproate, A any, index window | stated findings",
+        12.886,
+        39.539,
+        19.728
+       ]
+      ],
+      "count": 12
+     },
+     "partial: true": {
+      "requests": 14,
+      "passing_unplanted": 14,
+      "k_g": 2.73,
+      "status": "caught",
+      "passing_unplanted_failing_planted": [
+       [
+        "tree template with an absence | no status_epilepticus between A and C | stated findings | partial",
+        1.678,
+        3.323,
+        2.73
+       ],
+       [
+        "graph template with an absence | no status_epilepticus between A and B | stated findings | partial",
+        1.74,
+        3.574,
+        2.73
+       ],
+       [
+        "no status_epilepticus between A and B: template sequence | stated findings | partial",
+        1.543,
+        2.832,
+        2.73
+       ],
+       [
+        "no valproate between A and B: template graph | stated findings | partial",
+        1.82,
+        3.713,
+        2.73
+       ],
+       [
+        "hosted: graph with two absences | stated findings | partial",
+        1.831,
+        3.672,
+        2.73
+       ]
+      ],
+      "count": 5
+     },
+     "a W5 end point": {
+      "requests": 80,
+      "passing_unplanted": 80,
+      "k_g": 2.317,
+      "status": "caught",
+      "passing_unplanted_failing_planted": [
+       [
+        "no seizure after carbamazepine stops, for 90 days | coded only",
+        1.286,
+        3.849,
+        2.317
+       ],
+       [
+        "no seizure after carbamazepine stops, for 90 days | stated findings",
+        1.5,
+        4.517,
+        2.317
+       ],
+       [
+        "no seizure after lamotrigine stops, for 90 days | coded only",
+        1.28,
+        3.857,
+        2.317
+       ],
+       [
+        "no seizure after lamotrigine stops, for 90 days | stated findings",
+        1.501,
+        4.453,
+        2.317
+       ],
+       [
+        "no seizure after prednisolone stops, for 90 days | coded only",
+        1.1,
+        3.086,
+        2.317
+       ],
+       [
+        "no seizure after prednisolone stops, for 90 days | stated findings",
+        1.045,
+        3.126,
+        2.317
+       ],
+       [
+        "no seizure after phenytoin stops, for 90 days | coded only",
+        1.35,
+        3.927,
+        2.317
+       ],
+       [
+        "no seizure after phenytoin stops, for 90 days | stated findings",
+        1.499,
+        4.563,
+        2.317
+       ],
+       [
+        "end point / no seizure from the stop of carbamazepine (first) to a seizure | coded only",
+        1.296,
+        3.846,
+        2.317
+       ],
+       [
+        "end point / no seizure from the stop of carbamazepine (first) to a seizure | stated findings",
+        1.455,
+        4.358,
+        2.317
+       ],
+       [
+        "end point / no seizure from the stop of carbamazepine (last) to a seizure | coded only",
+        1.27,
+        3.781,
+        2.317
+       ],
+       [
+        "end point / no seizure from the stop of carbamazepine (last) to a seizure | stated findings",
+        1.433,
+        4.274,
+        2.317
+       ],
+       [
+        "end point / no seizure from a febrile seizure to the stop of carbamazepine | coded only",
+        1.275,
+        3.789,
+        2.317
+       ],
+       [
+        "end point / no seizure from a febrile seizure to the stop of carbamazepine | stated findings",
+        1.329,
+        4.005,
+        2.317
+       ],
+       [
+        "end point / no status_epilepticus from the stop of carbamazepine (first) to a seizure | coded only",
+        1.23,
+        3.694,
+        2.317
+       ],
+       [
+        "end point / no status_epilepticus from the stop of carbamazepine (first) to a seizure | stated findings",
+        1.296,
+        3.866,
+        2.317
+       ],
+       [
+        "end point / no status_epilepticus from the stop of carbamazepine (last) to a seizure | coded only",
+        1.221,
+        3.71,
+        2.317
+       ],
+       [
+        "end point / no status_epilepticus from the stop of carbamazepine (last) to a seizure | stated findings",
+        1.284,
+        3.855,
+        2.317
+       ],
+       [
+        "end point / no status_epilepticus from a febrile seizure to the stop of carbamazepine | coded only",
+        1.284,
+        3.796,
+        2.317
+       ],
+       [
+        "end point / no status_epilepticus from a febrile seizure to the stop of carbamazepine | stated findings",
+        1.367,
+        4.069,
+        2.317
+       ]
+      ],
+      "count": 80
+     },
+     "alternatives on X": {
+      "requests": 32,
+      "passing_unplanted": 32,
+      "k_g": 14.753,
+      "status": "caught",
+      "passing_unplanted_failing_planted": [
+       [
+        "an or list as X / seizure (any) then valproate | stated findings",
+        9.794,
+        31.193,
+        14.753
+       ]
+      ],
+      "count": 1
+     },
+     "two absences of one X": {
+      "requests": 12,
+      "passing_unplanted": 12,
+      "k_g": 23.023,
+      "status": "caught",
+      "passing_unplanted_failing_planted": [
+       [
+        "l2 same X: no valproate between seizure, clobazam and seizure, adjacent | stated findings",
+        14.849,
+        45.758,
+        23.023
+       ],
+       [
+        "l2 same X: no valproate between seizure, clobazam and seizure, overlapping | stated findings",
+        9.066,
+        25.951,
+        23.023
+       ]
+      ],
+      "count": 2
+     }
+    },
+    "margin": {
+     "one absence on two steps": {
+      "status": "caught",
+      "count": 1,
+      "smallest_planted_ratio_over_k_g": 2.09
+     },
+     "a first/last endpoint": {
+      "status": "caught",
+      "count": 66,
+      "smallest_planted_ratio_over_k_g": 1.02
+     },
+     "an anchor endpoint": {
+      "status": "caught",
+      "count": 2,
+      "smallest_planted_ratio_over_k_g": 1.41
+     },
+     "two absences": {
+      "status": "caught",
+      "count": 2,
+      "smallest_planted_ratio_over_k_g": 1.39
+     },
+     "index window": {
+      "status": "caught",
+      "count": 12,
+      "smallest_planted_ratio_over_k_g": 0.17
+     },
+     "partial: true": {
+      "status": "caught",
+      "count": 5,
+      "smallest_planted_ratio_over_k_g": 1.04
+     },
+     "a W5 end point": {
+      "status": "caught",
+      "count": 80,
+      "smallest_planted_ratio_over_k_g": 1.33
+     },
+     "alternatives on X": {
+      "status": "caught",
+      "count": 1,
+      "smallest_planted_ratio_over_k_g": 2.11
+     },
+     "two absences of one X": {
+      "status": "caught",
+      "count": 2,
+      "smallest_planted_ratio_over_k_g": 1.13
+     }
+    }
+   }
+  }
+ },
+ "missed": [
+  [
+   "x_not_loaded",
+   [
+    "census"
+   ]
+  ],
+  [
+   "simplify_drops_absence",
+   [
+    "census"
+   ]
+  ],
+  [
+   "counts_rerun_drops_absence",
+   [
+    "derived"
+   ]
+  ]
+ ],
+ "failure_total": 3,
+ "profile": "w6-defects-1.0",
+ "plan_corrections": {
+  "relaxed_sets_paired_with_s1": "`absence_ignored_in_relaxed_sets` is paired with S1, not S5: S5 (ii) cannot catch it, its twin being the most permissive request (the coordinator's ruling on item 9)",
+  "partial_paired_with_s4": "`partial_keeps_absence` is paired with S4 only, not S2: the plant makes a part stricter, and a stricter part's binding satisfies the evaluator's looser sub-request, so S2 cannot fail on it (STOP 6 rule review, finding 3; the coordinator's ruling)",
+  "page_staircase_exempt": "`page_staircase_ignores_record_links` is exempt from the page-changed floor of 30 census requests: no census request changes on the development cohorts (a change needs a record of X shared by two absences whose start range spans both periods); unit-like, caught by C2's test_absence_page.cjs alone, named short and disclosed (the coordinator's ruling)",
+  "derived_unit_only": "`derived_absence_uncoupled`: unit-test plant only; S4 changes a served result in about 3 of 1,500 aimed cases and none is false, so it is unreachable at scale; covered by a hand pair (w6-core's `DerivedTests.test_a_derived_step_counting_records_of_x_is_coupled`, with the hand case for 3-028). Not a ruled pair: 63 ruled pairs (the coordinator's ruling on item 9)"
+ },
+ "plant": null,
+ "seconds": 38172,
+ "met": false,
+ "artifacts": {
+  "tools/w6_measure.py": "82008eaf0b8e74005a353885f2a95bbd36de1bddf40d02d687a450848a9a174c",
+  "tools/w5_measure.py": "c7e2ef8a31748d684948a6bf269b6bcad6550eea66130a7ef1cda73a4aced04f",
+  "tools/w4_measure.py": "08440f2032212f5289627f7c92508037b3ca2fbab8553c1436db3ba42f76952c",
+  "tools/d61_measure.py": "ee0213f840c3f9acec8b8b50c176bf2ea3c310a34ac0cab61adbab48c39b8764",
+  "tools/d52_measure.py": "b7db89596b66fb97a504804d5f3749a7bfad970a9a378905ca5bb7f62fbd7dbb",
+  "tools/e3d_measure.py": "d43c156d1c8e0800b66fc6f44fbb0648173f3ebbaa5995c7663d61771a033362",
+  "tools/e0_measure.py": "9986b0f31d78a605dd45bc5eba7cf198e874fb7bbf302c440fa3820ed6f67300",
+  "demos/mockups/w6_requests.cjs": "cc6773d839c22d1d4b1ff0304d2bea1295eea84bf78808e87eef8a106a8ada39",
+  "demos/mockups/absence_sweep.js": "80f684338a2caf8ef2d8a98d0d5b4b4d642d0284fd3fc9d505c1b98e3694c4c8",
+  "demos/mockups/test_relation_kinds.cjs": "097ad77b60f71c1246808741da35802d764c8a61901ee3d4c64cd2da058c7e91",
+  "demos/mockups/w5_requests.cjs": "a4bd229f840a45e9a88d4b95dc9f0b1de59c8dea5e036519285ecebaf12cd874",
+  "demos/mockups/w5_rule_requests.cjs": "da82751eee0bab29c74d0b8dd43b6d014a4eb945bb975f313fb6d999f03f7077",
+  "demos/mockups/endpoint_sweep.js": "51b8997a40cd4728d3f79cce279381d82b3759949d27cd1ca6a2489891ff054b",
+  "demos/mockups/w4_requests.cjs": "0ba2009d1d22ec6ae911eaeb51305457e04087116c97ed8fa994901c9b15b0fc",
+  "demos/mockups/alternatives_sweep.js": "6226aaefd7e07148827d4ddcd1300c64a3c9f21875ff37e367f59e89df179be9",
+  "demos/mockups/option_sweep.js": "b4b66e9e323b17fb4909cdc6e47d5832e497e639d6c23b9aa871814d3be6616c",
+  "demos/mockups/e3d_requests.cjs": "661af01445c831160de0fa05a55ae4aef6bece673b0fa48eb62518f112917285",
+  "demos/mockups/trajectory/app.js": "22fd9ae434bf0d2957851910676354f620c673c84ffda51f01549d301631273e",
+  "demos/mockups/trajectory/store_request.js": "eeb5bb1ec92ec66cda99646c45ed3b4b943d89875c11ddd2a9bd0ae6d7557d11",
+  "demos/mockups/shared/core.js": "fdb71a31b6dfd43282ee607587d583a418b45042f0310d27d513430308b809cc",
+  "demos/mockups/store_trajectory.py": "741b185170fd6c0debd34d73f5345274c2fe4fc5dd0c9499e0c2939cc3b59abe",
+  "demos/mockups/store_served.py": "930ced9e7ec31336b4ccc88198e272cd796bd4d92f725dabbae255db0db052f9",
+  "demos/mockups/store_parity.py": "6032e9469fc382685733175a7118087cf9266e5187bd85a8a026eeaa32f0ec94",
+  "demos/mockups/index_hull.py": "6714fe84a6fa924e9c379e2b721a5e0dcbc3d72c7a741a608888f1fec748bec2",
+  "demos/mockups/index_simplify.py": "648ee56fb46310426ac181f189a276772355d0476306133c274feb659a44b7d5",
+  "demos/mockups/index_anchor_reference.py": "29d927f89addecd186aac3f3172ae70234c68551f97cfc446c5f24ac0abfa496",
+  "demos/mockups/server.py": "b493872755990fc5c49069a08f9b83a62f392891e8a377e0f7ef447aa213f9b0",
+  "demos/mockups/match_worker.py": "81de7fbf0b00f71a8f30adbc11d32180bb60fefa02467dd36f133a1f651ffbe3",
+  "demos/mockups/synthetic/generate.py": "4a26cfa1f3f7fc17a1c58f8d1ea527a3e306ef11d26b4f1239da4cb11b8d3804",
+  "patterns/trajectory_graph.py": "ca3df8b0d140b187a515e91ae6bf692377351143ada7d69b850cbd578e518edb",
+  "patterns/trajectory_graph_reference.py": "7025df4f9303ab682bd2465efd9af9256f0a052a9244564bdae8607f781411ba",
+  "patterns/trajectory_graph_worlds.py": "62fb71c8bb1d36ccd79fab3c100d3796c05fd406168f9767be9825b8735f4a58",
+  "patterns/trajectory_times.py": "07e01e290f48839a89bb15b0fad041c9021c1cec709d8dd128b15ecee375233b",
+  "patterns/temporal_stn.py": "e0daa63c5c10fab8bcc089e0fa615c2d48f177bdc38b8057e27a2f480ddafe9e",
+  "patterns/execution_store.py": "358c0eded8a1f9c1715e8da57c97945f3092f7f1760755e79b15bfc86cf1fb46",
+  "patterns/store_conditions.py": "a95b5971e0a314128c7d4b2463db7af22333f92abcdb6758f89e31cc49e1745c",
+  "patterns/store_conditions_relative.py": "6fe4524f2e46315e154a13f79f8b15255af91edb0f23adbfe73dd258b5f8d9f8",
+  "patterns/store_conditions_coded.py": "a83713a853a1b7d6cdf71b2b351253f53322f9b376c08fbdf0f5587d93ba7b8c",
+  "patterns/store_conditions_gene.py": "0f63f89cbda1e2274470ad0e4e19324c1fcdaea50c9bfd1a06c1f2356a7221a9",
+  "patterns/store_conditions_counts.py": "da65a6dcee85066e32793f18bda47899416851554aa84a59e8305803c2a30c3b",
+  "patterns/store_partial.py": "1ae0ebde279c8bb7dc584217ccc05430d3326c503c9435704e9a30dcda9aefb0",
+  "patterns/series_values.py": "6c0ed200c4271b29d1601fedd188391e0442b9ed739d0e68a1893db2b5baf2ab",
+  "patterns/api.py": "988231f78c8b7aad3c870f2e024fdf8eef08ab22787a278c5a7ba3d48591e9c5",
+  "patterns/_resources.py": "67a4d20bd213c4dfd624c94e4a34c3bc6740917342d66b532f28d442dd06faf5",
+  "patterns/__init__.py": "4dca8a0a2001bcdbd2a0d0134815985beb9eb03d21148141cf4a6ebdcd3d960f",
+  "patterns/synthetic_ingest.py": "d378756c60efcac713b3ad7283511f7f7bdb63c797e225aa1b364279dc015108",
+  "patterns/test_trajectory_graph.py": "d3f6a00f2c2c0a495cd82368dd7fbd65d1ea9c8d076f41c694b0ba4372ad2792",
+  "patterns/test_gene_steps.py": "3a1dcafb746f8a845ecf401848dc5b5982e0d8d1deb1f09ff893d52c6226d83d",
+  "schemas/served-request.schema.json": "a7b4e3c97c7807d160304b8696f25c3f6b2ec78d8613ea9b812edc6df0ce3006",
+  "schemas/execution-store-manifest.schema.json": "70c85f458538863fb1ffe4601ee866c28b362a393e8d01b0351ff2f9a0299f12"
+ },
+ "result_sha256": "5649bb1196a4ad9488c62c636295af5cc19ac8f3455df9eaed1bd9ef424025d1"
+}

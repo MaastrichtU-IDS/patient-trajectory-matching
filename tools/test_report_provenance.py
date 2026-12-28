@@ -254,8 +254,12 @@ class ReportProvenanceTests(unittest.TestCase):
         w5_frozen = {'verification/w4-speed-report.json', 'verification/w4-defects-report.json',
                      'verification/w4-census-report.json', 'verification/w4-regeneration-report.json'}
         self.assertTrue(w5_frozen <= set(gate.HISTORICAL))
+        # W6 (plan 3.3) froze the same four of W5's own records, which compare against W5's merge base.
+        w6_frozen = {'verification/w5-speed-report.json', 'verification/w5-defects-report.json',
+                     'verification/w5-census-report.json', 'verification/w5-regeneration-report.json'}
+        self.assertTrue(w6_frozen <= set(gate.HISTORICAL))
         skipped = set(gate.HISTORICAL) | set(gate.UNBOUND)
-        self.assertEqual(skipped - at_a660444, set(frozen) | w4_frozen | w5_frozen)
+        self.assertEqual(skipped - at_a660444, set(frozen) | w4_frozen | w5_frozen | w6_frozen)
         self.assertEqual(at_a660444 - skipped, set())
         comments = ' '.join(line.strip().lstrip('#').strip() for line in
                             (gate.ROOT / 'tools/check_report_provenance.py').read_text().splitlines() if line.strip().startswith('#'))

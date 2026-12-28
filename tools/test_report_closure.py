@@ -271,12 +271,13 @@ class ProducerTests(unittest.TestCase):
     def test_the_real_tables_hold(self):
         self.assertEqual(check.producer_problems(check.State()), [])
 
-    def test_the_audited_count_is_96(self):
+    def test_the_audited_count_is_104(self):
         # 79 at D62b; W4 froze 3 (e1d-challenge, e1d-fidelity, d61c-compare) and added its 11 rule reports (87); W5 froze 4 of
-        # W4's (speed, defects, census, regeneration) and added its 13 rule reports.
+        # W4's (speed, defects, census, regeneration) and added its 13 rule reports (96); W6 froze 4 of W5's (the same four) and
+        # added its 12 rule reports.
         st = check.State()
-        self.assertEqual(len(st.audited()), 96)
-        self.assertEqual(len(check.PRODUCERS), 96)
+        self.assertEqual(len(st.audited()), 104)
+        self.assertEqual(len(check.PRODUCERS), 104)
 
     def test_a_path_template_is_plausible_only_with_its_quoted_name(self):
         """W4: w4_measure builds its report paths as f'verification/w4-{k}-report.json' over NAMES, so neither profile nor
