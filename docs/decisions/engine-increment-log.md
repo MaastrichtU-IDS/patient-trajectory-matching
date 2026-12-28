@@ -8734,3 +8734,50 @@ The coordinator put four open questions to the owner with recommendations; the o
 - The plan's static fast path for distinct events is not written. Branching is triggered only by a reused binding, so the static check could only have saved engine calls; it cannot change an answer.
 - The mutants' minimal cases are also in C3, so that the named corpus catches each mutant in aggregate as well.
 - The test memoizes `bounded_intervals.selected_classes` per event kind, a pure function that the extended engine otherwise parses per event.
+
+## W11 time normalizer and calendar age, with every expected output frozen before the first run
+
+*Status:* **done, tests only, 0 reports staled (2026-12-28).** The plan is `~/ptm-local/w11/plan.md`, v2.1, revised after an independent review and a re-check (`review.md`). It was frozen with its digest in `~/ptm-local/w11/freeze.txt` before the module first ran. The coordinator's decisions Q1–Q7 are recorded in the plan:
+- `anchor_age` is the completed real age at some date in `anchor_year`;
+- the default leap-day policy is `clamp_last_day`;
+- no default age cap;
+- the elapsed envelope for shifted clocks;
+- system zoneinfo, with no lock change;
+- the completion register is not edited;
+- not added to the facade.
+
+*Change (repository code).*
+- **New module** `patterns/time_normalizer.py`, standard library only. It imports no `patterns` module.
+- **Unchanged:** every existing profile, offset, schema and module. The API stays 1.3.0, and nothing is added to the facade.
+- **Docs:**
+  - new `docs/time-normalizer.md`;
+  - T3 and T4 addressed, with the T4 anchor link at Q3 updated;
+  - an S3 pointer;
+  - the roadmap's W11 row and section, plus a W12 prerequisite (the clock origin and how age reaches a query) and a W12 follow-up (the demo cohort's age band);
+  - the `status.md`, `components.md` and `design.md` rows.
+- **CI:** one step in `contracts.yml`, plus one `check_test_counts` label.
+
+*Results.* `patterns/test_time_normalizer.py` has 44 tests and takes about 7.5 s here.
+- **All 16 cases pass,** both against the file's own expected keys and against the full outputs frozen in the plan. The two prose expectations (T08, T11) are checked as frozen strings.
+- **Every frozen literal held on the first full run:**
+  - the E table;
+  - the A = 60, Y = 2150 window [2088-12-31, 2090-12-31];
+  - the top-coded dated rows;
+  - the capped lower bound 2039-01-01;
+  - the `age_gap_bounds` values for n = 65;
+  - the PL1 fixture's µs bounds;
+  - the Santiago day;
+  - the leap-sensitive age-1 bounds.
+- **All 11 negative controls** are killed by their frozen witnesses: a 365.25-day year in calendar addition; "year" as a fixed unit; a nonexistent time shifted forward; swapped fold order; an epoch inferred from digits; the clamp disabled; 91 treated as exact; independent anchors; shifted-calendar MIMIC ages; the omitted −1 µs; and "possible" decided on instants.
+
+*Findings.*
+- **N1 (planner, found while recomputing the plan):** v1 of the plan decided "possible" on µs instants (X − birth ≥ E_min·D). That is unsound when birth or X is constrained within its day. Ages are therefore decided on local dates, and the possible bound is (E_min − 1)·D + 1 µs.
+- **B1 (plan review):** under the Q1 reading, a top-coded patient is "90+" for certain only from Y+1-01-02.
+- **F1:** the demo cohort's band (`anchor_age` plus the year difference) ignores both points. It is a W12 follow-up, not changed here.
+- **F2:** `v21-additions-report.json` keeps `normalizer_implemented: false` as a pinned historical report.
+
+*Disclosed (how the frozen plan was carried out).*
+- **The E table** is computed from one start date per class: 1 January, 1 March and 29 February of every year in the 400-year cycle. Any other date spans the same leap days as its class. The test checks this against every start date of the cycle for 16 values of n. For every n from 0 to 130 it checks against the first and last day of every month and every 29 February. The plan asked for every start date for all n, which takes about 19 million date operations.
+- **The age-bound oracle** enumerates birth dates over the bounds widened by 400 days on each side, not over the whole [r − 140 y, r]. Monotonicity in the birth date is tested separately, so no date further out can carry the age.
+- **The shifted-clock `age_condition` oracle** reads t at the two ends of its range (age is monotone in t). It reads every birth date in finite bounds, or the two ends U − 50 y and U for top-coded cases. It uses 40 generic alignments plus the four that attain E_min(n) and E_max(n). Over 300 seeds it saw 105 possible, 104 certain and 11 impossible answers, and every possible answer showed both outcomes.
+- **Names beyond the plan's list:** `duration`, `day_span`, `completed_age`, `age_range`, `clock_difference` (C2's incomparable-clocks check) and `shared_anchor_difference` (T15). `to_variable` covers both profiles. Reason codes beyond the plan's list: `LEAP_SECOND_UNSUPPORTED`, `MISSING_ZONE_OR_OFFSET`, `NONEXISTENT_LOCAL_DATE`, `UNSPECIFIED_COUNTING_ORIGIN` and `UNSUPPORTED_EPOCH_OR_UNIT`.

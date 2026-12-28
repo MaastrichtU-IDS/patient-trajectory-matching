@@ -128,6 +128,9 @@ jobs:
       - name: Patient-local normalization, isolation and reasoning checks
         run: python -m patterns.test_patient_local
 
+      - name: Time normalizer conformance (W11)
+        run: python -m patterns.test_time_normalizer
+
       - name: Clinical source coverage preflight
         run: |
           python -m patterns.clinical_source_preflight

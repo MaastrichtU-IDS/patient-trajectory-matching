@@ -190,7 +190,7 @@ Beyond the register, 24 additional profiles are traced separately. What is solid
 | Neighbour graphs and scale | FR-012 semantic-neighbour lists; FR-040 all-pairs neighbour graphs; FR-041 trajectory-identity grouping; FR-042 incremental neighbour updates; FR-043 recall against exhaustive results; NFR-004 scalability |
 | Governance and security | FR-060 purpose, access, minimum-cohort and retention enforcement; FR-061 audit of sensitive operations; FR-074 governed sharing and review annotations |
 | Operations | FR-081 externalized state, secrets and identity; FR-082 separate scaling for interactive and batch work; NFR-005 availability; NFR-006 resilient batch jobs; NFR-014 upgrade safety |
-| Time | TIME-002 calendar age precision and top coding; TIME-003 relative anchors with uncertainty dependencies |
+| Time | TIME-002 calendar age precision and top coding; TIME-003 relative anchors with uncertainty dependencies (both implemented as a module in W11, [time normalizer](time-normalizer.md); not yet served) |
 | Workspace | UI-003 keyboard and numeric alternatives; UI-006 typed elapsed, calendar, age and relative clocks; UI-010 outcomes separate from similarity with censoring and denominators; UI-014 authorized autosave, annotations and exports; NFR-011 UI performance |
 | Replay | TRP-007 explaining differences across replays; TRP-008 accessible replay controls; TRP-009 contextual retrieval subordinate to evidence; TRP-010 the Graphiti adapter evaluation; TRP-011 narrative provenance |
 
