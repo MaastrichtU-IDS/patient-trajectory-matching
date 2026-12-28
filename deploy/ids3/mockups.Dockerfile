@@ -50,8 +50,14 @@ COPY ontology/ ./ontology/
 # every request with an `index` and for its start's prefill (D52c/D52d). Missing from the image from D52d (2026-11-21)
 # until E0d's rule 8 found it (an ImportError inside the match worker: 500, the page matching in the browser instead);
 # test_server_access's ImageContentsTests checks every local module the server and the worker import is copied.
+# W8: workspace_server.py, the image's entry point (server.py, unchanged, plus the concept-search routes), and
+# concept_search.py, the search it serves.
 COPY demos/mockups/server.py demos/mockups/access.py demos/mockups/datasets.py demos/mockups/match_worker.py demos/mockups/mimic_demo_fetch.py \
-     demos/mockups/store_*.py demos/mockups/index_hull.py demos/mockups/index_simplify.py demos/mockups/index.html ./demos/mockups/
+     demos/mockups/store_*.py demos/mockups/index_hull.py demos/mockups/index_simplify.py demos/mockups/index.html \
+     demos/mockups/workspace_server.py demos/mockups/concept_search.py ./demos/mockups/
+# W8: the committed generator, which concept_search.py runs once at start to check that the served cohort is its
+# output before it gives any patient count (counts_allowed). Not served: hosted, server.py serves no .py file.
+COPY demos/mockups/synthetic/generate.py ./demos/mockups/synthetic/
 # The linker (patterns/mention_link.py, E3a) reads medspaCy's pinned section patterns for current-medication lists; the
 # licence travels with the file.
 COPY tools/extraction/data/medspacy/en_section_patterns.json tools/extraction/data/medspacy/LICENSE ./tools/extraction/data/medspacy/
@@ -72,4 +78,5 @@ ENV PTM_TRAJECTORY_STORE_ROOT=/tmp/ptm-store \
     PTM_LOG_FORMAT=json
 EXPOSE 8080
 # exec form: Python is PID 1 and receives SIGTERM, which closes the server and removes the store's build.
-CMD ["python", "demos/mockups/server.py", "--host", "0.0.0.0", "--port", "8080"]
+# W8: workspace_server.py runs server.py's own main() with the concept-search routes added (same arguments).
+CMD ["python", "demos/mockups/workspace_server.py", "--host", "0.0.0.0", "--port", "8080"]

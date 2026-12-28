@@ -32,7 +32,7 @@ jobs:
           node-version: '20'
       - name: Parse every page script
         run: |
-          for script in demos/mockups/shared/core.js demos/mockups/shared/auth.js demos/mockups/shared/limits.js demos/mockups/patient-first/app.js demos/mockups/trajectory/app.js demos/mockups/store-query/app.js; do
+          for script in demos/mockups/shared/core.js demos/mockups/shared/auth.js demos/mockups/shared/limits.js demos/mockups/patient-first/app.js demos/mockups/trajectory/app.js demos/mockups/trajectory/workspace.js demos/mockups/store-query/app.js; do
             node --check "$script"
           done
       - name: Mockup server serves the pages, the engine, the store endpoints and per-dataset access (tokens checked locally)
@@ -51,3 +51,5 @@ jobs:
         run: node demos/mockups/test_relation_kinds.cjs
       - name: The pages' sign-in (PKCE, tokens in memory and the tab's storage), with the browser stubbed
         run: node demos/mockups/test_auth_page.cjs
+      - name: The trajectory workspace (W8) - search bridge, pairwise view and evidence rows; the page's own answers unchanged
+        run: node demos/mockups/test_workspace_page.cjs
