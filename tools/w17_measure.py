@@ -43,7 +43,10 @@ import copy
 import datetime as dt
 import hashlib
 import importlib
+import importlib.util
+import itertools
 import json
+import os
 from pathlib import Path
 import random
 import subprocess
@@ -212,7 +215,10 @@ PLAN_CORRECTIONS = {
                          'crafted ehr dev_regression record at birth + 10 days. Every other crafted request keeps [birth, last '
                          'contact] (6.2).',
 }
-CORRECTIONS_BY_RULE = {'served': ('k_late_on_last_contact',), 'coverage': ('s3_crafted_window',), 'fixture': ('k_late_on_last_contact',)}
+PLAN_CORRECTIONS['optional_negative_to_s2'] = (
+    'Plan 6.1 rules (S5 ii, negative_step_optional). The plant answers R as R−N, so R never ranks above R−N and (ii) cannot '
+    'fire; the plan\'s own rule forbids ruling such a pair. S2 catches it (served differs from the evaluator).')
+CORRECTIONS_BY_RULE = {'served': ('k_late_on_last_contact', 'optional_negative_to_s2'), 'coverage': ('s3_crafted_window',), 'fixture': ('k_late_on_last_contact',)}
 
 
 def artifacts():
@@ -277,7 +283,9 @@ PLANTS = {
     # S5
     'context_negatives_id_always': ('a request without a negative step carries `negatives_id`', ('metamorphic',), ('metamorphic',)),
     'translator_writes_present': ('the translator writes `polarity: "present"` on positive steps', ('metamorphic',), ('metamorphic',)),
-    'negative_step_optional': ('a negative step is optional: a patient it rules out is answered without it', ('metamorphic',), ('metamorphic',)),
+    # plan 6.1 rules it under S5 (ii); it answers R as R−N, never better, so (ii) cannot fire on it: moved to S2 (pending the
+    # coordinator's ruling; plan correction `optional_negative_to_s2`)
+    'negative_step_optional': ('a negative step is optional: a patient it rules out is answered without it', ('served', 'metamorphic'), ('served',)),
     'negative_concept_falls_back_positive': ('a negative step on a concept no source documents absent binds positive records',
                                              ('metamorphic',), ('metamorphic',)),
     'partial_keeps_negative': ('every D61 sub-request keeps the negative steps', ('metamorphic',), ('metamorphic',)),
@@ -1482,6 +1490,308 @@ def coverage(args):
     return finish(args, 'coverage', report, started)
 
 
+# --- S5 (`metamorphic`) --------------------------------------------------------------------------------------------------------
+
+def has_negative(query):
+    """The evaluator's own split (S5 i): a request has a negative step when one of its steps carries `polarity: "absent"`."""
+    return any(isinstance(s, dict) and s.get('polarity') == ABSENT for s in (query or {}).get('steps', ()))
+
+
+def polarity_keys(query):
+    """V2: the steps of a translated body that carry a `polarity` key at all."""
+    return [s.get('id') for s in (query or {}).get('steps', ()) if isinstance(s, dict) and 'polarity' in s]
+
+
+def s5_unchanged(names, node, tmp, stack, base_root=None, reduced=False):
+    """S5 (i), T21: every request without a negative step is byte-identical to the merge base's (D61's rule 1, W4's amended digest
+    with identity, F7): the page census and the templates, W4's alternatives census, W5's end-point census and W6's census, partial
+    off and on, at each request's own search budget and at the hosted 1,000, on the page cohort and each seed. The merge base is
+    `git merge-base HEAD origin/main`, checked out detached and removed afterwards; its answers come from a child that imports its
+    code. Each compared request's translated body has no `polarity` key on any step (V2). `reduced` (defects): the page census,
+    own budget."""
+    import d61_measure as d61
+    base = 'given'
+    if base_root is None:
+        base, why = d61.merge_base()
+        if base is None:
+            raise SystemExit(f'metamorphic (i): {why}')
+        base_root = stack.enter_context(d61.base_checkout(base))
+    if reduced:
+        names = ['page']
+    census = d61.Cohorts(names, node, 'census', Path(tmp) / 'census')
+    stack.callback(census.close)
+    items = list(census.items)
+    if 'page' in names and not reduced:
+        templates = d61.Cohorts(['page'], node, 'templates', Path(tmp) / 'templates')
+        stack.callback(templates.close)
+        items += [('page templates', served, cases) for _, served, cases in templates.items]
+    if not reduced:
+        for name, served, _ in census.items:
+            path = served.store.cohort_path
+            items.append((f'{name} w4 alternatives', served, w4.alternatives_requests(path, node, 'census')['cases']))
+            items.append((f'{name} w5 end points', served, w5.requests_of(path, node, 'census')['cases']))
+            items.append((f'{name} w6 census', served, [c for c in w6.requests_of(path, node, 'census')['cases']
+                                                         if not c.get('probe')]))
+    kept, with_negative, polarity = [], [], []
+    for name, served, cases in items:
+        kept.append((name, served, [c for c in cases if not has_negative(c['query'])]))
+        with_negative += [[name, c['name']] for c in cases if has_negative(c['query'])]
+        polarity += [[name, c['name'], polarity_keys(c['query'])] for c in cases
+                     if not has_negative(c['query']) and polarity_keys(c['query'])]
+    report = {'cohorts': [str(n) for n in names], 'base': {'commit': base, 'root': str(base_root)},
+              'requests_by_set': {name: len(cases) for name, _, cases in kept},
+              'with_a_negative_step': {'count': len(with_negative), 'examples': with_negative[:10]},
+              'polarity_keys': {'count': len(polarity), 'examples': polarity[:10]}}
+    paths = {name: str(served.store.cohort_path) for name, served, _ in kept}
+    budgets = (('own_budget', None),) if reduced else (('own_budget', None), ('hosted_budget', HOSTED_SEARCH_BUDGET))
+    total = len(polarity)
+    from unittest import mock
+    real_anchor = d61.anchor_steps
+
+    def anchor_steps(query, conditions, hidden):
+        steps = [{**st, 'concept': tuple(st['concept'])} if type(st['concept']) is list else st for st in query['steps']]
+        return real_anchor({**query, 'steps': steps}, conditions, hidden)
+    for key, budget in budgets:
+        digests = d61.base_digests(base_root, {name: cases for name, _, cases in kept}, paths, budget)
+        with mock.patch.object(d61, 'anchor_steps', anchor_steps):
+            report[key] = d61.unchanged_of(kept, digests, budget)
+        total += report[key]['failure_total']
+    report['failures'] = {k: report[k]['failures'] for k, _ in budgets}
+    if polarity:
+        report['failures']['V2: a translated body without a negative step carries a polarity key'] = len(polarity)
+    report['failure_total'] = total
+    return report
+
+
+S5_FLOORS = {'(ii) pairs compared': 2000, '(iii) patients judged': 1000, '(iv) patients read': 100}
+PARTIAL_THIRD = 'febrile_seizure'        # S5 (iv)'s third step (n = 3), so the T25 lattice reading is exercised
+
+
+def without_negative(spec):
+    """R−N: R with its negative steps and every relation touching one removed, partial off, no relaxations, budget '0' (the same
+    windows and search budget)."""
+    neg = negative_ids(spec['query'])
+    q = copy.deepcopy(spec['query'])
+    q['steps'] = [s for s in q['steps'] if s['id'] not in neg]
+    q['relations'] = [r for r in q.get('relations', []) if r['from'] not in neg and r['to'] not in neg]
+    q['relaxations'] = []
+    q['budget'] = '0'
+    out = {k: copy.deepcopy(v) for k, v in spec.items() if k in ('conditions', 'windows')}
+    return {**out, 'query': q}
+
+
+def sub_request(spec, keep):
+    q = copy.deepcopy(spec['query'])
+    q['steps'] = [s for s in q['steps'] if s['id'] in keep]
+    q['relations'] = [r for r in q.get('relations', []) if r['from'] in keep | {'START', 'END'} and r['to'] in keep | {'START', 'END'}]
+    q['relaxations'] = []
+    q['budget'] = '0'
+    return {**{k: copy.deepcopy(v) for k, v in spec.items() if k in ('conditions', 'windows')}, 'query': q}
+
+
+def rank_of(r):
+    return w6.rank_of(r)
+
+
+def s5_cases(cohort):
+    """S5's requests on a cohort: the census (and the crafted pass's own on the crafted cohort), plus for (iv) a three-step
+    partial per negated concept (N before a seizure before a febrile seizure)."""
+    cases = [c for c in cases_of(cohort) if not c.get('refusal')]
+    windows = cohort_windows(cohort.cohort_json) if cohort.name != 'crafted' else \
+        {pid: window_of(e) for pid, e in cohort.manifest['patients'].items()}
+    for concept in negated_concepts(cohort.negatives):
+        for setting, conditions in SETTINGS.items():
+            spec = request([neg_step('N', concept), pos_step('A', POSITIVE), pos_step('B', PARTIAL_THIRD)],
+                           [before('N', 'A'), {**before('A', 'B'), 'id': 'ab'}], windows, copy.deepcopy(conditions),
+                           partial=True)
+            cases.append({'name': f'partial three / {concept} / {setting}', 'template': 'partial three', 'concept': concept,
+                          'setting': setting, **spec})
+    return cases
+
+
+def s5_two(cohort, case, spec, answer, tally, fails, examples):
+    """(ii): adding a negative step never improves a result (exact > possible > relaxed by cost > none); a pair where either
+    side is not_comparable, unresolved or excluded is skipped and counted."""
+    rmn = without_negative(spec)
+    if not rmn['query']['steps']:
+        tally['(ii) requests skipped: no step without the negative one'] += 1
+        return
+    other, got = w5.served_safely(cohort, copy.deepcopy(rmn), fails, examples, case['name'] + ' (R−N)')
+    if other is None:
+        tally[f'(ii) R−N refused ({got})'] += 1
+        return
+    by = {r['patient_id']: r for r in other['results']}
+    for r in answer['results']:
+        d = by.get(r['patient_id'])
+        if d is None:
+            continue
+        if r['status'] in SKIPPED or d['status'] in SKIPPED:
+            tally['(ii) pairs skipped (not_comparable, unresolved or excluded)'] += 1
+            continue
+        tally['(ii) pairs compared'] += 1
+        if rank_of(r) > rank_of(d):
+            fails['(ii) a negative step improved a result'] += 1
+            if len(examples) < 30:
+                examples.append([cohort.name, case['name'], r['patient_id'], 'with', served_key(r), 'without', served_key(d)])
+
+
+def s5_three(cohort, case, spec, answer, tally, fails, examples):
+    """(iii): a request without relaxations whose negative step names a concept no source documents absent (by the tool's own
+    rows, under the request's left-out kinds): every windowed patient not `unresolved` is not_comparable NO_SOURCE_RECORDS_CONCEPT."""
+    if spec['query'].get('relaxations'):
+        return
+    kinds = tuple((spec.get('conditions') or {}).get('exclude_kinds') or ())
+    neg = negative_ids(spec['query'])
+    dead = [s for s in spec['query']['steps'] if s['id'] in neg
+            and not cohort.negatives.recorders(s['concept'], cohort.snap.ancestors, kinds)]
+    if not dead:
+        return
+    tally['(iii) requests'] += 1
+    for r in answer['results']:
+        if (spec['windows'].get(r['patient_id']) is None) or r['status'] in ('unresolved', 'excluded'):
+            tally['(iii) patients skipped (no window, unresolved or excluded)'] += 1
+            continue
+        tally['(iii) patients judged'] += 1
+        if (r['status'], r.get('reason')) != ('not_comparable', 'NO_SOURCE_RECORDS_CONCEPT'):
+            fails['(iii) an undocumented negative concept answered'] += 1
+            if len(examples) < 30:
+                examples.append([cohort.name, case['name'], r['patient_id'], served_key(r)])
+
+
+def _reached(cohort, spec, rmn_steps, cache, case, tally, fails, examples):
+    """T25 (V3-1): {pid: reached} for n ≥ 3: every proper non-empty subset of R−N, asked directly at budget '0', is exact,
+    possible, unresolved, or none with complete:false, for the patient."""
+    out = None
+    for size in range(1, len(rmn_steps)):
+        for subset in itertools.combinations(rmn_steps, size):
+            key = (case['name'], subset)
+            if key not in cache:
+                ans, got = w5.served_safely(cohort, sub_request(spec, set(subset)), fails, examples, f'{case["name"]} {subset}')
+                cache[key] = {r['patient_id']: r for r in ans['results']} if ans is not None else {}
+            ok = {pid for pid, r in cache[key].items()
+                  if r['status'] in ('exact', 'possible', 'unresolved') or (r['status'] == 'none' and r.get('complete') is False)}
+            out = ok if out is None else out & ok
+    return out or set()
+
+
+def s5_four(cohort, case, spec, answer, tally, fails, examples, cache):
+    """(iv), T1, T2, T25: over D61 partial, R with a negative step N, no relaxations, `partial: true`; R−N asked directly."""
+    if not spec.get('partial') or spec['query'].get('relaxations'):
+        return
+    neg = sorted(negative_ids(spec['query']))
+    if len(neg) != 1:
+        return
+    nid = neg[0]
+    rmn = without_negative(spec)
+    other, got = w5.served_safely(cohort, copy.deepcopy(rmn), fails, examples, case['name'] + ' (R−N)')
+    if other is None:
+        tally[f'(iv) R−N refused ({got})'] += 1
+        return
+    by = {r['patient_id']: r for r in other['results']}
+    rmn_steps = tuple(s['id'] for s in rmn['query']['steps'])
+    reached = None
+    for r in answer['results']:
+        pid = r['patient_id']
+        if spec['windows'].get(pid) is None:
+            continue
+        part = r.get('partial')
+        if part is None:
+            tally['(iv) skipped: R not examined'] += 1
+            continue
+        if answer.get('partial_stopped') or part.get('stopped'):
+            tally['(iv) skipped: stopped'] += 1
+            continue
+        n, k, steps = part['n'], part['k'], part.get('steps') or {}
+        if n < 2:
+            tally['(iv) skipped: n < 2'] += 1
+            continue
+        d = by.get(pid)
+        if d is None or d['status'] in ('unresolved', 'not_comparable', 'excluded'):
+            tally['(iv) skipped: R−N unresolved or not_comparable'] += 1
+            continue
+        if part.get('not_comparable'):
+            tally['(iv) skipped: a part not_comparable'] += 1
+            continue
+        tally['(iv) patients read'] += 1
+        # (a) k = n−1 and N not found: R−N is exact or possible; a largest part without N equals the direct ask
+        if k == n - 1 and steps.get(nid) != 'found':
+            tally['(iv a) read'] += 1
+            largest = part.get('largest') or {}
+            if d['status'] not in FOUND:
+                fails['(iv a) k = n−1 without N, but R−N is not exact or possible'] += 1
+                if len(examples) < 30:
+                    examples.append([cohort.name, case['name'], pid, 'a', part, served_key(d)])
+            elif nid not in (largest.get('steps') or ()) and \
+                    (largest.get('certainty'), w4.binding_ids(largest.get('binding'))) != (d['status'], w4.binding_ids(d.get('binding'))):
+                fails['(iv a) the largest part without N differs from the direct R−N ask'] += 1
+                if len(examples) < 30:
+                    examples.append([cohort.name, case['name'], pid, 'a=', largest, served_key(d)])
+        # (b) R−N exact or possible: k ≥ n−1, read where the lattice reached R−N
+        if d['status'] in FOUND:
+            if n >= 3:
+                if reached is None:
+                    reached = _reached(cohort, spec, rmn_steps, cache, case, tally, fails, examples)
+                if pid not in reached:
+                    tally['(iv b) skipped: not reached'] += 1
+                    continue
+            tally['(iv b) read'] += 1
+            if k < n - 1:
+                fails['(iv b) R−N is exact or possible, but k < n−1'] += 1
+                if len(examples) < 30:
+                    examples.append([cohort.name, case['name'], pid, 'b', {'n': n, 'k': k, 'steps': steps}, served_key(d)])
+
+
+def metamorphic(args):
+    started = time.perf_counter()
+    names = check_cohorts(cohorts_of(args.cohorts), args.ruled)
+    parts = set(args.parts.split(','))
+    report, tally, fails, examples = {}, Counter(), Counter(), []
+    SP = code('patterns.store_partial')
+    with planted(plant_of(args, 'metamorphic')), tempfile.TemporaryDirectory(prefix='w17-s5-') as tmp, \
+            contextlib.ExitStack() as stack:
+        if 'i' in parts:
+            report['i'] = s5_unchanged([n for n in names if n != 'crafted'], node_of(args), Path(tmp) / 'i', stack,
+                                       Path(args.base) if args.base else None, reduced=getattr(args, '_reduced', False))
+        held = SP.DEADLINE_S
+        SP.DEADLINE_S = 10 ** 6          # T25: the runner lifts the partial's deadline
+        try:
+            for name in names:
+                if not parts & {'ii', 'iii', 'iv'}:
+                    break
+                cohort = open_cohort(name, tmp)
+                cache = {}
+                try:
+                    for case in s5_cases(cohort):
+                        spec = {k: case[k] for k in ('query', 'conditions', 'windows', 'index', 'partial') if k in case}
+                        if not negative_ids(spec['query']):
+                            continue
+                        answer, got = w5.served_safely(cohort, copy.deepcopy(spec), fails, examples, case['name'])
+                        if answer is None:
+                            tally[f'requests refused ({got})'] += 1
+                            continue
+                        if 'ii' in parts and not spec.get('partial'):
+                            s5_two(cohort, case, spec, answer, tally, fails, examples)
+                        if 'iii' in parts:
+                            s5_three(cohort, case, spec, answer, tally, fails, examples)
+                        if 'iv' in parts:
+                            s5_four(cohort, case, spec, answer, tally, fails, examples, cache)
+                finally:
+                    cohort.close()
+        finally:
+            SP.DEADLINE_S = held
+    floors = {f: {'got': tally.get(f, 0), 'bar': bar} for f, bar in S5_FLOORS.items()
+              if f.split(')')[0].strip('(') in parts}
+    report.update({'cohorts': [str(n) for n in names], 'parts': sorted(parts), 'tally': dict(sorted(tally.items())),
+                   'floors': floors, 'floors_short': [f for f, v in floors.items() if v['got'] < v['bar']],
+                   'failures': dict(fails), 'examples': examples[:30]})
+    report['failure_total'] = sum(fails.values()) + (report['i']['failure_total'] if 'i' in report else 0)
+    return finish(args, 'metamorphic', report, started)
+
+
+def node_of(args):
+    return getattr(args, 'node', None) or os.environ.get('NODE') or w4.NODE_DEFAULT
+
+
 # --- S1 (`reference`) and S4 (`worlds`): the engine on the tool's own families ------------------------------------------------
 
 S1_FAMILIES = (('N', 0.25), ('B', 0.40), ('F', 0.55), ('M', 0.65), ('A', 0.75), ('R', 0.85), ('G', 1.0))
@@ -1822,7 +2132,7 @@ def worlds(args):
 
 # --- command line ------------------------------------------------------------------------------------------------------------------
 
-COMMANDS = {'craft': craft, 'fixture': fixture, 'served': served, 'reference': reference, 'worlds': worlds, 'coverage': coverage}
+COMMANDS = {'craft': craft, 'fixture': fixture, 'served': served, 'reference': reference, 'worlds': worlds, 'coverage': coverage, 'metamorphic': metamorphic}
 
 
 def exit_code(report):
@@ -1851,6 +2161,10 @@ def parser():
     for name in ('served', 'coverage'):
         c = common(sub.add_parser(name))
         c.add_argument('--cohorts', default=DEV_COHORTS)
+    c = common(sub.add_parser('metamorphic'))
+    c.add_argument('--cohorts', default=DEV_COHORTS)
+    c.add_argument('--parts', default='i,ii,iii,iv')
+    c.add_argument('--base', help='a checkout of the merge base (default: `git merge-base HEAD origin/main`, checked out)')
     for name in ('reference', 'worlds'):
         c = common(sub.add_parser(name))
         c.add_argument('--label', default=DEV_LABEL)
