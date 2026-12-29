@@ -303,7 +303,10 @@ PLANTS = {
 # T28 (4): page_negative_counted_as_x stays a counted pair (development: about 43 items per cohort on the N-first absence
 # variant, projected about 1,375 on the ruled cohorts), so it needs 30 items like any other
 UNIT_LIKE = {(p, 'census') for p in PLANTS if PLANTS[p][1] == ('census',) and p != 'page_negative_counted_as_x'} | \
-    {('slow_negative_loader', 'speed')}
+    {('slow_negative_loader', 'speed'), ('search_budget_one', 'unresolved')}
+# (search_budget_one, unresolved) is unit-like (team-lead's ruling, 2026-12-29): U1 fails per request, so a request gives at most one
+# item, and only the crafted pass's absence-endpoint requests need more than one search node (8 failing requests, all crafted, on D's
+# reduced input; 0 on the page and the seeds). Its catch is `test_w17_measure.UnresolvedTests` (a hand fixture), and D needs >= 1.
 ENGINE_PLANTS = ('polarity_ignored', 'negative_counted_as_x', 'negatives_not_renamed')
 STORE_PLANTS = ('negatives_not_loaded', 'negative_time_d30', 'hypothetical_or_family_kept', 'gene_letter_negation_counted',
                 'gene_negative_after_finding', 'gene_benign_not_negative', 'coded_only_keeps_letter_negatives',
@@ -1815,11 +1818,11 @@ U1_PER_REQUEST = 0.05
 U1_FLOORS = {'windowed patient-results': 5000}
 
 
-def unresolved_of(cohort, tally, rows, fails, examples):
+def unresolved_of(cohort, tally, rows, fails, examples, cases=None):
     """U1 on one cohort: each request with a negative step at the hosted search budget; a patient counts as budget-unresolved
     when its result is `unresolved` `SEARCH_BUDGET_EXHAUSTED` and the request without its negative step (R−N, the same budget)
-    did not also exhaust it."""
-    for case in s5_cases(cohort):
+    did not also exhaust it. `cases` (S5's requests by default) lets the unit test ask its own."""
+    for case in (s5_cases(cohort) if cases is None else cases):
         spec = {k: case[k] for k in ('query', 'conditions', 'windows', 'index', 'partial') if k in case}
         if not negative_ids(spec['query']):
             continue

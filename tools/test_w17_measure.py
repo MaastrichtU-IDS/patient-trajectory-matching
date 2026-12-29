@@ -205,6 +205,73 @@ class HelperTests(unittest.TestCase):
 
 
 @needs_cohort
+class UnresolvedTests(unittest.TestCase):
+    """The catch of (search_budget_one, unresolved), declared unit-like (team-lead's ruling, 2026-12-29). A hand fixture: two patients,
+    each with two letters documenting regression absent, then a coded regression. "No regression from a documented absence to the window's
+    end" must try each absence before it answers none, so it needs more than one search node: at the hosted 1,000 it resolves, with
+    the plant bound it is unresolved SEARCH_BUDGET_EXHAUSTED for both, and U1's per-request check (more than max(5%, 1 patient)) fails."""
+
+    def fixture(self, tmp):
+        import w4_measure as w4
+        page = json.loads(COHORT.read_text())
+        text = 'No regression of motor or language skills.'
+
+        def day(d):
+            return {'earliest': f'{d}T00:00', 'latest': f'{d}T23:59', 'precision': 'day', 'as_written': d}
+
+        def letter(pid, i, d):
+            return {'record_id': f'{pid}-N{i}', 'source': 'letters', 'kind': 'note', 'occurred': day(d), 'recorded_at': f'{d}T12:00',
+                    'available_at': f'{d}T13:00', 'text': text, 'language': 'en',
+                    'mentions': [{'concept': 'dev_regression', 'assertion': 'absent', 'experiencer': 'patient',
+                                  'span': [0, len(text)], 'text': 'regression'}]}
+        def patient(pid):
+            coded = {'record_id': f'{pid}-E1', 'source': 'ehr', 'kind': 'condition', 'occurred': day('2019-06-01'),
+                     'coding': {'system': 'HPO', 'code': 'HP:0002376', 'display': 'Developmental regression'},
+                     'recorded_at': '2019-06-01T12:00', 'available_at': '2019-06-01T13:00'}
+            return {'patient_id': pid, 'sex': 'F', 'birth_date': '2015-01-01', 'records': [
+                letter(pid, 1, '2016-01-15'), letter(pid, 2, '2016-02-15'), coded],
+                'follow_up': {'last_contact': '2020-01-01', 'snapshot': '2020-01-31', 'gap': None}}
+        path = Path(tmp) / 'fixture.json'
+        path.write_text(json.dumps({**{k: v for k, v in page.items() if k != 'patients'}, 'reference_patient_id': 'X1',
+                                    'patients': [patient('X1'), patient('X2')]}))
+        cohort = w4.Cohort('fixture', path, Path(tmp) / 'root', [], {}, {})
+        windows = {pid: {'start': 0, 'end': 5 * 365 * m.DAY_MINUTES} for pid in ('X1', 'X2')}
+        case = {'name': 'absence endpoint / dev_regression / stated findings',
+                **m.template_request('absence endpoint', 'dev_regression', windows, None)}
+        return cohort, case
+
+    def u1(self, plant):
+        import tempfile
+        from collections import Counter
+        with tempfile.TemporaryDirectory() as tmp:
+            cohort, case = self.fixture(tmp)
+            try:
+                tally, fails, rows, examples = Counter(), Counter(), [], []
+                with m.planted(plant):
+                    answer, refusal = cohort.served({k: v for k, v in case.items() if k != 'name'})
+                    self.assertIsNone(refusal)
+                    m.unresolved_of(cohort, tally, rows, fails, examples, cases=[case])
+                return answer['results'], tally, fails
+            finally:
+                cohort.close()
+
+    def test_the_hosted_budget_resolves_the_fixture(self):
+        results, tally, fails = self.u1(None)
+        self.assertEqual([(r['status'], r.get('reason')) for r in results], [('none', None)] * 2)
+        self.assertEqual((tally['windowed patient-results'], tally['budget-unresolved']), (2, 0))
+        self.assertEqual(dict(fails), {})
+
+    def test_search_budget_one_is_caught_by_u1_s_per_request_check(self):
+        results, tally, fails = self.u1('search_budget_one')
+        self.assertEqual([(r['status'], r.get('reason')) for r in results], [('unresolved', 'SEARCH_BUDGET_EXHAUSTED')] * 2)
+        self.assertEqual(tally['budget-unresolved'], 2)
+        self.assertEqual(dict(fails), {'U1: a request above max(5%, 1 patient) budget-unresolved': 1})
+
+    def test_the_pair_is_unit_like(self):
+        self.assertIn(('search_budget_one', 'unresolved'), m.UNIT_LIKE)
+
+
+@needs_cohort
 class CraftedTests(unittest.TestCase):
     def test_the_crafted_cohort_is_deterministic_and_every_placement_fits(self):
         a, b = m.crafted_bytes(COHORT), m.crafted_bytes(COHORT)
