@@ -3,8 +3,10 @@
    (a) Search bridge. With the execution store, the concept search also asks the server's concept table
        (GET ../api/trajectory-store/concepts, profile ptm-concept-search-1.0), which ranks exactly as searchConcepts
        does and lists narrower concepts as the store's closure holds them (a medicine under its classes). The local
-       list shows first; the server's list replaces it when it arrives. Any failure switches back to local search for
-       good. Labels and codes always come from the page's own concept table, never from the answer.
+       list shows first; the server's list replaces it when it arrives. A 503 (index or store building, busy) is
+       transient: that search stays local and the next one asks the server again. Any other failure (a refusal, a
+       missing route, a malformed answer, a network error or a timeout) switches back to local search for the
+       session. Labels and codes always come from the page's own concept table, never from the answer.
    (b) "Compare two patients", after the list: per step, what each patient's binding holds; per record, rule
        pairwise_v2 over the items the page's own index-window rule counts (usable), in each patient's own index period.
    (c) Evidence for each bound event, in the drawer: source, record kinds, how precisely the time is known, the time as
