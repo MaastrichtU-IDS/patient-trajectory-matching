@@ -14,8 +14,8 @@
      predicted, errors}]}.
    - `parity`: the exported `parity` on the cohort (the page's engine path and own search against the store, `negatives_parity.py`),
      every difference classified by the exported `causes`; prints its tally ({cases, refusedBoth, answered, patients, equal, causes,
-     unexplained, ...}), or {failures: [[what, detail]]} when one of its checks fails (an assertion is a finding of the rule, never
-     a crash: the plant preload names a swap that no longer matches by its own error).
+     unexplained, ...}), or {failures: [[what, detail]]} when one of its checks fails, or when the engine or the store refuses
+     what the page sent (both findings of the rule; a plant whose swap no longer matches fails by the preload's own error).
    A planted page comes in through node's --require (`tools/w17_measure.py`, PAGE_PRELOAD). Synthetic data only. */
 const fs = require('node:fs');
 const P = require('./test_negatives_page.cjs');
@@ -56,6 +56,10 @@ function parity(cohortPath, label) {
     return {...t, concepts, failures: []};
   } catch (error) {
     if (error && error.code === 'ERR_ASSERTION') return {concepts, failures: [['a page check failed', String(error.message).slice(0, 400)]]};
+    // the page's engine request or the store refused what the page sent (a Python child exited 1, its traceback on stderr):
+    // the page sent an invalid request, a finding; any other error is a crash and is thrown
+    if (error && typeof error.status === 'number' && /^Command failed/.test(String(error.message)))
+      return {concepts, failures: [['the page\'s request was refused by the engine or the store', String(error.message).split('\n')[0].slice(0, 200)]]};
     throw error;
   }
 }

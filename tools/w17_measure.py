@@ -300,7 +300,10 @@ PLANTS = {
     # L2 (unit-like)
     'slow_negative_loader': ('the negative rows load slowly', ('speed',), ('speed',)),
 }
-UNIT_LIKE = {(p, 'census') for p in PLANTS if PLANTS[p][1] == ('census',)} | {('slow_negative_loader', 'speed')}
+# T28 (4): page_negative_counted_as_x stays a counted pair (development: about 43 items per cohort on the N-first absence
+# variant, projected about 1,375 on the ruled cohorts), so it needs 30 items like any other
+UNIT_LIKE = {(p, 'census') for p in PLANTS if PLANTS[p][1] == ('census',) and p != 'page_negative_counted_as_x'} | \
+    {('slow_negative_loader', 'speed')}
 ENGINE_PLANTS = ('polarity_ignored', 'negative_counted_as_x', 'negatives_not_renamed')
 STORE_PLANTS = ('negatives_not_loaded', 'negative_time_d30', 'hypothetical_or_family_kept', 'gene_letter_negation_counted',
                 'gene_negative_after_finding', 'gene_benign_not_negative', 'coded_only_keeps_letter_negatives',
