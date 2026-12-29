@@ -4313,13 +4313,34 @@ class DocumentedAbsenceTests(unittest.TestCase):
     def test_negative_records_are_points_and_refused_otherwise(self):
         q = query([nstep('N', 'x')])
         for bad in ({**neg('n', 'x', (1, 1)), 'end': [2, 3]}, {**neg('n', 'x', (1, 1)), 'end_var': 'v'},
-                    {**neg('n', 'x', (1, 1)), 'proper': False}, {**neg('n', 'x', (1, 1)), 'polarity': 'present'},
-                    {**neg('n', 'x', (1, 1)), 'polarity': 'present'}):
+                    {**neg('n', 'x', (1, 1)), 'proper': False}, {**neg('n', 'x', (1, 1)), 'polarity': 'negative'},
+                    {**neg('n', 'x', (1, 1)), 'polarity': None}):
             with self.subTest(bad=bad), self.assertRaisesRegex(tg.TrajectoryError, 'INVALID_EVENT_POLARITY'):
                 nmatch(q, patient([bad]))
         for bad in ({**neg('n', 'x', (1, 1)), 'concepts': []}, {**neg('n', 'x', (1, 1)), 'concepts': 'x'}):
             with self.subTest(bad=bad), self.assertRaisesRegex(tg.TrajectoryError, 'INVALID_EVENT_CONCEPTS'):
                 nmatch(q, patient([bad]))
+        # `polarity: "present"` on an event is the default, stripped, as on a step: a positive record
+        present = {**event('p', 'x', (1, 1)), 'polarity': 'present'}
+        self.assertEqual(tg.match(query([{'id': 'A', 'concept': 'x'}]), patient([present]))['status'], 'exact')
+        self.assertEqual(nmatch(q, patient([present]))['status'], 'none')
+
+    def test_the_trusted_path_renames_negative_records_too(self):
+        """Review S-1: a store calls `match_prepared` trusted; negative records it loads must still bind only negative
+        steps (plant `negatives_not_renamed` skips the rename there)."""
+        q = query([nstep('N', 'x'), {'id': 'A', 'concept': 'x'}], [{'id': 'r', 'kind': 'after', 'from': 'N', 'to': 'A', 'min': 0}])
+        only_neg = patient([neg('n', 'x', (1, 1)), neg('m', 'x', (5, 5))])
+        with tg.negatives_loaded():
+            pq = tg.PreparedQuery(q)
+            self.assertEqual(tg.match_prepared(pq, only_neg, trusted=True)['status'], 'none')
+            both = patient([neg('n', 'x', (1, 1)), event('p', 'x', (5, 5))])
+            self.assertEqual(tg.match_prepared(pq, both, trusted=True)['status'], 'exact')
+            with w17_plant('negatives_not_renamed'):
+                self.assertEqual(tg.match_prepared(pq, both, trusted=True)['status'], 'none')
+        # a request without a negative step: the trusted path does not scan the events (the same object reaches it)
+        plain = tg.PreparedQuery(query([{'id': 'A', 'concept': 'x'}]))
+        with mock.patch.object(tg, 'with_polarity', side_effect=AssertionError('scanned')):
+            tg.match_prepared(plain, patient([event('p', 'x', (5, 5))]), trusted=True)
 
     def test_the_prefix_is_gated_on_a_negative_step_or_a_negative_record(self):
         # R4: a positive step named `documented-absent:x` over negative records would bind them: refused
@@ -4388,7 +4409,8 @@ class DocumentedAbsenceTests(unittest.TestCase):
             self.assertIs(tg.internal_query(q), q)
             with mock.patch.object(tg, 'with_polarity', wraps=tg.with_polarity) as seen:
                 tg.match(q, p)
-            self.assertTrue(all(r is a[0] for a, r in zip((c.args for c in seen.call_args_list), [p])))
+            self.assertTrue(seen.call_args_list)
+            self.assertTrue(all(c.args[0] is p for c in seen.call_args_list))
 
     def test_the_engine_decides_the_internal_query(self):
         q = query([nstep('N', 'x', 'first'), {'id': 'A', 'concept': 'y'}],

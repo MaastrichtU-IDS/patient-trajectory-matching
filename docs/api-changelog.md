@@ -11,8 +11,9 @@ Documented absences, "X documented absent (as of t)" (roadmap W17). No name is a
 - A step may carry `polarity`: `"present"` (the default) or `"absent"`. A negative step binds only negative records, of its
   concept or of a broader one (the closure runs downward); a positive step never binds one, and a negative record is never
   a record of X for a W6 absence.
-- An event given to `match_events` may carry `polarity: "absent"`. A negative event is a point (`INVALID_EVENT_POLARITY`
-  otherwise). `match_events` accepts negative steps; `trajectory_graph.run` and `match`, the reference store, the prepared
+- An event given to `match_events` may carry `polarity`: `"present"` (the default, stripped) or `"absent"`. A negative
+  event is a point (`INVALID_EVENT_POLARITY` otherwise, and for any other value). An event that carried a `polarity` key
+  before 1.4.0 was refused by validation's code; it is now accepted (`"present"`) or refused `INVALID_EVENT_POLARITY`. `match_events` accepts negative steps; `trajectory_graph.run` and `match`, the reference store, the prepared
   reference, the SULO route and a direct `execution_store.match` refuse them (`NEGATIVE_STEP_UNSUPPORTED`).
 - On the store, the negative records are a letter's mention with assertion `absent` and experiencer `patient` of a concept
   that is not a gene (a performed, unsuperseded note, at its own date), and each genetic report classified no relevant
@@ -25,6 +26,9 @@ Documented absences, "X documented absent (as of t)" (roadmap W17). No name is a
   `NEGATIVE_STEP_CONDITIONED`, `NEGATIVE_WITH_STEP_CONDITIONS_UNSUPPORTED`, `NEGATIVE_STEP_UNSUPPORTED`,
   `INVALID_EVENT_POLARITY`, `NEGATIVES_NOT_BUILT`, `NEGATIVES_SNAPSHOT_MISMATCH`, `NEGATIVES_NOT_THE_SERVED_COHORT` and,
   on the mockup server, `INDEX_WINDOW_NEGATIVE_UNSUPPORTED`.
+- Refusal order: the request's own checks (`NEGATIVE_STEP_HAS_NO_END`, `NEGATIVE_STEP_ALTERNATIVES_UNSUPPORTED`,
+  `NEGATIVE_STEP_WIDEN_UNSUPPORTED`, `RESERVED_CONCEPT_PREFIX`) come before `NEGATIVE_STEP_UNSUPPORTED`, so a route that
+  does not load negatives names a malformed negative request by its own fault first.
 - Codes with a new trigger: `INVALID_STEP` (a `polarity` other than the two) and `RESERVED_CONCEPT_PREFIX` (a concept
   beginning `documented-absent:` in a request with a negative step).
 - The context of a request with a negative step gains `negatives_id` (the sidecar's identity) and `negatives_rule`. A

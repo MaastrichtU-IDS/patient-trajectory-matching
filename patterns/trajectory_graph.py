@@ -179,8 +179,9 @@ def internal_query(query):
 
 def with_polarity(patient, strict=False):
     """W17: the patient with each negative record (`polarity: "absent"`) carrying its concepts' `documented-absent:` names
-    in their place, without the `polarity` key; the patient itself when no event has a `polarity`. A negative record is a
-    point: an `end`, `end_var` or `proper` on one, or any other polarity value, is `INVALID_EVENT_POLARITY`. A positive
+    in their place, without the `polarity` key; the patient itself when no event has a `polarity`. `polarity: "present"`
+    is the default, stripped, as a step's is. A negative record is a point: an `end`, `end_var` or `proper` on one, or a
+    polarity other than the two, is `INVALID_EVENT_POLARITY`. A positive
     event naming the prefix is `RESERVED_CONCEPT_PREFIX`, in a patient with a negative record or, `strict`, for a request
     with a negative step (it would bind the step)."""
     events = patient.get('events') if isinstance(patient, dict) else None
@@ -188,6 +189,8 @@ def with_polarity(patient, strict=False):
         return patient
     out = []
     for e in events:
+        if isinstance(e, dict) and e.get('polarity', 0) == 'present':  # the default, as on a step
+            e = {k: v for k, v in e.items() if k != 'polarity'}
         if not (isinstance(e, dict) and 'polarity' in e):
             if isinstance(e, dict) and isinstance(e.get('concepts'), list) and _W17_DEFECT != 'prefix_ungated':
                 require(not any(type(c) is str and c.startswith(NEGATIVE_PREFIX) for c in e['concepts']),
@@ -633,8 +636,10 @@ _DEFECT = None
 #   negative_widen_allowed     a negative step may be widened (S7, unit only)
 #   prefix_ungated             `documented-absent:` is accepted in a request with a negative step, or over negative records
 #                              (S7, unit only)
+#   negatives_not_renamed      on the trusted (store) path, negative records keep their own concepts: they bind positive
+#                              steps of X and never the negative step (S2, the store path; plan v2.3, review S-1)
 W17_DEFECTS = ('polarity_ignored', 'negative_counted_as_x', 'negative_end_read_allowed', 'negative_widen_allowed',
-               'prefix_ungated')
+               'prefix_ungated', 'negatives_not_renamed')
 _W17_DEFECT = None
 
 
@@ -1757,7 +1762,11 @@ class PreparedQuery:
         self.ended = {} if isinstance(query, CompiledQuery) else {ended_key(b): b for b in bases}
 
     def without(self, ids):
-        """W6: this query with the absences `ids` removed, prepared once (`match_prepared`'s per-patient drop)."""
+        """W6: this query with the absences `ids` removed, prepared once (`match_prepared`'s per-patient drop).
+
+        W17: it is prepared from the *internal* query (negative steps already renamed), so its `negative` is False. Only
+        `live_prepared` uses it, which never re-enters `match_prepared`; do not match it untrusted over negative records,
+        where the prefix gate would refuse the internal names."""
         if ids not in self._without:
             q = {**self.query, 'relations': [r for r in self.query.get('relations', []) if r['id'] not in ids]}
             if isinstance(self.query, CompiledQuery):
@@ -2886,10 +2895,13 @@ def match_prepared(pq, patient, trusted=False):
     for a public query that reads an end, each event with an end of its own that carries an end-read step's base also
     carrying its `with-end:` name (`with_ended`), after the alternatives' names."""
     query = pq.query
-    if not trusted:  # W17: negative records carry their `documented-absent:` names; a patient without one is the same object
+    # W17: negative records carry their `documented-absent:` names; a patient without one is the same object. Untrusted, the
+    # records are checked too. Trusted (the store's calls), the rename still runs for a request with a negative step (the
+    # gate), so negative rows a store loads can never bind a positive step; a request without one skips it, at no cost.
+    if not trusted or (pq.negative and _W17_DEFECT != 'negatives_not_renamed'):
         given = patient
-        patient = with_polarity(patient, strict=pq.negative and _W17_DEFECT != 'prefix_ungated')
-        if (patient is not given or pq.negative) and _W17_DEFECT != 'prefix_ungated':
+        patient = with_polarity(patient, strict=not trusted and pq.negative and _W17_DEFECT != 'prefix_ungated')
+        if not trusted and (patient is not given or pq.negative) and _W17_DEFECT != 'prefix_ungated':
             # a positive step (or widening, or absence) named `documented-absent:` over negative records would bind them
             require(pq.negative or not any(c.startswith(NEGATIVE_PREFIX) for c in _query_concepts(query)),
                     'RESERVED_CONCEPT_PREFIX')

@@ -89,6 +89,10 @@ class SidecarStoreTests(unittest.TestCase):
         self.assertEqual((r['polarity'], r['kind'], r['concept']), ('absent', 'mention', 'dev_regression'))
         self.assertTrue(r['display'] and r['span'] and r['start'][0] <= r['start'][1])
         self.assertEqual(self.direct(q([nstep('N', 'dev_regression')]))['context']['negatives_id'], self.served.negatives.id)
+        # review S-1: the store's trusted engine call renames negative rows; skipped (plant), none binds the negative step
+        with mock.patch.object(tg, '_W17_DEFECT', 'negatives_not_renamed'):
+            planted = self.direct(q([nstep('N', 'dev_regression')]))
+        self.assertFalse([r for r in planted['results'] if r['status'] in ('exact', 'possible')])
 
     def direct(self, query, conditions=None):
         import store_parity

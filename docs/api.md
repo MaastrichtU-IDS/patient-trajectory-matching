@@ -186,6 +186,9 @@ without a negative step is unchanged, byte for byte.
   negatives), `NEGATIVES_NOT_BUILT`, `NEGATIVES_SNAPSHOT_MISMATCH` and `NEGATIVES_NOT_THE_SERVED_COHORT` (the store's
   sidecar is missing or not the snapshot's), and `RESERVED_CONCEPT_PREFIX` for `documented-absent:` in a request with a
   negative step.
+- **Records given to `match_events`.** An event may carry `polarity`: `"present"` (the default, stripped) or
+  `"absent"`, a negative record, which must be a point (`INVALID_EVENT_POLARITY` otherwise, and for any other value).
+- **Refusal order.** The request's own checks come before `NEGATIVE_STEP_UNSUPPORTED`.
 - **Partial matches.** A part keeps a negative step's polarity. In `partial.steps`, `"absent"` means *not found*: no part
   bound that step. It is unrelated to a step's polarity.
 - **Hosted caps.** A negative step counts toward the 6 steps; there is no cap of its own.

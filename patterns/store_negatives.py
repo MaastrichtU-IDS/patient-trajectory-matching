@@ -76,8 +76,8 @@ DEFECTS = ('negatives_not_loaded', 'negative_time_d30', 'hypothetical_or_family_
            'negative_closure_upward', 'prune_drops_negative_patients', 'exclusions_applied_to_negative',
            'undetermined_ignored_for_negative_gene', 'superseded_note_negation_kept', 'negative_description_missing',
            'coverage_by_positive_sources', 'negative_coverage_ignored')
-# Elsewhere: `context_negatives_id_always` (store_conditions._NEGATIVES_DEFECT) and `child_builds_sidecar`
-# (demos/mockups/store_trajectory._W17_DEFECT).
+# Elsewhere: `context_negatives_id_always` (store_conditions._NEGATIVES_DEFECT), `child_builds_sidecar`
+# (demos/mockups/store_trajectory._W17_DEFECT) and `negatives_not_renamed` (trajectory_graph._W17_DEFECT, the trusted path).
 _DEFECT = None
 
 
@@ -366,14 +366,15 @@ def _negative_rows(sidecar, idx, wanted, kinds):
 
 
 def _negative_events(sidecar, idx, wanted, kinds, original):
-    """One patient's negative records as engine events: a point each, listing the `documented-absent:` names of the
-    negative steps it can bind (`original`: {step: its concept}). One event per record id (a record listing two concepts
-    is one event carrying both names)."""
+    """One patient's negative records as engine events: a point each, `polarity: "absent"`, listing the concepts of the
+    negative steps it can bind (`original`: {step: its concept}); the engine gives them their `documented-absent:` names
+    (`trajectory_graph.with_polarity`, on the trusted path too), so a negative record can never bind a positive step. One
+    event per record id (a record listing two concepts is one event carrying both)."""
     events = {}
     for row, steps in _negative_rows(sidecar, idx, wanted, kinds):
-        e = events.setdefault(row['negative_id'], {'id': row['negative_id'], 'concepts': set(),
+        e = events.setdefault(row['negative_id'], {'id': row['negative_id'], 'concepts': set(), 'polarity': 'absent',
                                                   'start': [row['start_lo'], row['start_hi']]})
-        e['concepts'] |= {tg.negative_key(original[sid]) for sid in steps}
+        e['concepts'] |= {original[sid] for sid in steps}
     return [{**e, 'concepts': sorted(e['concepts'])} for _, e in sorted(events.items())]
 
 
