@@ -15,6 +15,9 @@ events with an end of their own (`Ended`), natively, with no synthetic name.
 W6: an `absent` relation (`Absent`) says that no event carrying its concept overlaps the open
 period between its two ends; exactness is tested per record, possibility by branching every
 record before or after the period (or an empty period), exhaustively.
+
+W17: a step with `polarity: "absent"` binds only the events with `polarity: "absent"` that list its concept
+(`Negative`), natively, with no synthetic name; every other step, and every absence, reads only the other events.
 """
 from decimal import Decimal
 from fractions import Fraction
@@ -34,10 +37,10 @@ def _events(patient):
             end = (e['end'][0], INF if e['end'][1] is None else e['end'][1])
             names = {'s': s_name, 'f': e.get('end_var', e['id'] + '.f')}
             out.append({'id': e['id'], 'concepts': set(e['concepts']), 's': start, 'f': end, 'point': False, 'var': names,
-                        'proper': e.get('proper') is True})
+                        'proper': e.get('proper') is True, 'negative': e.get('polarity') == 'absent'})
         else:
             out.append({'id': e['id'], 'concepts': set(e['concepts']), 's': start, 'f': start, 'point': True,
-                        'var': {'s': s_name, 'f': s_name}, 'proper': False})
+                        'var': {'s': s_name, 'f': s_name}, 'proper': False, 'negative': e.get('polarity') == 'absent'})
     return out
 
 
@@ -86,6 +89,10 @@ def carries(e, concept):
     them. The union is taken here natively, with no synthetic name. W5: an `Ended` concept needs an event with an end."""
     if isinstance(concept, Ended):
         return not e['point'] and carries(e, concept[0])
+    if isinstance(concept, Negative):  # W17: a negative step reads negative records only
+        return e.get('negative', False) and concept[0] in e['concepts']
+    if e.get('negative', False):  # W17: no positive step and no absence reads a negative record
+        return False
     return concept in e['concepts'] if isinstance(concept, str) else any(c in e['concepts'] for c in concept)
 
 
@@ -93,6 +100,8 @@ def _same(concept):
     """A concept as a key: a list of alternatives by its set, so two steps listing one set share a target."""
     if isinstance(concept, Ended):
         return ('with end', _same(concept[0]))
+    if isinstance(concept, Negative):
+        return ('negative', concept[0])
     return concept if isinstance(concept, str) else ('any of', tuple(sorted(concept)))
 
 
@@ -238,6 +247,9 @@ def _constraints(query, relaxations):
                                                                     for side in ('from', 'to') if r.get(side + '_point') == 'end'}
     for sid in ended:
         concept[sid] = Ended((concept[sid],))
+    for s in query['steps']:  # W17: never end-read and never widened (the engine refuses both)
+        if s.get('polarity') == 'absent':
+            concept[s['id']] = Negative((concept[s['id']],))
     out = []
     scope = query.get('scope', 'any')
     for s in query['steps']:
@@ -265,13 +277,19 @@ def _constraints(query, relaxations):
                 continue  # W6 (S5 iv): forced empty by an `after` of the request, so vacuous
             step = next((s for s in query['steps'] if s['id'] == r['to']), None)
             if DROP_FIRST_OWN and r['from'] == 'START' and step is not None and step.get('occurrence') == 'first' \
+                    and step.get('polarity') != 'absent' \
                     and r['to'] not in ended and pt('to') == 'start' and _as_set(r['concept']) == _as_set(step['concept']):
+                # (W17: never for a negative step, whose family is negative records, not the records of X)
                 continue  # W6: a plain `first` step's own concept before it holds nothing where it is the first
             out.append(Absent((a, b, tuple(sorted(_as_set(r['concept']))))))
         elif r['kind'] == 'during':
             out.append((a, b, 0, INF))
             out.append(((r['from'], 'f'), b, -INF, r.get('grace', 0)))
     return concept, out
+
+
+class Negative(tuple):
+    """W17: (concept,): a negative step's concept, carried only by negative records (`polarity: "absent"`)."""
 
 
 class Absent(tuple):
