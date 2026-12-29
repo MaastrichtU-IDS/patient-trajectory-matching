@@ -1792,6 +1792,345 @@ def node_of(args):
     return getattr(args, 'node', None) or os.environ.get('NODE') or w4.NODE_DEFAULT
 
 
+# --- U1 (`unresolved`): budget-unresolved at the hosted 1,000 ------------------------------------------------------------------
+
+U1_POOLED = 0.01
+U1_PER_REQUEST = 0.05
+U1_FLOORS = {'windowed patient-results': 5000}
+
+
+def unresolved_of(cohort, tally, rows, fails, examples):
+    """U1 on one cohort: each request with a negative step at the hosted search budget; a patient counts as budget-unresolved
+    when its result is `unresolved` `SEARCH_BUDGET_EXHAUSTED` and the request without its negative step (R−N, the same budget)
+    did not also exhaust it."""
+    for case in s5_cases(cohort):
+        spec = {k: case[k] for k in ('query', 'conditions', 'windows', 'index', 'partial') if k in case}
+        if not negative_ids(spec['query']):
+            continue
+        spec['query'] = {**spec['query'], 'search_budget': HOSTED_SEARCH_BUDGET}
+        answer, got = w5.served_safely(cohort, copy.deepcopy(spec), fails, examples, case['name'])
+        if answer is None:
+            continue
+        windowed = [r for r in answer['results'] if spec['windows'].get(r['patient_id']) is not None]
+        out = [r['patient_id'] for r in windowed if r['status'] == 'unresolved' and r.get('reason') == 'SEARCH_BUDGET_EXHAUSTED']
+        if out:
+            rmn = without_negative(spec)
+            if rmn['query']['steps']:
+                rmn['query']['search_budget'] = HOSTED_SEARCH_BUDGET
+                other, _ = w5.served_safely(cohort, rmn, fails, examples, case['name'] + ' (R−N)')
+                also = {r['patient_id'] for r in (other or {}).get('results', ())
+                        if r['status'] == 'unresolved' and r.get('reason') == 'SEARCH_BUDGET_EXHAUSTED'}
+                tally['budget-unresolved also without the negative step (not counted)'] += sum(1 for p in out if p in also)
+                out = [p for p in out if p not in also]
+        tally['windowed patient-results'] += len(windowed)
+        tally['budget-unresolved'] += len(out)
+        if windowed:
+            bar = max(U1_PER_REQUEST * len(windowed), 1)
+            rows.append([cohort.name, case['name'], len(out), len(windowed)])
+            if len(out) > bar:
+                fails['U1: a request above max(5%, 1 patient) budget-unresolved'] += 1
+                if len(examples) < 30:
+                    examples.append([cohort.name, case['name'], len(out), len(windowed), out[:5]])
+
+
+def unresolved(args):
+    started = time.perf_counter()
+    names = check_cohorts(cohorts_of(args.cohorts), args.ruled)
+    tally, fails, examples, rows = Counter(), Counter(), [], []
+    with planted(plant_of(args, 'unresolved')), tempfile.TemporaryDirectory(prefix='w17-u1-') as tmp:
+        for name in names:
+            cohort = open_cohort(name, tmp)
+            try:
+                unresolved_of(cohort, tally, rows, fails, examples)
+            finally:
+                cohort.close()
+    pooled = tally['budget-unresolved'] / tally['windowed patient-results'] if tally['windowed patient-results'] else 0.0
+    if pooled > U1_POOLED:
+        fails['U1: pooled budget-unresolved above 1%'] += 1
+    floors = {f: {'got': tally.get(f, 0), 'bar': bar} for f, bar in U1_FLOORS.items()}
+    report = {'cohorts': [str(n) for n in names], 'search_budget': HOSTED_SEARCH_BUDGET, 'pooled': round(pooled, 6),
+              'tally': dict(sorted(tally.items())), 'worst': sorted(rows, key=lambda r: -r[2] / r[3])[:10], 'floors': floors,
+              'floors_short': [f for f, v in floors.items() if v['got'] < v['bar']], 'failures': dict(fails),
+              'failure_total': sum(fails.values()), 'examples': examples[:30]}
+    return finish(args, 'unresolved', report, started)
+
+
+# --- L1, L2, L3 (`speed`): timed, under the bench lock (the caller's) ------------------------------------------------------------
+
+L1_BAR, L2_BAR_MS, LOAD_MAX, SPEED_REFUSED = w5.L1_BAR, w5.L2_BAR_MS, w5.LOAD_MAX, w5.SPEED_REFUSED
+SPEED_ORDER = ('base', 'branch', 'branch', 'base')
+SPEED_WARMUP = 1
+L2_CLASSES = tuple(t for t in TEMPLATES if t != 'event window')     # by census template (the event-placed window is refused)
+K_G = None                 # {class: k_g}: 1.5 x the largest development ratio in the class, fitted quietly before the ruled run
+K_G_FACTOR = 1.5
+L3_DEV = None              # {measure: development median}: fixed with K_G; each L3 measure is bounded at 1.5 x it
+L3_FACTOR = 1.5
+L3_REPEATS = 3
+
+
+def positive_twin(spec):
+    """An L2 request's twin: the same request with each negative step made positive (both trees answer it)."""
+    q = copy.deepcopy(spec['query'])
+    q['steps'] = [{k: v for k, v in s.items() if k != 'polarity'} for s in q['steps']]
+    return {**copy.deepcopy(spec), 'query': q}
+
+
+def l2_entries():
+    """L2's requests: the census's negative-step requests on the page cohort predicted answered, at the hosted 1,000, each with
+    its class (its template); `partial: true` on the partial template."""
+    cohort_json = json.loads(Path(page_cohort()).read_text())
+    out = []
+    for c in python_census(cohort_json, Negatives(cohort_json)):
+        if c.get('refusal'):
+            continue
+        spec = {k: c[k] for k in ('query', 'conditions', 'windows', 'partial') if k in c}
+        spec['query'] = {**spec['query'], 'search_budget': HOSTED_SEARCH_BUDGET}
+        out.append({'name': c['name'], 'class': c['template'], 'spec': spec, 'partial': bool(spec.get('partial'))})
+    return out
+
+
+def l2_digest(entries):
+    return hashlib.sha256(json.dumps([[e['name'], e['spec']] for e in entries], sort_keys=True).encode()).hexdigest()
+
+
+def _speed(inp, out):
+    """A child of `speed`: one fresh process over the page cohort importing the code at `root` (asserted). `l1`: each request
+    without a negative step, warm, at its own budget and at 1,000, with `partial`, `repeats` times; `twins`: each L2 request's
+    positive twin; `l2` (the branch only): each L2 request and its twin interleaved, `repeats` times, with `plant` in force."""
+    import d61_measure as d61
+    data = json.loads(Path(inp).read_text())
+    root = Path(data['root']).resolve()
+    sys.path[:0] = [str(root), str(root / 'demos/mockups')]
+    import store_trajectory
+    assert Path(store_trajectory.__file__).resolve().is_relative_to(root), 'the code at root was not the code imported'
+    store = store_trajectory.TrajectoryStore(cohort=data['cohort'], root=Path(data['tmp'])).start()
+    assert store.status().get('available'), store.status()
+
+    def call(spec):
+        try:
+            return store.match(copy.deepcopy(spec))
+        except store_trajectory.RequestError:
+            return None
+
+    def timed(spec):
+        t0 = time.perf_counter()
+        answer = call(spec)
+        return w5._timed(answer, (time.perf_counter() - t0) * 1000)
+    specs = {(c['name'], b): {**d61.clamp_budget(d61.spec_of(c), b), 'partial': True} for c in data['l1']
+             for b in (None, HOSTED_SEARCH_BUDGET)}
+    for _ in range(data['warmup']):
+        for spec in specs.values():
+            call(spec)
+    l1 = {}
+    for _ in range(data['repeats']):
+        for (name, b), spec in specs.items():
+            answer = call(spec)
+            if answer is not None:
+                l1.setdefault(f'{name} @ {b or "own"}', []).append([answer['elapsed_ms'], answer.get('partial_ms')])
+    result = {'root': str(root), 'l1': l1}
+    if data.get('twins'):
+        for e in data['twins']:
+            call(positive_twin(e['spec']))
+        twins = {}
+        for _ in range(data['repeats']):
+            for e in data['twins']:
+                twins.setdefault(e['name'], []).append(timed(positive_twin(e['spec'])))
+        result['twins'] = twins
+    if data.get('l2'):
+        with planted(data.get('plant')):
+            for e in data['l2']:
+                call(e['spec'])
+                call(positive_twin(e['spec']))
+            l2, twins = {}, {}
+            for _ in range(data['repeats']):
+                for e in data['l2']:
+                    l2.setdefault(e['name'], []).append(timed(e['spec']))
+                    twins.setdefault(e['name'], []).append(timed(positive_twin(e['spec'])))
+        result.update(l2=l2, l2_twins_same_process=twins)
+    store.close()
+    Path(out).write_text(json.dumps(result))
+
+
+def _l3(inp, out):
+    """A child of `speed` (L3): on the page cohort, in a fresh process of the branch's code: the sidecar's build time
+    (`store_negatives.build` into a directory of its own) and this process's peak RSS after the store and the build; then a
+    `match_worker` child under HOSTED_STORE_WORKER_MAX_MIB: its start time (launch to ready), one negative request through it, and
+    its peak RSS (RUSAGE_CHILDREN once it is killed)."""
+    import resource
+    data = json.loads(Path(inp).read_text())
+    root = Path(data['root']).resolve()
+    sys.path[:0] = [str(root), str(root / 'demos/mockups')]
+    import store_trajectory
+    import match_worker
+    import server
+    from patterns import store_negatives
+    store = store_trajectory.TrajectoryStore(cohort=data['cohort'], root=Path(data['tmp']) / 'store').start()
+    assert store.status().get('available'), store.status()
+    cohort_json = json.loads(Path(data['cohort']).read_text())
+    t0 = time.perf_counter()
+    store_negatives.build(cohort_json, store._store if hasattr(store, '_store') else store.store,
+                          directory=Path(data['tmp']) / 'sidecar')
+    build_s = time.perf_counter() - t0
+    scale = 1 if sys.platform.startswith('linux') else 1024        # ru_maxrss: KiB on Linux, bytes on macOS
+    parent_mib = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * scale / (1 << 20) if scale == 1024 else \
+        resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+    matcher = match_worker.IsolatedMatcher(store, Path(data['tmp']) / 'workers', 30.0, memory_mib=server.HOSTED_STORE_WORKER_MAX_MIB)
+    t0 = time.perf_counter()
+    child = matcher._launch()
+    start_s = time.perf_counter() - t0
+    matcher._active = child
+    answer = matcher.match(data['request'], wait=30)
+    child.kill()
+    matcher._active = None
+    matcher.close()
+    ru = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+    child_mib = ru / (1 << 20) if scale == 1024 else ru / 1024
+    store.close()
+    Path(out).write_text(json.dumps({'sidecar_build_s': round(build_s, 4), 'parent_peak_rss_mib': round(parent_mib, 1),
+                                     'child_start_s': round(start_s, 4), 'child_peak_rss_mib': round(child_mib, 1),
+                                     'child_limit_mib': server.HOSTED_STORE_WORKER_MAX_MIB,
+                                     'answered': answer is not None and 'results' in answer}))
+
+
+def speed_child(code_root, payload, tmp, label, command='_speed'):
+    work = Path(tmp) / label
+    work.mkdir()
+    inp, out = work / 'in.json', work / 'out.json'
+    inp.write_text(json.dumps({**payload, 'root': str(code_root), 'tmp': str(work / 'root')}))
+    env = {**os.environ, 'PYTHONPATH': str(Path(__file__).resolve().parent)}
+    subprocess.run([sys.executable, str(Path(__file__).resolve()), command, str(inp), str(out)], check=True, cwd=work, env=env)
+    return json.loads(out.read_text())
+
+
+def l2_of(entries, extra, yardstick, k_g=None):
+    """L2 per request: (a) the median main elapsed_ms at most 190 ms; (b) the median timed value at most k_g x its twin's
+    min(merge base, branch) median, k_g by class (without a frozen K_G, each class's proposed k_g = 1.5 x its largest ratio)."""
+    rows, by_class = {}, {g: [] for g in L2_CLASSES}
+    for e in entries:
+        values = extra['l2'].get(e['name'])
+        med_main, med = w5._median(values, 0), w5._median(values, 1)
+        y = yardstick.get(e['name']) or {}
+        ratio = round(med / y['min'], 3) if med is not None and y.get('min') else None
+        rows[e['name']] = {'class': e['class'], 'median_ms': med_main, 'timed_median_ms': med, 'twin_min_median_ms': y.get('min'),
+                           'ratio_to_twin': ratio}
+        by_class[e['class']].append(e['name'])
+    proposed = {g: (round(K_G_FACTOR * max(r), 3) if r else None)
+                for g, r in ((g, [rows[n]['ratio_to_twin'] for n in names if rows[n]['ratio_to_twin'] is not None])
+                             for g, names in by_class.items())}
+    bars = k_g if k_g is not None else proposed
+    for row in rows.values():
+        k = bars.get(row['class'])
+        row['k_g'] = k
+        row['a_passes'] = row['median_ms'] is not None and row['median_ms'] <= L2_BAR_MS
+        row['b_passes'] = row['ratio_to_twin'] is not None and k is not None and row['ratio_to_twin'] <= k
+    classes = {g: {'requests': len(names), 'largest_ratio': max((rows[n]['ratio_to_twin'] for n in names
+                                                                  if rows[n]['ratio_to_twin'] is not None), default=None),
+                   'proposed_k_g': proposed[g], 'k_g': (k_g or {}).get(g)} for g, names in by_class.items()}
+    return {'requests': len(rows), 'bar_ms': L2_BAR_MS, 'k_g_frozen': k_g is not None, 'classes': classes,
+            'over_190_ms': [[n, r['median_ms']] for n, r in rows.items() if not r['a_passes']],
+            'over_k_g_times_twin': [[n, r['ratio_to_twin'], r['k_g']] for n, r in rows.items() if not r['b_passes']] if k_g else [],
+            'refused_untimed': sorted(n for n, r in rows.items() if r['median_ms'] is None), 'rows': rows}
+
+
+def plant_demonstration(plain, slowed, k_g=None):
+    """Unit-like per class (6): a class is caught when some member passes unplanted and fails planted, by (a) or (b)."""
+    bars = k_g or {g: c['proposed_k_g'] for g, c in plain['classes'].items()}
+    out = {}
+    for g in L2_CLASSES:
+        names = [n for n, r in plain['rows'].items() if r['class'] == g]
+        k = bars.get(g)
+
+        def ok(r):
+            return r['median_ms'] is not None and r['median_ms'] <= L2_BAR_MS and r['ratio_to_twin'] is not None \
+                and k is not None and r['ratio_to_twin'] <= k
+        passing = [n for n in names if ok(plain['rows'][n])]
+        shown = [n for n in passing if n in slowed['rows'] and not ok(slowed['rows'][n])]
+        out[g] = {'requests': len(names), 'passing_unplanted': len(passing), 'k_g': k, 'count': len(shown),
+                  'status': 'empty' if not names else 'not demonstrable' if not passing else 'caught' if shown else 'not caught'}
+    return out
+
+
+def speed(args, child=None, load=None):
+    """L1 (ABBA by process: merge base, branch, branch, merge base; the census, W4's alternatives census, W5's end-point census and
+    W6's census without a negative step, and every L2 request's twin), then L2 in a fifth process on the branch, then L3 in
+    fresh processes (`L3_REPEATS`). Under the bench lock (the caller's); refused (exit 3) when the one-minute load is above 3.0
+    before any process. With `--plant slow_negative_loader`: the twins, then L2 unplanted and planted, and the demonstration."""
+    import d61_measure as d61
+    import e3d_measure as e3d
+    started = time.perf_counter()
+    if args.ruled and K_G is None:
+        raise SystemExit('speed: K_G is not frozen (fitted quietly before the ruled run): no ruled run without it')
+    child = child or speed_child
+    load = load or (lambda: os.getloadavg()[0])
+    node = node_of(args)
+    plant = plant_of(args, 'speed')
+    page = page_cohort()
+    l1_cases = [c for c in (e3d.requests_of(e3d.SERVED, node, 'census')['cases']
+                            + w4.alternatives_requests(page, node, 'census')['cases'] + w5.requests_of(page, node, 'census')['cases']
+                            + [c for c in w6.requests_of(page, node, 'census')['cases'] if not c.get('probe')])
+                if not has_negative(c['query'])]
+    entries = l2_entries()
+    payload = {'cohort': str(page), 'l1': l1_cases, 'warmup': SPEED_WARMUP, 'repeats': args.repeats, 'twins': entries}
+    l2_payload = {**payload, 'l1': [], 'twins': [], 'l2': entries}
+    order = ['base-twins', 'branch-twins', 'branch-l2', 'branch-l2-planted'] if plant else [*SPEED_ORDER, 'branch-l2']
+    loads, sides, extras, l3 = [], [], {}, []
+    with contextlib.ExitStack() as stack:
+        tmp = stack.enter_context(tempfile.TemporaryDirectory(prefix='w17-speed-'))
+        if args.base:
+            base, base_root = 'given', Path(args.base)
+        else:
+            base, why = d61.merge_base()
+            if base is None:
+                raise SystemExit(f'speed: {why}')
+            base_root = stack.enter_context(d61.base_checkout(base))
+        for i, label in enumerate(order):
+            now = load()
+            loads.append(round(now, 2))
+            if now > LOAD_MAX:
+                print(f'SPEED_LOAD_TOO_HIGH: one-minute load {now:.2f} > {LOAD_MAX} before process {i + 1} ({label}); loads so far '
+                      f'{loads}; no report written', file=sys.stderr)
+                return SPEED_REFUSED
+            if label.startswith('branch-l2'):
+                extras[label] = child(ROOT, {**l2_payload, 'plant': plant if label.endswith('-planted') else None}, tmp,
+                                      f'{i + 1}-{label}')
+            elif label.endswith('-twins'):
+                side = label.split('-')[0]
+                sides.append((side, child(base_root if side == 'base' else ROOT, {**payload, 'l1': []}, tmp, f'{i + 1}-{label}')))
+            else:
+                sides.append((label, child(base_root if label == 'base' else ROOT, payload, tmp, f'{i + 1}-{label}')))
+        if not plant:
+            request = next(e['spec'] for e in entries if e['class'] == 'before')
+            for j in range(L3_REPEATS):
+                l3.append(child(ROOT, {'cohort': str(page), 'request': request}, tmp, f'l3-{j}', command='_l3'))
+    yardstick = w5.twin_yardstick(sides)
+    if plant:
+        plain = l2_of(entries, extras['branch-l2'], yardstick, K_G)
+        slowed = l2_of(entries, extras['branch-l2-planted'], yardstick, K_G)
+        shown = plant_demonstration(plain, slowed, K_G)
+        report = {'base': base, 'loads_1min': loads, 'repeats': args.repeats, 'l2_list_sha256': l2_digest(entries),
+                  'unplanted': plain['classes'], 'planted': slowed['classes'], 'demonstration': shown,
+                  'caught_on_every_class_with_members': w5.plant_caught(shown)}
+        report['failure_total'] = sum(1 for g in shown.values() if g['status'] == 'caught')
+        return finish(args, 'speed', report, started)
+    l1 = w5.l1_of(sides)
+    l2 = l2_of(entries, extras['branch-l2'], yardstick, K_G)
+    l3_med = {k: w5._median([[r[k]] for r in l3], 0) for k in ('sidecar_build_s', 'parent_peak_rss_mib', 'child_start_s',
+                                                               'child_peak_rss_mib')}
+    l3_bars = {k: (None if L3_DEV is None else v is not None and v <= L3_FACTOR * L3_DEV[k]) for k, v in l3_med.items()}
+    bars = {'L1_elapsed_ratio_at_most_1.05': l1['elapsed_ratio'] is not None and l1['elapsed_ratio'] <= L1_BAR,
+            'L1_partial_ratio_at_most_1.05': l1['partial_ratio'] is None or l1['partial_ratio'] <= L1_BAR,
+            'L2_a_median_at_most_190_ms': not l2['over_190_ms'],
+            'L2_b_median_at_most_k_g_times_twin': (not l2['over_k_g_times_twin']) if K_G else None,
+            'L2_every_request_timed': not l2['refused_untimed'],
+            'L3_child_under_the_hosted_limit': all(r['child_peak_rss_mib'] <= r['child_limit_mib'] and r['answered'] for r in l3),
+            **{f'L3_{k}_at_most_1.5x_development': v for k, v in l3_bars.items()}}
+    report = {'base': base, 'order': list(SPEED_ORDER), 'loads_1min': loads, 'load_max': LOAD_MAX, 'repeats': args.repeats,
+              'l2_list_sha256': l2_digest(entries), 'l1': l1, 'l2': l2, 'l3': {'runs': l3, 'medians': l3_med,
+              'development': L3_DEV, 'proposed_development': l3_med if L3_DEV is None else None}, 'bars': bars}
+    report['failure_total'] = sum(1 for ok in bars.values() if ok is False)
+    return finish(args, 'speed', report, started)
+
+
 # --- S1 (`reference`) and S4 (`worlds`): the engine on the tool's own families ------------------------------------------------
 
 S1_FAMILIES = (('N', 0.25), ('B', 0.40), ('F', 0.55), ('M', 0.65), ('A', 0.75), ('R', 0.85), ('G', 1.0))
@@ -2130,9 +2469,321 @@ def worlds(args):
     return finish(args, 'worlds', report, started)
 
 
+# --- G (`scope`): changed files within 4.5's list; section 5's untouched -------------------------------------------------------
+
+ALLOWED_W17 = (
+    'patterns/trajectory_graph.py', 'patterns/trajectory_graph_reference.py', 'patterns/trajectory_graph_worlds.py',
+    'patterns/api.py', 'schemas/served-request.schema.json', 'patterns/store_conditions.py', 'patterns/store_negatives.py',
+    'demos/mockups/store_trajectory.py', 'demos/mockups/index_simplify.py', 'demos/mockups/trajectory/app.js',
+    'demos/mockups/shared/core.js', 'demos/mockups/trajectory/store_request.js', 'demos/mockups/trajectory/workspace.js',
+    'tools/d61_measure.py', 'tools/w17_measure.py', 'demos/mockups/w17_requests.cjs', 'demos/mockups/negatives_parity.py',
+    '.github/workflows/mockups.yml', 'docs/query-surface.md', 'docs/trajectory-graph-profile.md', 'docs/execution-store.md',
+    'docs/api.md', 'docs/api-changelog.md', 'patterns/test_trajectory_graph.py', 'patterns/test_api.py',
+    'demos/mockups/test_relation_kinds.cjs', 'verification/closure-bindings.json')
+# 4.4: the 1.4.0 schema's changelog entry (`docs/api-changelog.md`) beside api.md (the plan names api.md; the changelog is the
+# version bump's own record)
+UNTOUCHED_W17 = (
+    'patterns/execution_store.py', 'patterns/synthetic_ingest.py', 'demos/mockups/store_served.py', 'patterns/store_conditions_gene.py',
+    'demos/mockups/match_worker.py', 'demos/mockups/index_hull.py', 'demos/mockups/server.py', 'patterns/__init__.py',
+    'patterns/temporal_stn.py', 'patterns/trajectory_times.py',
+    'tools/w4_measure.py', 'tools/w5_measure.py', 'tools/w6_measure.py', 'demos/mockups/w4_requests.cjs',
+    'demos/mockups/alternatives_sweep.js', 'demos/mockups/w5_requests.cjs', 'demos/mockups/endpoint_sweep.js',
+    'demos/mockups/w6_requests.cjs', 'demos/mockups/absence_sweep.js', 'demos/mockups/e3d_requests.cjs',
+    'demos/mockups/option_sweep.js', 'patterns/test_api_census.py')
+UNTOUCHED_PREFIXES_W17 = ('demos/mockups/synthetic/',)          # the generator
+SERVED_CHANGES_W17 = ('patterns/trajectory_graph.py', 'patterns/store_negatives.py', 'demos/mockups/store_trajectory.py')
+
+
+def is_test_w17(path):
+    """T26: new or edited tests, binding no report (never `test_api_census.py`, T27)."""
+    name = path.rsplit('/', 1)[-1]
+    return path != 'patterns/test_api_census.py' and (
+        (path.startswith('tools/') and name.startswith('test_w17_') and name.endswith('.py'))
+        or (path.startswith('demos/mockups/') and name.startswith('test_') and name.endswith(('.cjs', '.py'))))
+
+
+def rerun_paths():
+    """The reports W17's reruns write (7.3): the stale union less the five frozen (7.2), and W17's own."""
+    frozen = {f'verification/{n}-report.json' for n in FROZEN_W17}
+    stale = [p for p in STALE_UNION if p not in frozen]
+    return (*stale, *REPORTS.values(), 'verification/w17-regeneration-report.json')
+
+
+def scope_of(paths):
+    allowed = {*ALLOWED_W17, *rerun_paths()}
+    untouched = [p for p in paths if p in UNTOUCHED_W17 or p.startswith(UNTOUCHED_PREFIXES_W17)]
+    stray = [p for p in paths if p not in untouched and p not in allowed and not is_test_w17(p)]
+    missing = [p for p in SERVED_CHANGES_W17 if p not in paths]
+    return {'changed': len(paths), 'untouched_changed': untouched, 'not_allowed': stray,
+            'verification_changed': [p for p in paths if p.startswith('verification/')], 'served_changes_missing': missing,
+            'failure_total': len(untouched) + len(stray) + len(missing)}
+
+
+def scope(args):
+    import d61_measure as d61
+    started = time.perf_counter()
+    base, why = d61.merge_base()
+    if base is None:
+        raise SystemExit(f'scope: {why}')
+    report = {'base': base, **scope_of(d61.changed_paths(base))}
+    return finish(args, 'scope', report, started)
+
+
+# --- D (`defects`): each ruled pair, its rule unplanted and planted on the same reduced input, in one run ----------------------
+
+MIN_ITEMS = 30
+DEFECT_CASES = {'reference': 15000, 'worlds': 5000}
+
+
+def reduced_args(args, rule, label, names):
+    """D's reduced inputs: S1 15,000 cases, S4 5,000; S2, S3 and U1 the page, the first three seeds and the crafted pass; S5 (i) the
+    page census at its own budget, (ii)-(iv) the page and the first three seeds; L2 3 repeats."""
+    seeds = [n for n in names if n not in ('page', 'crafted')][:3]
+    crafted = ['crafted'] if 'crafted' in names else []
+    cohorts = {'served': ['page', *seeds, *crafted], 'coverage': ['page', *seeds, *crafted], 'unresolved': ['page', *seeds, *crafted],
+               'metamorphic': ['page', *seeds], 'census': ['page', *seeds, *crafted]}.get(rule, names)
+    return argparse.Namespace(**{
+        'node': getattr(args, 'node', None), 'ruled': args.ruled, 'any_rule': False, 'output': None, '_nowrite': True,
+        '_reduced': True, 'label': label, 'cases': DEFECT_CASES.get(rule), 'extend': False,
+        'cohorts': ','.join(map(str, cohorts)), 'base': getattr(args, 'base', None), 'repeats': 3, 'parts': 'i,ii,iii,iv'})
+
+
+def defects(args):
+    """Every planted miss (`PLANTS`, or `--only`) under each rule that must catch it: each rule once unplanted on its reduced input,
+    then each plant planted on the same input. A rule catches a plant iff it passes unplanted and fails planted by at least 30
+    items (a unit-like pair by one; L2 by the demonstration per class)."""
+    started = time.perf_counter()
+    label = args.label or (DEFECTS_LABEL if args.ruled else DEV_DEFECTS_LABEL)
+    check_label(label, args.ruled, (DEFECTS_LABEL,))
+    names = check_cohorts(cohorts_of(args.cohorts), args.ruled)
+    only = [p for p in (args.only or '').split(',') if p] or list(PLANTS)
+    unknown = [p for p in only if p not in PLANTS]
+    if unknown:
+        raise SystemExit(f'unknown plants {unknown}')
+    plain, table, missed = {}, {}, []
+
+    def run(rule, plant):
+        sub = reduced_args(args, rule, label, names)
+        sub.plant = plant
+        t0 = time.perf_counter()
+        try:
+            report = COMMANDS[rule](sub)
+            if isinstance(report, int):
+                raise RuntimeError(f'{rule} exited {report} and wrote nothing')
+            return report, round(time.perf_counter() - t0)
+        except (Exception, SystemExit) as error:
+            return {'error': f'{type(error).__name__}: {str(error)[:200]}'}, round(time.perf_counter() - t0)
+    rules = list(dict.fromkeys(r for p in only for r in PLANTS[p][2] if r != 'speed'))
+    for rule in rules:
+        report, seconds = run(rule, None)
+        plain[rule] = {'failure_total': report.get('failure_total'), 'error': report.get('error'), 'seconds': seconds,
+                       'failures': report.get('failures')}
+        print(f'defects: {rule} unplanted: failure_total {report.get("failure_total")} {report.get("error") or ""}',
+              file=sys.stderr, flush=True)
+    for plant in only:
+        table[plant] = {}
+        for rule in PLANTS[plant][2]:
+            report, seconds = run(rule, plant)
+            if rule == 'speed':
+                table[plant][rule] = {'caught': bool(report.get('caught_on_every_class_with_members')), 'unit_like': True,
+                                      'seconds': seconds, 'error': report.get('error'), 'demonstration': report.get('demonstration')}
+            else:
+                unit = (plant, rule) in UNIT_LIKE
+                passes = plain[rule]['error'] is None and plain[rule]['failure_total'] == 0
+                items = (report.get('failure_total') or 0) if report.get('error') is None else 0
+                table[plant][rule] = {'caught': passes and items >= (1 if unit else MIN_ITEMS), 'unit_like': unit,
+                                      'passes_unplanted': passes, 'failing_items': items, 'seconds': seconds,
+                                      'error': report.get('error'), 'failures': report.get('failures')}
+            print(f'defects: {plant} under {rule}: caught {table[plant][rule]["caught"]} '
+                  f'({table[plant][rule].get("failing_items")})', file=sys.stderr, flush=True)
+        if not all(table[plant][r]['caught'] for r in PLANTS[plant][2]):
+            missed.append([plant, [r for r in PLANTS[plant][2] if not table[plant][r]['caught']]])
+    report = {'label': label, 'cohorts': [str(n) for n in names], 'min_items': MIN_ITEMS,
+              'unit_like': sorted([list(x) for x in UNIT_LIKE]),
+              'plants': {p: {'what': PLANTS[p][0], 'rules': list(PLANTS[p][1]), 'must_catch': list(PLANTS[p][2])} for p in only},
+              'pairs': sum(len(PLANTS[p][2]) for p in only), 'unplanted': plain, 'table': table, 'missed': missed,
+              'failure_total': len(missed)}
+    return finish(args, 'defects', report, started)
+
+
+# --- the floors table (6.3) --------------------------------------------------------------------------------------------------------
+
+FLOOR_RULES = {'reference': S1_FLOORS, 'served': S2_FLOORS, 'coverage': S3_FLOORS, 'worlds': S4_FLOORS, 'metamorphic': S5_FLOORS,
+               'unresolved': U1_FLOORS}
+
+
+def floors(args):
+    """For each development report in `--reports` (`<rule>.json`), each floor's development count, the count at the ruled size
+    (x `--scale`, per rule) and its bar; the census's empty cells."""
+    started = time.perf_counter()
+    root = Path(args.reports)
+    scale = json.loads(args.scale) if args.scale else {}
+    table, short = {}, []
+    for rule, bars in FLOOR_RULES.items():
+        path = root / f'{rule}.json'
+        if not path.is_file():
+            table[rule] = {'report': None}
+            short.append(f'{rule}: no development report')
+            continue
+        rep = json.loads(path.read_text())
+        got = {k: (v.get('got') if isinstance(v, dict) else v) for k, v in (rep.get('floors') or {}).items()}
+        k = scale.get(rule, 1)
+        rows = {f: {'development': got.get(f, 0), 'scaled': round(got.get(f, 0) * k), 'bar': bar,
+                    'reaches': round(got.get(f, 0) * k) >= bar} for f, bar in bars.items()}
+        table[rule] = {'report': str(path), 'scale': k, 'floors': rows}
+        short += [f'{rule}: {f}' for f, row in rows.items() if not row['reaches']]
+    census_rep = root / 'census.json'
+    if census_rep.is_file():
+        empty = json.loads(census_rep.read_text()).get('empty_cells') or []
+        table['census'] = {'empty_cells': empty}
+        short += [f'census: empty cell {c}' for c in empty]
+    report = {'reports': str(root), 'table': table, 'floors_short': short}
+    return finish(args, 'floors', report, started)
+
+
+# --- B2 (`regenerate`): W6's table (groups A, C-H, W, V), W6's own 7 by W6's tool, the frozen five ---------------------------------
+
+FROZEN_W17 = ('w6-speed', 'w6-defects', 'w6-census', 'w6-regeneration', 'w6-exclusions')     # 7.2
+STALE_UNION = tuple(Path.home().joinpath('ptm-local/w17/stale-union.txt').read_text().split()) \
+    if Path.home().joinpath('ptm-local/w17/stale-union.txt').is_file() else ()
+
+
+def _group_x():
+    """W6's 7 reruns (7.3) by W6's own tool with W6's ruled job's argv (`w6-job.sh`): W6's seeds and labels read from W6's tool."""
+    seeds = f'{w6.RULED_SEEDS[0]}-{w6.RULED_SEEDS[-1]}'
+    ext = f'{w6.RULED_EXTENSION[0]}-{w6.RULED_EXTENSION[-1]}'
+    coh, c30 = ['--cohorts', f'page,{seeds}', '--extension', ext], ['--cohorts', f'page,{seeds}']
+    T = 'tools/w6_measure.py'
+    argv = {'reference': ['reference', '--ruled', '--label', w6.RULED_LABEL], 'served': ['served', '--ruled', *coh],
+            'worlds': ['worlds', '--ruled', '--label', w6.RULED_LABEL],
+            'metamorphic': ['metamorphic', '--ruled', '--label', w6.RULED_LABEL, *coh],
+            'derived': ['derived', '--ruled', '--cohorts', f'page,{w6.RULED_SEEDS[0]}-{w6.RULED_EXTENSION[-1]}'],
+            'stress': ['stress', '--ruled', '--label', w6.STRESS_LABEL], 'unchanged': ['unchanged', '--ruled', *c30]}
+    return {f'w6-{k}': ('X', w4.PY, [T, *v, '--node', '{node}'], w6.REPORTS[k]) for k, v in argv.items()}
+
+
+GROUP_X = _group_x()
+GROUPS = 'ACDEGHWVX'
+
+
+def _expected_exit():
+    """W6's, plus w6-reference at 1 (7.4: `met: false`, case 1230; the rerun must equal its figures at exit 1)."""
+    return {**w6._expected_exit(), 'w6-reference': 1}
+
+
+def _frozen():
+    return tuple(dict.fromkeys((*w6._frozen(), *(w6.REPORTS[n.split('-', 1)[1]] if n.split('-', 1)[1] in w6.REPORTS
+                                                 else f'verification/{n}-report.json' for n in FROZEN_W17))))
+
+
+def _w17_volatile():
+    """W6's VOLATILE, plus T17's four for W6's 7 reruns, and d61-census's `/failure_total` (7.4: the scope cause)."""
+    out = {name: list(paths) for name, paths in w6.W6_VOLATILE.items()}
+    for name in GROUP_X:
+        for key, why in (('/artifacts', 'the artifact digests move with W17\'s changed files'), ('/seconds', 'wall time'),
+                         ('/profile', 'the tool\'s profile string'), ('/result_sha256', 'the binding digest over the above')):
+            out.setdefault(name, []).append((key, why))
+    out.setdefault('w6-unchanged', []).append(('/base', 'the merge base the run was made against and its worktree path'))
+    out.setdefault('d61-census', []).append(('/failure_total', '7.4: the scope rule\'s count moves with W17\'s changed files'))
+    return out
+
+
+W17_VOLATILE = _w17_volatile()
+
+
+def classify(name, path):
+    for pattern, reason in W17_VOLATILE.get(name, ()):
+        if w4.matches(pattern, path):
+            return 'volatile', reason
+    return w6.classify(name, path)
+
+
+def regeneration_equal(old, new, name):
+    if name not in GROUP_X:
+        return w6.w6_regeneration_equal(old, new, name)
+    diff = [p for p in w4.leaves(old, new) if classify(name, p)[0] == 'not in the table']
+    return not diff, diff, {}
+
+
+def reruns(groups):
+    out = w6.reruns([g for g in groups if g != 'X'])
+    if 'X' in groups:
+        out.update(GROUP_X)
+    return out
+
+
+def regenerate(args):
+    """B2: each report of the groups asked regenerated by its own tool into its own path and compared with the merge base's copy
+    under W17's VOLATILE, with the expected exit codes; group B's `ruled_w17` record folded in under `/d61_reports`; the frozen
+    reports checked unchanged. Under the bench lock; the coordinator's rerun only (--ruled)."""
+    import d61_measure as d61
+    started = time.perf_counter()
+    if not args.ruled:
+        raise SystemExit('regenerate writes the reports under verification/: pass --ruled (the coordinator\'s rerun only)')
+    groups = [g.strip() for g in args.group.split(',')]
+    if not set(groups) <= set(GROUPS):
+        raise SystemExit(f'regenerate: unknown group in {args.group} ({", ".join(GROUPS)})')
+    base, why = d61.merge_base()
+    if base is None:
+        raise SystemExit(f'regenerate: {why}')
+    node = node_of(args)
+    if 'G' in groups:
+        if not args.mimic_input:
+            raise SystemExit('regenerate: group G needs --mimic-input (the local copy\'s icu/ folder of the pinned open-access demo)')
+        mimic = Path(args.mimic_input).resolve()
+        if mimic.is_relative_to((ROOT / 'data/local-mimic').resolve()):
+            raise SystemExit('regenerate: never data/local-mimic/')
+        problems = w4.pin_problems(args.mimic_input)
+        if problems:
+            raise SystemExit(f'regenerate: the demo copy does not match the pin: {problems}')
+    expected = _expected_exit()
+    out = {}
+    with tempfile.TemporaryDirectory(prefix='w17-regenerate-') as tmp:
+        for name, (group, tool, argv, path) in reruns(groups).items():
+            if args.only and name not in args.only.split(','):
+                continue
+            old = w4.committed_of(base, path)
+            target = ROOT / path
+            saved = Path(tmp) / f'{name}.saved.json'
+            if target.exists():
+                saved.write_bytes(target.read_bytes())
+            fields = {'path': str(target), 'work': str(Path(tmp) / f'work-{name}'), 'mimic': str(args.mimic_input or ''),
+                      'lexicons': str(Path.home() / 'ptm-local/lexicons'), 'saved': str(saved)}
+            code_, seconds = w4.run_command(tool, argv, {}, ROOT, node, fields)
+            written = target.is_file()
+            new = json.loads(target.read_text(encoding='utf-8')) if written else None
+            if not written and saved.exists():
+                target.write_bytes(saved.read_bytes())
+            equal, diff, memory = (False, ['no report'], {}) if old is None or new is None else regeneration_equal(old, new, name)
+            row = {'group': group, 'exit_code': code_, 'expected_exit_code': expected.get(name, 0), 'report_written': written,
+                   'results_equal': equal, 'differences': diff[:50], 'difference_count': len(diff), 'seconds': seconds}
+            if memory:
+                row['memory_reported'] = memory
+            if name == 'e3a-linker' and written and saved.exists():
+                same, _ = w4.run_command(w4.E3A_SAME[0], w4.E3A_SAME[1:], {}, ROOT, node, fields)
+                row['e3a_same_exit_code'] = same
+                equal = equal and same == 0
+            row['met'] = code_ == row['expected_exit_code'] and written and equal
+            out[name] = row
+            print(f'{name}: exit {code_}, written {written}, equal {equal}', file=sys.stderr, flush=True)
+    frozen = {}
+    for path in _frozen():
+        then = w4.committed_of(base, path)
+        frozen[path] = then is not None and (ROOT / path).is_file() and json.loads((ROOT / path).read_text(encoding='utf-8')) == then
+    report = {'base': base, 'groups': groups, 'reports': out, 'frozen_unchanged': frozen, 'expected_exit': expected,
+              'volatile': {name: [list(x) for x in paths] for name, paths in W17_VOLATILE.items()}}
+    failures = sum(1 for v in out.values() if not v['met']) + sum(1 for ok in frozen.values() if not ok)
+    if args.d61_record:
+        record = json.loads(Path(args.d61_record).read_text())
+        report['d61_reports'] = record
+        failures += 1 if record.get('failure_total') or record.get('ruled_exit_code') else 0
+    report['failure_total'] = failures
+    return finish(args, 'regeneration', report, started)
+
+
 # --- command line ------------------------------------------------------------------------------------------------------------------
 
-COMMANDS = {'craft': craft, 'fixture': fixture, 'served': served, 'reference': reference, 'worlds': worlds, 'coverage': coverage, 'metamorphic': metamorphic}
+COMMANDS = {'craft': craft, 'fixture': fixture, 'served': served, 'reference': reference, 'worlds': worlds, 'coverage': coverage, 'metamorphic': metamorphic, 'unresolved': unresolved, 'speed': speed, 'scope': scope, 'defects': defects, 'floors': floors, 'regenerate': regenerate}
 
 
 def exit_code(report):
@@ -2158,13 +2809,30 @@ def parser():
         c.add_argument('--plant', choices=sorted(PLANTS))
         c.add_argument('--any-rule', dest='any_rule', action='store_true')
         return c
-    for name in ('served', 'coverage'):
+    for name in ('served', 'coverage', 'unresolved'):
         c = common(sub.add_parser(name))
         c.add_argument('--cohorts', default=DEV_COHORTS)
     c = common(sub.add_parser('metamorphic'))
     c.add_argument('--cohorts', default=DEV_COHORTS)
     c.add_argument('--parts', default='i,ii,iii,iv')
     c.add_argument('--base', help='a checkout of the merge base (default: `git merge-base HEAD origin/main`, checked out)')
+    c = common(sub.add_parser('speed'))
+    c.add_argument('--repeats', type=int, default=3)
+    c.add_argument('--base')
+    c = common(sub.add_parser('scope'))
+    c = common(sub.add_parser('defects'))
+    c.add_argument('--cohorts', default=DEV_COHORTS + ',crafted')
+    c.add_argument('--label')
+    c.add_argument('--only')
+    c.add_argument('--base')
+    c = common(sub.add_parser('floors'))
+    c.add_argument('--reports', required=True)
+    c.add_argument('--scale', help='JSON {rule: factor}')
+    c = common(sub.add_parser('regenerate'))
+    c.add_argument('--group', required=True)
+    c.add_argument('--only')
+    c.add_argument('--mimic-input', dest='mimic_input')
+    c.add_argument('--d61-record', dest='d61_record')
     for name in ('reference', 'worlds'):
         c = common(sub.add_parser(name))
         c.add_argument('--label', default=DEV_LABEL)
@@ -2174,6 +2842,9 @@ def parser():
 
 
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] in ('_speed', '_l3'):       # the speed children
+        return {'_speed': _speed, '_l3': _l3}[argv[0]](*argv[1:3]) or 0
     args = parser().parse_args(argv)
     return exit_code(COMMANDS[args.command](args))
 
