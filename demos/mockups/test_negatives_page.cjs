@@ -20,8 +20,10 @@
    - order-uncertain: the store leaves a first or last undecided when the order is uncertain (D30), and two negatives of one
      step on one day (two letters on a day, or "no developmental concerns" beside "no regression") leave the page's pick open;
    - the positive steps' own causes: the same request without the negative step already differs (positive-steps), or the
-     positive steps' events, or an absence's records of X, differ between page and store and move them against the
-     negative step (letter-mentions, record-reconciliation, medication-records: test_store_parity.cjs's names and rules).
+     answers' bound events explain it: a positive step's event that one side binds and the other does not hold at that
+     time, or a record of X only one side holds inside an absence's period (letter-mentions, record-reconciliation,
+     medication-records: test_store_parity.cjs's names); never an unrelated candidate difference (w17-reviewer).
+     W17_DETAILS=FILE writes each such cell with both sides' bound events.
    Each bound negative record's description (id, concept, time, classification, method, report) is the page's own item.
    Anything else is UNEXPLAINED and fails. The partial template compares the store's per-step count of each negative step with
    the page's own (patients with a negative item of the step in the period).
@@ -129,7 +131,7 @@ function parity(label, cohortPath, concepts) {
   const store = JSON.parse(runPy([path.join(here, 'negatives_parity.py'), 'match', cohortPath], JSON.stringify({requests: specs})));
   assert.ok(store['#status'].negatives_id, `${label}: the store holds a sidecar`);
   const engineOf = Object.fromEntries(bodies.map((b, k) => [b.name, engine[k]]));
-  const tally = {cases: cases.length, refusedBoth: 0, answered: 0, patients: 0, equal: 0, causes: {}, unexplained: [], browserDiffs: [], partialSteps: 0, matched: 0, described: 0, descriptionDiffs: []};
+  const tally = {cases: cases.length, refusedBoth: 0, answered: 0, patients: 0, equal: 0, causes: {}, unexplained: [], browserDiffs: [], partialSteps: 0, matched: 0, described: 0, descriptionDiffs: [], details: []};
   for (const c of cases) {
     if (c.code) {
       // refused by the translator: the page names it too, or answers itself (the three-places rule)
@@ -165,6 +167,9 @@ function parity(label, cohortPath, concepts) {
       const why = causes(ctx, c, r, s, minus && minus[r.pid], minusPage && minusPage[r.pid], store[c.name + '#candidates'] || {});
       for (const w of why) tally.causes[w] = (tally.causes[w] || 0) + 1;
       if (why.includes('UNEXPLAINED')) tally.unexplained.push(`${c.name} ${r.pid}: page ${a}, store ${b} (${s.reason || ''})`);
+      if (why.some(w => ['letter-mentions', 'record-reconciliation', 'medication-records'].includes(w)))
+        tally.details.push({cell: c.name, patient: r.pid, causes: why, page: a, pageBound: boundText(ctx, c, r.pid), store: b, reason: s.reason || null,
+                            storeBound: Object.fromEntries(Object.entries(storeBinding(s)).map(([k, v]) => [k, `${v.id} ${JSON.stringify(v.start)}`]))});
     });
     if (c.partial) {
       // the store's count of patients with the negative step (its own conditions, in the period) against the page's own
@@ -209,6 +214,34 @@ function pageEvents(ctx, c, pid) {
     return out; })()`, {__c: c, __pid: pid});
 }
 
+// The page's own bound events (its search, which equals its engine path: part B checks it) for one patient, as page events,
+// with the absences' ends; `at(id, point)` gives an end's [lo, hi] in minutes (an anchor: the window's edge).
+function pageBound(ctx, c, pid) {
+  const got = inPage(ctx, `(() => { state.freeText = __c.freeText; const def = {...__c.def, window: OWN}, view = evidenceFor(__pid);
+    const win = windowFor(view, {freeText: state.freeText, knownByIndex: false, window: def.window});
+    const r = matchPatient(__pid, def, analyse(def)), bind = {};
+    const ev = x => ({t: [toGrid(x.e), toGrid(x.l), toGrid(x.point ? x.e : x.fe), toGrid(x.point ? x.l : x.fl)],
+      mention: !!(x.item && x.item.recs && !x.item.recs.length), negative: !!(x.item && x.item.negative), medicine: !!(x.item && x.item.kind === 'medication')});
+    if (r.best) for (const [id, x] of r.best.bind) bind[id] = ev(x);
+    return {bind, win: win.reason ? null : [toGrid(win.start), toGrid(win.end)], positive: def.nodes.filter(n => !isNegative(n)).map(n => n.id),
+      absences: absenceEdges(def).map(({e, k}) => ({k, from: {id: e.from, point: e.fromPoint}, to: {id: e.to, point: e.toPoint}}))}; })()`, {__c: c, __pid: pid});
+  got.at = (id, point) => id === 'START' ? got.win && [got.win[0], got.win[0]] : id === 'END' ? got.win && [got.win[1], got.win[1]]
+    : got.bind[id] ? (point === 'end' ? got.bind[id].t.slice(2) : got.bind[id].t.slice(0, 2)) : null;
+  return got;
+}
+// The page's bound events in words, for the details of a named difference.
+const boundText = (ctx, c, pid) => inPage(ctx, `(() => { state.freeText = __c.freeText; const def = {...__c.def, window: OWN};
+  const r = matchPatient(__pid, def, analyse(def)); return r.best ? Object.fromEntries([...r.best.bind].map(([id, x]) =>
+  [id, (x.item ? x.item.id : '') + ' [' + toGrid(x.e) + ',' + toGrid(x.l) + '] ' + x.what])) : null; })()`, {__c: c, __pid: pid});
+// The store's binding (or the match it reports beside an undecided or relaxed status), and an end's [lo, hi] from it.
+const storeBinding = s => s.binding || (s.relaxed_match || {}).binding || (s.unverified_match || {}).binding || {};
+function storeAt(sbind, page, id, point) {
+  if (id === 'START' || id === 'END') return page.at(id, point);
+  const b = sbind[id];
+  if (!b) return null;
+  return point === 'end' && b.end ? [b.end[0], b.end[1] === null ? Infinity : b.end[1]] : b.start;
+}
+
 function describe(ctx, pid, id) {
   return inPage(ctx, `(() => { const x = evidenceFor(__pid).negatives.find(x => x.id === __id); if (!x) return null;
     return {id: x.id, concept: x.concept, start: [toGrid(x.e), toGrid(x.l)], classification: x.classification || null, method: x.method || null,
@@ -238,18 +271,36 @@ function causes(ctx, c, r, s, minusStore, minusPage, storeCands) {
   if (sameDay) return ['order-uncertain'];
   // the positive steps' own difference: the request without N already differs on this patient
   if (minusStore && minusPage && storeKey(minusStore) !== minusPage) return ['positive-steps'];
-  // or the positive steps' events (and an absence's records of X) differ, as test_store_parity.cjs names them: a letter's
-  // mention timed from birth to the letter against the page's merged or worded time (letter-mentions), or the store's every
-  // record against the page's one happening (record-reconciliation; medication-records for a medicine), which moves them
-  // against the negative step
+  // or a bound event explains it (w17-reviewer's should-fix: a cause is named from the events the answers bind, never from an
+  // unrelated difference in the candidates): a positive step's event bound by the store that the page does not hold at that
+  // time, or bound by the page that the store does not hold (a letter's mention: letter-mentions; a medicine's record:
+  // medication-records; any other record: record-reconciliation, test_store_parity.cjs's names); or, for an absence, a
+  // record of X that only one side holds, inside the period either side's binding places. Anything else is unexplained.
   const mine = pageEvents(ctx, c, r.pid), theirs = storeCands[r.pid] || {}, out = new Set();
-  for (const [key, list] of Object.entries(mine)) {
-    const sig = x => JSON.stringify(x.t), a = list.map(sig), b = (theirs[key] || []).map(storeT).map(sig);
-    const onlyStore = (theirs[key] || []).filter(e => !a.includes(sig(storeT(e)))), onlyPage = list.filter(x => !b.includes(sig(x)));
-    // a negative item among a positive step's events, or an absence's records of X, is no declared difference
-    if (onlyPage.some(x => x.negative)) return ['UNEXPLAINED'];
-    if (onlyStore.some(e => e[5] === 'mention') || onlyPage.some(x => x.mention)) out.add('letter-mentions');
-    if (onlyStore.some(e => e[5] !== 'mention') || onlyPage.some(x => !x.mention)) out.add(/valproate/.test(key) || onlyStore.some(e => /medication|dispensing/.test(e[5])) ? 'medication-records' : 'record-reconciliation');
+  const sig = x => JSON.stringify(x.t);
+  if (Object.values(mine).some(list => list.some(x => x.negative))) return ['UNEXPLAINED'];  // a negative item read as X
+  const page = pageBound(ctx, c, r.pid), sbind = storeBinding(s);
+  const storeKind = k => k === 'mention' ? 'letter-mentions' : /medication|dispensing|exposure/.test(k) ? 'medication-records' : 'record-reconciliation';
+  const pageKind = x => x.mention ? 'letter-mentions' : x.medicine ? 'medication-records' : 'record-reconciliation';
+  for (const id of page.positive) {
+    const key = 'step:' + id, held = (mine[key] || []).map(sig), rows = theirs[key] || [];
+    const b = sbind[id];
+    if (b) {
+      const row = rows.find(e => e[4] === b.id);
+      if (!held.includes(sig(row ? storeT(row) : {t: [b.start[0], b.start[1], b.start[0], b.start[1]]}))) out.add(storeKind(row ? row[5] : b.kind));
+    }
+    const x = page.bind[id];
+    if (x && !rows.map(e => sig(storeT(e))).includes(sig(x))) out.add(pageKind(x));
+  }
+  for (const {k, from, to} of page.absences) {
+    const key = 'absent:edge:' + k, list = mine[key] || [], rows = theirs[key] || [];
+    const a = list.map(sig), b = rows.map(e => sig(storeT(e)));
+    const ends = (id, point) => [page.at(id, point), storeAt(sbind, page, id, point)].filter(Boolean);
+    const lo = Math.min(...ends(from.id, from.point).map(t => t[0])), hi = Math.max(...ends(to.id, to.point).map(t => t[1]));
+    if (!Number.isFinite(lo) || !Number.isFinite(hi)) continue;
+    const inside = t => t[1] > lo && t[0] < hi;
+    for (const e of rows) if (!a.includes(sig(storeT(e))) && inside(storeT(e).t)) out.add(storeKind(e[5]));
+    for (const x of list) if (!b.includes(sig(x)) && inside(x.t)) out.add(pageKind(x));
   }
   if (out.size) return [...out].sort();
   return ['UNEXPLAINED'];
@@ -264,7 +315,7 @@ function causes(ctx, c, r, s, minusStore, minusPage, storeCands) {
    `pageMinus`); storeCands the store's `<name>#candidates` (negatives_parity.py, keys from `wantedOf`). Returns the sorted
    cause names, or ['UNEXPLAINED']. `pageEvents(ctx, c, pid)` is the page side of the candidate comparison. */
 module.exports = {load, inPage, neg, TEMPLATES, PREDICTED, EVENT_WINDOW, COVERAGE, EXCLUSION, STATUS, pageKey, storeKey, storeT,
-                  wantedOf, pageEvents, describe, withoutN, pageMinus, causes, parity};
+                  wantedOf, pageEvents, pageBound, storeBinding, describe, withoutN, pageMinus, causes, parity};
 
 
 function main() {
@@ -574,6 +625,8 @@ function main() {
     });
     console.log(`  ${label}: ${t.patients} patient results, ${t.equal} equal, ${t.matched} matched by the store; causes ${JSON.stringify(t.causes)}; `
                 + `${t.partialSteps} partial step counts compared`);
+    // the named record-level differences, cell by cell (w17-reviewer), with W17_DETAILS=FILE
+    if (process.env.W17_DETAILS) fs.appendFileSync(process.env.W17_DETAILS, t.details.map(x => JSON.stringify({cohort: label, ...x})).join('\n') + (t.details.length ? '\n' : ''));
   }
   fs.rmSync(scratch, {recursive: true, force: true});
   console.log(`${passed} checks passed in ${((Date.now() - started) / 1000).toFixed(1)} s`);
