@@ -346,7 +346,7 @@ def planted(name):
         elif name in ('negative_step_optional', 'negative_concept_falls_back_positive', 'search_budget_one', 'slow_negative_loader'):
             _plant_from_here(name, patch)
         elif name in PAGE_PLANTS:
-            pass                    # applied by the census through the page's own swaps (`page_swaps`)
+            pass                    # applied by the node processes' preload (`page_planted`), entered by the rule that runs it
         else:
             unbound(name, 'no seam')
         yield
@@ -692,6 +692,14 @@ def placements_fit(manifest):
                 # (K_LATE_ON_LAST_CONTACT: C007's last negation is the day before its last contact)
                 if not (lo < at < hi or (which == 'late' and lo < at == hi)):
                     bad.append([pid, concept, which, pl[f'{which}_interval'], pl[f'{which}_positive']])
+    # T27: S3's crafted window, [birth, the day before the first letters record] (ends inclusive), holds the ehr record at
+    # birth + 10 days, so ehr covers it while letters do not
+    for pid, e in manifest['patients'].items():
+        if 's3_window_end' not in e:
+            continue
+        ehr = e['inputs']['ehr_positive_early']['day']
+        if not day_of(e['birth']) <= day_of(ehr) <= day_of(e['s3_window_end']):
+            bad.append([pid, 's3 window', ehr, e['s3_window_end']])
     return bad
 
 
@@ -1093,7 +1101,8 @@ def evaluate(snap, negatives, pid, window, spec_query, conditions, pq, patient, 
 POSITIVE = 'seizure'                   # the plain positive step beside a negative one (a negative gene step beside a seizure, T3)
 MEDICINE = 'valproate'                 # the census's medicine (no source documents it absent)
 EXTRA_CONCEPTS = ('febrile_seizure', MEDICINE)
-TEMPLATES = ('before', 'after', 'bracket', 'first', 'last', 'absence endpoint', 'partial', 'event window')
+TEMPLATES = ('before', 'after', 'bracket', 'first', 'last', 'absence endpoint', 'absence endpoint first', 'partial',
+             'event window')
 CODED = {'profile': 'execution-store-conditions-1.3', 'steps': {}, 'exclude_kinds': ['mention']}
 SETTINGS = {'stated findings': None, 'coded only': CODED}
 
@@ -1126,9 +1135,12 @@ def template_request(template, concept, windows, conditions):
         return request([n(), pos_step('P', concept)], [before('N', 'P')], windows, c)
     if template in ('first', 'last'):
         return request([n(template)], [], windows, c)
-    if template == 'absence endpoint':
-        x = POSITIVE if concept.startswith('gene:') else concept          # T24/T25: X is never a gene; the gene cells take seizure
-        return request([n(), a], [before('N', 'A'), {'id': 'x', 'kind': 'absent', 'from': 'N', 'to': 'A', 'concept': x}], windows, c)
+    if template in ('absence endpoint', 'absence endpoint first'):
+        # the page's template: N, then no X from N to the window's end; X is N's own concept, or seizure for a gene (T23-T25);
+        # with N `first`, later negatives of X lie inside the period (T28 (4))
+        x = POSITIVE if concept.startswith('gene:') else concept
+        occ = 'first' if template.endswith('first') else 'any'
+        return request([n(occ)], [{'id': 'x', 'kind': 'absent', 'from': 'N', 'to': 'END', 'concept': x}], windows, c)
     if template == 'partial':
         return request([n(), a], [before('N', 'A')], windows, c, partial=True)
     if template == 'event window':
@@ -1355,7 +1367,7 @@ def crafted_cases(cohort):
     out = []
     for concept in ('dev_regression', PARENT, 'hypomelanotic_macule', 'gene:' + BENIGN_GENE, 'gene:' + CHAIN_GENE,
                     'gene:' + OVERLAP_GENE, 'gene:' + LETTER_GENE):
-        for template in ('before', 'after', 'first', 'last', 'absence endpoint', 'partial'):
+        for template in ('before', 'after', 'first', 'last', 'absence endpoint', 'absence endpoint first', 'partial'):
             for setting, conditions in SETTINGS.items():
                 out.append({'name': f'crafted {template} / {concept} / {setting}', 'template': template, 'concept': concept,
                             'setting': setting, **template_request(template, concept, windows, conditions)})
@@ -1749,6 +1761,7 @@ def metamorphic(args):
     SP = code('patterns.store_partial')
     with planted(plant_of(args, 'metamorphic')), tempfile.TemporaryDirectory(prefix='w17-s5-') as tmp, \
             contextlib.ExitStack() as stack:
+        stack.enter_context(page_planted(plant_of(args, 'metamorphic'), tmp))      # V2's translator plant, if any
         if 'i' in parts:
             report['i'] = s5_unchanged([n for n in names if n != 'crafted'], node_of(args), Path(tmp) / 'i', stack,
                                        Path(args.base) if args.base else None, reduced=getattr(args, '_reduced', False))
@@ -1971,9 +1984,8 @@ def _l3(inp, out):
     store_negatives.build(cohort_json, store._store if hasattr(store, '_store') else store.store,
                           directory=Path(data['tmp']) / 'sidecar')
     build_s = time.perf_counter() - t0
-    scale = 1 if sys.platform.startswith('linux') else 1024        # ru_maxrss: KiB on Linux, bytes on macOS
-    parent_mib = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * scale / (1 << 20) if scale == 1024 else \
-        resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+    to_mib = (lambda v: v / 1024) if sys.platform.startswith('linux') else (lambda v: v / (1 << 20))   # ru_maxrss: KiB on Linux, bytes on macOS
+    parent_mib = to_mib(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
     matcher = match_worker.IsolatedMatcher(store, Path(data['tmp']) / 'workers', 30.0, memory_mib=server.HOSTED_STORE_WORKER_MAX_MIB)
     t0 = time.perf_counter()
     child = matcher._launch()
@@ -1983,8 +1995,7 @@ def _l3(inp, out):
     child.kill()
     matcher._active = None
     matcher.close()
-    ru = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
-    child_mib = ru / (1 << 20) if scale == 1024 else ru / 1024
+    child_mib = to_mib(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
     store.close()
     Path(out).write_text(json.dumps({'sidecar_build_s': round(build_s, 4), 'parent_peak_rss_mib': round(parent_mib, 1),
                                      'child_start_s': round(start_s, 4), 'child_peak_rss_mib': round(child_mib, 1),
@@ -2469,6 +2480,193 @@ def worlds(args):
     return finish(args, 'worlds', report, started)
 
 
+# --- C (`census`): the census through the page translator; the predicted refusals; page parity ------------------------------------
+
+CENSUS_PLANT_MARKER = 'W17_PLANT_MARKER'
+PAGE_PRELOAD = r"""
+// w17_measure: a planted page (C): the page's source rewritten as it is read (W6's method). Writes the marker once every swap
+// applied, so that a swap no longer matching is a crash of the plant (not caught), never a catch by an error.
+const fs = require('fs');
+const read = fs.readFileSync;
+const swaps = SWAPS;
+const done = new Set();
+fs.readFileSync = function (file, ...rest) {
+  const out = read.call(this, file, ...rest);
+  if (typeof file !== 'string' || typeof out !== 'string') return out;
+  let text = out;
+  swaps.forEach(([suffix, a, b], i) => {
+    if (!file.endsWith(suffix)) return;
+    if (!text.includes(a)) throw new Error('w17 page plant: ' + suffix + ' no longer holds ' + JSON.stringify(a));
+    text = text.split(a).join(b);
+    done.add(i);
+  });
+  if (done.size === swaps.length && process.env.W17_PLANT_MARKER) fs.writeFileSync(process.env.W17_PLANT_MARKER, String(done.size));
+  return text;
+};
+"""
+PAGE_SWAPS = {       # w8-planner's sites at feature/w17-page 9fdccf5 (plants.json): each `from` occurs once
+    'page_negative_as_positive': [('trajectory/app.js', '  if (isNegative(n)) return negativeCandidates(view, n);\n', '  if (false) return negativeCandidates(view, n);\n')],
+    'translator_drops_polarity': [('trajectory/store_request.js', "concept: alts.length >= 2 ? alts : n.concept, ...(storeNegative(n) ? {polarity: 'absent'} : {}), occurrence", 'concept: alts.length >= 2 ? alts : n.concept, occurrence')],
+    'page_gene_nrv_only': [('shared/core.js', '      if (!GENE_NEGATIVE.includes(c)) break;\n', "      if (c !== 'no relevant variant') break;\n")],
+    'page_event_window_answers': [('trajectory/app.js', '  if (def.nodes.some(isNegative) && eventPlaced(def.window))\n', '  if (false && def.nodes.some(isNegative) && eventPlaced(def.window))\n')],
+    'page_negative_counted_as_x': [('trajectory/app.js', '  if (isNegative(n)) return negativeCandidates(view, n);\n', "  if (isNegative(n)) return negativeCandidates(view, n);\n  if (n.id === '@absence') return [...candidates(view, {...n, id: '@x'}, relax, win), ...negativeCandidates(view, n)].sort((a, b) => a.e - b.e);\n")],
+    'translator_writes_present': [('trajectory/store_request.js', "...(storeNegative(n) ? {polarity: 'absent'} : {}), occurrence", "polarity: storeNegative(n) ? 'absent' : 'present', occurrence")],
+}
+
+
+@contextlib.contextmanager
+def page_planted(name, tmp):
+    """Every node process started inside the block reads the planted page (NODE_OPTIONS --require), so the census, the S5 (i)
+    censuses and the parity run all see it. Yields the marker path (written once every swap applied)."""
+    if name not in PAGE_PLANTS:
+        yield None
+        return
+    if not PAGE_SWAPS.get(name):
+        unbound(name, 'its page swaps are not written yet (w8\'s sites)')
+    preload = Path(tmp) / f'{name}.cjs'
+    preload.write_text(PAGE_PRELOAD.replace('SWAPS', json.dumps(PAGE_SWAPS[name])))
+    marker = Path(tmp) / f'{name}.applied'
+    held = {k: os.environ.get(k) for k in ('NODE_OPTIONS', CENSUS_PLANT_MARKER)}
+    os.environ['NODE_OPTIONS'] = f'{held["NODE_OPTIONS"] or ""} --require {preload}'.strip()
+    os.environ[CENSUS_PLANT_MARKER] = str(marker)
+    try:
+        yield marker
+    finally:
+        for k, v in held.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+
+def census_requests(path, node, which='census', label=None):
+    """`w17_requests.cjs` on one cohort: `census` (the cases as the page translates them, or its refusals, with the predicted code)
+    or `parity` (the exported page/store parity, each difference classified by the exported `causes`)."""
+    argv = [node, str(ROOT / 'demos/mockups/w17_requests.cjs'), '--cohort', str(path), '--set', which]
+    if label:
+        argv += ['--label', label]
+    out = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True,
+                         env={**os.environ, 'PYTHON': os.environ.get('PYTHON') or sys.executable})
+    if out.returncode:
+        raise SystemExit(f'w17_requests.cjs --set {which} failed: {out.stderr[-600:]}')
+    return json.loads(out.stdout)
+
+
+def predicted_w17(spec):
+    """The refusal a census request should get, read from the request alone, in the engine's refusal order (T18): an index window
+    with a negative step (INDEX_WINDOW_NEGATIVE_UNSUPPORTED, the store's check before the engine's); a negative step beside a
+    conditioned step (a gene step, a count, an Nth, a value: NEGATIVE_WITH_STEP_CONDITIONS_UNSUPPORTED); else answered."""
+    q, conditions = spec['query'], spec.get('conditions') or {}
+    if not has_negative(q):
+        return None
+    if spec.get('index') is not None:
+        return 'INDEX_WINDOW_NEGATIVE_UNSUPPORTED'
+    neg = negative_ids(q)
+    for s in q['steps']:
+        if s['id'] in neg:
+            continue
+        concept = s['concept'] if isinstance(s['concept'], str) else ''
+        if concept.startswith('gene:') or s['id'] in (conditions.get('steps') or {}) or \
+                s.get('occurrence') not in (None, 'any', 'first', 'last'):
+            return 'NEGATIVE_WITH_STEP_CONDITIONS_UNSUPPORTED'
+    return None
+
+
+def census_cell(case):
+    """A census cell: the template, the concept's class (a negated concept, a gene, febrile_seizure, the medicine), the setting."""
+    c = case['concept']
+    return (case['template'], c if c in EXTRA_CONCEPTS else 'a gene' if c.startswith('gene:') else 'a negated concept',
+            case['setting'])
+
+
+def census_cohort(cohort, node, tally, cells, fails, examples):
+    """C on one cohort: each translated case answered, or refused with exactly its predicted code (by the translator, the page's
+    own refusal; or by the server); the tool's own prediction equal to the page's; the page/store parity, failing only on
+    UNEXPLAINED (and on the page's own checks)."""
+    got = census_requests(cohort.path, node)
+    for case in got['cases']:
+        cell = census_cell(case)
+        cells.setdefault(cell, 0)
+        want = case.get('predicted')
+        if case.get('refused'):
+            tally['refused by the translator'] += 1
+            if case['refused'] == want:
+                cells[cell] += 1
+            else:
+                fails['C: a translator refusal other than predicted'] += 1
+                if len(examples) < 30:
+                    examples.append([cohort.name, case['name'], 'translator', case['refused'], 'predicted', want])
+            continue
+        spec = {k: case[k] for k in ('query', 'conditions', 'windows', 'index', 'partial') if case.get(k) is not None}
+        mine = predicted_w17(spec)
+        if mine != want:
+            fails['C: the page\'s prediction differs from the tool\'s'] += 1
+            if len(examples) < 30:
+                examples.append([cohort.name, case['name'], 'page', want, 'tool', mine])
+        answer, code_ = w5.served_safely(cohort, copy.deepcopy(spec), fails, examples, case['name'])
+        if answer is None:
+            tally['refused by the server'] += 1
+            if code_ == want:
+                cells[cell] += 1
+            else:
+                fails['C: refused other than predicted'] += 1
+                if len(examples) < 30:
+                    examples.append([cohort.name, case['name'], 'served', code_, 'predicted', want])
+            continue
+        tally['answered'] += 1
+        if want is not None:
+            fails['C: answered where a refusal was predicted'] += 1
+            if len(examples) < 30:
+                examples.append([cohort.name, case['name'], 'answered', 'predicted', want])
+            continue
+        cells[cell] += 1
+    parity = census_requests(cohort.path, node, 'parity', str(cohort.name))
+    for cause, n in (parity.get('causes') or {}).items():
+        tally[f'parity cause: {cause}'] += n
+    for k in ('answered', 'refusedBoth', 'patients', 'equal', 'matched', 'described'):
+        tally[f'parity {k}'] += parity.get(k) or 0
+    for item in parity.get('unexplained') or ():
+        fails['C: a page/store difference with no named cause (UNEXPLAINED)'] += 1
+        if len(examples) < 30:
+            examples.append([cohort.name, 'UNEXPLAINED', item])
+    for item in parity.get('descriptionDiffs') or ():
+        fails['C: a bound negative described otherwise than the page\'s own item'] += 1
+        if len(examples) < 30:
+            examples.append([cohort.name, 'description', item])
+    for what, detail in parity.get('failures') or ():
+        fails[f'C: {what}'] += 1
+        if len(examples) < 30:
+            examples.append([cohort.name, what, detail])
+
+
+def census(args):
+    started = time.perf_counter()
+    names = check_cohorts(cohorts_of(args.cohorts), args.ruled)
+    node = node_of(args)
+    plant = plant_of(args, 'census')
+    tally, cells, fails, examples = Counter(), {}, Counter(), []
+    SP = code('patterns.store_partial')
+    held = SP.DEADLINE_S
+    SP.DEADLINE_S = 10 ** 6            # T25: the census runner lifts the hosted deadline, as the unit test does
+    try:
+        with tempfile.TemporaryDirectory(prefix='w17-census-') as tmp, page_planted(plant, tmp) as marker:
+            for name in names:
+                cohort = open_cohort(name, tmp)
+                try:
+                    census_cohort(cohort, node, tally, cells, fails, examples)
+                finally:
+                    cohort.close()
+            if marker is not None and not marker.is_file():
+                raise SystemExit(f'{plant}: the preload never applied its swaps: not a planted run')
+    finally:
+        SP.DEADLINE_S = held
+    empty = sorted(' | '.join(c) for c, n in cells.items() if n < 1)
+    report = {'cohorts': [str(n) for n in names], 'tally': dict(sorted(tally.items())),
+              'cells': {' | '.join(c): n for c, n in sorted(cells.items())}, 'empty_cells': empty, 'floors_short': empty,
+              'failures': dict(fails), 'failure_total': sum(fails.values()), 'examples': examples[:30]}
+    return finish(args, 'census', report, started)
+
+
 # --- G (`scope`): changed files within 4.5's list; section 5's untouched -------------------------------------------------------
 
 ALLOWED_W17 = (
@@ -2783,7 +2981,7 @@ def regenerate(args):
 
 # --- command line ------------------------------------------------------------------------------------------------------------------
 
-COMMANDS = {'craft': craft, 'fixture': fixture, 'served': served, 'reference': reference, 'worlds': worlds, 'coverage': coverage, 'metamorphic': metamorphic, 'unresolved': unresolved, 'speed': speed, 'scope': scope, 'defects': defects, 'floors': floors, 'regenerate': regenerate}
+COMMANDS = {'craft': craft, 'fixture': fixture, 'served': served, 'reference': reference, 'worlds': worlds, 'coverage': coverage, 'metamorphic': metamorphic, 'unresolved': unresolved, 'speed': speed, 'scope': scope, 'defects': defects, 'floors': floors, 'regenerate': regenerate, 'census': census}
 
 
 def exit_code(report):
@@ -2809,7 +3007,7 @@ def parser():
         c.add_argument('--plant', choices=sorted(PLANTS))
         c.add_argument('--any-rule', dest='any_rule', action='store_true')
         return c
-    for name in ('served', 'coverage', 'unresolved'):
+    for name in ('served', 'coverage', 'unresolved', 'census'):
         c = common(sub.add_parser(name))
         c.add_argument('--cohorts', default=DEV_COHORTS)
     c = common(sub.add_parser('metamorphic'))
