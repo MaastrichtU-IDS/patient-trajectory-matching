@@ -1367,9 +1367,347 @@ def served(args):
     return finish(args, 'served', report, started)
 
 
+# --- S1 (`reference`) and S4 (`worlds`): the engine on the tool's own families ------------------------------------------------
+
+S1_FAMILIES = (('N', 0.25), ('B', 0.40), ('F', 0.55), ('M', 0.65), ('A', 0.75), ('R', 0.85), ('G', 1.0))
+S1_FLOORS = {'cases': 30_000, 'family N': 2000, 'family B': 2000, 'family F': 2000, 'family A': 2000}
+S4_FAMILIES = ('N', 'B', 'F', 'A')
+S4_FLOORS = {'cases': 5000}
+SMALL_SHARE = 0.15
+WORLDS_MAX = 200_000
+
+
+def case_rng(label, rule, k, extended=False):
+    """6 "Common": case k of rule R is drawn from `random.Random(f'{label}-{R}-{8501 + k % 30}-{k // 30}')` for a ruled label
+    (k % 60 over 8501-8560 when extended); a development label draws the same form over 0-29, never a ruled seed's number."""
+    n = 60 if extended else 30
+    base = RULED_SEEDS[0] if label in RULED_LABELS else 0
+    return random.Random(f'{label}-{rule}-{base + k % n}-{k // n}')
+
+
+def _nrec(eid, concepts, start):
+    return {'id': eid, 'concepts': list(concepts), 'start': list(start), 'polarity': ABSENT}
+
+
+def _prec(eid, concepts, start, end=None):
+    e = {'id': eid, 'concepts': list(concepts), 'start': list(start)}
+    if end is not None:
+        e['end'] = list(end)
+    return e
+
+
+def _span(rng, lo, hi, widths=(0, 0, 1, 4, 9)):
+    s = rng.randint(lo, hi)
+    return (s, s + rng.choice(widths))
+
+
+def _after(rng, rid, a, b):
+    lo = rng.choice([None, 0, 0, 1, 2, -3])
+    hi = rng.choice([None, None, 12, 30]) if lo is None or lo < 12 else None
+    r = {'id': rid, 'kind': 'after', 'from': a, 'to': b}
+    if lo is not None:
+        r['min'] = lo
+    if hi is not None:
+        r['max'] = hi
+    return r
+
+
+def _q(steps, relations, rng=None, scope='any', relaxations=(), budget=0):
+    return {'profile': code('patterns.trajectory_graph').PROFILE_ID, 'steps': steps, 'relations': list(relations),
+            'scope': scope, 'relaxations': list(relaxations), 'budget': budget, 'search_budget': 10 ** 7}
+
+
+def _p(events, window):
+    return {'patient_id': 'P1', 'window': {'start': window[0], 'end': window[1]}, 'events': events}
+
+
+def _mixed(rng, concepts, k, share=0.5):
+    out = []
+    for i in range(k):
+        c = rng.choice(concepts)
+        if rng.random() < share:
+            out.append(_nrec(f'n{i}', [c], _span(rng, 0, 85, (0, 0, 3, 8))))
+        else:
+            s = _span(rng, 0, 85)
+            end = None
+            if rng.random() < 0.25:
+                e0 = s[1] + rng.randint(0, 12)
+                end = [e0, rng.choice([e0, e0 + 6, None])]
+            out.append(_prec(f'p{i}', [c], s, end))
+    return out
+
+
+def s1_family_n(rng):
+    """N: a negative step with one or two positive steps (either side), mixed records of its concept and others."""
+    c = rng.choice('xy')
+    steps = [{'id': 'N', 'concept': c, 'polarity': ABSENT, 'occurrence': rng.choice(['any', 'any', 'first', 'last'])}]
+    rel = []
+    for i, sid in enumerate('AB'[:rng.choice([1, 1, 2])]):
+        steps.append({'id': sid, 'concept': rng.choice('xyz'), 'occurrence': rng.choice(['any', 'any', 'first', 'last'])})
+        rel.append(_after(rng, f'r{i}', *(('N', sid) if rng.random() < 0.5 else (sid, 'N'))))
+    return _q(steps, rel, scope=rng.choice(['any', 'any', 'within', 'from_start'])), \
+        _p(_mixed(rng, ['x', 'y', 'z'], rng.randint(3, 9)), (5, 80))
+
+
+def s1_family_b(rng):
+    """B: negative and positive records of one concept, in conflict both ways (absent then present, present then absent), with
+    the bracket request (N before P) or its reverse; N any/first/last, P any/first."""
+    ev = []
+    for i in range(rng.randint(1, 3)):
+        ev.append(_nrec(f'n{i}', ['x'], _span(rng, 5, 70, (0, 0, 2))))
+    for i in range(rng.randint(1, 3)):
+        s = _span(rng, 0, 80, (0, 2, 6, 12))
+        ev.append(_prec(f'p{i}', ['x'], s, [s[1] + 1, None] if rng.random() < 0.2 else None))
+    a, b = ('N', 'P') if rng.random() < 0.7 else ('P', 'N')
+    q = _q([{'id': 'N', 'concept': 'x', 'polarity': ABSENT, 'occurrence': rng.choice(['any', 'first', 'last'])},
+            {'id': 'P', 'concept': 'x', 'occurrence': rng.choice(['any', 'first'])}],
+           [{'id': 'r', 'kind': 'after', 'from': a, 'to': b, 'min': rng.choice([0, 1])}])
+    return q, _p(ev, (0, 85))
+
+
+def s1_family_f(rng):
+    """F: a `first` or `last` negative step over 2-5 overlapping negative records with day-range times (a letter's day), beside
+    a positive step on either side."""
+    which = rng.choice(['first', 'last'])
+    r0, ev = rng.randint(20, 55), []
+    for i in range(rng.randint(2, 5)):
+        lo = r0 + rng.randint(-6, 6)
+        ev.append(_nrec(f'n{i}', ['x'], (lo, lo + rng.choice([0, 2, 5, 10]))))
+    for i in range(rng.randint(1, 3)):
+        ev.append(_prec(f'y{i}', ['y'], _span(rng, 5, 80)))
+    a, b = ('N', 'A') if rng.random() < 0.5 else ('A', 'N')
+    q = _q([{'id': 'N', 'concept': 'x', 'polarity': ABSENT, 'occurrence': which}, {'id': 'A', 'concept': 'y'}],
+           [_after(rng, 'r', a, b)], scope=rng.choice(['any', 'within', 'from_start']))
+    return q, _p(ev, (10, 75))
+
+
+def s1_family_m(rng):
+    """M: records listing several concepts, mixed polarities; two or three steps of either polarity on either concept."""
+    ev = []
+    for i in range(rng.randint(3, 8)):
+        cs = rng.choice([['x'], ['y'], ['x', 'y'], ['y', 'x'], ['x', 'z']])
+        ev.append(_nrec(f'n{i}', cs, _span(rng, 0, 85)) if rng.random() < 0.5 else _prec(f'p{i}', cs, _span(rng, 0, 85)))
+    steps = [{'id': 'N', 'concept': rng.choice('xy'), 'polarity': ABSENT, 'occurrence': rng.choice(['any', 'first', 'last'])},
+             {'id': 'A', 'concept': rng.choice('xyz')}]
+    if rng.random() < 0.4:
+        steps.append({'id': 'M', 'concept': rng.choice('xy'), 'polarity': ABSENT})
+    ids = [s['id'] for s in steps]
+    rel = [_after(rng, f'r{i}', *rng.sample(ids, 2)) for i in range(len(steps) - 1)]
+    return _q(steps, rel), _p(ev, (0, 90))
+
+
+def s1_family_a(rng):
+    """A (T16): a negative step as an endpoint of a W6 absence; records of X near its ends and negative records of X inside the
+    period (a negative record is never a record of X)."""
+    x = rng.choice(['x', 'z'])
+    steps = [{'id': 'N', 'concept': 'x', 'polarity': ABSENT, 'occurrence': rng.choice(['any', 'any', 'first', 'last'])}]
+    ev = [_nrec(f'n{i}', ['x'], _span(rng, 15, 45, (0, 0, 2))) for i in range(rng.randint(1, 3))]
+    shape = rng.choice(['start', 'end', 'pair', 'pair'])
+    rel = []
+    if shape == 'pair':
+        steps.append({'id': 'A', 'concept': 'y'})
+        ev += [_prec(f'y{i}', ['y'], _span(rng, 40, 80)) for i in range(rng.randint(1, 2))]
+        a, b = ('N', 'A') if rng.random() < 0.7 else ('A', 'N')
+        rel += [{'id': 'r', 'kind': 'after', 'from': a, 'to': b, 'min': 0},
+                {'id': 'no', 'kind': 'absent', 'from': a, 'to': b, 'concept': x}]
+        inside = (46, 60)
+    elif shape == 'start':
+        rel.append({'id': 'no', 'kind': 'absent', 'from': 'START', 'to': 'N', 'concept': x})
+        inside = (5, 14)
+    else:
+        rel.append({'id': 'no', 'kind': 'absent', 'from': 'N', 'to': 'END', 'concept': x})
+        inside = (50, 75)
+    for i in range(rng.randint(1, 3)):                 # negative records of X inside the period
+        ev.append(_nrec(f'm{i}', [x], _span(rng, *inside, (0, 0, 1))))
+    for i in range(rng.randint(0, 2)):                 # records of X near the ends
+        ev.append(_prec(f'q{i}', [x], _span(rng, 0, 85, (0, 1, 3))))
+    return _q(steps, rel), _p(ev, (0, 85))
+
+
+def s1_family_r(rng):
+    """R (T24, T1): relation relaxations (`extend_max`, `extend_grace`) around N, `during` with N as the `to` side (N's start
+    inside a positive course; N as `from` would read its end), `widen_concept` on positive steps only."""
+    q, p = s1_family_n(rng)
+    relax = []
+    bounded = [r for r in q['relations'] if r['kind'] == 'after' and r.get('max') is not None]
+    if bounded:
+        r = bounded[0]
+        relax.append({'id': 'longer', 'kind': 'extend_max', 'cost': '0.25', 'relation': r['id'], 'max': r['max'] + 25})
+    positive = [s for s in q['steps'] if s.get('polarity') != ABSENT]
+    if rng.random() < 0.6:
+        host = positive[0]['id']
+        q['relations'].append({'id': 'in', 'kind': 'during', 'from': host, 'to': 'N', 'grace': rng.choice([0, 0, 2])})
+        relax.append({'id': 'grace', 'kind': 'extend_grace', 'cost': '0.5', 'relation': 'in', 'grace': 12})
+        for e in p['events']:
+            if e.get('polarity') is None and rng.random() < 0.5:
+                e0 = e['start'][1] + rng.randint(3, 25)
+                e['end'] = [e0, e0 + rng.choice([0, 4])]
+    if rng.random() < 0.4:
+        relax.append({'id': 'widen', 'kind': 'widen_concept', 'cost': '0.5', 'step': rng.choice(positive)['id'],
+                      'concept': 'w'})
+        for e in p['events']:
+            if e.get('polarity') is None and rng.random() < 0.5:
+                e['concepts'] = [*e['concepts'], 'w']
+    q['relaxations'] = relax
+    q['budget'] = rng.choice([1, 1, '0.5'])
+    return q, p
+
+
+def s1_family_g(rng):
+    """G: `random_case` unchanged, then one negative step after or before a random step, and 1-4 negative records."""
+    q, p = code('patterns.test_trajectory_graph').random_case(rng, rng.choice(('chain', 'tree', 'graph')), True)
+    c = rng.choice('xy')
+    other = rng.choice([s['id'] for s in q['steps']])
+    q['steps'].append({'id': 'N', 'concept': c, 'polarity': ABSENT, 'occurrence': rng.choice(['any', 'first', 'last'])})
+    q['relations'].append(_after(rng, 'rn', *(('N', other) if rng.random() < 0.5 else (other, 'N'))))
+    for i in range(rng.randint(1, 4)):
+        p['events'].append(_nrec(f'neg{i}', [rng.choice('xxy')], _span(rng, 0, 80, (0, 0, 3))))
+    return q, p
+
+
+S1_MAKERS = {'N': s1_family_n, 'B': s1_family_b, 'F': s1_family_f, 'M': s1_family_m, 'A': s1_family_a, 'R': s1_family_r,
+             'G': s1_family_g}
+
+
+def _small(rng, q):
+    if rng.random() < SMALL_SHARE:
+        q['search_budget'] = rng.choice([rng.randint(1, 5), rng.randint(5, 40), rng.randint(40, 200)])
+        return True
+    return False
+
+
+def s1_case(rng):
+    u = rng.random()
+    fam = next(f for f, top in S1_FAMILIES if u < top)
+    q, p = S1_MAKERS[fam](rng)
+    return fam, _small(rng, q), q, p
+
+
+def s1_failures(T, ref, q, p, engine, oracle, small):
+    """W6's S1 must-hold (`w6.s1_failures`), with the relaxed `small_exact_stopped` skip from the start (W6's case 1230): a
+    relaxed `possible`, `complete: false` at a small budget where the reference's relaxed match on the same set is exact."""
+    if small and engine['status'] == 'relaxed' and engine.get('certainty') == 'possible' and engine.get('complete') is False \
+            and oracle['status'] == 'relaxed' and (oracle.get('relaxations'), oracle.get('certainty')) == \
+            (engine.get('relaxations'), 'exact'):
+        return [], 'small_exact_stopped (relaxed)'
+    return w6.s1_failures(T, ref, q, p, engine, oracle, small)
+
+
+def reference_of(cases, label, quiet=True, extended=False):
+    """S1 (6): per case, the engine (inside `negatives_loaded`) against `trajectory_graph_reference.match`; the facade
+    (`api.match_events`, which loads negatives itself) against the reference's view on full-budget cases."""
+    T, ref, api, TG = code('patterns.test_trajectory_graph'), code('patterns.trajectory_graph_reference'), code('patterns.api'), \
+        code('patterns.trajectory_graph')
+    features, statuses, skipped, fails, facade = Counter(), Counter(), Counter(), [], []
+    for k in range(cases):
+        fam, small, q, p = s1_case(case_rng(label, 'S1', k, extended))
+        features[f'family {fam}'] += 1
+        features['small budget (reported)'] += small
+        try:
+            with TG.negatives_loaded():
+                engine = TG.match(q, p)
+        except ValueError as error:
+            fails.append({'case': k, 'family': fam, 'wrong': [f'a valid request refused: {w6.refusal_of(error)}'], 'query': q})
+            continue
+        oracle = ref.match(q, p)
+        try:
+            wrong, skip = s1_failures(T, ref, q, p, engine, oracle, small)
+        except Exception as error:      # noqa: BLE001 (a plant may break a binding's shape)
+            wrong, skip = [f'the check raised {type(error).__name__}: {error}'], None
+        if skip:
+            skipped[skip] += 1
+        else:
+            statuses[engine['status']] += 1
+            features['decided (reported)'] += 1
+            features['a negative step bound (reported)'] += engine['status'] in ('exact', 'possible') and \
+                'N' in (engine.get('binding') or {})
+        if wrong:
+            fails.append({'case': k, 'family': fam, 'wrong': wrong, 'query': q, 'patient': p} if len(fails) < 5
+                         else {'case': k, 'family': fam, 'wrong': wrong})
+        if not small and not skip:
+            got = api.match_events(q, [p])['results'][0]
+            if T.differential_view(got) != T.differential_view(oracle, reference=True):
+                facade.append(k)
+        if not quiet and (k + 1) % 5000 == 0:
+            print(f'reference: {k + 1} cases, {len(fails)} failing', file=sys.stderr, flush=True)
+    features['cases'] = cases
+    floors, short = w6.floors_of(features, S1_FLOORS)
+    return {'label': label, 'cases': cases, 'extended': extended, 'skipped': dict(sorted(skipped.items())),
+            'statuses': dict(sorted(statuses.items())), 'features': dict(sorted(features.items())), 'floors': floors,
+            'floors_short': short, 's1_failing_cases': len(fails), 'examples': fails[:5],
+            'facade_failing_cases': len(facade), 'facade_examples': facade[:10], 'failure_total': len(fails) + len(facade)}
+
+
+def reference(args):
+    started = time.perf_counter()
+    label = check_label(args.label, args.ruled, (RULED_LABEL, DEFECTS_LABEL))
+    with planted(plant_of(args, 'reference')):
+        report = reference_of(args.cases or (S1_FLOORS['cases'] * (2 if args.extend else 1) if args.ruled else 2000), label,
+                              quiet=False, extended=args.extend)
+    if not args.ruled:
+        report['floors_note'] = 'development size: the floors are the ruled ones, read at the cases drawn'
+    return finish(args, 'reference', report, started)
+
+
+def s4_case(rng):
+    fam = rng.choice(S4_FAMILIES)
+    q, p = S1_MAKERS[fam](rng)
+    return fam, _small(rng, q), q, p
+
+
+def worlds_of(cases, label, extended=False):
+    """S4 (6): families N, B, F and A at equal shares, 15% at small budgets; each result's claims checked against every world by
+    `trajectory_graph_worlds.check` (a draw with more than WORLDS_MAX worlds is replaced, named and counted)."""
+    W, TG = code('patterns.trajectory_graph_worlds'), code('patterns.trajectory_graph')
+    fails, features, statuses, skipped = [], Counter(), Counter(), Counter()
+    k, judged = -1, 0
+    while judged < cases and k < 3 * cases:
+        k += 1
+        fam, small, q, p = s4_case(case_rng(label, 'S4', k, extended))
+        horizon = W._horizon(q, p)
+        if W.count_worlds(p, horizon) > WORLDS_MAX:
+            skipped[f'more than {WORLDS_MAX} worlds'] += 1
+            continue
+        judged += 1
+        try:
+            with TG.negatives_loaded():
+                result = TG.match(q, p)
+        except ValueError as error:
+            fails.append({'case': k, 'family': fam, 'wrong': [f'a valid request refused: {w6.refusal_of(error)}']})
+            continue
+        statuses[result['status']] += 1
+        features[f'family {fam}'] += 1
+        features['small budget (reported)'] += small
+        features['decided claims (reported)'] += result['status'] in ('exact', 'possible', 'relaxed') or \
+            (result['status'] == 'none' and result.get('complete', True))
+        try:
+            wrong = W.check(result, q, p, horizon)
+        except Exception as error:      # noqa: BLE001
+            wrong = [f'the check raised {type(error).__name__}: {error}']
+        if wrong:
+            fails.append({'case': k, 'family': fam, 'small': small, 'wrong': wrong, 'query': q, 'patient': p} if len(fails) < 5
+                         else {'case': k, 'family': fam, 'small': small, 'wrong': wrong})
+    features['cases'] = judged
+    floors, short = w6.floors_of(features, S4_FLOORS)
+    return {'label': label, 'cases': judged, 'drawn': k + 1, 'skipped': dict(skipped), 'statuses': dict(sorted(statuses.items())),
+            'features': dict(sorted(features.items())), 'floors': floors, 'floors_short': short,
+            's4_failing_cases': len(fails), 'examples': fails[:5], 'failure_total': len(fails)}
+
+
+def worlds(args):
+    started = time.perf_counter()
+    label = check_label(args.label, args.ruled, (RULED_LABEL, DEFECTS_LABEL))
+    with planted(plant_of(args, 'worlds')):
+        report = worlds_of(args.cases or (S4_FLOORS['cases'] * (2 if args.extend else 1) if args.ruled else 2000), label,
+                           extended=args.extend)
+    if not args.ruled:
+        report['floors_note'] = 'development size: the floors are the ruled ones, read at the cases drawn'
+    return finish(args, 'worlds', report, started)
+
+
 # --- command line ------------------------------------------------------------------------------------------------------------------
 
-COMMANDS = {'craft': craft, 'fixture': fixture, 'served': served}
+COMMANDS = {'craft': craft, 'fixture': fixture, 'served': served, 'reference': reference, 'worlds': worlds}
 
 
 def exit_code(report):
@@ -1398,6 +1736,11 @@ def parser():
     for name in ('served',):
         c = common(sub.add_parser(name))
         c.add_argument('--cohorts', default=DEV_COHORTS)
+    for name in ('reference', 'worlds'):
+        c = common(sub.add_parser(name))
+        c.add_argument('--label', default=DEV_LABEL)
+        c.add_argument('--cases', type=int)
+        c.add_argument('--extend', action='store_true')
     return p
 
 
