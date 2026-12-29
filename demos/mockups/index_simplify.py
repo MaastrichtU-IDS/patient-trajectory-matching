@@ -170,6 +170,20 @@ def index_absence_anchored(query, index):
                for r in query['relations'])
 
 
+INDEX_NEGATIVE_REFUSAL = 'INDEX_WINDOW_NEGATIVE_UNSUPPORTED'
+
+
+def index_negative(query, index):
+    """W17: whether a request with an `index` block has a negative step (`polarity: "absent"`). The narrowing
+    (`index_hull`) reads the main postings only, which hold no negative record, so the server refuses such a request
+    (`check_request`), and so does `simplify` for a caller that bypasses it: one shared test, the engine's gate predicate
+    (`trajectory_graph.negative_steps`). False for anything malformed (refused by name elsewhere)."""
+    if not index or not isinstance(query, dict) or not isinstance(query.get('steps'), list):
+        return False
+    from patterns import trajectory_graph as tg
+    return bool(tg.negative_steps(query))
+
+
 def _without_forced_empty(query):
     """W6 (N6): the request without the absences one of its `after` relations forces empty (`tg.forced_empty`), each an
     identity, so that c1's removal of that `after` cannot hide the drop; the request itself without an absence."""
@@ -197,6 +211,9 @@ def simplify(store, query, conditions, index, windows, found):
     if index_absence_anchored(query, index):
         from patterns import execution_store as es
         raise es.StoreError(INDEX_ABSENCE_REFUSAL)
+    if index_negative(query, index):  # W17
+        from patterns import execution_store as es
+        raise es.StoreError(INDEX_NEGATIVE_REFUSAL)
     q = copy.deepcopy(_without_forced_empty(query))
     steps = {s['id']: s for s in q['steps']}
     cond_steps = (conditions or {}).get('steps') or {}

@@ -90,6 +90,10 @@ CODE = re.compile(r'[A-Z][A-Z0-9_]*')
 MINUTE = 60_000_000
 TIME_LIMIT = 10 ** 9  # minutes, about 1,900 years: far beyond any window or gap the page writes
 REQUEST_KEYS = {'query', 'conditions', 'windows', 'index', 'index_anchor', 'partial'}
+# W17: the snapshot paths this process built a sidecar for (a hosted child must build none: plan S7, `child_builds_sidecar`)
+SIDECAR_BUILDS = []
+# W17's planted defect (tests only): a child builds the sidecar instead of opening the parent's. None in every real run.
+_W17_DEFECT = None
 # D61: what `partial: true` adds to an answer (top-level keys), beside each examined result's `partial`; nothing else changes.
 PARTIAL_KEYS = ('partial_rule', 'partial_counts', 'partial_requests', 'partial_ms', 'partial_steps', 'partial_anchor',
                 'partial_stopped', 'partial_stopped_level', 'step_counts', 'step_counts_undecided', 'step_counts_complete', 'anchor_counts',
@@ -212,6 +216,8 @@ def check_request(spec, patient_ids):
         # W6 (B3): an absence cannot start or end at the window's edge when the window is set from an event
         import index_simplify
         require(not index_simplify.index_absence_anchored(query, index), index_simplify.INDEX_ABSENCE_REFUSAL)
+        # W17: the narrowing reads the main postings only, which hold no negative record (before `index_hull.narrow`)
+        require(not index_simplify.index_negative(query, index), index_simplify.INDEX_NEGATIVE_REFUSAL)
     point = spec.get('index_anchor')
     if point is not None:  # D52: a period kept as D49's point window, and why (echoed in the answer for the page)
         require(isinstance(point, dict) and set(point) == {'mode', 'reason'} and point['mode'] == 'point'
@@ -282,6 +288,7 @@ class TrajectoryStore:
         self.prefill_keys = []
         self.prefill_error = None  # D52c review, S1: a failed pre-fill is reported; the store is still offered
         self.memory_tables, self.memory_s, self.memory_skipped = 0, None, None  # D61c: the copy into memory
+        self.negatives, self._idx = None, {}  # W17: the sidecar (store_negatives.Sidecar), and patient ids to indices
 
     def start(self):
         if self._thread is None:
@@ -332,9 +339,22 @@ class TrajectoryStore:
         if store.manifest.get('dataset_id') != SYNTHETIC_DATASET or ids != sorted(p['patient_id'] for p in cohort['patients']):
             store.close()
             raise Unavailable('STORE_NOT_THE_SERVED_COHORT')
+        # W17: the sidecar of documented absences, beside the snapshot (never inside it). Built only by the process that built
+        # the snapshot (its path is under this instance's own scratch); a hosted child, handed the parent's snapshot by
+        # `match_worker`, only opens the parent's, pinned to the snapshot and the cohort, and never builds one.
+        from patterns import store_negatives
+        try:
+            if _W17_DEFECT == 'child_builds_sidecar' or Path(snapshot).resolve().is_relative_to(self._scratch.resolve()):
+                SIDECAR_BUILDS.append(str(snapshot))
+                store_negatives.build(cohort, store)
+            self.negatives = store_negatives.check_cohort(store, cohort)
+        except es.StoreError as error:
+            store.close()
+            raise Unavailable(getattr(error, 'code', None) or str(error).split(':')[0]) from None
         if STORE_MEMORY:  # D61c: before anything reads the tables, so the description and the pre-fill read the copies too
             self.memory_tables, self.memory_s, self.memory_skipped = _in_memory(store)
         self.births = store_parity.birth_micros(cohort)
+        self._idx = {pid: idx for idx, pid in store.query('SELECT patient_idx, patient_id FROM patients')}
         self.events = self._describe_all(store)
         self.patients = len(ids)
         # D52c (pre-registered): the narrowing's ranges (and the simplification's facts) for the page's template anchors,
@@ -409,6 +429,7 @@ class TrajectoryStore:
                 'memory_tables': self.memory_tables, 'memory_s': self.memory_s,
                 **({'memory_skipped': self.memory_skipped} if self.memory_skipped else {}),
                 'mention_link': store_served.rule_of(store), 'mention_time': store_served.time_of(store),
+                **({'negatives_id': self.negatives.id} if self.negatives is not None else {}),  # W17: the sidecar
                 'series': True, 'per_patient': True}
 
     def match(self, spec):
@@ -557,6 +578,13 @@ class TrajectoryStore:
                 g['finding'] = self._minutes(pid, g['finding'])
                 out[step] = {'id': eid, 'derived': True, 'gene_report': g}
                 continue
+            if d is None and self.negatives is not None:  # W17: a negative record, described from the sidecar
+                from patterns import store_negatives
+                n = store_negatives.describe(self._store, self._idx.get(pid), eid) if self._store is not None else None
+                if n is not None:
+                    n['start'] = [self._minutes(pid, t) for t in n['start']]
+                    out[step] = n
+                    continue
             if d is None:  # a derived step's own point (an Nth occurrence), which no record holds
                 out[step] = {'id': eid, 'derived': True}
                 continue

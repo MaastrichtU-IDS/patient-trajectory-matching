@@ -3,6 +3,34 @@
 Changes to the public engine API ([api.md](api.md), `patterns/api.py`). The version is `API_VERSION`; the `x-api-version` of
 `schemas/served-request.schema.json` equals it.
 
+## 1.4.0
+
+Documented absences, "X documented absent (as of t)" (roadmap W17). No name is added, removed or renamed; what
+`match_events` and `match` accept grows, and one context key is added.
+
+- A step may carry `polarity`: `"present"` (the default) or `"absent"`. A negative step binds only negative records, of its
+  concept or of a broader one (the closure runs downward); a positive step never binds one, and a negative record is never
+  a record of X for a W6 absence.
+- An event given to `match_events` may carry `polarity: "absent"`. A negative event is a point (`INVALID_EVENT_POLARITY`
+  otherwise). `match_events` accepts negative steps; `trajectory_graph.run` and `match`, the reference store, the prepared
+  reference, the SULO route and a direct `execution_store.match` refuse them (`NEGATIVE_STEP_UNSUPPORTED`).
+- On the store, the negative records are a letter's mention with assertion `absent` and experiencer `patient` of a concept
+  that is not a gene (a performed, unsuperseded note, at its own date), and each genetic report classified no relevant
+  variant, benign or likely benign before the record's first finding or unclassified report (at its `recorded_at`). They
+  are read from a sidecar beside the snapshot, built by the process that built the snapshot.
+- The meaning: someone wrote, on that date, that X was absent. It is never "X did not happen", and a patient without such a
+  statement is not counted as free of X. A `none` stands only where a source that documents absences of X covers the
+  window, otherwise `not_comparable` (`NO_SOURCE_COVERAGE`, `NO_SOURCE_RECORDS_CONCEPT`).
+- New refusal codes: `NEGATIVE_STEP_HAS_NO_END`, `NEGATIVE_STEP_ALTERNATIVES_UNSUPPORTED`, `NEGATIVE_STEP_WIDEN_UNSUPPORTED`,
+  `NEGATIVE_STEP_CONDITIONED`, `NEGATIVE_WITH_STEP_CONDITIONS_UNSUPPORTED`, `NEGATIVE_STEP_UNSUPPORTED`,
+  `INVALID_EVENT_POLARITY`, `NEGATIVES_NOT_BUILT`, `NEGATIVES_SNAPSHOT_MISMATCH`, `NEGATIVES_NOT_THE_SERVED_COHORT` and,
+  on the mockup server, `INDEX_WINDOW_NEGATIVE_UNSUPPORTED`.
+- Codes with a new trigger: `INVALID_STEP` (a `polarity` other than the two) and `RESERVED_CONCEPT_PREFIX` (a concept
+  beginning `documented-absent:` in a request with a negative step).
+- The context of a request with a negative step gains `negatives_id` (the sidecar's identity) and `negatives_rule`. A
+  request without a negative step is answered as in 1.3.0, byte for byte, context included.
+- The served request's schema says so (`x-api-version` 1.4.0). The engine profile stays `trajectory-graph-1.0`.
+
 ## 1.3.0
 
 Absences, "no X recorded between A and B" (roadmap W6). No name is added, removed or renamed; what `match_events` and `match`

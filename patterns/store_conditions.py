@@ -14,6 +14,10 @@ Routing, by `conditions['profile']`:
 - every other request (none, 1.0, 1.1, 1.2): `store_conditions_relative`, which hands all but 1.2 to
   `execution_store`.
 
+- W17: a request with a negative step (`polarity: "absent"`, whatever its profile): `store_negatives`, which answers
+  the plain profile and profile 1.3 without step entries and refuses every other by name. The gate is
+  `store_negatives.is_negative_request`; every other request is routed as before, byte for byte.
+
 Each module is imported when a request needs it.
 
 After routing, one hook (D43): a request whose conditions give a step a count gets the routed module's answer through
@@ -31,7 +35,16 @@ CODED_PROFILE = 'execution-store-conditions-1.3'  # D39
 GENE_CODED_PROFILE = 'execution-store-conditions-gene-coded-1.0'  # D42
 
 
-def _module(conditions):
+def _negative(query):
+    """W17: whether the request has a negative step (the gate; malformed reads as no)."""
+    from . import trajectory_graph as tg
+    return isinstance(query, dict) and isinstance(query.get('steps'), list) and bool(tg.negative_steps(query))
+
+
+def _module(conditions, query=None):
+    if query is not None and _negative(query):  # W17
+        from . import store_negatives as module
+        return module
     profile = conditions.get('profile') if isinstance(conditions, dict) else None
     if profile in (GENE_PROFILE, GENE_CODED_PROFILE):
         from . import store_conditions_gene as module
@@ -48,6 +61,10 @@ def profiles():
     from . import store_conditions_relative as rc
     return [*rc.CONDITIONS_PROFILES, GENE_PROFILE, CODED_PROFILE, GENE_CODED_PROFILE]
 
+
+# W17's planted defect of the dispatcher (S5 i; tools/w17_measure.py only): a request without a negative step carries a
+# `negatives_id` in its context. None in every real run.
+_NEGATIVES_DEFECT = None
 
 COUNT_POST_PASS = True  # D43b: False only in tests that read the routed module's own answer through this module
 
@@ -102,18 +119,20 @@ def match(store, query, windows, detail='full', chunk=es.CHUNK_PATIENTS, workers
     """The store's answer to a match request, by the module its profile names (with D43's post-pass for counts).
     W4: the reserved prefix is refused first (`reserved_concepts`)."""
     reserved_concepts(query, conditions)
-    out = _module(conditions).match(store, query, windows, detail, chunk, workers, conditions)
-    counts = _counts(conditions)  # D43
+    out = _module(conditions, query).match(store, query, windows, detail, chunk, workers, conditions)
+    if _NEGATIVES_DEFECT == 'context_negatives_id_always' and not _negative(query):  # W17 plant (S5 i) only
+        out = {**out, 'context': {**out['context'], 'negatives_id': 'planted'}}
+    counts = _counts(conditions) if not _negative(query) else None  # D43 (W17: a negative request carries no count)
     return out if counts is None else counts.post_pass(store, query, windows, chunk, conditions, out, workers)
 
 
 def candidates(store, query, conditions=None):
     """The patients who could match, by the module the request's profile names."""
-    return _module(conditions).candidates(store, query, conditions)
+    return _module(conditions, query).candidates(store, query, conditions)
 
 
 def match_context(store, query, windows, conditions=None):
     """What a result depends on, and its digest, by the module the request's profile names (D43: and the count rule)."""
-    context = _module(conditions).match_context(store, query, windows, conditions)
-    counts = _counts(conditions)  # D43
+    context = _module(conditions, query).match_context(store, query, windows, conditions)
+    counts = _counts(conditions) if not _negative(query) else None  # D43
     return context if counts is None else counts.bind_context(context[0])

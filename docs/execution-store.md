@@ -735,6 +735,61 @@ none of it, and its answer is byte-identical to before W6.
   the hosted caps; the derived routes, the coupled match's drop, the derived steps' coupling and the count post-pass's
   marks; a request without an absence takes none of the W6 paths; each planted defect moves an answer.
 
+## Documented absences (W17)
+
+*A step with `polarity: "absent"` binds only negative records: statements, written at a known time, that its concept was
+absent* (API 1.4.0; `docs/trajectory-graph-profile.md`, "Documented absences (W17)", for the meaning and the engine). The
+store holds no negative record, and this section changes nothing in it: `execution_store.py`, the converter, the build,
+the snapshot's files and identity, and every answer to a request without a negative step are byte for byte as before
+W17. Every branch below is gated on the request holding a negative step (`trajectory_graph.negative_steps(query)`
+non-empty, the one gate predicate).
+
+- *The sidecar* (`patterns/store_negatives.py`). A sibling directory of the snapshot, `<snapshot>.negatives/`, never inside
+  it, so `file_digests` and the snapshot id never see it. It holds `negatives.parquet` (patient_idx, negative_id, source,
+  kind, concept, start_lo, start_hi, evidence) and `manifest.json` (the rule `documented_v1`, the snapshot id, the
+  cohort's sha256, the module's sha256, the Parquet file's sha256, the patient set's sha256, the row count); its identity,
+  `negatives_id`, is the manifest's sha256. Rows:
+  - (L) a letter's mention with assertion `absent` and experiencer `patient`, of a concept that is not a gene, in a note
+    that is performed and not superseded (the converter's two tests, written again), a point within the note's own
+    `occurred` range; read from the cohort file;
+  - (G) for each coded genetic result, each report classified no relevant variant, benign or likely benign
+    (`store_conditions_gene.NEGATIVE`, imported) before the record's first finding or unclassified report, a point at the
+    report's `recorded_at`; read from the snapshot's `gene_reports`.
+- *Built or opened* (`store_trajectory._build`). The process that built the snapshot (its path under its own scratch)
+  builds the sidecar after it; any other process, a `match_worker` child included, only opens it, and never builds. On
+  open the manifest's snapshot id and the Parquet digest must be the snapshot's (`NEGATIVES_SNAPSHOT_MISMATCH`), the
+  sidecar must exist (`NEGATIVES_NOT_BUILT`), and the cohort's sha256 and patient set must be the served cohort's
+  (`NEGATIVES_SNAPSHOT_MISMATCH`, `NEGATIVES_NOT_THE_SERVED_COHORT`). `/api/store/status` reports `negatives_id`. The rows
+  are read once per snapshot into a dict keyed by patient and concept.
+- *Routing.* The dispatcher (`store_conditions.match`, `candidates`, `match_context`) sends a request with a negative step to
+  `store_negatives`, for the plain profile and profile 1.3 (coded only) without step entries. A condition entry on the
+  negative step is `NEGATIVE_STEP_CONDITIONED`; any other step condition entry, or another profile,
+  `NEGATIVE_WITH_STEP_CONDITIONS_UNSUPPORTED`. A direct `execution_store.match`, the store reference, the prepared
+  reference and the SULO route refuse a negative step (`NEGATIVE_STEP_UNSUPPORTED`): the engine accepts one only inside
+  `trajectory_graph.negatives_loaded()`, which only `store_negatives` and `api.match_events` enter. The served path adds
+  `INDEX_WINDOW_NEGATIVE_UNSUPPORTED` (`check_request`, before `index_hull.narrow`, `by: server`; `index_simplify.simplify`
+  refuses it too): the index rewrites read only the main postings.
+- *Candidates and loading.* A positive step's patients come from the postings (`es._candidates`, unedited), a negative
+  step's from the sidecar through the downward closure (a step on C binds rows of C or of an ancestor of C), intersected.
+  No time pruning: the posting summaries hold no negative record. The store's loader loads the positive steps' events;
+  each candidate's negative rows of the requested concepts are added as point events listing the `documented-absent:`
+  names of the negative steps they can bind. Under coded only, rows of a left-out kind (letter negatives under
+  `["mention"]`) are left out; gene negatives stay. Matching runs in this process (a `workers` argument is ignored).
+- *Coverage* (the rule `window_overlap_source_concepts_v1`, its text unchanged). A negative step's recording sources are
+  the sources holding a negative row that can bind it, after left-out kinds: a `none` stands only where such a source's
+  coverage meets the window; otherwise `not_comparable`, `NO_SOURCE_COVERAGE`, or `NO_SOURCE_RECORDS_CONCEPT` when no
+  source documents absences of the concept. Positive steps keep the store's rule.
+- *Excluded records.* The store's rule (`excluded_records_scope_v2`) for positive steps. It is never applied to a negative
+  step, except that an undetermined genetic record of the step's gene is an excluded record of a negative gene step, as of
+  a positive one (D38), with the whole rule.
+- *Binding description.* `store_trajectory._binding` describes a negative id from the sidecar (`polarity: "absent"`, kind,
+  concept, the letter span or the report, its time).
+- *Context.* The store's, plus `negatives_id`, `negatives_rule` and the module's artifact digest, on this path only.
+- *Tested:* `patterns/test_trajectory_graph.py` (`DocumentedAbsenceTests`, the engine, the reference and the worlds
+  checker); `demos/mockups/test_negatives_store.py` (the sidecar beside the snapshot, a child that opens and never builds,
+  the routing, the refusals, coverage, gene negatives, the letter filter against the converter); a request without a
+  negative step takes none of these paths.
+
 ## Match output
 
 `match(store, query, windows)` returns, beside the per-patient results, the counts and the filter plan:

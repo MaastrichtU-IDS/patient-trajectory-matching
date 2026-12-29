@@ -1,7 +1,7 @@
 # Public engine API
 
 What other code may call, in place of reaching into the engine's internals. It is one module, `patterns/api.py`, version
-**1.3.0** (roadmap W3; 1.1.0 adds step alternatives, W4; 1.2.0 adds end points and durations, W5; 1.3.0 adds absences, W6). Changes are recorded in [api-changelog.md](api-changelog.md).
+**1.4.0** (roadmap W3; 1.1.0 adds step alternatives, W4; 1.2.0 adds end points and durations, W5; 1.3.0 adds absences, W6; 1.4.0 adds documented absences, W17). Changes are recorded in [api-changelog.md](api-changelog.md).
 
 ```python
 from patterns import api
@@ -27,7 +27,7 @@ then made together with `API_VERSION` and the changelog.
 
 | Name | Signature | Calls, at call time |
 |---|---|---|
-| `API_VERSION` | `'1.3.0'` | none. Semver; equal to the `x-api-version` of `schemas/served-request.schema.json` |
+| `API_VERSION` | `'1.4.0'` | none. Semver; equal to the `x-api-version` of `schemas/served-request.schema.json` |
 | `engine_profile()` | | `trajectory_graph.PROFILE_ID` |
 | `conditions_profiles()` | | `store_conditions.profiles()` |
 | `match_events(query, patients)` | | `trajectory_graph.run`. The engine's form: each patient is `{patient_id, window, events}` |

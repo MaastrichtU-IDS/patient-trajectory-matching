@@ -153,7 +153,7 @@ test('the BR triples are the cells, the editor checks, NC and the ones not run',
   assert.deepEqual(by('A'), Object.keys(CELLS).sort());
   assert.deepEqual(by('—'), Object.keys(NOT_RUN).sort());
   assert.deepEqual(by('NO'), ['Q22|count-or-nth', 'Q22|gene-or-measure', 'Q23|count-step', 'Q23|non-medicine', 'Q24|count-step', 'Q24|non-medicine',
-                                'Q25|anchor-endpoint-under-index', 'Q25|conditioned-endpoint', 'Q4|from-non-medicine', 'Q8|eq-gt-lt']);
+                                'Q25|anchor-endpoint-under-index', 'Q25|conditioned-endpoint', 'Q26|', 'Q4|from-non-medicine', 'Q8|eq-gt-lt']);
   assert.deepEqual(by('NC'), ['Q21|']);
   assert.deepEqual(Object.keys(column).filter(k => !['A', '—', 'NO', 'NC'].includes(column[k])), [], 'a BR verdict this test does not run');
   for (const [k, reason] of [...Object.entries(NOT_RUN), ...Object.entries(NO_EFFECT_ON_COHORT)]) {
@@ -213,6 +213,12 @@ const absentEdge = (from, to, extra = {}) => ({from, to, rel: 'absent', concept:
 const sa = {id: 'A', concept: 'seizure', occ: 'first'}, sb = {id: 'B', concept: 'status_epilepticus', occ: 'any'};
 const absenceErrors = (nodes, edges, over = {}) => { page.context.__def = def(nodes, edges, over); return page.run('analyse(__def).errors'); };
 const EVENT_WINDOW = {start: {kind: 'event', event: 'seizure', which: 'first', n: 1, offset: 0, unit: 'month'}, end: {kind: 'span', amount: 24, unit: 'month'}};
+
+test('Q26| NO: the editor offers no documented absence yet (roadmap W17 adds it in the page commit)', () => {
+  for (const file of ['trajectory/app.js', 'trajectory/store_request.js']) {
+    assert.ok(!/polarity/.test(fs.readFileSync(path.join(here, file), 'utf8')), file);
+  }
+});
 
 test('Q25|anchor-endpoint-under-index NO: an absence cannot start or end at the window\'s edge when the window is set from an event', () => {
   assert.equal(NO_CODES['Q25|anchor-endpoint-under-index'], 'INDEX_WINDOW_ABSENCE_UNSUPPORTED');
