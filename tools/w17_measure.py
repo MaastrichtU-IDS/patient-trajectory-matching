@@ -1041,10 +1041,23 @@ def apply_excluded(query, result, window, records, bound_times):
     return None
 
 
+@contextlib.contextmanager
+def evaluator_engine(TG):
+    """The evaluator's engine: negatives loaded, and any engine plant switched off for the evaluator's own call, so a plant in
+    the code under test (`negatives_not_renamed` on the trusted path) reaches the served side only."""
+    held = TG._W17_DEFECT
+    TG._W17_DEFECT = None
+    try:
+        with TG.negatives_loaded():
+            yield
+    finally:
+        TG._W17_DEFECT = held
+
+
 def evaluate(snap, negatives, pid, window, spec_query, conditions, pq, patient, TG):
     """The evaluator's result for one patient: the engine over the reduction, then coverage (a `none` only), then the
     excluded-records rule. Returns (engine result, predicted {status, reason, uncovered, excluded})."""
-    with TG.negatives_loaded():
+    with evaluator_engine(TG):
         e = TG.match_prepared(pq, patient, trusted=True)
     kinds = tuple((conditions or {}).get('exclude_kinds') or ())
     out = {'status': e['status'], 'reason': e.get('reason'), 'uncovered': None, 'excluded': None}
@@ -1189,7 +1202,7 @@ def description_ok(desc, row, birth):
     return ev.get('classification') == row['evidence']['classification'] and bool(ev.get('method'))
 
 
-def served_cohort(cohort, cases, tally, fails, examples):
+def served_cohort(cohort, cases, tally, fails, examples, hook=None):
     """S2 on one cohort: each request with a negative step, each windowed patient's served result against the evaluator (the
     engine over the evaluator's reduction, its coverage and excluded-records rules); each bound negative's description; with
     `partial: true`, each examined patient's largest part against the evaluator's own sub-request (the reference)."""
@@ -1232,6 +1245,8 @@ def served_cohort(cohort, cases, tally, fails, examples):
             patient = evaluator_patient(snap, negatives, pid, w, rq, ended, units, tags, kinds, nunits)
             e, pred = evaluate(snap, negatives, pid, w, q_micros, conditions, pq, patient, TG)
             mine, theirs = evaluator_key(e, pred), served_key(r)
+            if hook is not None:
+                hook(case, spec, pid, w, e, r)
             tally['patient-results compared'] += 1
             if r['status'] in DECIDED:
                 tally['decided negative-step patient-results'] += 1
@@ -1301,15 +1316,12 @@ def served_parts(cohort, spec, answer, tally, fails, examples, name, REF, TG):
         ids = w4.binding_ids(largest.get('binding'))
         tally['parts checked'] += 1
         tally['parts that kept a negative step'] += bool(negative_ids(sub))
-        with TG.negatives_loaded():
+        with evaluator_engine(TG):
             ok = w4.binding_completes(REF, rq, patient, [], ids, largest['certainty'])
         if not ok:
             fails['a served part\'s binding is no match of its sub-request'] += 1
             if len(examples) < 30:
                 examples.append([cohort.name, name, r['patient_id'], 'part', largest['steps'], ids, largest['certainty']])
-        for sid, verdict in (part.get('steps') or {}).items():
-            if verdict == 'found' and sid not in largest['steps'] and part.get('k', 0) <= 1 and False:
-                pass
 
 
 def open_cohort(name, tmp):
@@ -1365,6 +1377,109 @@ def served(args):
               'floors_short': [f for f, v in floors.items() if v['got'] < v['bar']], 'failures': dict(fails),
               'failure_total': sum(fails.values()), 'examples': examples[:30]}
     return finish(args, 'served', report, started)
+
+
+# --- S3 (`coverage`): N uncovered iff no negative-recording source of its concept covers the window ---------------------------
+
+S3_FLOORS = {'none results with a negative step judged': 2000, 'crafted: N uncovered on the crafted window': 96}
+
+
+def own_coverage(cohort_json):
+    """Each patient's coverage periods by this tool's own reading of the cohort file (docs/execution-store.md, Coverage): per
+    source, the earliest `occurred` to the latest over every record the source holds. {pid: [(source, lo, hi)]}."""
+    out = {}
+    for p in cohort_json['patients']:
+        spans = {}
+        for r in p['records']:
+            lo, hi = micros(r['occurred']['earliest']), micros(r['occurred']['latest'])
+            a, b = spans.get(r['source'], (lo, hi))
+            spans[r['source']] = (min(a, lo), max(b, hi))
+        out[p['patient_id']] = sorted((s, lo, hi) for s, (lo, hi) in spans.items())
+    return out
+
+
+def s3_cases(cohort):
+    """The crafted pass's S3 requests (T13, plan correction `s3_crafted_window`): each crafted patient's window is [birth, the
+    day before the first letters record], where the letters source, the only one documenting dev_regression and the letter
+    concepts absent, has no coverage, and `ehr` covers (its crafted dev_regression record); a negative step alone, `first`, and
+    before a seizure, under stated findings."""
+    windows = {}
+    for pid, e in cohort.manifest['patients'].items():
+        if 's3_window_end' not in e:            # group K's clones: no S3 input (6.2)
+            windows[pid] = None
+            continue
+        end = (dt.date.fromisoformat(e['s3_window_end']) - dt.date.fromisoformat(e['birth'])).days
+        windows[pid] = {'start': 0, 'end': end * DAY_MINUTES + DAY_MINUTES - 1}
+    out = []
+    for concept in ('dev_regression', PARENT, 'hypomelanotic_macule'):
+        out.append({'name': f's3 alone / {concept}', 'concept': concept, **request([neg_step('N', concept)], [], windows)})
+        out.append({'name': f's3 first / {concept}', 'concept': concept,
+                    **request([neg_step('N', concept, 'first')], [], windows)})
+        out.append({'name': f's3 before / {concept}', 'concept': concept,
+                    **request([neg_step('N', concept), pos_step('A', POSITIVE)], [before('N', 'A')], windows)})
+    return out
+
+
+def s3_check(cohort, cov, tally, fails, examples):
+    """The S3 hook for `served_cohort`: for a patient whose evaluator result is `none` before comparability, each negative step N
+    is in the served `uncovered_steps` iff none of N's recorders (the sources holding a negative row that binds N, cohort-wide,
+    the tool's own rows) has an own coverage period meeting the window; in `unrecorded_steps` iff it has no recorder."""
+    def hook(case, spec, pid, window, engine, served):
+        if engine['status'] != 'none':
+            return
+        kinds = tuple((spec.get('conditions') or {}).get('exclude_kinds') or ())
+        tally['none results with a negative step judged'] += 1
+        lo_w, hi_w = window['start'], window['end']          # the store's clock (`w4.windows_micros`)
+        for sid in sorted(negative_ids(spec['query'])):
+            step = next(s for s in spec['query']['steps'] if s['id'] == sid)
+            sources = cohort.negatives.recorders(step['concept'], cohort.snap.ancestors, kinds)
+            covered = any(src in sources and lo <= hi_w and hi >= lo_w for src, lo, hi in cov.get(pid, ()))
+            listed = sid in (served.get('uncovered_steps') or ())
+            unrec = sid in (served.get('unrecorded_steps') or ())
+            tally['N uncovered' if not covered else 'N covered'] += 1
+            if case['name'].startswith('s3 ') and not covered:
+                tally['crafted: N uncovered on the crafted window'] += 1
+            if listed == covered or unrec != (not sources):
+                fails['S3: N listed uncovered (or unrecorded) against its coverage'] += 1
+                if len(examples) < 30:
+                    examples.append([cohort.name, case['name'], pid, sid, {'covered': covered, 'recorders': sorted(sources),
+                                     'served': {k: served.get(k) for k in ('status', 'reason', 'uncovered_steps',
+                                                                           'unrecorded_steps')}}])
+    return hook
+
+
+def coverage_cross_check(cohort, cov, tally, fails, examples):
+    """W6's S3 lesson: the evaluator's coverage periods equal the store's (`coverage` table, read by W4's own SQL) on every patient
+    of the cohort, before they are used."""
+    by_pid = {pid: idx for pid, idx in cohort.snap.idx.items()}
+    for pid, periods in cov.items():
+        theirs = sorted(cohort.snap.coverage.get(by_pid[pid], ()))
+        tally['coverage cross-checked patients'] += 1
+        if [tuple(x) for x in theirs] != [tuple(x) for x in periods]:
+            fails['S3: the evaluator\'s coverage periods differ from the store\'s'] += 1
+            if len(examples) < 30:
+                examples.append([cohort.name, pid, 'own', periods[:4], 'store', theirs[:4]])
+
+
+def coverage(args):
+    started = time.perf_counter()
+    names = check_cohorts(cohorts_of(args.cohorts), args.ruled)
+    tally, fails, examples = Counter(), Counter(), []
+    with planted(plant_of(args, 'coverage')), tempfile.TemporaryDirectory(prefix='w17-s3-') as tmp:
+        for name in names:
+            cohort = open_cohort(name, tmp)
+            try:
+                cov = own_coverage(cohort.cohort_json)
+                coverage_cross_check(cohort, cov, tally, fails, examples)
+                cases = cases_of(cohort) + (s3_cases(cohort) if name == 'crafted' else [])
+                served_cohort(cohort, cases, Counter(), Counter(), [], hook=s3_check(cohort, cov, tally, fails, examples))
+            finally:
+                cohort.close()
+    floors = {f: {'got': tally.get(f, 0), 'bar': bar} for f, bar in S3_FLOORS.items()}
+    report = {'cohorts': [str(n) for n in names], 'tally': dict(sorted(tally.items())), 'floors': floors,
+              'floors_short': [f for f, v in floors.items() if v['got'] < v['bar']], 'failures': dict(fails),
+              'failure_total': sum(fails.values()), 'examples': examples[:30]}
+    return finish(args, 'coverage', report, started)
 
 
 # --- S1 (`reference`) and S4 (`worlds`): the engine on the tool's own families ------------------------------------------------
@@ -1707,7 +1822,7 @@ def worlds(args):
 
 # --- command line ------------------------------------------------------------------------------------------------------------------
 
-COMMANDS = {'craft': craft, 'fixture': fixture, 'served': served, 'reference': reference, 'worlds': worlds}
+COMMANDS = {'craft': craft, 'fixture': fixture, 'served': served, 'reference': reference, 'worlds': worlds, 'coverage': coverage}
 
 
 def exit_code(report):
@@ -1733,7 +1848,7 @@ def parser():
         c.add_argument('--plant', choices=sorted(PLANTS))
         c.add_argument('--any-rule', dest='any_rule', action='store_true')
         return c
-    for name in ('served',):
+    for name in ('served', 'coverage'):
         c = common(sub.add_parser(name))
         c.add_argument('--cohorts', default=DEV_COHORTS)
     for name in ('reference', 'worlds'):
