@@ -48,8 +48,12 @@ spec:
       containers:
         - name: server
           # PINNED: a version tag AND its digest, never `latest`. Deploy a new build by a reviewed one-line change
-          # here (hosting plan, "The image"). Published from tag mockups-v0.2.10 of the app repo (main ad1fa38;
-          # check and publish passed; the tag resolves anonymously to this digest). 0.2.10 (#247, W6): a relation may say
+          # here (hosting plan, "The image"). Published from tag mockups-v0.2.11 of the app repo (main 315f3b9;
+          # check and publish passed; the tag resolves anonymously to this digest). 0.2.11 (#252, W8): the trajectory
+          # page gains terminology search on the server over the store's concept closure (GET
+          # /api/datasets/<id>/concepts; caps, policy first, no-store; counts only on the synthetic cohort), a pairwise
+          # shared/unique view and per-event evidence; the image starts workspace_server.py, which serves every
+          # existing route through server.py unchanged (byte-identical on 1,052 requests per caller). 0.2.10 (#247, W6): a relation may say
           # "no X recorded between A and B" (kind `absent`; at most 2 per hosted request, API 1.3.0), flagged when no source
           # recording X observed the period; every request without one is answered as before. 0.2.9 (#245, W5): a relation may
           # measure from or to a medicine course's end ("after it stopped") and a step may bound its duration ("lasting");
@@ -68,7 +72,7 @@ spec:
           # server's snapshot instead of rebuilding it (D50c); the hosted relation cap counts the user's relations (D50d)
           # and the image copies index_hull/index_simplify, so the page's anchored templates reach the store again
           # (both broken on hosted copies since D52d, 2026-11-21: they were matched in the browser).
-          image: ghcr.io/maastrichtu-ids/patient-trajectory-matching/mockups:0.2.10@sha256:f566f04f79cf1a73f25169b166d28b688681d089547cbf511862c96aeb3fb139
+          image: ghcr.io/maastrichtu-ids/patient-trajectory-matching/mockups:0.2.11@sha256:d31b3b62f8c8022cfd4236d8837385ab0b789ed36d4bd3af60ed973a8610bb50
           imagePullPolicy: IfNotPresent
           ports:
             - { containerPort: 8080, name: http }
