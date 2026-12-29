@@ -92,7 +92,9 @@ TIME_LIMIT = 10 ** 9  # minutes, about 1,900 years: far beyond any window or gap
 REQUEST_KEYS = {'query', 'conditions', 'windows', 'index', 'index_anchor', 'partial'}
 # W17: the snapshot paths this process built a sidecar for (a hosted child must build none: plan S7, `child_builds_sidecar`)
 SIDECAR_BUILDS = []
-# W17's planted defect (tests only): a child builds the sidecar instead of opening the parent's. None in every real run.
+# W17's planted defects (tests and tools/w17_measure.py only; None in every real run): `child_builds_sidecar`, a child
+# builds the sidecar instead of opening the parent's; `partial_keeps_negative` (S5 iv), every D61 sub-request keeps the
+# request's negative steps, so a part without one is never asked.
 _W17_DEFECT = None
 # D61: what `partial: true` adds to an answer (top-level keys), beside each examined result's `partial`; nothing else changes.
 PARTIAL_KEYS = ('partial_rule', 'partial_counts', 'partial_requests', 'partial_ms', 'partial_steps', 'partial_anchor',
@@ -496,6 +498,14 @@ class TrajectoryStore:
         windowed = {pid for pid, w in micros.items() if w is not None}
 
         def run(query, sub_conditions, pids):
+            if _W17_DEFECT == 'partial_keeps_negative':  # W17 plant (S5 iv) only
+                from patterns import trajectory_graph as tg
+                have = {x['id'] for x in query['steps']}
+                lost = [x for x in sent['steps'] if x['id'] in tg.negative_steps(sent) and x['id'] not in have]
+                ids = have | {x['id'] for x in lost} | {'START', 'END'}
+                query = {**query, 'steps': query['steps'] + lost,
+                         'relations': query['relations'] + [r for r in sent['relations'] if r not in query['relations']
+                                                            and r['from'] in ids and r['to'] in ids]}
             wanted = set(pids)
             windows = {pid: (w if pid in wanted else None) for pid, w in micros.items()}
             matched, simplified = query, None

@@ -101,6 +101,26 @@ class SidecarStoreTests(unittest.TestCase):
                   for pid, w in self.windows.items()}
         return sc.match(self.served._store, store_parity.to_micros(query), micros, conditions=conditions)
 
+    def test_partial_keeps_polarity_and_its_plant(self):
+        """D61 partial (S5 iv, plan v2.3 T2): a part without the negative step is asked as R-N; the plant
+        `partial_keeps_negative` keeps N in every part, so k falls where R-N is found."""
+        spec_q = q([nstep('N', 'dev_regression'), {'id': 'A', 'concept': 'seizure', 'occurrence': 'any'}],
+                   [{'id': 'r', 'kind': 'after', 'from': 'N', 'to': 'A', 'min': 0}])
+        from patterns import store_partial
+        with mock.patch.object(store_partial, 'DEADLINE_S', 1e9):
+            out = self.match(spec_q, partial=True)
+            with mock.patch.object(store_trajectory, '_W17_DEFECT', 'partial_keeps_negative'):
+                planted = self.match(spec_q, partial=True)
+        k = lambda o: {r['patient_id']: r['partial']['k'] for r in o['results'] if r.get('partial')}  # noqa: E731
+        got, bad = k(out), k(planted)
+        self.assertTrue(got)
+        self.assertTrue(any(v == 1 for v in got.values()))
+        self.assertTrue(any(bad[p] < got[p] for p in got), 'the plant moves no k')
+        # a patient whose part without N is found: N not found, and that part is R-N (A alone)
+        without = [r for r in out['results'] if r.get('partial') and r['partial']['steps']['N'] != 'found']
+        self.assertTrue(without)
+        self.assertTrue(all(r['partial']['k'] == 1 and r['partial']['largest']['steps'] == ['A'] for r in without))
+
     def test_gene_negatives_and_coverage(self):
         out = self.direct(q([nstep('N', 'gene:SCN1A')]))
         found = {r['patient_id']: r for r in out['results'] if r['status'] == 'exact'}
