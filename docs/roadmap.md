@@ -59,7 +59,7 @@ Ids: W1 to W16 are this roadmap's items. D, E and C numbers are entries in the e
 | W6 | "No X recorded between A and B" | wording decision, ship OK | yes | 8–11 |
 | W7 | Two different events | only on a real need, ship OK | yes | 4–6 |
 | W8 | Trajectory workspace: index windows and terminology search: **implemented 2026-12-28 on the hosted pages**, 0 reports staled (`workspace_server.py`, `concept_search.py`, `trajectory/workspace.js`; log W8) | which page (hosted pages, recommended and taken), ship OK | yes | 5–10 |
-| W9 | Estimating what the sources do not record (MIMIC-IV demo): **done 2026-12-28**, evidence only (`verification/w9-capture-report.json`; log W9) | a heads-up (given) | no | 5–8 |
+| W9 | Estimating what the sources do not record (MIMIC-IV demo): **done 2026-12-28**, evidence only (`verification/w9-capture-report.json`; log W9). A drug rerun, W9b, was not run: its outcomes follow from W9's published counts (log W9b) | a heads-up (given) | no | 5–8 |
 | W10 | Bridges from the older interval profiles: **done 2026-12-28**, tests only (`docs/interval-bridges.md`; log W10) | no | no | 4–6 |
 | W11 | Time normalizer and calendar age: **done 2026-12-28**, tests only (`docs/time-normalizer.md`; log W11) | no | no | 4–6 |
 | W12 | Full MIMIC-IV study | partner and data | no | — |
@@ -246,7 +246,7 @@ The 44 are the reports bound by the store, engine, served route and page files: 
 | Item | Reopens when | Whose |
 |---|---|---|
 | Hosting phase 2 (sign-in, MIMIC-IV demo for approved users) | The owner resumes it and names the backup admin. *Proposed:* or W12 needs results shown to approved users | the owner; proposed |
-| The coverage rule (log C1), made stricter | A model that could surface a possibly missing data point exists, such as a longitudinal prediction tool. *Proposed:* or W9 shows capture well below complete in observed periods | the owner; proposed |
+| The coverage rule (log C1), made stricter | A model that could surface a possibly missing data point exists, such as a longitudinal prediction tool. *Proposed:* or W9 shows capture well below complete in observed periods. After W9 the owner kept it parked (2026-12-28) | the owner; proposed |
 | E5, a phenotype timer | The served time layer changes so that the phenotype ceiling again reaches the floor on development cohorts, or a real-data study shows anchored templates missing answers that phenotype timing would supply | the owner (E5c entry) |
 | The runtime recorder of loaded modules | Ledger stalings become recurring rebind or freeze work, or a fresh run in those families is planned anyway (evaluated in W4) | the coordinator (D62b) |
 | An engine per-snapshot memo | A hosted deadline is at risk | the coordinator (D61c) |
