@@ -129,7 +129,15 @@ class Patient:
         o = r['occurred']
         return {'e': self.day(o['earliest']), 'l': self.day(o['latest']), 'precision': o['precision']}
 
-    def text_span(self, note, m):
+    def birthday(self, n):
+        """The day of life of the n-th birthday, its day of the month clamped to the month's last."""
+        b = self.birth
+        year, month = b.year + n, b.month
+        last = (datetime(year + month // 12, month % 12 + 1, 1) - datetime(year, month, 1)).days
+        return self.day(f'{year:04d}-{month:02d}-{min(b.day, last):02d}')
+
+    def text_span(self, note, m, merge=False):
+        """`merge`: the reading reconcile step 5 decides merges by, the pre-W17 one (T34): W17 changes no merge."""
         nd, t = self.day(note['occurred']['earliest']), m.get('time_expression') or ''
 
         def out(e, l):
@@ -148,6 +156,10 @@ class Patient:
         g = re.search(r'(\d+) (days?|months?|years?)(?: (\d+) months?)?', t)
         if g:
             n, unit = int(g[1]), g[2][0]
+            if unit == 'y' and g[3] is None and not merge:
+                # W17 (T34): a bare "N years" is the whole year of age (mention_time's age_years), clamped to the letter
+                lo = min(365 * n, self.birthday(n))
+                return out(lo, max(lo, min(max(365 * n + 364, self.birthday(n + 1) - 1), self.day(note['occurred']['latest']))))
             d = n if unit == 'd' else n * MONTH if unit == 'm' else n * 365.25 + int(g[3] or 0) * MONTH
             spread = 45 if unit == 'y' else 30
             return out(js_round(d - spread), js_round(d + spread))
@@ -303,7 +315,7 @@ class Patient:
         for n in notes:
             for i, m in enumerate(n.get('mentions') or []):
                 if m['experiencer'] == 'patient' and m['assertion'] in ('present', 'possible'):
-                    t = self.text_span(n, m)
+                    t = self.text_span(n, m, merge=True)
                     mentions.append((n, i, m, (t['e'], t['l'])))
         mentions.sort(key=lambda y: (y[3][1] - y[3][0], y[3][0], y[0]['record_id'], y[1]))
         targets = [k for k in coded + courses + tests if k['concept']]
