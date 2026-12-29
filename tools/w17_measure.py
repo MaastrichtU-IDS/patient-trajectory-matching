@@ -2628,6 +2628,13 @@ def census_cohort(cohort, node, tally, cells, fails, examples):
         tally[f'parity cause: {cause}'] += n
     for k in ('answered', 'refusedBoth', 'patients', 'equal', 'matched', 'described'):
         tally[f'parity {k}'] += parity.get(k) or 0
+    tally['page engine requests asked one by one'] += parity.get('engineAsked') or 0
+    for r in parity.get('engineRefused') or ():          # a mismatch against PREDICTED (team-lead's ruling), never a crash
+        fails['C: the page\'s engine request refused against its prediction'] += 1
+        tally[f'catches by refusal ({r["code"]})'] += 1
+        if len(examples) < 30:
+            examples.append([cohort.name, r['name'], 'engine refused', r['code'], 'predicted', r['predicted']])
+    tally['catches by answer difference (UNEXPLAINED)'] += len(parity.get('unexplained') or ())
     for item in parity.get('unexplained') or ():
         fails['C: a page/store difference with no named cause (UNEXPLAINED)'] += 1
         if len(examples) < 30:
