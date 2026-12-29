@@ -109,7 +109,17 @@ function span(r, day) {
           as: r.occurred.as_written, source: r.source};
 }
 
-function textSpan(x, day) {
+// The day of life of the patient's n-th birthday, the day of the month clamped to the month's last (mention_time.add_months).
+function birthdayDay(p, n) {
+  const [y, mo, d] = p.birth_date.slice(0, 10).split('-').map(Number);
+  const last = new Date(Date.UTC(y + n, mo, 0)).getUTCDate();
+  return dayOf(p, new Date(Date.UTC(y + n, mo - 1, Math.min(d, last))).toISOString().slice(0, 10));
+}
+
+// `merge`: the reading reconcile step 5 decides merges by (which targets a mention meets, and which is nearest), the
+// pre-W17 one, so W17 changes no merge (T34): a bare "N years" as N x 365.25 days plus or minus 45. Every other use, a
+// mention's own time included, takes the whole year.
+function textSpan(x, day, merge = false) {
   const nd = day(x.note.occurred.earliest), t = x.m.time_expression || '';
   const out = (e, l) => ({e, l, precision: 'approximate', as: t || `before the letter of ${dateOf(x.note.occurred.earliest)}`,
                           source: x.note.source});
@@ -120,10 +130,20 @@ function textSpan(x, day) {
   if ((m = t.match(/(\d{2})-(\d{2})-(\d{4})/))) { const d = dayOf(x.note.p, `${m[3]}-${m[2]}-${m[1]}`); return {...out(d, d), precision: 'day'}; }
   if ((m = t.match(/(\d+) (days?|months?|years?)(?: (\d+) months?)?/))) {
     const n = +m[1], unit = m[2][0];
+    // A bare "N years" is the whole year of age: the generator's age_text writes "N years" from N years to N years 11.5
+    // months, so the naive "about N years" is unsound (patterns/mention_time.py, rule age_years: the hull of days 365N to
+    // 365N + 364 and the calendar years N to N + 1, less a day).
+    // Clamped to the letter, as the store clamps to D30's range (synthetic_mentions): the finding happened at or before it.
+    if (unit === 'y' && m[3] === undefined && !merge) {
+      const lo = Math.min(365 * n, birthdayDay(x.note.p, n));
+      return out(lo, Math.max(lo, Math.min(Math.max(365 * n + 364, birthdayDay(x.note.p, n + 1) - 1), day(x.note.occurred.latest))));
+    }
     const d = unit === 'd' ? n : unit === 'm' ? n * MONTH : n * 365.25 + (+m[3] || 0) * MONTH;
     const spread = unit === 'y' ? 45 : 30;
     return out(Math.round(d - spread), Math.round(d + spread));
   }
+  // No expression: the 120 days before the letter. Known unsound (a letter can state a finding long before it); D30's
+  // range would be sound but is held (T34): the page's first and last pick by sort order as if the order were certain.
   return out(nd - 120, nd);
 }
 
@@ -360,7 +380,7 @@ function timeOf(spans) {
    4. Genetic records (test orders, results, screening results) of one gene (attributes.gene or gene_requested), in
       order of earliest time and record id, join the nearest group of that gene whose head's range meets theirs.
    5. Letter mentions stated or hedged about the patient (every one; before D47 the page took those with a truth link),
-      narrowest wording interval first (textSpan; then earliest, letter id, position): each joins the nearest
+      narrowest wording interval first (textSpan's merge reading, the pre-W17 one, T34; then earliest, letter id, position): each joins the nearest
       happening of rules 1, 3 or 4 whose concept is compatible and whose range (its records' occurred span; a course
       to its last dispensing's supply, an order-only course to last contact) meets the interval; otherwise the nearest
       mention-only happening whose head mention has a compatible concept and an interval that meets; otherwise it
@@ -482,7 +502,7 @@ function reconcile(p) {
     n.p = p;
     (n.mentions || []).forEach((m, i) => {
       if (m.experiencer === 'patient' && (m.assertion === 'present' || m.assertion === 'possible')) {
-        const x = {note: n, m}, t = textSpan(x, day);
+        const x = {note: n, m}, t = textSpan(x, day, true);   // the merge reading (T34): W17 changes no merge
         mentions.push({x, i, range: {e: t.e, l: t.l}});
       }
     });

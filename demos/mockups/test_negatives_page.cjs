@@ -575,6 +575,42 @@ function main() {
     assert.equal(got.status, 'none', `a seizure at day 615.52 lies inside (382.8, ${got.end}), so the absence fails: ${JSON.stringify(got)}`);
   });
 
+  // T34 (pre-existing, W5/W6 pages too): the generator's age_text writes "N years" from N years to N years 11.5 months, so
+  // "at around 3 years" can state day 1455 (3 years 11.9 months). core.js `textSpan` read a bare "N years" as N x 365.25 days
+  // plus or minus 45 (the naive reading patterns/mention_time.py rejects) and placed the finding wrongly, which gave the
+  // crafted C014 cells a false exact. A mention's own time now reads the whole year of age (rule age_years), clamped to the
+  // letter; merges are still decided by the old reading, so W17 changes no merge. With the old line this fails.
+  test('textSpan: "at around 3 years" is the whole year of age (merges still decided by the old reading)', () => {
+    const P = {patient_id: 'Y34', sex: 'M', birth_date: '2017-01-01', follow_up: {last_contact: '2021-12-01', snapshot: '2022-06-01', gap: null},
+      quality: [], records: [{record_id: 'L1', source: 'letters', kind: 'note', label_as_recorded: 'Clinic letter', language: 'en',
+        occurred: {earliest: '2021-05-20T00:00', latest: '2021-05-20T23:59', precision: 'day', as_written: '20-05-2021'},
+        recorded_at: '2021-05-20T11:00', available_at: '2021-05-21T09:00', status: 'final',
+        text: 'Review at 4 years 4 months. Since the last review: an unsteady gait at around 3 years.',
+        mentions: [{span: [52, 67], text: 'an unsteady gait', concept: 'ataxia', assertion: 'present', experiencer: 'patient',
+                    time_expression: 'at around 3 years'}]}]};
+    const got = inPage(page, `(() => { state.patients.set('Y34', __p); state.evidence.delete('Y34'); state.freeText = 'present';
+      const view = evidenceFor('Y34'), win = windowFor(view, {freeText: 'present', knownByIndex: false, window: {start: {kind: 'birth'}, end: {kind: 'age', amount: 5, unit: 'year'}}});
+      const xs = candidates(view, {id: 'A', concept: 'ataxia', occ: 'any'}, new Set(), win).map(x => [x.e, x.l]);
+      const at = (note, t, merge) => textSpan({note: {...note, p: __p}, m: t === null ? {} : {time_expression: t}}, iso => dayOf(__p, iso), merge);
+      const span = s => [s.e, +s.l.toFixed(4)], L = __p.records[0];
+      const early = {...L, occurred: {...L.occurred, earliest: '2020-06-01T00:00', latest: '2020-06-01T23:59'}};
+      const out = {xs, t: span(at(L, 'at around 3 years')), t2: span(at(L, 'at around 3 years 2 months')), none: span(at(L, null)),
+                   t4: span(at(early, 'at around 3 years')), merge: span(at(L, 'at around 3 years', true))};
+      state.patients.delete('Y34'); state.evidence.delete('Y34'); return out; })()`, {__p: P});
+    // days 1095 (365 x 3; the third birthday, 2020-01-01, is day 1095) to 1460 (the fourth birthday, day 1461, less a day)
+    assert.deepEqual([...got.t], [1095, 1460], JSON.stringify(got));
+    assert.ok(got.xs.length === 1 && got.xs[0][0] <= 1455 && 1455 <= got.xs[0][1], `the gait on day 1455 must lie inside: ${JSON.stringify(got)}`);
+    // Clamped to the letter, as the store clamps to D30's range: a letter on day 1247 (3 years 5 months) places "at around
+    // 3 years" from day 1095 to the letter's end, not past it.
+    assert.deepEqual([...got.t4], [1095, +(1247 + 1439 / 1440).toFixed(4)], JSON.stringify(got));
+    // Merges are decided by the pre-W17 reading (T34: W17 changes no merge).
+    assert.deepEqual([...got.merge], [1051, 1141], JSON.stringify(got));
+    // Unchanged: "N years M months" (365.25N + 30.44M plus or minus 45 days covers the writer's rounding) and no expression
+    // (the 120 days before the letter; known unsound, held by T34 until first and last are uncertainty-aware).
+    assert.deepEqual([...got.t2], [Math.round(3 * 365.25 + 2 * 30.44 - 45), Math.round(3 * 365.25 + 2 * 30.44 + 45)]);
+    assert.deepEqual([...got.none], [1480, 1600]);
+  });
+
   test('a definition without a negative step reads every step as present (old definitions unchanged)', () => {
     const t = inPage(page, `(() => { const def = defaultDef(); return [def.nodes.some(isNegative), JSON.stringify(storeRequest(def, 'present', [...state.patients.keys()]).query.steps).includes('polarity')]; })()`);
     assert.deepEqual([...t], [false, false]);
