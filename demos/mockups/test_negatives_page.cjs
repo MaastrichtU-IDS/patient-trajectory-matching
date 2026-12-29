@@ -68,6 +68,7 @@ function load(cohortPath, extra = '') {
 }
 const inPage = (ctx, code, vars = {}) => { Object.assign(ctx, vars); return vm.runInContext(code, ctx); };
 
+const W6_ABSENT = 'absent';
 // A negative step (shared by the cases below and the census).
 const neg = (id, concept, occ = 'any') => ({id, concept, polarity: 'absent', occ});
 
@@ -495,6 +496,32 @@ function main() {
        __m: d([{id: 'A', concept: 'seizure', occ: 'any'}, {id: 'M', concept: 'weight', cond: 'above', param: 10}], [{from: 'A', to: 'M', rel: 'after', min: 0, unit: 'day'}])});
     assert.ok(/^excluded records/.test(got[0]) && !/measurement records/.test(got[0]), got[0]);
     assert.ok(/measurement records/.test(got[1]) && !/excluded records \(a report/.test(got[1]), got[1]);
+  });
+
+  // T29 (W6's page, live in 0.2.10 and 0.2.11): "no seizure from the first febrile seizure to the end" read exact although a
+  // seizure lies inside the period (dev seed 5201's C020, by hand). Times are whole minutes held as fractions of a day; the
+  // closure's rounding grew round every cycle until each seizure's placement inside the period read as impossible, so the
+  // absence held. app.js `distances` and `feasibleWith` skip tightenings below ABS_TOL; with those two lines reverted this fails.
+  test('T29: a W6 absence with a seizure inside its period is no match (the closure ignores rounding below ABS_TOL)', () => {
+    const minute = (m) => { const d = new Date(Date.parse('2017-01-01T00:00Z') + m * 60000), z = n => String(n).padStart(2, '0');
+      return `${d.getUTCFullYear()}-${z(d.getUTCMonth() + 1)}-${z(d.getUTCDate())}T${z(d.getUTCHours())}:${z(d.getUTCMinutes())}`; };
+    const cond = (rid, code, display, m) => ({record_id: rid, source: 'ehr', kind: 'condition', coding: {system: 'ICD-10', code, display},
+      label_as_recorded: display, occurred: {earliest: minute(m), latest: minute(m), precision: 'minute', as_written: minute(m).replace('T', ' ')},
+      recorded_at: minute(m), available_at: minute(m), status: 'active'});
+    // the first febrile seizure at day 382.8; seizures at days 440.9, 629.5, 679.2, 173.3 and 615.5 (the one inside the period)
+    const T29 = {patient_id: 'T29', sex: 'F', birth_date: '2017-01-01', follow_up: {last_contact: '2019-06-01', snapshot: '2019-12-01', gap: null},
+      quality: [], records: [cond('F1', 'R56.0', 'Febrile convulsions', 551232),
+        ...[634866, 906548, 978007, 249550, 886342].map((m, k) => cond(`S${k}`, 'R56.8', 'Other and unspecified convulsions', m))]};
+    const none = (from, to, concept) => ({from, to, rel: W6_ABSENT, concept});   // W6's absence edge (kept off the T28 pins)
+    const def = {scope: 'any', window: {start: {kind: 'birth'}, end: {kind: 'age', amount: 2, unit: 'year'}},
+      nodes: [{id: 'A', concept: 'febrile_seizure', occ: 'first'}], edges: [none('A', 'END', 'seizure')]};
+    const got = inPage(page, `(() => { state.patients.set('T29', __p); state.evidence.delete('T29'); state.freeText = 'present';
+      const view = evidenceFor('T29'), win = windowFor(view, {freeText: 'present', knownByIndex: false, window: __d.window});
+      const a = candidates(view, __d.nodes[0], new Set(), win)[0], xs = candidates(view, absenceItem(__d.edges[0]), new Set(), win);
+      const r = matchPatient('T29', __d, analyse(__d)); state.patients.delete('T29'); state.evidence.delete('T29');
+      return {status: r.status, a: a.e, inside: xs.filter(x => x.e > a.l && x.l < win.end).map(x => +x.e.toFixed(2)), end: win.end}; })()`, {__p: T29, __d: def});
+    assert.ok(Math.abs(got.a - 382.8) < 0.01 && got.inside.includes(615.52), JSON.stringify(got));
+    assert.equal(got.status, 'none', `a seizure at day 615.52 lies inside (382.8, ${got.end}), so the absence fails: ${JSON.stringify(got)}`);
   });
 
   test('a definition without a negative step reads every step as present (old definitions unchanged)', () => {
