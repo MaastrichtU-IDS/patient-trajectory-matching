@@ -8721,6 +8721,17 @@ The coordinator put four open questions to the owner with recommendations; the o
 
 *Follow-up (the owner may ask for it).* A W9b, pre-registered and frozen like W9, that reruns family D with an amended closed status list. It would cover the values seen here (`in Other Location`, `Administered Bolus from IV Drip`, `Stopped - Unscheduled in Other Location`, empty), each assigned to a class before the run. Its result would be a new report, not an edit of this one.
 
+## W9b a rerun of W9's family D with an amended status list: not run, its outcomes predicted from W9's published counts
+
+*Status:* **not run (owner, 2026-12-29).** No code, report or rule changes. The owner asked for W9b on 2026-12-28; a plan (`~/ptm-local/w9b/plan.md`, v2) and an independent review of its first draft (`review.md`) found that it could add almost nothing, and the owner agreed to drop it.
+
+*Why.*
+- **Every family-D count is already published.** W9's report gives the raw counts for all five drugs in `pairs` (written in the not-estimable branch, as W9's plan required): D1 norepinephrine 20 / 18 / 18 (n_A / n_B / m), D2 phenylephrine 13 / 11 / 11, D3 propofol 19 / 17 / 16, D4 vasopressin 4 / 4 / 4, D5 dexmedetomidine 8 / 8 / 8. The amended status list (bare `in Other Location` and empty excluded, `Stopped - Unscheduled in Other Location` not given, `Administered Bolus from IV Drip` given) leaves the B side of D1, D2, D4 and D5 unchanged, so their classes follow: D1 and D2 "inconclusive at this sample size" (Clopper-Pearson lower bounds 0.815 and 0.715), D4 and D5 "not estimable" (floor). Only D3 could move, by stays whose only given propofol rows are boluses, and it would almost surely stay "inconclusive". The >1% status guard could not fire, since W9's census covered every status of the five drugs.
+- **"Recorded nearly all" is out of reach on this demo.** It needs an envelope lower bound of at least 0.95; even with every unit matched, 0.025^(1/n_B) ≥ 0.95 needs n_B ≥ 72. Family D's n_B cannot exceed the stays both sources observe, 54 in W9.
+- The coordinator's description of W9b to the owner (that three drugs' capture was never computed) was wrong; the planner caught it (decision ledger).
+
+*Consequence.* Whether a source that observes an ICU stay records each drug given in it cannot be answered on the 100-patient demo. It belongs with the full MIMIC-IV study (W12). The coverage rule (log C1) stays parked: the owner ruled on 2026-12-28, after W9, to keep it as it is.
+
 ## W10 bridges from the bounded-interval and extended-interval profiles into the query surface, with the one difference fixed before running
 
 *Status:* **done, tests only, 0 reports staled (2026-12-28).** Plan `~/ptm-local/w10/plan.md` (v2.1, after an independent plan review and re-check, `review.md`), frozen with its digest in `~/ptm-local/w10/freeze.txt` before the bridge was first run against the corpus. Coordinator decisions D1-D7 (2026-12-28) are recorded in the plan.
