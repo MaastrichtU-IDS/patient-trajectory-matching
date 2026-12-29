@@ -14,7 +14,7 @@ The trajectory mockup is one caller. `demos/mockups/server.py` exposes `POST /ap
 
 | Field | Meaning |
 |---|---|
-| `steps` | `{id, concept, occurrence, duration}`. An event can bind a step if it lists the concept. A step's concept is one concept, or a list of 2-64 distinct alternatives (W4): an event can then bind the step if it lists any of them, an event listing two is one candidate, and `first` and `last` range over the union. The order of the alternatives changes no result. In a query with a list, a string concept beginning `any-of:` (a step's, an alternative or a widening) is refused `RESERVED_CONCEPT_PREFIX`, and an event already listing an alternatives name is refused `ALTERNATIVES_NAME_COLLISION`. A widening replaces the alternatives with one concept. The profile stays `trajectory-graph-1.0`: a query without a list is unchanged, and the versioned contract is the served schema's `x-api-version` 1.3.0 (1.1.0 added the list). `occurrence` is `any` (default), `first` or `last`: the first or last start among the matching events (see [First and last](#first-and-last-d30)). `duration` (W5) is `{min, max}` in whole grid units, at least one bound, `min` ≥ 0 and `min` ≤ `max`: end(step) − start(step) ∈ [`min`, `max`]; anything else is refused `INVALID_DURATION` (see [End points and durations](#end-points-and-durations-w5)). A step whose end is read may not carry a condition entry in the execution store (`END_ON_CONDITIONED_STEP`) |
+| `steps` | `{id, concept, occurrence, duration}`. An event can bind a step if it lists the concept. A step's concept is one concept, or a list of 2-64 distinct alternatives (W4): an event can then bind the step if it lists any of them, an event listing two is one candidate, and `first` and `last` range over the union. The order of the alternatives changes no result. In a query with a list, a string concept beginning `any-of:` (a step's, an alternative or a widening) is refused `RESERVED_CONCEPT_PREFIX`, and an event already listing an alternatives name is refused `ALTERNATIVES_NAME_COLLISION`. A widening replaces the alternatives with one concept. The profile stays `trajectory-graph-1.0`: a query without a list is unchanged, and the versioned contract is the served schema's `x-api-version` 1.3.0 (1.1.0 added the list). `occurrence` is `any` (default), `first` or `last`: the first or last start among the matching events (see [First and last](#first-and-last-d30)). `duration` (W5) is `{min, max}` in whole grid units, at least one bound, `min` ≥ 0 and `min` ≤ `max`: end(step) − start(step) ∈ [`min`, `max`]; anything else is refused `INVALID_DURATION` (see [End points and durations](#end-points-and-durations-w5)). A step whose end is read may not carry a condition entry in the execution store (`END_ON_CONDITIONED_STEP`) `polarity` (W17) is `"present"` (default) or `"absent"`: a step with `"absent"` binds only negative records, statements that its concept was documented absent (see [Documented absences](#documented-absences-w17)) |
 | `relations` | `after`: value(`to`, `to_point`) − value(`from`, `from_point`) ∈ [`min`, `max`]; either bound may be absent, and either side may be the anchor `START` or `END`. A point is `"start"` (the default) or `"end"` (W5); `"end"` on an anchor is refused `POINT_ON_ANCHOR`, any other value `INVALID_RELATION_POINT`. "Before", "meets" and "after it stopped" are `after` from an end, not new kinds. `during`: start(`to`) ≥ start(`from`) and start(`to`) − end(`from`) ≤ `grace`; `from` must be a step. `absent` (W6): no record of `concept` (a string, or a W4 list) lies inside the open period between value(`from`, `from_point`) and value(`to`, `to_point`); either side may be a step or an anchor, both anchors included, and it has no bounds (see [Absences](#absences-w6)) |
 | `scope` | `any`, `from_start` (every step starts at or after `START`), `within` (between `START` and `END`) or `after` (at or after `END`) |
 | `relaxations` | `widen_concept` (a step's concept replaced, e.g. by its parent), `extend_max` (an `after` relation's maximum raised) or `extend_grace` (a `during` grace raised), each with a non-negative `cost` |
@@ -31,6 +31,7 @@ The trajectory mockup is one caller. `demos/mockups/server.py` exposes `POST /ap
 | `start_var` | Optional name of the start's time variable; default `<id>.s` |
 | `end_var` | Optional name of the end's time variable; default `<id>.f`. A point has none: its end is its start |
 | `proper` | Optional, default `false`. `true` makes the event end strictly after it starts, at least one grid step later. A point cannot be proper |
+| `polarity` | Optional (W17), `"absent"` only: the event is a negative record, a statement that each of its concepts was documented absent at that time. A negative record is a point (no `end`, `end_var` or `proper`; `INVALID_EVENT_POLARITY`). Without it the event is a record of its concepts, as before |
 
 Events that name the same variable share one time. That covers one time recorded by several sources, or a dose that starts when an exposure ends. A shared variable lies in every range that names it, and every event ends at or after it starts. A record whose shared variables no time can satisfy is refused with `EMPTY_SHARED_VARIABLE`, whether the ranges naming one variable do not meet or the events' order rules out every time. A variable name that is not a non-empty string, or an `end_var` on a point, is refused with `INVALID_EVENT_VARIABLE`. Default names are names like any other: an event whose `start_var` is `m.f` starts when event `m` ends.
 
@@ -172,6 +173,35 @@ world.
     from P to Q with the same points and `min` ≥ 0); an absence from `START` to a `first` step at its start, of the step's
     own concept, when the step has no duration and no relation reads its end; and, per patient, an absence that reads no
     end and whose X has no record in that patient (the patient takes the twin's path exactly, `live_prepared`).
+
+### Documented absences (W17)
+
+*Added 2026-12 (W17).* A step with `polarity: "absent"`, `{id, concept, polarity: "absent", occurrence?}`, reads
+"*X* documented absent": a clinician or laboratory wrote, at a known time, that *X* was absent. It is not "*X* did not
+occur", and it is not W6's absence, "no *X* recorded between A and B", which is about records that are missing.
+
+- **Negative records.** An event with `polarity: "absent"` is a negative record of each concept it lists. It is a point:
+  the statement's time. Concept matching stays the caller's, but the closure runs **downward** for negatives: a statement
+  that a concept is absent documents every narrower concept absent ("no seizures" documents that febrile seizures are
+  absent), so a caller lists, on a negative record, its own concept and every concept below it.
+- **Binding.** A negative step binds only negative records of its concept. A positive step (`polarity` omitted or
+  `"present"`) never binds a negative record, and a negative record is never a record of *X* for a W6 absence.
+- **A point.** A negative step has a start only. Reading its end (a W5 `"end"` point, a `duration`, or `during` from it)
+  is refused `NEGATIVE_STEP_HAS_NO_END`. `occurrence` `first` and `last` take D30's order over the negative records.
+- **Not widened, not a list.** A `widen_concept` on a negative step would narrow what it documents and is refused
+  `NEGATIVE_STEP_WIDEN_UNSUPPORTED`; a list of alternatives on one is refused `NEGATIVE_STEP_ALTERNATIVES_UNSUPPORTED`.
+  Relation relaxations apply as to other steps.
+- **Results keep their meaning.** `exact`, `possible` and `none` are as for any step. `none` means that no documented
+  absence of *X* fits; it never means that *X* was present.
+- **The reserved prefix.** The engine matches a negative step and a negative record's concepts as
+  `documented-absent:<concept>`, so positive and negative families never meet. In a request with a negative step, or
+  over patients with a negative record, a concept beginning `documented-absent:` is refused `RESERVED_CONCEPT_PREFIX`; a
+  request with neither is unchanged.
+- **Who supplies negatives.** `api.match_events` takes them with the patients. The execution store holds none: only the
+  store's negatives module (`patterns/store_negatives.py`) loads them, from a sidecar beside the snapshot, and any other
+  store entry refuses a negative step `NEGATIVE_STEP_UNSUPPORTED`.
+- **The profile stays `trajectory-graph-1.0`.** A query without a negative step, over patients without a negative record,
+  is unchanged, byte for byte. The versioned contract is the served schema's `x-api-version` 1.4.0.
 
 ## Decision procedure
 
