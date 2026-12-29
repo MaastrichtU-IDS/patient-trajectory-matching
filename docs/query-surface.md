@@ -148,11 +148,11 @@ tests; edit it only together with the evidence and the tests.
 | Q23 | relation end points (`from_point`, `to_point`) | A · R:END_ON_CONDITIONED_STEP@condition-on-step · R:NTH_STEP_HAS_NO_END@nth-step | A · R:END_ON_CONDITIONED_STEP@condition-on-step | A · R:END_ON_CONDITIONED_STEP@condition-on-step | A · R:END_ON_CONDITIONED_STEP@gene-step | A · R:END_ON_CONDITIONED_STEP@gene-step | A · R:END_ON_CONDITIONED_STEP@count-step | A | A · R:INDEX_END_UNSUPPORTED@hidden-step | A · NO@non-medicine · NO@count-step |
 | Q24 | step duration | A · R:END_ON_CONDITIONED_STEP@condition-on-step | A · R:END_ON_CONDITIONED_STEP@condition-on-step | A · R:END_ON_CONDITIONED_STEP@condition-on-step | A · R:END_ON_CONDITIONED_STEP@gene-step | A · R:END_ON_CONDITIONED_STEP@gene-step | A · R:END_ON_CONDITIONED_STEP@count-step | A | A · R:INDEX_END_UNSUPPORTED@hidden-step | A · NO@non-medicine · NO@count-step |
 | Q25 | absence (`kind: absent`) | A · R:ABSENCE_ON_CONDITIONED_STEP@condition-on-endpoint | A · R:ABSENCE_ON_CONDITIONED_STEP@condition-on-endpoint | A · R:ABSENCE_ON_CONDITIONED_STEP@condition-on-endpoint | A · R:ABSENCE_ON_CONDITIONED_STEP@gene-endpoint | A · R:ABSENCE_ON_CONDITIONED_STEP@gene-endpoint | A · R:ABSENCE_ON_CONDITIONED_STEP@count-endpoint | A | A · R:INDEX_WINDOW_ABSENCE_UNSUPPORTED@anchor-endpoint | A · NO:INDEX_WINDOW_ABSENCE_UNSUPPORTED@anchor-endpoint-under-index · NO@conditioned-endpoint |
-| Q26 | documented absence (step `polarity: "absent"`) | A · R:NEGATIVE_STEP_CONDITIONED@condition-on-step · R:NEGATIVE_WITH_STEP_CONDITIONS_UNSUPPORTED@condition-elsewhere · R:NEGATIVE_STEP_HAS_NO_END@end-read · R:NEGATIVE_STEP_ALTERNATIVES_UNSUPPORTED@alternatives · R:NEGATIVE_STEP_WIDEN_UNSUPPORTED@widen | R:NEGATIVE_WITH_STEP_CONDITIONS_UNSUPPORTED | A | R:NEGATIVE_WITH_STEP_CONDITIONS_UNSUPPORTED | R:NEGATIVE_WITH_STEP_CONDITIONS_UNSUPPORTED | R:NEGATIVE_WITH_STEP_CONDITIONS_UNSUPPORTED | A | R:INDEX_WINDOW_NEGATIVE_UNSUPPORTED | NO |
+| Q26 | documented absence (step `polarity: "absent"`) | A · R:NEGATIVE_STEP_CONDITIONED@condition-on-step · R:NEGATIVE_WITH_STEP_CONDITIONS_UNSUPPORTED@condition-elsewhere · R:NEGATIVE_STEP_HAS_NO_END@end-read · R:NEGATIVE_STEP_ALTERNATIVES_UNSUPPORTED@alternatives · R:NEGATIVE_STEP_WIDEN_UNSUPPORTED@widen | R:NEGATIVE_WITH_STEP_CONDITIONS_UNSUPPORTED | A | R:NEGATIVE_WITH_STEP_CONDITIONS_UNSUPPORTED | R:NEGATIVE_WITH_STEP_CONDITIONS_UNSUPPORTED | R:NEGATIVE_WITH_STEP_CONDITIONS_UNSUPPORTED | A | R:INDEX_WINDOW_NEGATIVE_UNSUPPORTED | A · NO:NEGATIVE_STEP_CONDITIONED@condition-on-step · NO:NEGATIVE_STEP_HAS_NO_END@end-read · NO:NEGATIVE_STEP_ALTERNATIVES_UNSUPPORTED@alternatives · NO:INDEX_WINDOW_NEGATIVE_UNSUPPORTED@event-window |
 <!-- composition:end -->
 
 <!-- composition-counts:start -->
-Parsed by `test_query_surface.py`: 26 rows, 234 cells, 320 verdicts (86 sub-cases beyond each cell's first): 188 `A`, 12 `A↑`, 90 `R:CODE`, 2 `S`, 4 `D`, 1 `NC`, 11 `NO`, 12 `—`, 0 findings.
+Parsed by `test_query_surface.py`: 26 rows, 234 cells, 324 verdicts (90 sub-cases beyond each cell's first): 189 `A`, 12 `A↑`, 90 `R:CODE`, 2 `S`, 4 `D`, 1 `NC`, 14 `NO`, 12 `—`, 0 findings.
 <!-- composition-counts:end -->
 
 **How the cells are run** (`test_query_surface.py`, item 4). Every triple in columns B to IX has a request, run in process
@@ -478,7 +478,16 @@ column of every row is named.
 - IX: refused by `check_request`, INDEX_WINDOW_NEGATIVE_UNSUPPORTED (`by: server`), before `index_hull.narrow`, and by
   `index_simplify.simplify` for a caller that bypasses the server: the narrowing reads only the main postings, which hold no
   negative record.
-- BR: NO until the page commit (roadmap W17 commit 5).
+- BR: the step editor's "documented absent" (W17 commit 5): the page's own search binds only the patient's negative items
+  (`core.js` `negativeItems`, the store's rule: letter negations at their note's date, gene reports before the record's first
+  finding), of the step's concept or a concept under it, letters left out under "Coded records only"; the engine route sends
+  them as events with `polarity: "absent"`, the translator writes `polarity: "absent"` on the step and nothing on a positive
+  one. NO, by the store's codes, in `analyse` and in the translator before sending: an occurrence beyond first or last, or a
+  count, on the step (NEGATIVE_STEP_CONDITIONED), its stop or duration read, or "while taking" from it
+  (NEGATIVE_STEP_HAS_NO_END), alternatives (NEGATIVE_STEP_ALTERNATIVES_UNSUPPORTED; the editor offers no "or"), and a window
+  set from an event (INDEX_WINDOW_NEGATIVE_UNSUPPORTED). The page offers no widening of the step. It says "X documented
+  absent", what a source wrote, never that X did not happen; differences from the store are the declared `coverage`,
+  `excluded-records`, `order-uncertain` and the positive steps' own (`test_negatives_page.cjs`).
 <!-- evidence:end -->
 
 ## 5. Findings: answered wrongly today
