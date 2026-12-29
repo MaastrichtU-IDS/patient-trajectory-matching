@@ -129,6 +129,12 @@ class SidecarStoreTests(unittest.TestCase):
                and (r.get('attributes') or {}).get('classification') in sn.NEGATIVE}
         self.assertEqual(set(found), nrv)
         self.assertEqual(out['context']['negatives_id'], self.served.negatives.id)
+        # C7: a bound gene negative is described with its method, classification and report (served, W17 S2 finding)
+        served = self.match(q([nstep('N', 'gene:SCN1A')]))
+        bound = [r['binding']['N'] for r in served['results'] if r['status'] == 'exact']
+        self.assertTrue(bound)
+        for b in bound:
+            self.assertTrue(b['method'] and b['classification'] in sn.NEGATIVE and b['report_record_id'] and b['start'])
         # a concept no source documents absent: not comparable, NO_SOURCE_RECORDS_CONCEPT, for every windowed patient
         none = self.direct(q([nstep('N', 'febrile_seizure')]))
         self.assertEqual({(r['status'], r.get('reason')) for r in none['results']},

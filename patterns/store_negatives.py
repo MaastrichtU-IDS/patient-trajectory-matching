@@ -165,9 +165,17 @@ def report_negatives(reports):
     return out
 
 
-def gene_negatives(store):
-    """{patient_idx: [row]} of (G) gene negatives, from the snapshot's genetic results' `gene_reports` (D38)."""
+def gene_negatives(store, cohort=None):
+    """{patient_idx: [row]} of (G) gene negatives, from the snapshot's genetic results' `gene_reports` (D38). The
+    report's `method` (C7's description; the snapshot does not keep it) is read from the cohort file's record of that
+    report, else of the result's own record."""
     from . import store_conditions_gene as gc
+    methods = {}
+    for patient in (cohort or {}).get('patients', []):
+        for r in patient['records']:
+            if r['kind'] == GENE_KIND and (r.get('attributes') or {}).get('method'):
+                methods[(patient['patient_id'], r['record_id'])] = r['attributes']['method']
+    pid_of = dict(store.query('SELECT patient_idx, patient_id FROM patients')) if methods else {}
     kinds = list(gc.label_kinds(store))
     rows = store.query(f"""SELECT e.patient_idx, e.event_id, e.source, e.kind, ec.concept, ev.evidence
                            FROM events e JOIN event_concepts ec USING (patient_idx, event_id)
@@ -186,7 +194,9 @@ def gene_negatives(store):
                 'start_hi': t, 'evidence': {'record_id': evidence.get('record_id'), 'source': source, 'event_id': eid,
                                             'coding': evidence.get('coding'),
                                             'report': {'record_id': report.get('record_id'), 'recorded_at': t,
-                                                       'classification': report.get('classification')}}})
+                                                       'classification': report.get('classification'),
+                                                       'method': methods.get((pid_of.get(idx), report.get('record_id')))
+                                                       or methods.get((pid_of.get(idx), evidence.get('record_id')))}}})
     return out
 
 
@@ -200,7 +210,7 @@ def build(cohort, store, directory=None):
     for pid, mine in letter_negatives(cohort).items():
         if pid in by_id:
             rows += [{'patient_idx': by_id[pid], **r} for r in mine]
-    for idx, mine in gene_negatives(store).items():
+    for idx, mine in gene_negatives(store, cohort).items():
         rows += [{'patient_idx': idx, **r} for r in mine]
     rows.sort(key=lambda r: (r['patient_idx'], r['negative_id'], r['concept']))
     target.mkdir(parents=True, exist_ok=False)
@@ -299,6 +309,7 @@ def describe(store, patient_idx, negative_id):
     else:
         out.update(record_kind=GENE_KIND, display=(ev.get('coding') or {}).get('display'),
                    classification=(ev.get('report') or {}).get('classification'),
+                   method=(ev.get('report') or {}).get('method'),
                    report_record_id=(ev.get('report') or {}).get('record_id'))
     return out
 
