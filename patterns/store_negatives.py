@@ -234,7 +234,8 @@ class Sidecar:
         self.by_id = {(idx, r['negative_id']): r for idx, mine in rows.items() for r in mine}
 
 
-_OPEN = {}  # (directory, snapshot id, files digest) -> Sidecar; a snapshot and its sidecar never change
+_OPEN = {}  # (directory, snapshot id, files digest) -> Sidecar; a snapshot and its sidecar never change. Verified on the
+# first open only: a later change to the files on disk is not seen by this process (the served image is read-only).
 
 
 def open_sidecar(store):

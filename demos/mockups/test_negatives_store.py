@@ -140,6 +140,8 @@ class SidecarStoreTests(unittest.TestCase):
                           if r['status'] == 'exact'}, nrv)
 
     def test_a_request_without_a_negative_step_is_unchanged(self):
+        """A smoke test on this branch (the dispatcher's answer equals the routed module's own). Byte identity with the
+        merge base is carried by S5 (i) only (tools/w17_measure.py), not here."""
         import store_parity
         micros = {pid: {'start': self.served.births[pid], 'end': self.served.births[pid] + YEARS20 * store_trajectory.MINUTE}
                   for pid in self.pids}
@@ -304,20 +306,42 @@ class FilterAndConstantsTests(unittest.TestCase):
         return out
 
     def test_the_letter_filter_equals_the_converters(self):
-        """Every absent patient mention the converter skips in a performed, unsuperseded note is a letter negative (or a
-        gene concept's, left out by name), and nothing else is."""
+        """Record level (STOP 2 review): the mentions the converter reaches and skips as `mention_absent_patient` (in a
+        performed, unsuperseded note) are, by id, the letter negatives plus the gene concepts' (left out by name)."""
+
+        class Seen(dict):
+            """A mention that logs when the converter reads its assertion: it reached the mention."""
+            log = None
+
+            def __getitem__(self, key):
+                if key == 'assertion':
+                    Seen.log.append(self.ident)
+                return super().__getitem__(key)
+
+        compared = 0
         for cohort in self.cohorts():
             codes = si._codes(cohort)
             rows = sn.letter_negatives(cohort)
             for patient in cohort['patients']:
-                _, skipped = si.convert_patient(patient, codes)
-                gene = sum(1 for r in patient['records'] for m in r.get('mentions', [])
-                           if r['kind'] == 'note' and m['assertion'] == 'absent' and m['experiencer'] == 'patient'
-                           and m['concept'].startswith('gene:') and r.get('status') in si.PERFORMED
-                           and (r['source'], r['record_id']) not in {(x['source'], x['supersedes']) for x in patient['records']
-                                                                      if x.get('supersedes')})
+                compared += len(rows[patient['patient_id']])
+                traced = copy.deepcopy(patient)
+                for r in traced['records']:
+                    if 'mentions' in r:
+                        r['mentions'] = [Seen(m) for m in r['mentions']]
+                        for i, m in enumerate(r['mentions']):
+                            m.ident = (f"{r['source']}/{r['record_id']}#n{i}", dict.get(m, 'concept'))
+                Seen.log = []
+                _, skipped = si.convert_patient(traced, codes)
+                skipped_ids = {ident for ident in Seen.log
+                               for r in [next(x for x in traced['records'] if ident[0].startswith(f"{x['source']}/{x['record_id']}#"))]
+                               for m in [r['mentions'][int(ident[0].rsplit('#n', 1)[1])]]
+                               if dict.get(m, 'assertion') == 'absent' and dict.get(m, 'experiencer') == 'patient'}
+                mine = {(row['negative_id'], row['concept']) for row in rows[patient['patient_id']]}
+                gene = {x for x in skipped_ids if x[1].startswith('gene:')}
                 with self.subTest(cohort=cohort.get('seed'), patient=patient['patient_id']):
-                    self.assertEqual(len(rows[patient['patient_id']]) + gene, skipped.get('mention_absent_patient', 0))
+                    self.assertEqual(len(skipped_ids), skipped.get('mention_absent_patient', 0))
+                    self.assertEqual(mine, skipped_ids - gene)
+        self.assertGreater(compared, 1000)
 
     def test_report_negatives_follow_d38s_order(self):
         r = lambda t, c: {'recorded_at': t, 'classification': c}  # noqa: E731

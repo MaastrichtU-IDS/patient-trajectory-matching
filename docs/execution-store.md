@@ -785,6 +785,9 @@ non-empty, the one gate predicate).
 - *Binding description.* `store_trajectory._binding` describes a negative id from the sidecar (`polarity: "absent"`, kind,
   concept, the letter span or the report, its time).
 - *Context.* The store's, plus `negatives_id`, `negatives_rule` and the module's artifact digest, on this path only.
+- *Limits.* The sidecar is verified on its first open in a process and cached; a later change on disk is not seen (the
+  served image is read-only). A genetic result coded at a group concept would, through the downward closure, document
+  absent every member gene below it; no current data codes a gene at a group concept.
 - *Tested:* `patterns/test_trajectory_graph.py` (`DocumentedAbsenceTests`, the engine, the reference and the worlds
   checker); `demos/mockups/test_negatives_store.py` (the sidecar beside the snapshot, a child that opens and never builds,
   the routing, the refusals, coverage, gene negatives, the letter filter against the converter); a request without a
