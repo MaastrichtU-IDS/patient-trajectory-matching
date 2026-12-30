@@ -2009,13 +2009,17 @@ def _l3(inp, out):
                                      'answered': answer is not None and 'results' in answer}))
 
 
+CHILD_TIMEOUT_S = 3 * 3600    # a timed child that hangs fails loudly instead of holding the bench lock
+
+
 def speed_child(code_root, payload, tmp, label, command='_speed'):
     work = Path(tmp) / label
     work.mkdir()
     inp, out = work / 'in.json', work / 'out.json'
     inp.write_text(json.dumps({**payload, 'root': str(code_root), 'tmp': str(work / 'root')}))
     env = {**os.environ, 'PYTHONPATH': str(Path(__file__).resolve().parent)}
-    subprocess.run([sys.executable, str(Path(__file__).resolve()), command, str(inp), str(out)], check=True, cwd=work, env=env)
+    subprocess.run([sys.executable, str(Path(__file__).resolve()), command, str(inp), str(out)], check=True, cwd=work, env=env,
+                   stdin=subprocess.DEVNULL, timeout=CHILD_TIMEOUT_S)
     return json.loads(out.read_text())
 
 
@@ -2545,14 +2549,21 @@ def page_planted(name, tmp):
                 os.environ[k] = v
 
 
+CENSUS_TIMEOUT_S = 1800      # one cohort's parity takes under 2 minutes on dev; 15 h of silence was a hang (2026-12-29)
+
+
 def census_requests(path, node, which='census', label=None):
     """`w17_requests.cjs` on one cohort: `census` (the cases as the page translates them, or its refusals, with the predicted code)
     or `parity` (the exported page/store parity, each difference classified by the exported `causes`)."""
     argv = [node, str(ROOT / 'demos/mockups/w17_requests.cjs'), '--cohort', str(path), '--set', which]
     if label:
         argv += ['--label', label]
-    out = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True,
-                         env={**os.environ, 'PYTHON': os.environ.get('PYTHON') or sys.executable})
+    try:
+        out = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=CENSUS_TIMEOUT_S,
+                             env={**os.environ, 'PYTHON': os.environ.get('PYTHON') or sys.executable})
+    except subprocess.TimeoutExpired as error:     # a hang fails loudly (a crash of the rule, never a catch)
+        raise RuntimeError(f'w17_requests.cjs --set {which} on {Path(path).name} did not finish in {CENSUS_TIMEOUT_S} s: '
+                           f'{(error.stderr or b"")[-400:]!r}') from None
     if out.returncode:
         raise SystemExit(f'w17_requests.cjs --set {which} failed: {out.stderr[-600:]}')
     return json.loads(out.stdout)

@@ -19,6 +19,7 @@
    A planted page comes in through node's --require (`tools/w17_measure.py`, PAGE_PRELOAD). Synthetic data only. */
 const fs = require('node:fs');
 const {execFileSync} = require('node:child_process');
+const os = require('node:os');
 const path = require('node:path');
 const P = require('./test_negatives_page.cjs');
 
@@ -57,12 +58,13 @@ const ENGINE_ASK = `import json, sys
 from patterns import api
 from patterns.trajectory_times import TrajectoryError
 out = []
-for b in json.load(sys.stdin):
+for b in json.load(open(sys.argv[1])):
     try:
         api.match_events(b['query'], b['patients']); out.append(None)
     except (TrajectoryError, ValueError) as e:
         out.append(str(e).split(':')[0].strip())
 print(json.dumps(out))`;
+const ENGINE_ASK_TIMEOUT_MS = 600000;
 function engineRefusals(ctx, concepts) {
   const asked = [];
   for (const x of concepts) for (const [template, make] of Object.entries(P.TEMPLATES)) for (const [setting, freeText] of SETTINGS) {
@@ -73,8 +75,18 @@ function engineRefusals(ctx, concepts) {
     if (body) asked.push({name: `${template} / ${x} / ${setting}`, predicted: P.PREDICTED(template, x), body});
   }
   const root = path.resolve(__dirname, '../..');
-  const got = JSON.parse(execFileSync(process.env.PYTHON || 'python', ['-c', ENGINE_ASK], {cwd: root, encoding: 'utf8', maxBuffer: 1 << 30,
-    input: JSON.stringify(asked.map(a => a.body))}));
+  // the bodies (about 5 MB on the crafted pass) go through a file, never stdin: a 4.8 MB spawnSync `input` once left the child
+  // reading stdin forever (2026-12-29); the timeout makes any other hang fail loudly (ETIMEDOUT) instead of waiting
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'w17-engine-ask-'));
+  let got;
+  try {
+    const file = path.join(dir, 'bodies.json');
+    fs.writeFileSync(file, JSON.stringify(asked.map(a => a.body)));
+    got = JSON.parse(execFileSync(process.env.PYTHON || 'python', ['-c', ENGINE_ASK, file], {cwd: root, encoding: 'utf8',
+      maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'pipe'], timeout: ENGINE_ASK_TIMEOUT_MS, killSignal: 'SIGKILL'}));
+  } finally {
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
   return {asked: asked.length, refused: asked.map((a, k) => ({name: a.name, predicted: a.predicted, code: got[k]}))
     .filter(r => r.code !== null && r.code !== r.predicted)};
 }
