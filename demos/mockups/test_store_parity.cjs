@@ -561,6 +561,7 @@ const EXPECTED = {
     C003: "index-anchor+letter-mentions+record-reconciliation: page relaxed exact node:A, store relaxed possible node:A",
     C004: "index-anchor+letter-mentions+record-reconciliation: page relaxed exact node:A, store relaxed possible node:A",
     C006: "index-anchor+letter-mentions+record-reconciliation: page relaxed exact node:A, store relaxed possible node:A",
+    C014: "index-anchor+letter-mentions: page relaxed exact node:A, store relaxed possible node:A",
     C015: "index-anchor+letter-mentions+record-reconciliation: page relaxed exact node:A, store relaxed possible node:A",
     C016: "index-anchor: page excluded, store relaxed possible node:A",
     C017: "index-anchor+letter-mentions+record-reconciliation: page exact, store possible",
@@ -575,6 +576,7 @@ const EXPECTED = {
     C029: "index-anchor+letter-mentions+record-reconciliation: page exact, store possible",
     C031: "index-anchor+letter-mentions+record-reconciliation: page relaxed exact node:A, store relaxed possible node:A",
     C032: "index-anchor+letter-mentions+record-reconciliation: page relaxed exact node:A, store relaxed possible node:A",
+    C033: "index-anchor+letter-mentions: page relaxed exact node:A, store relaxed possible node:A",
     C034: "index-anchor+letter-mentions+record-reconciliation: page relaxed exact node:A, store relaxed possible node:A",
     C036: "index-anchor+letter-mentions+record-reconciliation: page exact, store possible",
     C037: "index-anchor: page excluded, store relaxed possible node:A",
@@ -1208,6 +1210,7 @@ const EXPECTED = {
   "no sodium-channel blocker or valproate between the first seizure and the last": {
     C005: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
     C008: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
+    C014: "absence-dispensings+index-anchor+letter-mentions+medication-records+record-reconciliation: page exact, store possible",
     C016: "index-anchor: page excluded, store possible",
     C024: "index-anchor: page excluded, store possible",
     C037: "index-anchor: page excluded, store possible",
