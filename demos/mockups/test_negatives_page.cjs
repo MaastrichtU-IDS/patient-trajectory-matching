@@ -75,6 +75,9 @@ function load(cohortPath, extra = '') {
     const pageWindowFor = windowFor;
     windowFor = (view, q) => q.window && q.window.end && q.window.end.kind === 'last_contact' ? {start: 0, end: view.lastContact} : pageWindowFor(view, q);
     var OWN = {start: {kind: 'birth'}, end: {kind: 'last_contact'}};
+    // ledger #104: an item a negative step binds must be a negative item: one of the patient's own (view.negatives), or a letter
+    // negation's id (<source>/<record_id>#n<i>). Read from the page's view, never from a flag the matcher sets.
+    var negativeItemOf = (view, x) => !!(x && x.item && ((view.negatives || []).includes(x.item) || /#n\d+$/.test(x.item.id || '')));
     ${extra}`, context);
   return context;
 }
@@ -141,7 +144,7 @@ function parity(label, cohortPath, concepts) {
   const store = JSON.parse(runPy([path.join(here, 'negatives_parity.py'), 'match', cohortPath], JSON.stringify({requests: specs})));
   assert.ok(store['#status'].negatives_id, `${label}: the store holds a sidecar`);
   const engineOf = Object.fromEntries(bodies.map((b, k) => [b.name, engine[k]]));
-  const tally = {cases: cases.length, refusedBoth: 0, answered: 0, patients: 0, equal: 0, causes: {}, unexplained: [], browserDiffs: [], partialSteps: 0, matched: 0, described: 0, descriptionDiffs: [], details: []};
+  const tally = {cases: cases.length, refusedBoth: 0, answered: 0, patients: 0, equal: 0, causes: {}, unexplained: [], bindingFailures: [], browserDiffs: [], partialSteps: 0, matched: 0, described: 0, descriptionDiffs: [], details: []};
   for (const c of cases) {
     if (c.code) {
       // refused by the translator: the page names it too, or answers itself (the three-places rule)
@@ -157,6 +160,12 @@ function parity(label, cohortPath, concepts) {
     assert.ok(results, `${label} ${c.name}: the engine path asked twice`);
     const browser = inPage(ctx, `(() => { state.freeText = __c.freeText; const def = {...__c.def, window: OWN}; const a = analyse(def);
       return [...state.patients.keys()].map(pid => matchPatient(pid, def, a)); })()`, {__c: c});
+    // ledger #104 B: whenever the page answers a negative step, the item it binds is a negative item
+    for (const bad of inPage(ctx, `(() => { state.freeText = __c.freeText; const def = {...__c.def, window: OWN}, a = analyse(def), out = [];
+      const ns = def.nodes.filter(n => n.polarity === 'absent');
+      for (const pid of state.patients.keys()) { const r = matchPatient(pid, def, a); if (!r.best) continue; const view = evidenceFor(pid);
+        for (const n of ns) { const x = r.best.bind.get(n.id); if (x && !negativeItemOf(view, x)) out.push(pid + ' ' + n.id + ' bound ' + ((x.item && x.item.id) || '?') + ' (' + r.status + ')'); } }
+      return out; })()`, {__c: c})) tally.bindingFailures.push(`${c.name} ${bad}`);
     const byPid = Object.fromEntries(answer.results.map(r => [r.patient_id, r]));
     const minus = store[c.name + ' #minus'] ? Object.fromEntries(store[c.name + ' #minus'].results.map(r => [r.patient_id, r])) : null;
     const minusPage = minus ? pageMinus(ctx, c) : null;
@@ -231,9 +240,11 @@ function pageBound(ctx, c, pid) {
     const win = windowFor(view, {freeText: state.freeText, knownByIndex: false, window: def.window});
     const r = matchPatient(__pid, def, analyse(def)), bind = {};
     const ev = x => ({t: [toGrid(x.e), toGrid(x.l), toGrid(x.point ? x.e : x.fe), toGrid(x.point ? x.l : x.fl)],
-      mention: !!(x.item && x.item.recs && !x.item.recs.length), negative: !!(x.item && x.item.negative), medicine: !!(x.item && x.item.kind === 'medication')});
+      mention: !!(x.item && x.item.recs && !x.item.recs.length), negative: !!(x.item && x.item.negative), medicine: !!(x.item && x.item.kind === 'medication'),
+      negativeItem: negativeItemOf(view, x)});
     if (r.best) for (const [id, x] of r.best.bind) bind[id] = ev(x);
     return {bind, win: win.reason ? null : [toGrid(win.start), toGrid(win.end)], positive: def.nodes.filter(n => !isNegative(n)).map(n => n.id),
+      negatives: def.nodes.filter(n => n.polarity === 'absent').map(n => n.id),
       absences: absenceEdges(def).map(({e, k}) => ({k, from: {id: e.from, point: e.fromPoint}, to: {id: e.to, point: e.toPoint}}))}; })()`, {__c: c, __pid: pid});
   got.at = (id, point) => id === 'START' ? got.win && [got.win[0], got.win[0]] : id === 'END' ? got.win && [got.win[1], got.win[1]]
     : got.bind[id] ? (point === 'end' ? got.bind[id].t.slice(2) : got.bind[id].t.slice(0, 2)) : null;
@@ -272,6 +283,12 @@ function pageMinus(ctx, c) {
 function causes(ctx, c, r, s, minusStore, minusPage, storeCands) {
   const pageStatus = STATUS[r.status] || r.status;
   if (COVERAGE.includes(s.reason) && pageStatus === 'none') return ['coverage'];
+  // ledger #104 (i): the store cannot compare (no source covers a step) while the page answers: no cause names that
+  if (COVERAGE.includes(s.reason)) return ['UNEXPLAINED'];
+  // ledger #104 (ii): a negative step the page bound to anything but a negative item (view.negatives, or a letter negation's
+  // id) is the page's own error, whatever else differs; bound-event attribution applies only to negative items
+  const page = pageBound(ctx, c, r.pid);
+  if (page.negatives.some(id => page.bind[id] && !page.bind[id].negativeItem)) return ['UNEXPLAINED'];
   if (s.reason === 'ADMISSION_EXCLUDED_RECORDS' && (EXCLUSION[pageStatus] || []).includes(s.status)) return ['excluded-records'];
   if (s.reason === 'OCCURRENCE_ORDER_UNCERTAIN') return ['order-uncertain'];
   const sameDay = inPage(ctx, `(() => { state.freeText = __c.freeText; const def = {...__c.def, window: OWN}, n = def.nodes.find(isNegative);
@@ -289,7 +306,7 @@ function causes(ctx, c, r, s, minusStore, minusPage, storeCands) {
   const mine = pageEvents(ctx, c, r.pid), theirs = storeCands[r.pid] || {}, out = new Set();
   const sig = x => JSON.stringify(x.t);
   if (Object.values(mine).some(list => list.some(x => x.negative))) return ['UNEXPLAINED'];  // a negative item read as X
-  const page = pageBound(ctx, c, r.pid), sbind = storeBinding(s);
+  const sbind = storeBinding(s);
   const storeKind = k => k === 'mention' ? 'letter-mentions' : /medication|dispensing|exposure/.test(k) ? 'medication-records' : 'record-reconciliation';
   const pageKind = x => x.mention ? 'letter-mentions' : x.medicine ? 'medication-records' : 'record-reconciliation';
   for (const id of page.positive) {
@@ -625,6 +642,9 @@ function main() {
     test(`parity on the ${label} cohort: ${t.answered} requests answered by both, ${t.refusedBoth} refused by the code predicted; every difference named`, () => {
       assert.deepEqual(t.unexplained, [], `${label}: differences with no named cause`);
       assert.ok(t.matched > 0, `${label}: nobody matched, the comparison would be vacuous`);
+    });
+    test(`the ${label} cohort: every negative step the page answers is bound to a negative item (ledger #104)`, () => {
+      assert.deepEqual(t.bindingFailures, [], `${label}: a negative step bound to a positive event`);
     });
     test(`the ${label} cohort: the page's own search equals its engine path on every negative case`, () => {
       assert.deepEqual(t.browserDiffs, []);
