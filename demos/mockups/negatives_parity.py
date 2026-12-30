@@ -1,7 +1,8 @@
 """W17: the trajectory page's translated requests answered as the server answers them: the store side of
 `test_negatives_page.cjs` (plan v2.3, 4.3 and 6 C).
 
-    python demos/mockups/negatives_parity.py match COHORT.json < {"requests": [{"name", "spec"}]}
+    python demos/mockups/negatives_parity.py match COHORT.json REQUESTS.json    # {"requests": [{"name", "spec"}]}
+    python demos/mockups/negatives_parity.py match COHORT.json < REQUESTS.json    # the same, read from stdin
 
 Each `spec` is what the page posts to `/api/trajectory-store/match` (trajectory/store_request.js `storeRequest`, plus
 `"partial": true` for D61's second request). They are answered by `store_trajectory.TrajectoryStore` built on COHORT in
@@ -48,10 +49,15 @@ def answer_all(cohort, requests):
 
 
 def main(argv):
-    if len(argv) != 2 or argv[0] != 'match':
+    if len(argv) not in (2, 3) or argv[0] != 'match':
         print(__doc__, file=sys.stderr)
         return 2
-    print(json.dumps(answer_all(argv[1], json.load(sys.stdin)['requests'])))
+    if len(argv) == 3:  # the requests in a file (the test's way: a large stdin can deadlock against its writer)
+        with open(argv[2], encoding='utf-8') as f:
+            requests = json.load(f)['requests']
+    else:
+        requests = json.load(sys.stdin)['requests']
+    print(json.dumps(answer_all(argv[1], requests)))
     return 0
 
 

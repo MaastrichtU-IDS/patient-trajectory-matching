@@ -47,8 +47,18 @@ let passed = 0;
 const test = (name, fn) => {
   try { fn(); passed += 1; console.log(`ok - ${name}`); } catch (error) { console.log(`not ok - ${name}`); throw error; }
 };
-const runPy = (args, input) => execFileSync(python, args, {cwd: root, input: input === undefined ? '' : input, encoding: 'utf8',
-                                                          maxBuffer: 1 << 30, stdio: ['pipe', 'pipe', 'inherit'], timeout: 30 * 60 * 1000});
+// A Python helper. Its input goes in a temporary file whose path is the last argument, never through stdin: a large `input`
+// to execFileSync can deadlock against the child's read of stdin (w6-tool's 15-hour hang, about 4.8 MB). stdin is ignored;
+// after 30 minutes the child is killed (SIGKILL), and the temporary directory is removed either way.
+const runPy = (args, input) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'w17-negatives-'));
+  try {
+    const file = path.join(dir, 'input.json');
+    if (input !== undefined) fs.writeFileSync(file, input);
+    return execFileSync(python, input === undefined ? args : [...args, file], {cwd: root, encoding: 'utf8', maxBuffer: 1 << 30,
+      stdio: ['ignore', 'pipe', 'inherit'], timeout: 30 * 60 * 1000, killSignal: 'SIGKILL'});
+  } finally { fs.rmSync(dir, {recursive: true, force: true}); }
+};
 
 // The page in a stub DOM, on a cohort: core.js, app.js and the translator, as test_store_parity.cjs loads them. The harness adds
 // one window the page does not offer, each patient's own [birth, last contact] (`OWN`, plan 6.2), placed for every patient.
@@ -126,7 +136,7 @@ function parity(label, cohortPath, concepts) {
     }
     if (got.body) bodies.push({name: c.name, body: got.body});
   }
-  const engine = JSON.parse(runPy(['-c', "import json,sys; from patterns import api; d=json.load(sys.stdin); print(json.dumps([api.match_events(b['query'], b['patients']) for b in d]))"],
+  const engine = JSON.parse(runPy(['-c', "import json,sys; from patterns import api; d=json.load(open(sys.argv[1])); print(json.dumps([api.match_events(b['query'], b['patients']) for b in d]))"],
                                   JSON.stringify(bodies.map(b => b.body))));
   const store = JSON.parse(runPy([path.join(here, 'negatives_parity.py'), 'match', cohortPath], JSON.stringify({requests: specs})));
   assert.ok(store['#status'].negatives_id, `${label}: the store holds a sidecar`);
