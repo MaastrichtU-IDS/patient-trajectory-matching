@@ -146,7 +146,7 @@ function cells(cohortPath, label) {
     cases.push({name: `${x} · ${template} · ${freeText}`, cell: `${template} / ${x} / ${setting}`, template, concept: x, setting, x, freeText,
                 partial: !!t.partial, def: {scope: 'any', window: t.window ? 'EVENT' : 'OWN', nodes: t.nodes, edges: t.edges},
                 predicted: P.PREDICTED(template, x), checks: [], unexplained: [], descriptionDiffs: [], causes: {}, patients: 0, equal: 0,
-                matched: 0, described: 0, doubles: []});
+                matched: 0, described: 0, doubles: [], keys: []});
   }
   const check = (c, fn) => { try { fn(); return true; } catch (e) { if (e && e.code === 'ERR_ASSERTION') { c.checks.push(String(e.message).slice(0, 300)); return false; } throw e; } };
   const specs = [], bodies = [];
@@ -189,6 +189,7 @@ function cells(cohortPath, label) {
     for (const r of results) {
       const s = byPid[r.pid], a = P.pageKey(r), b = P.storeKey(s);
       c.patients += 1;
+      c.keys.push([r.pid, a, b]);
       const bound = s.binding && s.binding.N;
       if (bound && bound.polarity === 'absent') {
         const mine = P.describe(ctx, r.pid, bound.id), theirs = {id: bound.id, concept: bound.concept, start: bound.start, classification: bound.classification || null,
@@ -220,7 +221,11 @@ function cells(cohortPath, label) {
   }
   return {concepts, sidecar, cells: cases.map(c => ({cell: c.cell, template: c.template, concept: c.concept, setting: c.setting, predicted: c.predicted,
     outcome: c.outcome || 'unasked', refused: c.refused || null, engineRefused: c.engineRefused || null, checks: c.checks, unexplained: c.unexplained,
-    descriptionDiffs: c.descriptionDiffs, causes: c.causes, doubles: c.doubles, patients: c.patients, equal: c.equal, matched: c.matched, described: c.described}))};
+    descriptionDiffs: c.descriptionDiffs, causes: c.causes, doubles: c.doubles, patients: c.patients, equal: c.equal, matched: c.matched, described: c.described,
+    // the cell's answers, page and store, per patient (or its refusal): equal digests planted and unplanted show a plant left the
+    // cell unchanged (ruling #103's "equivalent" cell), by comparison, never by argument
+    answers: require('node:crypto').createHash('sha256').update(JSON.stringify([c.refused || null, c.engineRefused || null,
+      c.keys.sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0))])).digest('hex')}))};
 }
 
 if (require.main === module) {

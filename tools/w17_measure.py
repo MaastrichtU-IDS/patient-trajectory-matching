@@ -453,6 +453,7 @@ LETTER_GENE = 'PCDH19'                     # a letter negation of a gene, with n
 EXCLUDED_CONCEPT = 'dev_regression'        # excluded records (as W6's `craft_excluded`), in the pass's own store
 CRAFTED_REASON = 'w17_crafted'
 K_SUFFIX = '-k'
+K_BRACKET_NAME = re.compile(r'^bracket \S+ N (any|first|last) P (any|first)$')   # `bracket_requests`' names
 K_BOUND = 648                              # T4: 3 x (24 AP x 6 + 24 PAP x 3)
 AP_PER_K = 24
 CRAFTED_INPUTS = ('family_hypothetical', 'superseded_negation', 'hierarchy', 'letter_gene_negation', 'chain_nrv_path_nrv',
@@ -1263,7 +1264,7 @@ def served_cohort(cohort, cases, tally, fails, examples, hook=None):
         windows = w4.windows_micros(cohort, spec['windows'])
         gene = any(spec['query']['steps'][i]['concept'].startswith('gene:') for i in range(len(spec['query']['steps']))
                    if spec['query']['steps'][i].get('polarity') == ABSENT)
-        is_bracket = case['name'].startswith('bracket ')    # the plan's 18 (6.3) only, not the census's bracket template
+        is_bracket = bool(K_BRACKET_NAME.match(case['name']))    # the plan's 18 (6.3) only, not the census's 'bracket / ...' cells
         for r in answer['results']:
             pid = r['patient_id']
             w = windows.get(pid)
@@ -2619,17 +2620,30 @@ PLANT_CELLS = {    # 6.1's triggering cells per census plant, from each cohort's
 }
 
 
-def plant_cells(plant, per_cell):
-    """A census plant's planned cells on every cohort run, and which of them C caught (a cell whose comparison fails)."""
-    planned, missed, per_cohort = 0, [], {}
+def plant_cells(plant, per_cell, base=None):
+    """A census plant's planned cells (6.1), judged per cell pooled over every census cohort run (ruling #103): caught when C fails
+    the cell on some cohort (the cohorts that caught it named); equivalent when, on every cohort that plans it, the planted run's
+    answers (page and store, per patient, or its refusal) equal the unplanted run's (`base`, compared by digest) and nothing
+    fires; otherwise missed. Without `base` an uncaught cell is missed."""
+    pooled = {}
     for cohort, rows in per_cell.items():
-        mine = [cell for cell, row in rows.items() if PLANT_CELLS[plant](cohort, cell, row)]
-        caught = [cell for cell in mine if rows[cell]['why']]
-        planned += len(mine)
-        missed += [f'{cohort} | {cell}' for cell in mine if not rows[cell]['why']]
-        per_cohort[cohort] = {'planned': len(mine), 'caught': len(caught),
-                              'by': dict(Counter(re.sub(r' x\d+$', '', rows[c]['why'][0].split(':')[0].split(' (')[0]) for c in caught))}
-    return {'planned': planned, 'caught': planned - len(missed), 'missed': missed, 'per_cohort': per_cohort}
+        for cell, row in rows.items():
+            if not PLANT_CELLS[plant](cohort, cell, row):
+                continue
+            mine = pooled.setdefault(cell, {'caught_on': [], 'equal_on': [], 'differs_on': []})
+            if row['why']:
+                mine['caught_on'].append(cohort)
+            elif base is not None and (base.get(cohort) or {}).get(cell, {}).get('answers') == row.get('answers') is not None:
+                mine['equal_on'].append(cohort)
+            else:
+                mine['differs_on'].append(cohort)
+    caught = {c: v['caught_on'] for c, v in sorted(pooled.items()) if v['caught_on']}
+    equivalent = sorted(c for c, v in pooled.items() if not v['caught_on'] and not v['differs_on'])
+    missed = {c: v['differs_on'] for c, v in sorted(pooled.items()) if not v['caught_on'] and v['differs_on']}
+    return {'planned': len(pooled), 'caught': len(caught), 'equivalent': len(equivalent), 'missed': sorted(missed),
+            'caught_on': caught, 'equivalent_cells': equivalent, 'missed_on': missed,
+            'planned_per_cohort': dict(Counter(co for cohort, rows in per_cell.items() for co in [cohort]
+                                               for cell, row in rows.items() if PLANT_CELLS[plant](cohort, cell, row)))}
 
 
 PAGE_CELL_COMPARED = ('patients', 'equal', 'matched', 'described')
@@ -2671,7 +2685,8 @@ def census_cohort(cohort, node, tally, cells, fails, examples, per_cell=None):
     totals, causes = Counter(), Counter()
     for row in rows['cells']:
         why = cell_fails(row) + ([case_fails[row['cell']]] if row['cell'] in case_fails else [])
-        mine[row['cell']] = {'why': why, 'predicted': row['predicted'], 'outcome': row['outcome']}
+        mine[row['cell']] = {'why': why, 'predicted': row['predicted'], 'outcome': row['outcome'], 'answers': row['answers'],
+                             'patients': row['patients']}
         tally['cells compared one by one'] += 1
         tally['cells failing'] += bool(why)
         for k in PAGE_CELL_COMPARED:
@@ -2885,6 +2900,7 @@ def defects(args):
     if unknown:
         raise SystemExit(f'unknown plants {unknown}')
     plain, table, missed = {}, {}, []
+    base_cells = None
 
     def run(rule, plant):
         sub = reduced_args(args, rule, label, names)
@@ -2902,6 +2918,8 @@ def defects(args):
         report, seconds = run(rule, None)
         plain[rule] = {'failure_total': report.get('failure_total'), 'error': report.get('error'), 'seconds': seconds,
                        'failures': report.get('failures')}
+        if rule == 'census':
+            base_cells = report.get('per_cell')
         print(f'defects: {rule} unplanted: failure_total {report.get("failure_total")} {report.get("error") or ""}',
               file=sys.stderr, flush=True)
     for plant in only:
@@ -2916,7 +2934,8 @@ def defects(args):
                 passes = plain[rule]['error'] is None and plain[rule]['failure_total'] == 0
                 items = (report.get('failure_total') or 0) if report.get('error') is None else 0
                 caught = passes and items >= (1 if unit else MIN_ITEMS)
-                cells = report.get('plant_cells') if rule == 'census' and plant in PLANT_CELLS else None
+                cells = plant_cells(plant, report['per_cell'], base_cells) \
+                    if rule == 'census' and plant in PLANT_CELLS and report.get('per_cell') else None
                 if rule == 'census' and plant in PLANT_CELLS:      # C's plants are unit-like PER CELL (6 C, 6.1; ruling #101)
                     caught = caught and bool(cells) and cells['planned'] > 0 and not cells['missed']
                 table[plant][rule] = {'caught': caught, 'unit_like': unit,
@@ -2924,7 +2943,8 @@ def defects(args):
                                       'error': report.get('error'), 'failures': report.get('failures'), 'cells': cells}
             print(f'defects: {plant} under {rule}: caught {table[plant][rule]["caught"]} '
                   f'({table[plant][rule].get("failing_items")})'
-                  + (f' cells {table[plant][rule]["cells"]["caught"]}/{table[plant][rule]["cells"]["planned"]}'
+                  + (f' cells caught {table[plant][rule]["cells"]["caught"]}, equivalent {table[plant][rule]["cells"]["equivalent"]}, '
+                     f'missed {len(table[plant][rule]["cells"]["missed"])} of {table[plant][rule]["cells"]["planned"]}'
                      if table[plant][rule].get('cells') else ''), file=sys.stderr, flush=True)
         if not all(table[plant][r]['caught'] for r in PLANTS[plant][2]):
             missed.append([plant, [r for r in PLANTS[plant][2] if not table[plant][r]['caught']]])
