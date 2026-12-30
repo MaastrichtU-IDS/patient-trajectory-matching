@@ -2620,6 +2620,21 @@ PLANT_CELLS = {    # 6.1's triggering cells per census plant, from each cohort's
 }
 
 
+EQUIVALENCE_PLANTS = ('page_negative_as_positive',)     # answer-level plants (ruling #103 B); any other uncaught cell is missed
+
+
+def equivalence_reason(cell, rows):
+    """An equivalent cell's data reason, from the unplanted rows of every cohort that plans it: how many patients have a usable
+    negative of the concept in their own window, how many matched, how many bound a negative."""
+    template, concept, setting = _cell_parts(cell)
+    usable = sum(r.get('usable') or 0 for r in rows.values())
+    matched = sum(r.get('matched') or 0 for r in rows.values())
+    described = sum(r.get('described') or 0 for r in rows.values())
+    head = f'{setting} {concept}: ' + ('no usable negatives in any cohort' if not usable else
+                                        f'{usable} patients with a usable negative over {len(rows)} cohorts')
+    return f'{head}; {matched} matched, {described} bound negatives (unplanted)'
+
+
 def plant_cells(plant, per_cell, base=None):
     """A census plant's planned cells (6.1), judged per cell pooled over every census cohort run (ruling #103): caught when C fails
     the cell on some cohort (the cohorts that caught it named); equivalent when, on every cohort that plans it, the planted run's
@@ -2633,15 +2648,17 @@ def plant_cells(plant, per_cell, base=None):
             mine = pooled.setdefault(cell, {'caught_on': [], 'equal_on': [], 'differs_on': []})
             if row['why']:
                 mine['caught_on'].append(cohort)
-            elif base is not None and (base.get(cohort) or {}).get(cell, {}).get('answers') == row.get('answers') is not None:
+            elif plant in EQUIVALENCE_PLANTS and base is not None and \
+                    (base.get(cohort) or {}).get(cell, {}).get('answers') == row.get('answers') is not None:
                 mine['equal_on'].append(cohort)
             else:
                 mine['differs_on'].append(cohort)
     caught = {c: v['caught_on'] for c, v in sorted(pooled.items()) if v['caught_on']}
     equivalent = sorted(c for c, v in pooled.items() if not v['caught_on'] and not v['differs_on'])
     missed = {c: v['differs_on'] for c, v in sorted(pooled.items()) if not v['caught_on'] and v['differs_on']}
+    reasons = {c: equivalence_reason(c, {co: base[co][c] for co in pooled[c]['equal_on']}) for c in equivalent}
     return {'planned': len(pooled), 'caught': len(caught), 'equivalent': len(equivalent), 'missed': sorted(missed),
-            'caught_on': caught, 'equivalent_cells': equivalent, 'missed_on': missed,
+            'caught_on': caught, 'equivalent_cells': reasons, 'missed_on': missed,
             'planned_per_cohort': dict(Counter(co for cohort, rows in per_cell.items() for co in [cohort]
                                                for cell, row in rows.items() if PLANT_CELLS[plant](cohort, cell, row)))}
 
@@ -2686,7 +2703,8 @@ def census_cohort(cohort, node, tally, cells, fails, examples, per_cell=None):
     for row in rows['cells']:
         why = cell_fails(row) + ([case_fails[row['cell']]] if row['cell'] in case_fails else [])
         mine[row['cell']] = {'why': why, 'predicted': row['predicted'], 'outcome': row['outcome'], 'answers': row['answers'],
-                             'patients': row['patients']}
+                             'patients': row['patients'], 'matched': row['matched'], 'described': row['described'],
+                             'usable': row.get('usable')}
         tally['cells compared one by one'] += 1
         tally['cells failing'] += bool(why)
         for k in PAGE_CELL_COMPARED:
@@ -2876,11 +2894,11 @@ DEFECT_CASES = {'reference': 15000, 'worlds': 5000}
 
 def reduced_args(args, rule, label, names):
     """D's reduced inputs: S1 15,000 cases, S4 5,000; S2, S3 and U1 the page, the first three seeds and the crafted pass; S5 (i) the
-    page census at its own budget, (ii)-(iv) the page and the first three seeds; L2 3 repeats."""
+    page census at its own budget, (ii)-(iv) the page and the first three seeds; C every cohort given; L2 3 repeats."""
     seeds = [n for n in names if n not in ('page', 'crafted')][:3]
     crafted = ['crafted'] if 'crafted' in names else []
     cohorts = {'served': ['page', *seeds, *crafted], 'coverage': ['page', *seeds, *crafted], 'unresolved': ['page', *seeds, *crafted],
-               'metamorphic': ['page', *seeds], 'census': ['page', *seeds, *crafted]}.get(rule, names)
+               'metamorphic': ['page', *seeds]}.get(rule, names)     # C: every cohort given (its plants judged per cell, pooled; #103)
     return argparse.Namespace(**{
         'node': getattr(args, 'node', None), 'ruled': args.ruled, 'any_rule': False, 'output': None, '_nowrite': True,
         '_reduced': True, 'label': label, 'cases': DEFECT_CASES.get(rule), 'extend': False,

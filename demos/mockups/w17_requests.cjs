@@ -126,6 +126,9 @@ function pyFile(args, input) {
       maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'pipe'], timeout: PY_TIMEOUT_MS, killSignal: 'SIGKILL'});
   } finally { fs.rmSync(dir, {recursive: true, force: true}); }
 }
+// An answer as compared: every field but timings (the same request answers the same; elapsed and deadline figures do not).
+const TIMING = new Set(['elapsed_ms', 'partial_ms', 'seconds', 'deadline_ms', 'timings']);
+const wholeOf = o => JSON.parse(JSON.stringify(o === undefined ? null : o, (k, v) => (TIMING.has(k) ? undefined : v instanceof Set ? [...v].sort() : v)));
 const ENGINE_EACH = `import json, sys
 from patterns import api
 from patterns.trajectory_times import TrajectoryError
@@ -157,6 +160,12 @@ function cells(cohortPath, label) {
       return {spec, code, errors, body}; })()`, {__c: c, __w: P.EVENT_WINDOW});
     c.refused = got.code; c.errors = [...got.errors];
     check(c, () => assert.equal(c.code = got.code, c.predicted, `${label} ${c.name}: refused ${got.code}, predicted ${c.predicted}`));
+    // the mirror of S5 (i)'s translator check (ruling #103 A): each negative step of the request carries polarity "absent" in the
+    // translated body
+    if (got.spec) for (const n of c.def.nodes.filter(n => n.polarity === 'absent')) {
+      const step = ((got.spec.query || {}).steps || []).find(st => st.id === n.id);
+      check(c, () => assert.ok(step && step.polarity === 'absent', `${label} ${c.name}: the translated body's step ${n.id} does not carry polarity "absent"`));
+    }
     if (got.spec) specs.push({name: c.name, spec: got.spec, candidates: P.wantedOf(ctx, c), left_out: c.freeText === 'off' ? ['mention'] : []}, ...(c.partial ? [{name: c.name + ' #partial', spec: {...got.spec, partial: true}}] : []));
     const minus = P.withoutN(c.def);
     if (got.spec && minus) {
@@ -189,7 +198,7 @@ function cells(cohortPath, label) {
     for (const r of results) {
       const s = byPid[r.pid], a = P.pageKey(r), b = P.storeKey(s);
       c.patients += 1;
-      c.keys.push([r.pid, a, b]);
+      c.keys.push([r.pid, a, b, wholeOf(s), wholeOf(r)]);
       const bound = s.binding && s.binding.N;
       if (bound && bound.polarity === 'absent') {
         const mine = P.describe(ctx, r.pid, bound.id), theirs = {id: bound.id, concept: bound.concept, start: bound.start, classification: bound.classification || null,
@@ -204,8 +213,13 @@ function cells(cohortPath, label) {
       if (why.length > 1) c.doubles.push({patient: r.pid, causes: why, page: a, store: b});
       if (why.includes('UNEXPLAINED')) c.unexplained.push(`${r.pid}: page ${a}, store ${b} (${s.reason || ''})`);
     }
+    c.usable = P.inPage(ctx, `(() => { state.freeText = __c.freeText; const def = {...__c.def, window: OWN}; const n = def.nodes.find(x => x.polarity === 'absent');
+      return [...state.patients.keys()].filter(pid => { const view = evidenceFor(pid), win = windowFor(view, {freeText: state.freeText, knownByIndex: false, window: def.window});
+        return !win.reason && candidates(view, n, new Set(), win).some(x => x.l >= win.start && x.e <= win.end); }).length; })()`, {__c: c});
     if (c.partial) {
       const p = store[c.name + ' #partial'];
+      c.partialAnswer = p ? {step_counts: p.step_counts || null, step_counts_undecided: p.step_counts_undecided || null, error: p.error || null,
+        results: (p.results || []).map(r => [r.patient_id, wholeOf(r)])} : null;
       if (!check(c, () => assert.ok(p && !p.error, `${label} ${c.name}: the partial request was refused (${p && p.error})`))) continue;
       const own = P.inPage(ctx, `(() => { state.freeText = __c.freeText; const def = {...__c.def, window: OWN};
         return [...state.patients.keys()].filter(pid => { const view = evidenceFor(pid), win = windowFor(view, {freeText: state.freeText, knownByIndex: false, window: def.window});
@@ -224,8 +238,11 @@ function cells(cohortPath, label) {
     descriptionDiffs: c.descriptionDiffs, causes: c.causes, doubles: c.doubles, patients: c.patients, equal: c.equal, matched: c.matched, described: c.described,
     // the cell's answers, page and store, per patient (or its refusal): equal digests planted and unplanted show a plant left the
     // cell unchanged (ruling #103's "equivalent" cell), by comparison, never by argument
-    answers: require('node:crypto').createHash('sha256').update(JSON.stringify([c.refused || null, c.engineRefused || null,
-      c.keys.sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0))])).digest('hex')}))};
+    // the whole answer: each patient's store result (status, reason, binding with the bound negatives' descriptions, relaxations)
+    // and page result, the partial request's step counts and results, the checks that failed and every refusal (ruling #103 B a)
+    answers: require('node:crypto').createHash('sha256').update(JSON.stringify([c.refused || null, c.engineRefused || null, c.checks,
+      c.keys.sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0)), c.partialAnswer || null])).digest('hex'),
+    usable: c.usable === undefined ? null : c.usable}))};
 }
 
 if (require.main === module) {
