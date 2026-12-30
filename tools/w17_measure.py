@@ -1882,9 +1882,13 @@ L1_BAR, L2_BAR_MS, LOAD_MAX, SPEED_REFUSED = w5.L1_BAR, w5.L2_BAR_MS, w5.LOAD_MA
 SPEED_ORDER = ('base', 'branch', 'branch', 'base')
 SPEED_WARMUP = 1
 L2_CLASSES = tuple(t for t in TEMPLATES if t != 'event window')     # by census template (the event-placed window is refused)
-K_G = None                 # {class: k_g}: 1.5 x the largest development ratio in the class, fitted quietly before the ruled run
+# Frozen (the owner's go, 2026-12-31; T37 (d)): K_G = 1.5 x each class's largest branch/twin ratio over both quiet development L2
+# fits on the frozen store code, batch A (cfa048b, 12-29 19:05-20:08) and the development defects run's slow_negative_loader
+# demonstration (e3473bf, 12-29 22:04-22:23); L3_DEV = batch A's medians of 3 runs, each L3 measure bounded at 1.5 x it.
+K_G = {'before': 2.601, 'after': 2.800, 'bracket': 1.531, 'first': 2.241, 'last': 1.978,       # defects, defects, A, A, defects
+       'absence endpoint': 2.160, 'absence endpoint first': 2.311, 'partial': 1.971}            # defects, defects, defects
 K_G_FACTOR = 1.5
-L3_DEV = None              # {measure: development median}: fixed with K_G; each L3 measure is bounded at 1.5 x it
+L3_DEV = {'sidecar_build_s': 0.0932, 'parent_peak_rss_mib': 274.2, 'child_start_s': 0.2619, 'child_peak_rss_mib': 146.9}
 L3_FACTOR = 1.5
 L3_REPEATS = 3
 

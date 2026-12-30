@@ -191,6 +191,12 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(m.polarity_keys({'steps': [{'id': 'A', 'polarity': 'present'}, {'id': 'B'}]}), ['A'])
         self.assertFalse(m.has_negative({'steps': [{'id': 'A', 'polarity': 'present'}]}))
 
+    def test_k_g_and_l3_dev_are_frozen_for_every_class_and_measure(self):
+        self.assertEqual(set(m.K_G), set(m.L2_CLASSES))
+        self.assertEqual(set(m.L3_DEV), {'sidecar_build_s', 'parent_peak_rss_mib', 'child_start_s', 'child_peak_rss_mib'})
+        self.assertAlmostEqual(round(m.L3_FACTOR * m.L3_DEV['sidecar_build_s'], 2), 0.14)
+        self.assertTrue(all(k > 1 for k in m.K_G.values()))
+
     def test_the_census_reports_each_cohort_s_causes(self):
         got = m.cohort_summary({'causes': {'letter-mentions': 2, 'coverage': 2430}, 'patients': 3744, 'equal': 1310, 'answered': 78,
                                 'refusedBoth': 12, 'unexplained': []})
