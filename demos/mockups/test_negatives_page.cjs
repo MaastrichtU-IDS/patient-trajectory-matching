@@ -158,60 +158,84 @@ function parity(label, cohortPath, concepts) {
     tally.answered += 1;
     const results = inPage(ctx, `(() => { state.freeText = __c.freeText; const g = __gens[__c.name]; const v = g.next(__a); return v.done ? v.value : null; })()`, {__c: c, __a: engineOf[c.name]});
     assert.ok(results, `${label} ${c.name}: the engine path asked twice`);
-    const browser = inPage(ctx, `(() => { state.freeText = __c.freeText; const def = {...__c.def, window: OWN}; const a = analyse(def);
-      return [...state.patients.keys()].map(pid => matchPatient(pid, def, a)); })()`, {__c: c});
-    // ledger #104 B: whenever the page answers a negative step, the item it binds is a negative item
-    for (const bad of inPage(ctx, `(() => { state.freeText = __c.freeText; const def = {...__c.def, window: OWN}, a = analyse(def), out = [];
-      const ns = def.nodes.filter(n => n.polarity === 'absent');
-      for (const pid of state.patients.keys()) { const r = matchPatient(pid, def, a); if (!r.best) continue; const view = evidenceFor(pid);
-        for (const n of ns) { const x = r.best.bind.get(n.id); if (x && !negativeItemOf(view, x)) out.push(pid + ' ' + n.id + ' bound ' + ((x.item && x.item.id) || '?') + ' (' + r.status + ')'); } }
-      return out; })()`, {__c: c})) tally.bindingFailures.push(`${c.name} ${bad}`);
-    const byPid = Object.fromEntries(answer.results.map(r => [r.patient_id, r]));
-    const minus = store[c.name + ' #minus'] ? Object.fromEntries(store[c.name + ' #minus'].results.map(r => [r.patient_id, r])) : null;
-    const minusPage = minus ? pageMinus(ctx, c) : null;
-    results.forEach((r, k) => {
-      const s = byPid[r.pid], a = pageKey(r), b = storeKey(s);
-      tally.patients += 1;
-      // the store's description of a bound negative record is the page's own item (id, concept, time, classification, method)
-      const bound = s.binding && s.binding.N;
-      if (bound && bound.polarity === 'absent') {
-        const mine = describe(ctx, r.pid, bound.id), theirs = {id: bound.id, concept: bound.concept, start: bound.start, classification: bound.classification || null,
-          method: bound.method || null, report: bound.report_record_id || null};
-        tally.described += 1;
-        if (JSON.stringify(mine) !== JSON.stringify(theirs)) tally.descriptionDiffs.push(`${c.name} ${r.pid}: page ${JSON.stringify(mine)}, store ${JSON.stringify(theirs)}`);
-      }
-      if (/^(exact|possible|relaxed)/.test(b)) tally.matched += 1;
-      if (pageKey(browser[k]) !== a) tally.browserDiffs.push(`${c.name} ${r.pid}: engine path ${a}, own search ${pageKey(browser[k])}`);
-      if (a === b) { tally.equal += 1; return; }
-      const why = causes(ctx, c, r, s, minus && minus[r.pid], minusPage && minusPage[r.pid], store[c.name + '#candidates'] || {});
-      for (const w of why) tally.causes[w] = (tally.causes[w] || 0) + 1;
-      if (why.includes('UNEXPLAINED')) tally.unexplained.push(`${c.name} ${r.pid}: page ${a}, store ${b} (${s.reason || ''})`);
-      if (why.some(w => ['letter-mentions', 'record-reconciliation', 'medication-records'].includes(w)))
-        tally.details.push({cell: c.name, patient: r.pid, causes: why, page: a, pageBound: boundText(ctx, c, r.pid), store: b, reason: s.reason || null,
-                            storeBound: Object.fromEntries(Object.entries(storeBinding(s)).map(([k, v]) => [k, `${v.id} ${JSON.stringify(v.start)}`]))});
-    });
-    if (c.partial) {
-      // the store's count of patients with the negative step (its own conditions, in the period) against the page's own
-      const p = store[c.name + ' #partial'];
-      assert.ok(p && !p.error, `${label} ${c.name}: the partial request was refused (${p && p.error})`);
-      const own = inPage(ctx, `(() => { state.freeText = __c.freeText; const def = {...__c.def, window: OWN};
-        return [...state.patients.keys()].filter(pid => { const view = evidenceFor(pid), win = windowFor(view, {freeText: state.freeText, knownByIndex: false, window: def.window});
-          return !win.reason && candidates(view, def.nodes[0], new Set(), win).some(x => x.l >= win.start && x.e <= win.end); }).length; })()`, {__c: c});
-      const counted = (p.step_counts || {}).N;
-      if (counted !== undefined) {
-        tally.partialSteps += 1;
-        // coverage: the store counts a patient whose step is not comparable as undecided, never as having it
-        const undecided = (p.step_counts_undecided || {}).N || 0;
-        assert.ok(counted <= own && own <= counted + undecided + coverageGap(answer), `${label} ${c.name}: partial count ${counted} (+${undecided} undecided), page ${own}`);
-        // a missing negative step in a part is "absent" in the store's JSON, which the page shows as "not found" (part A)
-        for (const r of p.results || []) if (r.partial && r.partial.steps && r.partial.steps.N) assert.ok(['found', 'absent', 'not_comparable', 'undecided', 'not_asked'].includes(r.partial.steps.N));
-      }
-    }
+    const cell = cellCheck(ctx, c, results, store);
+    assert.deepEqual(cell.checks, [], `${label} ${c.name}: the cell's checks`);
+    for (const k of ['patients', 'equal', 'matched', 'described']) tally[k] += cell[k];
+    for (const [w, n] of Object.entries(cell.causes)) tally.causes[w] = (tally.causes[w] || 0) + n;
+    for (const k of ['unexplained', 'bindingFailures', 'browserDiffs', 'descriptionDiffs']) tally[k].push(...cell[k].map(x => `${c.name} ${x}`));
+    tally.details.push(...cell.details);
+    if (cell.partialCompared) tally.partialSteps += 1;
   }
   if (scratch) fs.writeFileSync(path.join(scratch, `${label}.json`), JSON.stringify(tally, null, 1));
   return tally;
 }
 const coverageGap = answer => answer.results.filter(r => COVERAGE.includes(r.reason)).length;
+
+/* One answered cell's judgment (exported: the census walks cells with it, ledger #104, so the judgment has one definition).
+   cellCheck(ctx, c, results, store): ctx from `load`; c a case {name, x, template, freeText, def, partial}; results the page's
+   engine-path results for the cell (one per patient, with pid); store the negatives_parity.py answer map holding c.name and,
+   when asked, `<name> #minus`, `<name>#candidates` and `<name> #partial`. Returns {patients, equal, matched, described, causes,
+   unexplained, bindingFailures, browserDiffs, descriptionDiffs, details, partialCompared, checks}: lists name the patient (and
+   step); `checks` holds the failed assertions (a partial count or step outside its bounds), never thrown. A cell is clean when
+   unexplained, bindingFailures, browserDiffs, descriptionDiffs and checks are all empty. */
+function cellCheck(ctx, c, results, store) {
+  const answer = store[c.name], out = {patients: 0, equal: 0, matched: 0, described: 0, causes: {}, unexplained: [], bindingFailures: [],
+    browserDiffs: [], descriptionDiffs: [], details: [], partialCompared: false, checks: []};
+  const check = (ok, message) => { if (!ok) out.checks.push(message); };
+  const browser = inPage(ctx, `(() => { state.freeText = __c.freeText; const def = {...__c.def, window: OWN}; const a = analyse(def);
+    return [...state.patients.keys()].map(pid => matchPatient(pid, def, a)); })()`, {__c: c});
+  // ledger #104 B: whenever the page answers a negative step, the item it binds is a negative item
+  out.bindingFailures.push(...inPage(ctx, `(() => { state.freeText = __c.freeText; const def = {...__c.def, window: OWN}, a = analyse(def), out = [];
+    const ns = def.nodes.filter(n => n.polarity === 'absent');
+    for (const pid of state.patients.keys()) { const r = matchPatient(pid, def, a); if (!r.best) continue; const view = evidenceFor(pid);
+      for (const n of ns) { const x = r.best.bind.get(n.id); if (x && !negativeItemOf(view, x)) out.push(pid + ' ' + n.id + ' bound ' + ((x.item && x.item.id) || '?') + ' (' + r.status + ')'); } }
+    return out; })()`, {__c: c}));
+  const byPid = Object.fromEntries(answer.results.map(r => [r.patient_id, r]));
+  const minus = store[c.name + ' #minus'] ? Object.fromEntries(store[c.name + ' #minus'].results.map(r => [r.patient_id, r])) : null;
+  const minusPage = minus ? pageMinus(ctx, c) : null;
+  results.forEach((r, k) => {
+    const s = byPid[r.pid], a = pageKey(r), b = storeKey(s);
+    out.patients += 1;
+    // the store's description of a bound negative record is the page's own item (id, concept, time, classification, method)
+    const bound = s.binding && s.binding.N;
+    if (bound && bound.polarity === 'absent') {
+      const mine = describe(ctx, r.pid, bound.id), theirs = {id: bound.id, concept: bound.concept, start: bound.start, classification: bound.classification || null,
+        method: bound.method || null, report: bound.report_record_id || null};
+      out.described += 1;
+      if (JSON.stringify(mine) !== JSON.stringify(theirs)) out.descriptionDiffs.push(`${r.pid}: page ${JSON.stringify(mine)}, store ${JSON.stringify(theirs)}`);
+    }
+    if (/^(exact|possible|relaxed)/.test(b)) out.matched += 1;
+    if (pageKey(browser[k]) !== a) out.browserDiffs.push(`${r.pid}: engine path ${a}, own search ${pageKey(browser[k])}`);
+    if (a === b) { out.equal += 1; return; }
+    const why = causes(ctx, c, r, s, minus && minus[r.pid], minusPage && minusPage[r.pid], store[c.name + '#candidates'] || {});
+    for (const w of why) out.causes[w] = (out.causes[w] || 0) + 1;
+    if (why.includes('UNEXPLAINED')) out.unexplained.push(`${r.pid}: page ${a}, store ${b} (${s.reason || ''})`);
+    if (why.some(w => ['letter-mentions', 'record-reconciliation', 'medication-records'].includes(w)))
+      out.details.push({cell: c.name, patient: r.pid, causes: why, page: a, pageBound: boundText(ctx, c, r.pid), store: b, reason: s.reason || null,
+                        storeBound: Object.fromEntries(Object.entries(storeBinding(s)).map(([k, v]) => [k, `${v.id} ${JSON.stringify(v.start)}`]))});
+  });
+  if (c.partial) {
+    // the store's count of patients with the negative step (its own conditions, in the period) against the page's own
+    const p = store[c.name + ' #partial'];
+    check(p && !p.error, `${c.name}: the partial request was refused (${p && p.error})`);
+    if (p && !p.error) {
+      const own = inPage(ctx, `(() => { state.freeText = __c.freeText; const def = {...__c.def, window: OWN};
+        return [...state.patients.keys()].filter(pid => { const view = evidenceFor(pid), win = windowFor(view, {freeText: state.freeText, knownByIndex: false, window: def.window});
+          return !win.reason && candidates(view, def.nodes[0], new Set(), win).some(x => x.l >= win.start && x.e <= win.end); }).length; })()`, {__c: c});
+      const counted = (p.step_counts || {}).N;
+      if (counted !== undefined) {
+        out.partialCompared = true;
+        // coverage: the store counts a patient whose step is not comparable as undecided, never as having it
+        const undecided = (p.step_counts_undecided || {}).N || 0;
+        check(counted <= own && own <= counted + undecided + coverageGap(answer), `${c.name}: partial count ${counted} (+${undecided} undecided), page ${own}`);
+        // a missing negative step in a part is "absent" in the store's JSON, which the page shows as "not found" (part A)
+        for (const r of p.results || []) if (r.partial && r.partial.steps && r.partial.steps.N)
+          check(['found', 'absent', 'not_comparable', 'undecided', 'not_asked'].includes(r.partial.steps.N), `${c.name}: partial step ${r.partial.steps.N}`);
+      }
+    }
+  }
+  return out;
+}
 
 // The positive steps' events and an absence's records of X, page and store, as [start lo, start hi, end lo, end hi] in minutes.
 const storeT = e => ({t: [e[0], e[1], e[2] === null ? e[0] : e[2], e[2] === null ? e[1] : e[3]]});
@@ -340,9 +364,10 @@ function causes(ctx, c, r, s, minusStore, minusPage, storeCands) {
    freeText, def} (def with window 'OWN' or 'EVENT'); r the page's result for one patient; s the store's result for it;
    minusStore and minusPage the same patient's results for the request without N (store result, page key; `withoutN`,
    `pageMinus`); storeCands the store's `<name>#candidates` (negatives_parity.py, keys from `wantedOf`). Returns the sorted
-   cause names, or ['UNEXPLAINED']. `pageEvents(ctx, c, pid)` is the page side of the candidate comparison. */
+   cause names, or ['UNEXPLAINED']. `pageEvents(ctx, c, pid)` is the page side of the candidate comparison. `cellCheck(ctx, c,
+   results, store)` is one answered cell's whole judgment (see its comment). */
 module.exports = {load, inPage, neg, TEMPLATES, PREDICTED, EVENT_WINDOW, COVERAGE, EXCLUSION, STATUS, pageKey, storeKey, storeT,
-                  wantedOf, pageEvents, pageBound, storeBinding, describe, withoutN, pageMinus, causes, parity};
+                  wantedOf, pageEvents, pageBound, storeBinding, describe, withoutN, pageMinus, causes, cellCheck, parity};
 
 
 function main() {
