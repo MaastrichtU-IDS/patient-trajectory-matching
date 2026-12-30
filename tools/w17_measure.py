@@ -2682,6 +2682,8 @@ def cell_fails(row):
         out.append(f'UNEXPLAINED x{len(row["unexplained"])}')
     if row['descriptionDiffs']:
         out.append(f'description differs x{len(row["descriptionDiffs"])}')
+    if row.get('bindingFailures'):
+        out.append(f'page binding of a negative step not a negative item x{len(row["bindingFailures"])}')
     return out
 
 
@@ -2713,6 +2715,7 @@ def census_cohort(cohort, node, tally, cells, fails, examples, per_cell=None):
         tally['cells failing'] += bool(why)
         for k in PAGE_CELL_COMPARED:
             totals[k] += row[k]
+        totals['bindingFailures'] += len(row.get('bindingFailures') or ())
         causes.update(row['causes'])
         for d in row['doubles']:
             tally['parity results with two causes or more'] += 1
@@ -2723,6 +2726,8 @@ def census_cohort(cohort, node, tally, cells, fails, examples, per_cell=None):
     clean = parity is not None and not parity.get('failures') and not parity.get('engineRefused')
     if clean:
         theirs = {k: parity.get(k) or 0 for k in PAGE_CELL_COMPARED}
+        theirs['bindingFailures'] = len(parity.get('bindingFailures') or ())
+        totals['bindingFailures'] += 0
         if dict(totals) != theirs or dict(causes) != (parity.get('causes') or {}):
             fails['C: the per-cell comparison differs from the exported parity'] += 1
             if len(examples) < 30:
@@ -2787,6 +2792,10 @@ def census_parity(cohort, node, tally, fails, examples):
         fails['C: a page/store difference with no named cause (UNEXPLAINED)'] += 1
         if len(examples) < 30:
             examples.append([cohort.name, 'UNEXPLAINED', item])
+    for item in parity.get('bindingFailures') or ():      # ledger #104 B: a negative step the page bound to a non-negative item
+        fails['C: a negative step the page bound to a non-negative item'] += 1
+        if len(examples) < 30:
+            examples.append([cohort.name, 'binding', item])
     for item in parity.get('descriptionDiffs') or ():
         fails['C: a bound negative described otherwise than the page\'s own item'] += 1
         if len(examples) < 30:
