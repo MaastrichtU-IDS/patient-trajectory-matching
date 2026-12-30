@@ -2704,6 +2704,8 @@ def census_cohort(cohort, node, tally, cells, fails, examples, per_cell=None):
         if grown:
             case_fails[case['name']] = 'census: ' + grown[0]
     parity = census_parity(cohort, node, tally, fails, examples)
+    if per_cell is not None:
+        per_cell.setdefault('by_cohort', {})[str(cohort.name)] = cohort_summary(parity)
     rows = census_requests(cohort.path, node, 'cells', str(cohort.name))
     per_cell = per_cell if per_cell is not None else {'cells': {}, 'doubles': []}
     mine = per_cell['cells'].setdefault(str(cohort.name), {})
@@ -2777,6 +2779,13 @@ def census_case(cohort, case, tally, cells, fails, examples):
     cells[cell] += 1
 
 
+def cohort_summary(parity):
+    """One cohort's parity as reported (reporting only, no judgment): its causes by label, patients, equal, answered and refused
+    by both."""
+    return {'causes': dict(sorted((parity.get('causes') or {}).items())),
+            **{k: parity.get(k) or 0 for k in ('patients', 'equal', 'answered', 'refusedBoth')}}
+
+
 def census_parity(cohort, node, tally, fails, examples):
     parity = census_requests(cohort.path, node, 'parity', str(cohort.name))
     for cause, n in (parity.get('causes') or {}).items():
@@ -2815,7 +2824,7 @@ def census(args):
     node = node_of(args)
     plant = plant_of(args, 'census')
     tally, cells, fails, examples = Counter(), {}, Counter(), []
-    per_cell = {'cells': {}, 'doubles': []}
+    per_cell = {'cells': {}, 'doubles': [], 'by_cohort': {}}
     SP = code('patterns.store_partial')
     held = SP.DEADLINE_S
     SP.DEADLINE_S = 10 ** 6            # T25: the census runner lifts the hosted deadline, as the unit test does
@@ -2834,7 +2843,7 @@ def census(args):
     empty = sorted(' | '.join(c) for c, n in cells.items() if n < 1)
     report = {'cohorts': [str(n) for n in names], 'tally': dict(sorted(tally.items())),
               'cells': {' | '.join(c): n for c, n in sorted(cells.items())}, 'empty_cells': empty, 'floors_short': empty,
-              'per_cell': per_cell['cells'], 'doubles': per_cell['doubles'],
+              'per_cell': per_cell['cells'], 'doubles': per_cell['doubles'], 'by_cohort': per_cell['by_cohort'],
               'failures': dict(fails), 'failure_total': sum(fails.values()), 'examples': examples[:30]}
     if plant in PAGE_PLANTS and plant in PLANT_CELLS:
         report['plant_cells'] = plant_cells(plant, per_cell['cells'])
