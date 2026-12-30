@@ -2684,6 +2684,8 @@ def cell_fails(row):
         out.append(f'description differs x{len(row["descriptionDiffs"])}')
     if row.get('bindingFailures'):
         out.append(f'page binding of a negative step not a negative item x{len(row["bindingFailures"])}')
+    if row.get('browserDiffs'):
+        out.append(f'page own search differs from its engine path x{len(row["browserDiffs"])}')
     return out
 
 

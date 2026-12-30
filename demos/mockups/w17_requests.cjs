@@ -149,7 +149,7 @@ function cells(cohortPath, label) {
     cases.push({name: `${x} · ${template} · ${freeText}`, cell: `${template} / ${x} / ${setting}`, template, concept: x, setting, x, freeText,
                 partial: !!t.partial, def: {scope: 'any', window: t.window ? 'EVENT' : 'OWN', nodes: t.nodes, edges: t.edges},
                 predicted: P.PREDICTED(template, x), checks: [], unexplained: [], descriptionDiffs: [], causes: {}, patients: 0, equal: 0,
-                matched: 0, described: 0, doubles: [], keys: [], bindingFailures: []});
+                matched: 0, described: 0, doubles: [], keys: [], bindingFailures: [], browserDiffs: []});
   }
   const check = (c, fn) => { try { fn(); return true; } catch (e) { if (e && e.code === 'ERR_ASSERTION') { c.checks.push(String(e.message).slice(0, 300)); return false; } throw e; } };
   const specs = [], bodies = [];
@@ -192,31 +192,16 @@ function cells(cohortPath, label) {
     c.outcome = 'answered';
     const results = e && e.ok ? P.inPage(ctx, `(() => { state.freeText = __c.freeText; const g = __gens2[__c.name]; const v = g.next(__a); return v.done ? v.value : null; })()`, {__c: c, __a: e.ok}) : null;
     if (!check(c, () => assert.ok(results, `${label} ${c.name}: the engine path asked twice`))) continue;
+    // the cell's whole judgment is the export's (`cellCheck`, ledger #104): causes, the binding check, engine path against own
+    // search, the store's descriptions and the partial count; nothing here judges a patient
+    const j = P.cellCheck(ctx, c, results, store);
+    for (const k of ['patients', 'equal', 'matched', 'described']) c[k] = j[k];
+    c.causes = j.causes; c.unexplained = j.unexplained; c.bindingFailures = j.bindingFailures; c.browserDiffs = j.browserDiffs;
+    c.descriptionDiffs = j.descriptionDiffs; c.checks.push(...j.checks);
+    c.doubles = j.details.filter(d => d.causes.length > 1).map(d => ({patient: d.patient, causes: d.causes, page: d.page, store: d.store}));
+    // the cell's answers as data for the equivalence digest (not a judgment): each patient's whole page and store result
     const byPid = Object.fromEntries(answer.results.map(r => [r.patient_id, r]));
-    const minus = store[c.name + ' #minus'] ? Object.fromEntries(store[c.name + ' #minus'].results.map(r => [r.patient_id, r])) : null;
-    const minusPage = minus ? P.pageMinus(ctx, c) : null;
-    for (const r of results) {
-      const s = byPid[r.pid], a = P.pageKey(r), b = P.storeKey(s);
-      c.patients += 1;
-      c.keys.push([r.pid, a, b, wholeOf(s), wholeOf(r)]);
-      // ledger #104 B, through the exported pageBound (its negativeItem flag, the page's negativeItemOf): a negative step the page
-      // answers is bound to a negative item, whatever the store says
-      const pb = P.pageBound(ctx, c, r.pid);
-      for (const id of pb.negatives) if (pb.bind[id] && !pb.bind[id].negativeItem) c.bindingFailures.push(`${r.pid} ${id}`);
-      const bound = s.binding && s.binding.N;
-      if (bound && bound.polarity === 'absent') {
-        const mine = P.describe(ctx, r.pid, bound.id), theirs = {id: bound.id, concept: bound.concept, start: bound.start, classification: bound.classification || null,
-          method: bound.method || null, report: bound.report_record_id || null};
-        c.described += 1;
-        if (JSON.stringify(mine) !== JSON.stringify(theirs)) c.descriptionDiffs.push(`${r.pid}: page ${JSON.stringify(mine)}, store ${JSON.stringify(theirs)}`);
-      }
-      if (/^(exact|possible|relaxed)/.test(b)) c.matched += 1;
-      if (a === b) { c.equal += 1; continue; }
-      const why = P.causes(ctx, c, r, s, minus && minus[r.pid], minusPage && minusPage[r.pid], store[c.name + '#candidates'] || {});
-      for (const w of why) c.causes[w] = (c.causes[w] || 0) + 1;
-      if (why.length > 1) c.doubles.push({patient: r.pid, causes: why, page: a, store: b});
-      if (why.includes('UNEXPLAINED')) c.unexplained.push(`${r.pid}: page ${a}, store ${b} (${s.reason || ''})`);
-    }
+    for (const r of results) c.keys.push([r.pid, P.pageKey(r), P.storeKey(byPid[r.pid]), wholeOf(byPid[r.pid]), wholeOf(r)]);
     c.usable = P.inPage(ctx, `(() => { state.freeText = __c.freeText; const def = {...__c.def, window: OWN}; const n = def.nodes.find(x => x.polarity === 'absent');
       return [...state.patients.keys()].filter(pid => { const view = evidenceFor(pid), win = windowFor(view, {freeText: state.freeText, knownByIndex: false, window: def.window});
         return !win.reason && candidates(view, n, new Set(), win).some(x => x.l >= win.start && x.e <= win.end); }).length; })()`, {__c: c});
@@ -229,22 +214,11 @@ function cells(cohortPath, label) {
       const p = store[c.name + ' #partial'];
       c.partialAnswer = p ? {step_counts: p.step_counts || null, step_counts_undecided: p.step_counts_undecided || null, error: p.error || null,
         results: (p.results || []).map(r => [r.patient_id, wholeOf(r)])} : null;
-      if (!check(c, () => assert.ok(p && !p.error, `${label} ${c.name}: the partial request was refused (${p && p.error})`))) continue;
-      const own = P.inPage(ctx, `(() => { state.freeText = __c.freeText; const def = {...__c.def, window: OWN};
-        return [...state.patients.keys()].filter(pid => { const view = evidenceFor(pid), win = windowFor(view, {freeText: state.freeText, knownByIndex: false, window: def.window});
-          return !win.reason && candidates(view, def.nodes[0], new Set(), win).some(x => x.l >= win.start && x.e <= win.end); }).length; })()`, {__c: c});
-      const counted = (p.step_counts || {}).N;
-      if (counted !== undefined) {
-        const undecided = (p.step_counts_undecided || {}).N || 0, gap = answer.results.filter(r => P.COVERAGE.includes(r.reason)).length;
-        check(c, () => assert.ok(counted <= own && own <= counted + undecided + gap, `${label} ${c.name}: partial count ${counted} (+${undecided} undecided), page ${own}`));
-        for (const r of p.results || []) if (r.partial && r.partial.steps && r.partial.steps.N)
-          check(c, () => assert.ok(['found', 'absent', 'not_comparable', 'undecided', 'not_asked'].includes(r.partial.steps.N), `${label} ${c.name}: partial step ${r.partial.steps.N}`));
-      }
     }
   }
   return {concepts, sidecar, cells: cases.map(c => ({cell: c.cell, template: c.template, concept: c.concept, setting: c.setting, predicted: c.predicted,
     outcome: c.outcome || 'unasked', refused: c.refused || null, engineRefused: c.engineRefused || null, checks: c.checks, unexplained: c.unexplained,
-    descriptionDiffs: c.descriptionDiffs, bindingFailures: c.bindingFailures, causes: c.causes, doubles: c.doubles, patients: c.patients, equal: c.equal, matched: c.matched, described: c.described,
+    descriptionDiffs: c.descriptionDiffs, bindingFailures: c.bindingFailures, browserDiffs: c.browserDiffs, causes: c.causes, doubles: c.doubles, patients: c.patients, equal: c.equal, matched: c.matched, described: c.described,
     // the cell's answers, page and store, per patient (or its refusal): equal digests planted and unplanted show a plant left the
     // cell unchanged (ruling #103's "equivalent" cell), by comparison, never by argument
     // the whole answer: each patient's store result (status, reason, binding with the bound negatives' descriptions, relaxations)
