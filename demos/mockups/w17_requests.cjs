@@ -3,7 +3,7 @@
    One definition of the page, its templates, their predicted refusals and the causes of a page/store difference: the ones
    `test_negatives_page.cjs` exports (team-lead's ruling), required here as a module (it runs nothing when required).
 
-     node demos/mockups/w17_requests.cjs --cohort FILE --set census|parity [--label NAME]
+     node demos/mockups/w17_requests.cjs --cohort FILE --set census|parity|cells [--label NAME]
 
    - `census`: the cohort's negated concepts (every negative item's concept on the page, rule documented_v1) plus febrile_seizure
      and a medicine (valproate), by the 8 plan templates (the exported TEMPLATES less the extra "first statement" variant, which is
@@ -110,16 +110,129 @@ function parity(cohortPath, label) {
   }
 }
 
+// Per cell (plan 6 C and 6.1: the census plants are unit-like PER CELL; team-lead's ruling #101): the same comparison as the
+// exported `parity`, made cell by cell so that one cell's failed check never hides another's. Each cell records its translator
+// refusal (and whether the page names it, the three-places rule), its engine refusal (asked body by body), the store's refusal,
+// the page's own checks that fail (the exported parity's assertions, as messages), its UNEXPLAINED patients and its description
+// differences; the totals of the cells that pass are the exported parity's tally (w17_measure.py compares them, unplanted).
+// The causes are the exported `causes`; nothing here classifies a difference itself.
+const PY_TIMEOUT_MS = 1800000;
+function pyFile(args, input) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'w17-cells-'));
+  try {
+    const file = path.join(dir, 'input.json');
+    fs.writeFileSync(file, input);
+    return execFileSync(process.env.PYTHON || 'python', [...args, file], {cwd: path.resolve(__dirname, '../..'), encoding: 'utf8',
+      maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'pipe'], timeout: PY_TIMEOUT_MS, killSignal: 'SIGKILL'});
+  } finally { fs.rmSync(dir, {recursive: true, force: true}); }
+}
+const ENGINE_EACH = `import json, sys
+from patterns import api
+from patterns.trajectory_times import TrajectoryError
+out = []
+for b in json.load(open(sys.argv[1])):
+    try:
+        out.append({'ok': api.match_events(b['query'], b['patients'])})
+    except (TrajectoryError, ValueError) as e:
+        out.append({'refused': str(e).split(':')[0].strip()})
+print(json.dumps(out))`;
+function cells(cohortPath, label) {
+  const assert = require('node:assert/strict');
+  const ctx = P.load(cohortPath);
+  const concepts = [...negatedConcepts(ctx).filter(c => !EXTRA.includes(c)), ...EXTRA];
+  const cases = [];
+  for (const x of concepts) for (const [template, make] of Object.entries(P.TEMPLATES)) for (const [setting, freeText] of SETTINGS) {
+    const t = make(x);
+    cases.push({name: `${x} · ${template} · ${freeText}`, cell: `${template} / ${x} / ${setting}`, template, concept: x, setting, x, freeText,
+                partial: !!t.partial, def: {scope: 'any', window: t.window ? 'EVENT' : 'OWN', nodes: t.nodes, edges: t.edges},
+                predicted: P.PREDICTED(template, x), checks: [], unexplained: [], descriptionDiffs: [], causes: {}, patients: 0, equal: 0,
+                matched: 0, described: 0, doubles: []});
+  }
+  const check = (c, fn) => { try { fn(); return true; } catch (e) { if (e && e.code === 'ERR_ASSERTION') { c.checks.push(String(e.message).slice(0, 300)); return false; } throw e; } };
+  const specs = [], bodies = [];
+  for (const c of cases) {
+    const got = P.inPage(ctx, `(() => { state.freeText = __c.freeText; const def = {...__c.def, window: __c.def.window === 'OWN' ? OWN : __w};
+      let spec = null, code = null; try { spec = storeRequest(def, __c.freeText, [...state.patients.keys()]); } catch (e) { if (!(e instanceof StoreRefusal)) throw e; code = e.code; }
+      const errors = analyse(def).errors; const g = engineSteps(def); const body = errors.length ? null : g.next().value; globalThis.__gens2 = globalThis.__gens2 || {}; __gens2[__c.name] = g;
+      return {spec, code, errors, body}; })()`, {__c: c, __w: P.EVENT_WINDOW});
+    c.refused = got.code; c.errors = [...got.errors];
+    check(c, () => assert.equal(c.code = got.code, c.predicted, `${label} ${c.name}: refused ${got.code}, predicted ${c.predicted}`));
+    if (got.spec) specs.push({name: c.name, spec: got.spec, candidates: P.wantedOf(ctx, c), left_out: c.freeText === 'off' ? ['mention'] : []}, ...(c.partial ? [{name: c.name + ' #partial', spec: {...got.spec, partial: true}}] : []));
+    const minus = P.withoutN(c.def);
+    if (got.spec && minus) {
+      const m = P.inPage(ctx, `(() => { state.freeText = __c.freeText; const def = {...__m, window: OWN}; return storeRequest(def, __c.freeText, [...state.patients.keys()]); })()`, {__c: c, __m: minus});
+      specs.push({name: c.name + ' #minus', spec: m});
+    }
+    if (got.body) bodies.push({name: c.name, body: got.body});
+  }
+  const engine = JSON.parse(pyFile(['-c', ENGINE_EACH], JSON.stringify(bodies.map(b => b.body))));
+  const engineOf = Object.fromEntries(bodies.map((b, k) => [b.name, engine[k]]));
+  const store = JSON.parse(pyFile([path.join(__dirname, 'negatives_parity.py'), 'match', cohortPath], JSON.stringify({requests: specs})));
+  const sidecar = !!(store['#status'] || {}).negatives_id;
+  for (const c of cases) {
+    if (c.refused) {
+      const onPage = c.errors.some(e => e.includes(`(${c.refused})`));
+      check(c, () => assert.ok(onPage || c.refused === 'NEGATIVE_WITH_STEP_CONDITIONS_UNSUPPORTED', `${label} ${c.name}: the page does not name ${c.refused}`));
+      c.outcome = 'refused by the translator';
+      continue;
+    }
+    const e = engineOf[c.name];
+    if (e && e.refused) { c.engineRefused = e.refused; if (e.refused !== c.predicted) { c.outcome = 'engine refused'; continue; } }
+    const answer = store[c.name];
+    if (!check(c, () => assert.ok(answer && !answer.error, `${label} ${c.name}: the store refused (${answer && answer.error})`))) { c.outcome = 'store refused'; continue; }
+    c.outcome = 'answered';
+    const results = e && e.ok ? P.inPage(ctx, `(() => { state.freeText = __c.freeText; const g = __gens2[__c.name]; const v = g.next(__a); return v.done ? v.value : null; })()`, {__c: c, __a: e.ok}) : null;
+    if (!check(c, () => assert.ok(results, `${label} ${c.name}: the engine path asked twice`))) continue;
+    const byPid = Object.fromEntries(answer.results.map(r => [r.patient_id, r]));
+    const minus = store[c.name + ' #minus'] ? Object.fromEntries(store[c.name + ' #minus'].results.map(r => [r.patient_id, r])) : null;
+    const minusPage = minus ? P.pageMinus(ctx, c) : null;
+    for (const r of results) {
+      const s = byPid[r.pid], a = P.pageKey(r), b = P.storeKey(s);
+      c.patients += 1;
+      const bound = s.binding && s.binding.N;
+      if (bound && bound.polarity === 'absent') {
+        const mine = P.describe(ctx, r.pid, bound.id), theirs = {id: bound.id, concept: bound.concept, start: bound.start, classification: bound.classification || null,
+          method: bound.method || null, report: bound.report_record_id || null};
+        c.described += 1;
+        if (JSON.stringify(mine) !== JSON.stringify(theirs)) c.descriptionDiffs.push(`${r.pid}: page ${JSON.stringify(mine)}, store ${JSON.stringify(theirs)}`);
+      }
+      if (/^(exact|possible|relaxed)/.test(b)) c.matched += 1;
+      if (a === b) { c.equal += 1; continue; }
+      const why = P.causes(ctx, c, r, s, minus && minus[r.pid], minusPage && minusPage[r.pid], store[c.name + '#candidates'] || {});
+      for (const w of why) c.causes[w] = (c.causes[w] || 0) + 1;
+      if (why.length > 1) c.doubles.push({patient: r.pid, causes: why, page: a, store: b});
+      if (why.includes('UNEXPLAINED')) c.unexplained.push(`${r.pid}: page ${a}, store ${b} (${s.reason || ''})`);
+    }
+    if (c.partial) {
+      const p = store[c.name + ' #partial'];
+      if (!check(c, () => assert.ok(p && !p.error, `${label} ${c.name}: the partial request was refused (${p && p.error})`))) continue;
+      const own = P.inPage(ctx, `(() => { state.freeText = __c.freeText; const def = {...__c.def, window: OWN};
+        return [...state.patients.keys()].filter(pid => { const view = evidenceFor(pid), win = windowFor(view, {freeText: state.freeText, knownByIndex: false, window: def.window});
+          return !win.reason && candidates(view, def.nodes[0], new Set(), win).some(x => x.l >= win.start && x.e <= win.end); }).length; })()`, {__c: c});
+      const counted = (p.step_counts || {}).N;
+      if (counted !== undefined) {
+        const undecided = (p.step_counts_undecided || {}).N || 0, gap = answer.results.filter(r => P.COVERAGE.includes(r.reason)).length;
+        check(c, () => assert.ok(counted <= own && own <= counted + undecided + gap, `${label} ${c.name}: partial count ${counted} (+${undecided} undecided), page ${own}`));
+        for (const r of p.results || []) if (r.partial && r.partial.steps && r.partial.steps.N)
+          check(c, () => assert.ok(['found', 'absent', 'not_comparable', 'undecided', 'not_asked'].includes(r.partial.steps.N), `${label} ${c.name}: partial step ${r.partial.steps.N}`));
+      }
+    }
+  }
+  return {concepts, sidecar, cells: cases.map(c => ({cell: c.cell, template: c.template, concept: c.concept, setting: c.setting, predicted: c.predicted,
+    outcome: c.outcome || 'unasked', refused: c.refused || null, engineRefused: c.engineRefused || null, checks: c.checks, unexplained: c.unexplained,
+    descriptionDiffs: c.descriptionDiffs, causes: c.causes, doubles: c.doubles, patients: c.patients, equal: c.equal, matched: c.matched, described: c.described}))};
+}
+
 if (require.main === module) {
   const arg = k => { const i = process.argv.indexOf(k); return i < 0 ? null : process.argv[i + 1]; };
   const cohort = arg('--cohort'), which = arg('--set') || 'census';
-  if (!cohort || !['census', 'parity'].includes(which)) {
-    console.error('usage: node demos/mockups/w17_requests.cjs --cohort FILE --set census|parity [--label NAME]');
+  if (!cohort || !['census', 'parity', 'cells'].includes(which)) {
+    console.error('usage: node demos/mockups/w17_requests.cjs --cohort FILE --set census|parity|cells [--label NAME]');
     process.exit(2);
   }
   if (!fs.existsSync(cohort)) { console.error(`w17_requests: no cohort ${cohort}`); process.exit(2); }
-  const out = which === 'census' ? census(cohort) : parity(cohort, arg('--label') || 'cohort');
+  const out = which === 'census' ? census(cohort) : which === 'cells' ? cells(cohort, arg('--label') || 'cohort') : parity(cohort, arg('--label') || 'cohort');
   process.stdout.write(JSON.stringify(out) + '\n');
 }
 
-module.exports = {census, parity, negatedConcepts, EXTRA, SETTINGS};
+module.exports = {census, parity, cells, negatedConcepts, EXTRA, SETTINGS};

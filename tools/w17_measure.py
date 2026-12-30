@@ -49,6 +49,7 @@ import json
 import os
 from pathlib import Path
 import random
+import re
 import subprocess
 import sys
 import tempfile
@@ -1262,7 +1263,7 @@ def served_cohort(cohort, cases, tally, fails, examples, hook=None):
         windows = w4.windows_micros(cohort, spec['windows'])
         gene = any(spec['query']['steps'][i]['concept'].startswith('gene:') for i in range(len(spec['query']['steps']))
                    if spec['query']['steps'][i].get('polarity') == ABSENT)
-        is_bracket = case.get('template') == 'bracket' or case['name'].startswith('bracket ')
+        is_bracket = case['name'].startswith('bracket ')    # the plan's 18 (6.3) only, not the census's bracket template
         for r in answer['results']:
             pid = r['patient_id']
             w = windows.get(pid)
@@ -2596,47 +2597,143 @@ def census_cell(case):
             case['setting'])
 
 
-def census_cohort(cohort, node, tally, cells, fails, examples):
+EVENT_TEMPLATE = 'an event-placed window'
+ABSENCE_FIRST_TEMPLATE = 'the first statement as an endpoint of an absence'
+COUNTED_X_CONCEPTS = {'dev_regression': None, 'hypomelanotic_macule': None, 'developmental_concern': 'crafted'}   # T28 (4)
+
+
+def _cell_parts(cell):
+    template, concept, setting = cell.split(' / ')
+    return template, concept, setting
+
+
+PLANT_CELLS = {    # 6.1's triggering cells per census plant, from each cohort's per-cell rows ({cell: {why, predicted, outcome}})
+    'page_negative_as_positive': lambda cohort, cell, row: row['predicted'] is None,                  # every negative cell answered
+    'translator_drops_polarity': lambda cohort, cell, row: row['predicted'] is None,                  # every such cell
+    'page_gene_nrv_only': lambda cohort, cell, row: cohort == 'crafted' and _cell_parts(cell)[1] == 'gene:SCN1A'
+    and row['predicted'] is None,                                                                       # T5's 12 crafted gene cells
+    'page_event_window_answers': lambda cohort, cell, row: _cell_parts(cell)[0] == EVENT_TEMPLATE,
+    'page_negative_counted_as_x': lambda cohort, cell, row: _cell_parts(cell)[0] == ABSENCE_FIRST_TEMPLATE
+    and _cell_parts(cell)[2] == 'stated findings' and _cell_parts(cell)[1] in COUNTED_X_CONCEPTS
+    and COUNTED_X_CONCEPTS[_cell_parts(cell)[1]] in (None, cohort),
+}
+
+
+def plant_cells(plant, per_cell):
+    """A census plant's planned cells on every cohort run, and which of them C caught (a cell whose comparison fails)."""
+    planned, missed, per_cohort = 0, [], {}
+    for cohort, rows in per_cell.items():
+        mine = [cell for cell, row in rows.items() if PLANT_CELLS[plant](cohort, cell, row)]
+        caught = [cell for cell in mine if rows[cell]['why']]
+        planned += len(mine)
+        missed += [f'{cohort} | {cell}' for cell in mine if not rows[cell]['why']]
+        per_cohort[cohort] = {'planned': len(mine), 'caught': len(caught),
+                              'by': dict(Counter(re.sub(r' x\d+$', '', rows[c]['why'][0].split(':')[0].split(' (')[0]) for c in caught))}
+    return {'planned': planned, 'caught': planned - len(missed), 'missed': missed, 'per_cohort': per_cohort}
+
+
+PAGE_CELL_COMPARED = ('patients', 'equal', 'matched', 'described')
+
+
+def cell_fails(row):
+    """Why one per-cell row (`w17_requests.cjs --set cells`) fails C: [] when it passes."""
+    out = []
+    if row['outcome'] in ('engine refused', 'store refused', 'unasked'):
+        out.append(row['outcome'] + (f' ({row["engineRefused"]})' if row.get('engineRefused') else ''))
+    if row['outcome'] == 'answered' and row.get('predicted'):
+        out.append(f'answered where {row["predicted"]} was predicted')
+    out += [f'page check: {m}' for m in row['checks']]
+    if row['unexplained']:
+        out.append(f'UNEXPLAINED x{len(row["unexplained"])}')
+    if row['descriptionDiffs']:
+        out.append(f'description differs x{len(row["descriptionDiffs"])}')
+    return out
+
+
+def census_cohort(cohort, node, tally, cells, fails, examples, per_cell=None):
     """C on one cohort: each translated case answered, or refused with exactly its predicted code (by the translator, the page's
     own refusal; or by the server); the tool's own prediction equal to the page's; the page/store parity, failing only on
-    UNEXPLAINED (and on the page's own checks)."""
+    UNEXPLAINED (and on the page's own checks). Then the same comparison cell by cell (`--set cells`, the census plants being
+    unit-like per cell): `per_cell['cells'][cohort][cell]` lists why each cell fails ([] when it passes); unplanted, its totals must equal
+    the exported parity's."""
     got = census_requests(cohort.path, node)
+    case_fails = {}
     for case in got['cases']:
-        cell = census_cell(case)
-        cells.setdefault(cell, 0)
-        want = case.get('predicted')
-        if case.get('refused'):
-            tally['refused by the translator'] += 1
-            if case['refused'] == want:
-                cells[cell] += 1
-            else:
-                fails['C: a translator refusal other than predicted'] += 1
-                if len(examples) < 30:
-                    examples.append([cohort.name, case['name'], 'translator', case['refused'], 'predicted', want])
-            continue
-        spec = {k: case[k] for k in ('query', 'conditions', 'windows', 'index', 'partial') if case.get(k) is not None}
-        mine = predicted_w17(spec)
-        if mine != want:
-            fails['C: the page\'s prediction differs from the tool\'s'] += 1
+        before = Counter(fails)
+        census_case(cohort, case, tally, cells, fails, examples)
+        grown = [k for k in fails if fails[k] > before[k]]
+        if grown:
+            case_fails[case['name']] = 'census: ' + grown[0]
+    parity = census_parity(cohort, node, tally, fails, examples)
+    rows = census_requests(cohort.path, node, 'cells', str(cohort.name))
+    per_cell = per_cell if per_cell is not None else {'cells': {}, 'doubles': []}
+    mine = per_cell['cells'].setdefault(str(cohort.name), {})
+    totals, causes = Counter(), Counter()
+    for row in rows['cells']:
+        why = cell_fails(row) + ([case_fails[row['cell']]] if row['cell'] in case_fails else [])
+        mine[row['cell']] = {'why': why, 'predicted': row['predicted'], 'outcome': row['outcome']}
+        tally['cells compared one by one'] += 1
+        tally['cells failing'] += bool(why)
+        for k in PAGE_CELL_COMPARED:
+            totals[k] += row[k]
+        causes.update(row['causes'])
+        for d in row['doubles']:
+            tally['parity results with two causes or more'] += 1
+            tally[f'parity results with causes {" + ".join(d["causes"])}'] += 1
+            per_cell['doubles'].append([str(cohort.name), row['cell'], d['patient'], d['causes'], d['page'], d['store']])
+    if not rows.get('sidecar'):
+        fails['C: the store holds no sidecar'] += 1
+    clean = parity is not None and not parity.get('failures') and not parity.get('engineRefused')
+    if clean:
+        theirs = {k: parity.get(k) or 0 for k in PAGE_CELL_COMPARED}
+        if dict(totals) != theirs or dict(causes) != (parity.get('causes') or {}):
+            fails['C: the per-cell comparison differs from the exported parity'] += 1
             if len(examples) < 30:
-                examples.append([cohort.name, case['name'], 'page', want, 'tool', mine])
-        answer, code_ = w5.served_safely(cohort, copy.deepcopy(spec), fails, examples, case['name'])
-        if answer is None:
-            tally['refused by the server'] += 1
-            if code_ == want:
-                cells[cell] += 1
-            else:
-                fails['C: refused other than predicted'] += 1
-                if len(examples) < 30:
-                    examples.append([cohort.name, case['name'], 'served', code_, 'predicted', want])
-            continue
-        tally['answered'] += 1
-        if want is not None:
-            fails['C: answered where a refusal was predicted'] += 1
+                examples.append([cohort.name, 'cells', dict(totals), dict(causes), 'parity', theirs, parity.get('causes')])
+        if any(v['why'] for v in mine.values()):
+            fails['C: a cell fails one by one where the exported parity passed'] += sum(1 for v in mine.values() if v['why'])
+
+
+def census_case(cohort, case, tally, cells, fails, examples):
+    """One census case (C): answered, or refused with exactly its predicted code; the tool's prediction equal to the page's."""
+    cell = census_cell(case)
+    cells.setdefault(cell, 0)
+    want = case.get('predicted')
+    if case.get('refused'):
+        tally['refused by the translator'] += 1
+        if case['refused'] == want:
+            cells[cell] += 1
+        else:
+            fails['C: a translator refusal other than predicted'] += 1
             if len(examples) < 30:
-                examples.append([cohort.name, case['name'], 'answered', 'predicted', want])
-            continue
-        cells[cell] += 1
+                examples.append([cohort.name, case['name'], 'translator', case['refused'], 'predicted', want])
+        return
+    spec = {k: case[k] for k in ('query', 'conditions', 'windows', 'index', 'partial') if case.get(k) is not None}
+    mine = predicted_w17(spec)
+    if mine != want:
+        fails['C: the page\'s prediction differs from the tool\'s'] += 1
+        if len(examples) < 30:
+            examples.append([cohort.name, case['name'], 'page', want, 'tool', mine])
+    answer, code_ = w5.served_safely(cohort, copy.deepcopy(spec), fails, examples, case['name'])
+    if answer is None:
+        tally['refused by the server'] += 1
+        if code_ == want:
+            cells[cell] += 1
+        else:
+            fails['C: refused other than predicted'] += 1
+            if len(examples) < 30:
+                examples.append([cohort.name, case['name'], 'served', code_, 'predicted', want])
+        return
+    tally['answered'] += 1
+    if want is not None:
+        fails['C: answered where a refusal was predicted'] += 1
+        if len(examples) < 30:
+            examples.append([cohort.name, case['name'], 'answered', 'predicted', want])
+        return
+    cells[cell] += 1
+
+
+def census_parity(cohort, node, tally, fails, examples):
     parity = census_requests(cohort.path, node, 'parity', str(cohort.name))
     for cause, n in (parity.get('causes') or {}).items():
         tally[f'parity cause: {cause}'] += n
@@ -2661,6 +2758,7 @@ def census_cohort(cohort, node, tally, cells, fails, examples):
         fails[f'C: {what}'] += 1
         if len(examples) < 30:
             examples.append([cohort.name, what, detail])
+    return parity
 
 
 def census(args):
@@ -2669,6 +2767,7 @@ def census(args):
     node = node_of(args)
     plant = plant_of(args, 'census')
     tally, cells, fails, examples = Counter(), {}, Counter(), []
+    per_cell = {'cells': {}, 'doubles': []}
     SP = code('patterns.store_partial')
     held = SP.DEADLINE_S
     SP.DEADLINE_S = 10 ** 6            # T25: the census runner lifts the hosted deadline, as the unit test does
@@ -2677,7 +2776,7 @@ def census(args):
             for name in names:
                 cohort = open_cohort(name, tmp)
                 try:
-                    census_cohort(cohort, node, tally, cells, fails, examples)
+                    census_cohort(cohort, node, tally, cells, fails, examples, per_cell)
                 finally:
                     cohort.close()
             if marker is not None and not marker.is_file():
@@ -2687,7 +2786,10 @@ def census(args):
     empty = sorted(' | '.join(c) for c, n in cells.items() if n < 1)
     report = {'cohorts': [str(n) for n in names], 'tally': dict(sorted(tally.items())),
               'cells': {' | '.join(c): n for c, n in sorted(cells.items())}, 'empty_cells': empty, 'floors_short': empty,
+              'per_cell': per_cell['cells'], 'doubles': per_cell['doubles'],
               'failures': dict(fails), 'failure_total': sum(fails.values()), 'examples': examples[:30]}
+    if plant in PAGE_PLANTS and plant in PLANT_CELLS:
+        report['plant_cells'] = plant_cells(plant, per_cell['cells'])
     return finish(args, 'census', report, started)
 
 
@@ -2813,11 +2915,17 @@ def defects(args):
                 unit = (plant, rule) in UNIT_LIKE
                 passes = plain[rule]['error'] is None and plain[rule]['failure_total'] == 0
                 items = (report.get('failure_total') or 0) if report.get('error') is None else 0
-                table[plant][rule] = {'caught': passes and items >= (1 if unit else MIN_ITEMS), 'unit_like': unit,
+                caught = passes and items >= (1 if unit else MIN_ITEMS)
+                cells = report.get('plant_cells') if rule == 'census' and plant in PLANT_CELLS else None
+                if rule == 'census' and plant in PLANT_CELLS:      # C's plants are unit-like PER CELL (6 C, 6.1; ruling #101)
+                    caught = caught and bool(cells) and cells['planned'] > 0 and not cells['missed']
+                table[plant][rule] = {'caught': caught, 'unit_like': unit,
                                       'passes_unplanted': passes, 'failing_items': items, 'seconds': seconds,
-                                      'error': report.get('error'), 'failures': report.get('failures')}
+                                      'error': report.get('error'), 'failures': report.get('failures'), 'cells': cells}
             print(f'defects: {plant} under {rule}: caught {table[plant][rule]["caught"]} '
-                  f'({table[plant][rule].get("failing_items")})', file=sys.stderr, flush=True)
+                  f'({table[plant][rule].get("failing_items")})'
+                  + (f' cells {table[plant][rule]["cells"]["caught"]}/{table[plant][rule]["cells"]["planned"]}'
+                     if table[plant][rule].get('cells') else ''), file=sys.stderr, flush=True)
         if not all(table[plant][r]['caught'] for r in PLANTS[plant][2]):
             missed.append([plant, [r for r in PLANTS[plant][2] if not table[plant][r]['caught']]])
     report = {'label': label, 'cohorts': [str(n) for n in names], 'min_items': MIN_ITEMS,
