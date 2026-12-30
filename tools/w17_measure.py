@@ -2620,7 +2620,8 @@ PLANT_CELLS = {    # 6.1's triggering cells per census plant, from each cohort's
 }
 
 
-EQUIVALENCE_PLANTS = ('page_negative_as_positive',)     # answer-level plants (ruling #103 B); any other uncaught cell is missed
+EQUIVALENCE_PLANTS = ('page_negative_as_positive', 'page_negative_counted_as_x')   # answer-level plants (#103 B, #104); any other
+# uncaught cell is missed
 
 
 def equivalence_reason(cell, rows):
@@ -2630,9 +2631,12 @@ def equivalence_reason(cell, rows):
     usable = sum(r.get('usable') or 0 for r in rows.values())
     matched = sum(r.get('matched') or 0 for r in rows.values())
     described = sum(r.get('described') or 0 for r in rows.values())
+    later = sum(r.get('later') or 0 for r in rows.values())
     head = f'{setting} {concept}: ' + ('no usable negatives in any cohort' if not usable else
                                         f'{usable} patients with a usable negative over {len(rows)} cohorts')
-    return f'{head}; {matched} matched, {described} bound negatives (unplanted)'
+    tail = 'no patient has a later negative of X inside the period' if template == ABSENCE_FIRST_TEMPLATE and not later else \
+        f'{later} patients with two usable negatives or more'
+    return f'{head}; {tail}; {matched} matched, {described} bound negatives (unplanted)'
 
 
 def plant_cells(plant, per_cell, base=None):
@@ -2704,7 +2708,7 @@ def census_cohort(cohort, node, tally, cells, fails, examples, per_cell=None):
         why = cell_fails(row) + ([case_fails[row['cell']]] if row['cell'] in case_fails else [])
         mine[row['cell']] = {'why': why, 'predicted': row['predicted'], 'outcome': row['outcome'], 'answers': row['answers'],
                              'patients': row['patients'], 'matched': row['matched'], 'described': row['described'],
-                             'usable': row.get('usable')}
+                             'usable': row.get('usable'), 'later': row.get('later')}
         tally['cells compared one by one'] += 1
         tally['cells failing'] += bool(why)
         for k in PAGE_CELL_COMPARED:

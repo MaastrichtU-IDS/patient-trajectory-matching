@@ -216,6 +216,11 @@ function cells(cohortPath, label) {
     c.usable = P.inPage(ctx, `(() => { state.freeText = __c.freeText; const def = {...__c.def, window: OWN}; const n = def.nodes.find(x => x.polarity === 'absent');
       return [...state.patients.keys()].filter(pid => { const view = evidenceFor(pid), win = windowFor(view, {freeText: state.freeText, knownByIndex: false, window: def.window});
         return !win.reason && candidates(view, n, new Set(), win).some(x => x.l >= win.start && x.e <= win.end); }).length; })()`, {__c: c});
+    // patients with two usable negatives or more in their own window (a later negative of X inside the period: an equivalent
+    // cell's data reason for page_negative_counted_as_x, #104)
+    c.later = P.inPage(ctx, `(() => { state.freeText = __c.freeText; const def = {...__c.def, window: OWN}; const n = def.nodes.find(x => x.polarity === 'absent');
+      return [...state.patients.keys()].filter(pid => { const view = evidenceFor(pid), win = windowFor(view, {freeText: state.freeText, knownByIndex: false, window: def.window});
+        return !win.reason && candidates(view, n, new Set(), win).filter(x => x.l >= win.start && x.e <= win.end).length >= 2; }).length; })()`, {__c: c});
     if (c.partial) {
       const p = store[c.name + ' #partial'];
       c.partialAnswer = p ? {step_counts: p.step_counts || null, step_counts_undecided: p.step_counts_undecided || null, error: p.error || null,
@@ -242,7 +247,7 @@ function cells(cohortPath, label) {
     // and page result, the partial request's step counts and results, the checks that failed and every refusal (ruling #103 B a)
     answers: require('node:crypto').createHash('sha256').update(JSON.stringify([c.refused || null, c.engineRefused || null, c.checks,
       c.keys.sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0)), c.partialAnswer || null])).digest('hex'),
-    usable: c.usable === undefined ? null : c.usable}))};
+    usable: c.usable === undefined ? null : c.usable, later: c.later === undefined ? null : c.later}))};
 }
 
 if (require.main === module) {
