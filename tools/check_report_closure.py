@@ -84,16 +84,21 @@ PRODUCERS = {
     'verification/d54-generator-census-report.json': {'entries': ['tools/d54_census.py'], 'how': 'profile'},
     'verification/d54-generator-timing-report.json': {'entries': ['tools/d54_census.py'], 'how': 'profile'},
     'verification/d60-stop-grouping-census-report.json': {'entries': ['demos/mockups/d60_stop_grouping.cjs'], 'how': 'profile'},
-    'verification/d61-arms-report.json': {'entries': ['tools/d61_measure.py::ruled_c', 'tools/d61_measure.py::ruled_w4', 'tools/d61_measure.py::ruled_w5', 'tools/d61_measure.py::ruled_w6'],
-                                          'how': 'table, per subcommand (D62 plan, finding 6); W4 reruns it by ruled_w4, W5 by ruled_w5, W6 by ruled_w6'},
-    'verification/d61-census-report.json': {'entries': ['tools/d61_measure.py::ruled_c', 'tools/d61_measure.py::ruled_w4', 'tools/d61_measure.py::ruled_w5', 'tools/d61_measure.py::ruled_w6'],
-                                          'how': 'table, per subcommand (D62 plan, finding 6); W4 reruns it by ruled_w4, W5 by ruled_w5, W6 by ruled_w6'},
-    'verification/d61-defects-report.json': {'entries': ['tools/d61_measure.py::ruled_c', 'tools/d61_measure.py::ruled_w4', 'tools/d61_measure.py::ruled_w5', 'tools/d61_measure.py::ruled_w6'],
-                                          'how': 'table, per subcommand (D62 plan, finding 6); W4 reruns it by ruled_w4, W5 by ruled_w5, W6 by ruled_w6'},
-    'verification/d61-latency-report.json': {'entries': ['tools/d61_measure.py::ruled_c', 'tools/d61_measure.py::ruled_w4', 'tools/d61_measure.py::ruled_w5', 'tools/d61_measure.py::ruled_w6'],
-                                          'how': 'table, per subcommand (D62 plan, finding 6); W4 reruns it by ruled_w4, W5 by ruled_w5, W6 by ruled_w6'},
-    'verification/d61-worlds-report.json': {'entries': ['tools/d61_measure.py::ruled_c', 'tools/d61_measure.py::ruled_w4', 'tools/d61_measure.py::ruled_w5', 'tools/d61_measure.py::ruled_w6'],
-                                          'how': 'table, per subcommand (D62 plan, finding 6); W4 reruns it by ruled_w4, W5 by ruled_w5, W6 by ruled_w6'},
+    'verification/d61-arms-report.json': {'entries': ['tools/d61_measure.py::ruled_c', 'tools/d61_measure.py::ruled_w4', 'tools/d61_measure.py::ruled_w5', 'tools/d61_measure.py::ruled_w6',
+                                                     'tools/d61_measure.py::ruled_w17'],
+                                          'how': 'table, per subcommand (D62 plan, finding 6); W4 reruns it by ruled_w4, W5 by ruled_w5, W6 by ruled_w6, W17 by ruled_w17'},
+    'verification/d61-census-report.json': {'entries': ['tools/d61_measure.py::ruled_c', 'tools/d61_measure.py::ruled_w4', 'tools/d61_measure.py::ruled_w5', 'tools/d61_measure.py::ruled_w6',
+                                                     'tools/d61_measure.py::ruled_w17'],
+                                          'how': 'table, per subcommand (D62 plan, finding 6); W4 reruns it by ruled_w4, W5 by ruled_w5, W6 by ruled_w6, W17 by ruled_w17'},
+    'verification/d61-defects-report.json': {'entries': ['tools/d61_measure.py::ruled_c', 'tools/d61_measure.py::ruled_w4', 'tools/d61_measure.py::ruled_w5', 'tools/d61_measure.py::ruled_w6',
+                                                     'tools/d61_measure.py::ruled_w17'],
+                                          'how': 'table, per subcommand (D62 plan, finding 6); W4 reruns it by ruled_w4, W5 by ruled_w5, W6 by ruled_w6, W17 by ruled_w17'},
+    'verification/d61-latency-report.json': {'entries': ['tools/d61_measure.py::ruled_c', 'tools/d61_measure.py::ruled_w4', 'tools/d61_measure.py::ruled_w5', 'tools/d61_measure.py::ruled_w6',
+                                                     'tools/d61_measure.py::ruled_w17'],
+                                          'how': 'table, per subcommand (D62 plan, finding 6); W4 reruns it by ruled_w4, W5 by ruled_w5, W6 by ruled_w6, W17 by ruled_w17'},
+    'verification/d61-worlds-report.json': {'entries': ['tools/d61_measure.py::ruled_c', 'tools/d61_measure.py::ruled_w4', 'tools/d61_measure.py::ruled_w5', 'tools/d61_measure.py::ruled_w6',
+                                                     'tools/d61_measure.py::ruled_w17'],
+                                          'how': 'table, per subcommand (D62 plan, finding 6); W4 reruns it by ruled_w4, W5 by ruled_w5, W6 by ruled_w6, W17 by ruled_w17'},
     'verification/e0b-mention-time-arms-report.json': {'entries': ['tools/e0_measure.py'], 'how': 'table'},
     'verification/e0b-mention-time-defects-report.json': {'entries': ['tools/e0_measure.py'], 'how': 'table'},
     'verification/e0b-mention-time-soundness-report.json': {'entries': ['tools/e0_measure.py'], 'how': 'table'},
@@ -233,13 +238,16 @@ _D61_TREE_STATE = (
     '`git diff` and `git ls-files` only (re-made for W5, line references re-checked). W6\'s changes (`scope_w6_of`, `scope_w6`, '
     '`ruled_w6`, and the anchored harness\'s absence branch in `derived_question`, W6 plan v3 N4) touch no gate call either: '
     '`ruled_w6` is `ruled_w4` with `scope_w6`, which reads `git diff` and `git ls-files` only; the N4 branch reads a world\'s times '
-    'only (re-made for W6: the line references above moved by 12 lines and are updated). The edge is still a tree-state '
-    'observation.')
+    'only (re-made for W6: the line references above moved by 12 lines and are updated). W17\'s changes (`scope_w17_of`, '
+    '`scope_w17`, `ruled_w17`, W17 plan 7.3, T39) touch no gate call either: `ruled_w17` is `ruled_w4` with `scope_w17`, which '
+    'reads `git diff` and `git ls-files` only (appended after `ruled_w6`: the line references above do not move). The edge is '
+    'still a tree-state observation.')
 _W4_D61_GATE = (
     'W4\'s rule tool imports `d61_measure` for its helpers only (`merge_base`, `median`, `replay`, `spec_of`, `scope_w4_of`, the '
     'regeneration tables and the like); it calls none of the functions that run or load the gate (`ruled_c`, `rule_5_after`, '
     '`rule_5_before`, `rule_5_after_of`; see `_D61_TREE_STATE`), and runs no gate itself. No W4 report\'s figure depends on the '
-    'gate\'s code (W4, after its ruled run; the coordinator).')
+    'gate\'s code (W4, after its ruled run; the coordinator). Re-made for W17 (T39): W17 adds `scope_w17_of`, `scope_w17` and '
+    '`ruled_w17` to `d61_measure`, none of which calls or loads the gate, and W4\'s tool is unchanged.')
 EXEMPT = [
     {'producer': 'tools/e1_evaluate.py', 'from': 'tools/e0_measure.py', 'to': 'demos/mockups/e0_requests.cjs',
      'from_blob': 'da5570725cb3af066838bf54b58cd1fb4bce99a4', 'kind': 'run', 'reason': _E0_REQUESTS},
@@ -250,9 +258,9 @@ EXEMPT = [
     {'producer': 'tools/e0c_measure.py', 'from': 'tools/e0c_measure.py', 'to': 'tools/check_report_provenance.py',
      'from_blob': 'feff596f639c6b391c9ce717e051ad2a34e6fe59', 'kind': 'run', 'reason': _E0C_TREE_STATE},
     {'producer': 'tools/d61_measure.py', 'from': 'tools/d61_measure.py', 'to': 'tools/check_report_provenance.py',
-     'from_blob': '92396d8083944a5eacd28e56596e50104fc67043', 'kind': 'function', 'reason': _D61_TREE_STATE},
+     'from_blob': '4e6fbcfa74eaaedf3f29151a9f77e683054ed885', 'kind': 'function', 'reason': _D61_TREE_STATE},
     {'producer': 'tools/w4_measure.py', 'from': 'tools/d61_measure.py', 'to': 'tools/check_report_provenance.py',
-     'from_blob': '92396d8083944a5eacd28e56596e50104fc67043', 'kind': 'function', 'reason': _W4_D61_GATE},
+     'from_blob': '4e6fbcfa74eaaedf3f29151a9f77e683054ed885', 'kind': 'function', 'reason': _W4_D61_GATE},
 ]
 EXEMPT_EXACTLY = frozenset({
     ('tools/e1_evaluate.py', 'tools/e0_measure.py', 'demos/mockups/e0_requests.cjs'),

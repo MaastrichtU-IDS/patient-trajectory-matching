@@ -123,7 +123,9 @@ D61_FILES = (
     'demos/mockups/server.py', 'demos/mockups/match_worker.py',      # the latency report's hosted digests, read by the image check
     # the loaded modules outside E0d's set (review edit 4)
     'patterns/series_values.py', 'patterns/store_conditions_relative.py', 'tools/benchmark_index_anchor.py',
-    'tools/scaling_build_worker.py', 'tools/e1_truth_strip.py', 'patterns/_resources.py', 'patterns/__init__.py')
+    'tools/scaling_build_worker.py', 'tools/e1_truth_strip.py', 'patterns/_resources.py', 'patterns/__init__.py',
+    # W17 (T39): the negatives sidecar module, loaded through `store_conditions`'s dispatch
+    'patterns/store_negatives.py')
 
 
 def artifact_files():
@@ -3075,6 +3077,87 @@ def ruled_w6(args, commands=None):
     return ruled_w4(args, commands=dict(commands) if commands else {**COMMANDS, 'scope': scope_w6}, profile='w6-d61-compare-1.0')
 
 
+# --- W17: "X documented absent". Its scope (G) and the D61 reports' rerun (group B), on W6's pattern ------------------------------
+
+# G (`scope_w17`): W17's scope (W17 plan 4.5, 5, 7.1-7.3), the same rule as `w17_measure.scope_of`. The sets are inline, not
+# imported from `tools/w17_measure.py`, so that `ruled_w17`'s closure stays inside this file and the five D61 reports bind no new
+# file; a test checks them equal to w17_measure's `ALLOWED_W17`, `UNTOUCHED_W17`, `UNTOUCHED_PREFIXES_W17`, `SERVED_CHANGES_W17`
+# and `rerun_paths()`. `STALE_UNION_W17` is the one copy of the 69 (w17_measure reads it from here).
+ALLOWED_W17 = (
+    'patterns/trajectory_graph.py', 'patterns/trajectory_graph_reference.py', 'patterns/trajectory_graph_worlds.py',
+    'patterns/api.py', 'schemas/served-request.schema.json', 'patterns/store_conditions.py', 'patterns/store_negatives.py',
+    'demos/mockups/store_trajectory.py', 'demos/mockups/index_simplify.py', 'demos/mockups/trajectory/app.js',
+    'demos/mockups/shared/core.js', 'demos/mockups/trajectory/store_request.js', 'demos/mockups/trajectory/workspace.js',
+    'tools/d61_measure.py', 'tools/w17_measure.py', 'demos/mockups/w17_requests.cjs', 'demos/mockups/negatives_parity.py',
+    '.github/workflows/mockups.yml', 'docs/query-surface.md', 'docs/trajectory-graph-profile.md', 'docs/execution-store.md',
+    'docs/api.md', 'docs/api-changelog.md', 'patterns/test_trajectory_graph.py', 'patterns/test_api.py',
+    'demos/mockups/test_relation_kinds.cjs', 'verification/closure-bindings.json',
+    # T39 (ledger #105): `ruled_w17` enters the five D61 reports' producer rows; the ship steps W6 took (9ac034d, febf5ee,
+    # 8b23c88): route 4's freezes in the gate and its tests, and the log entry. Each binds no report.
+    'tools/check_report_closure.py', 'tools/check_report_provenance.py', 'tools/test_report_closure.py',
+    'tools/test_report_provenance.py', 'docs/decisions/engine-increment-log.md',
+    # the contract-check totals (`tools/check_test_counts.py --write`, CI's contracts job): the engine tests W17 adds
+    'docs/status.md', 'verification/test-count-report.json')
+UNTOUCHED_W17 = (
+    'patterns/execution_store.py', 'patterns/synthetic_ingest.py', 'demos/mockups/store_served.py', 'patterns/store_conditions_gene.py',
+    'demos/mockups/match_worker.py', 'demos/mockups/index_hull.py', 'demos/mockups/server.py', 'patterns/__init__.py',
+    'patterns/temporal_stn.py', 'patterns/trajectory_times.py',
+    'tools/w4_measure.py', 'tools/w5_measure.py', 'tools/w6_measure.py', 'demos/mockups/w4_requests.cjs',
+    'demos/mockups/alternatives_sweep.js', 'demos/mockups/w5_requests.cjs', 'demos/mockups/endpoint_sweep.js',
+    'demos/mockups/w6_requests.cjs', 'demos/mockups/absence_sweep.js', 'demos/mockups/e3d_requests.cjs',
+    'demos/mockups/option_sweep.js', 'patterns/test_api_census.py')
+UNTOUCHED_PREFIXES_W17 = ('demos/mockups/synthetic/',)          # the generator
+SERVED_CHANGES_W17 = ('patterns/trajectory_graph.py', 'patterns/store_negatives.py', 'demos/mockups/store_trajectory.py')
+# The 69 reports W17 stales (plan 7.1, reviewer-confirmed): exactly W6's reruns and W6's own reports. Of them the five frozen
+# (7.2) are not rerun and may not change; W17 adds its own eleven.
+STALE_UNION_W17 = tuple(sorted({*(v[2] for v in REGENERATED.values()), *REPORTS.values(), *RERUN_W4, *RERUN_W5, *RERUN_W6,
+                                *W6_REPORTS}))
+FROZEN_W17 = tuple(f'verification/w6-{k}-report.json' for k in ('speed', 'defects', 'census', 'regeneration', 'exclusions'))
+W17_REPORTS = tuple(f'verification/w17-{k}-report.json' for k in (
+    'reference', 'served', 'coverage', 'worlds', 'metamorphic', 'unresolved', 'census', 'speed', 'defects', 'scope',
+    'regeneration'))
+
+
+def is_test_w17(path):
+    """W17's T26: new or edited tests, binding no report (never `test_api_census.py`, T27)."""
+    name = path.rsplit('/', 1)[-1]
+    return path != 'patterns/test_api_census.py' and (
+        (path.startswith('tools/') and name.startswith('test_w17_') and name.endswith('.py'))
+        or (path.startswith('demos/mockups/') and name.startswith('test_') and name.endswith(('.cjs', '.py'))))
+
+
+def scope_w17_of(paths):
+    """G for W17, as `w17_measure.scope_of`: no untouched path changed (the named files, the generator by prefix); every other
+    changed path allowed by name, a report by exact path (the stale union less the five frozen, and W17's own); and, so that the
+    rule is not vacuous, the engine, the sidecar module and the store among the changed paths."""
+    frozen = set(FROZEN_W17)
+    allowed = {*ALLOWED_W17, *(p for p in STALE_UNION_W17 if p not in frozen), *W17_REPORTS}
+    untouched = [p for p in paths if p in UNTOUCHED_W17 or p.startswith(UNTOUCHED_PREFIXES_W17)]
+    stray = [p for p in paths if p not in untouched and p not in allowed and not is_test_w17(p)]
+    missing = [p for p in SERVED_CHANGES_W17 if p not in paths]
+    return {'changed': len(paths), 'untouched_changed': untouched, 'not_allowed': stray,
+            'verification_changed': [p for p in paths if p.startswith('verification/')], 'served_changes_missing': missing,
+            'failure_total': len(untouched) + len(stray) + len(missing)}
+
+
+def scope_w17(args):
+    base, why = merge_base()
+    if base is None:
+        raise SystemExit(f'scope_w17: {why}')
+    report = {'profile': 'w17-scope-1.0', 'base': base, **scope_w17_of(changed_paths(base))}
+    write(args.output, report)
+    return report
+
+
+def ruled_w17(args, commands=None):
+    """W17's group B (W17 plan 7.3): `ruled_w4` with W17's scope `scope_w17` in place of D61's rule 13 and its own profile. The
+    same seeds, labels and fixture as D61, W4, W5 and W6 (spent again: the coordinator runs it, never the implementer); runs no
+    provenance gate; the comparison is written to `--output`, outside verification/, for `w17_measure.py regenerate` to fold in.
+    Pre-stated (W17 plan 7.4): d61-census's `/failure_total` differs from the committed value (the scope cause), which W17's
+    VOLATILE lists."""
+    return ruled_w4(args, commands=dict(commands) if commands else {**COMMANDS, 'scope': scope_w17}, profile='w17-d61-compare-1.0')
+
+
 # --- arms (rules 5, 6, 7 and R4) and rule 8 with R2: the generator's truth, in tools/d61_arms.py -----------------------------
 
 def stops_of(cohorts):
@@ -3202,14 +3285,15 @@ def main(argv=None):
     common(c, cohorts=False)
     c = sub.add_parser('scope_b')
     common(c, cohorts=False)
-    for name in ('ruled_c', 'scope_c', 'speed_c', 'rule_5_after', 'ruled_w4', 'scope_w4', 'ruled_w5', 'scope_w5', 'ruled_w6', 'scope_w6'):
+    for name in ('ruled_c', 'scope_c', 'speed_c', 'rule_5_after', 'ruled_w4', 'scope_w4', 'ruled_w5', 'scope_w5', 'ruled_w6', 'scope_w6',
+                 'ruled_w17', 'scope_w17'):
         c = sub.add_parser(name)
         common(c, cohorts=False)
     args = p.parse_args(argv)
-    if args.command in ('ruled', 'ruled_b', 'ruled_c', 'ruled_w4', 'ruled_w5', 'ruled_w6'):
+    if args.command in ('ruled', 'ruled_b', 'ruled_c', 'ruled_w4', 'ruled_w5', 'ruled_w6', 'ruled_w17'):
         if not args.ruled:
             raise SystemExit(f'{args.command}: pass --ruled (it spends the ruled seeds and labels, once)')
-        if args.command in ('ruled_w4', 'ruled_w5', 'ruled_w6') and (not args.output or Path(args.output).resolve().is_relative_to(ROOT / 'verification')):
+        if args.command in ('ruled_w4', 'ruled_w5', 'ruled_w6', 'ruled_w17') and (not args.output or Path(args.output).resolve().is_relative_to(ROOT / 'verification')):
             raise SystemExit(f'{args.command}: pass --output FILE, outside verification/ (the comparison the B2 report folds in)')
     elif args.command == 'census':
         if not args.ruled and not args.output:
@@ -3236,7 +3320,8 @@ COMMANDS = {'census': census, 'structure': structure, 'step_counts': step_counts
             'worlds': worlds, 'defects': defects, 'latency': latency, 'arms': arms, 'budget': budget, 'scope': scope,
             'regenerate': regenerate, 'ruled': ruled, 'scope_b': scope_b, 'ruled_b': ruled_b, 'scope_c': scope_c, 'ruled_c': ruled_c,
             'speed_c': speed_c, 'rule_5_after': rule_5_after, 'scope_w4': scope_w4, 'ruled_w4': ruled_w4,
-            'scope_w5': scope_w5, 'ruled_w5': ruled_w5, 'scope_w6': scope_w6, 'ruled_w6': ruled_w6}
+            'scope_w5': scope_w5, 'ruled_w5': ruled_w5, 'scope_w6': scope_w6, 'ruled_w6': ruled_w6,
+            'scope_w17': scope_w17, 'ruled_w17': ruled_w17}
 
 
 if __name__ == '__main__':

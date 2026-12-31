@@ -2864,7 +2864,13 @@ ALLOWED_W17 = (
     'tools/d61_measure.py', 'tools/w17_measure.py', 'demos/mockups/w17_requests.cjs', 'demos/mockups/negatives_parity.py',
     '.github/workflows/mockups.yml', 'docs/query-surface.md', 'docs/trajectory-graph-profile.md', 'docs/execution-store.md',
     'docs/api.md', 'docs/api-changelog.md', 'patterns/test_trajectory_graph.py', 'patterns/test_api.py',
-    'demos/mockups/test_relation_kinds.cjs', 'verification/closure-bindings.json')
+    'demos/mockups/test_relation_kinds.cjs', 'verification/closure-bindings.json',
+    # T39 (ledger #105): `ruled_w17` enters the five D61 reports' producer rows; the ship steps W6 took (9ac034d, febf5ee,
+    # 8b23c88): route 4's freezes in the gate and its tests, and the log entry. Each binds no report.
+    'tools/check_report_closure.py', 'tools/check_report_provenance.py', 'tools/test_report_closure.py',
+    'tools/test_report_provenance.py', 'docs/decisions/engine-increment-log.md',
+    # the contract-check totals (`tools/check_test_counts.py --write`, CI's contracts job): the engine tests W17 adds
+    'docs/status.md', 'verification/test-count-report.json')
 # 4.4: the 1.4.0 schema's changelog entry (`docs/api-changelog.md`) beside api.md (the plan names api.md; the changelog is the
 # version bump's own record)
 UNTOUCHED_W17 = (
@@ -2890,7 +2896,7 @@ def is_test_w17(path):
 def rerun_paths():
     """The reports W17's reruns write (7.3): the stale union less the five frozen (7.2), and W17's own."""
     frozen = {f'verification/{n}-report.json' for n in FROZEN_W17}
-    stale = [p for p in STALE_UNION if p not in frozen]
+    stale = [p for p in stale_union() if p not in frozen]
     return (*stale, *REPORTS.values(), 'verification/w17-regeneration-report.json')
 
 
@@ -3040,8 +3046,13 @@ def floors(args):
 # --- B2 (`regenerate`): W6's table (groups A, C-H, W, V), W6's own 7 by W6's tool, the frozen five ---------------------------------
 
 FROZEN_W17 = ('w6-speed', 'w6-defects', 'w6-census', 'w6-regeneration', 'w6-exclusions')     # 7.2
-STALE_UNION = tuple(Path.home().joinpath('ptm-local/w17/stale-union.txt').read_text().split()) \
-    if Path.home().joinpath('ptm-local/w17/stale-union.txt').is_file() else ()
+
+
+def stale_union():
+    """The 69 reports W17 stales (7.1), from the repository (`d61_measure.STALE_UNION_W17`: W6's reruns and W6's own reports),
+    never from a local file (T39: G must reproduce off the bench)."""
+    import d61_measure as d61
+    return d61.STALE_UNION_W17
 
 
 def _group_x():

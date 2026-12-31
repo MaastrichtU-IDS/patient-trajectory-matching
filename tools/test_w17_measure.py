@@ -311,6 +311,98 @@ class ScopeTests(unittest.TestCase):
         self.assertEqual(got['not_allowed'], ['verification/w6-speed-report.json'])
 
 
+    def test_d61s_inline_w17_scope_equals_this_tools(self):
+        """T39 (ledger #105): `d61_measure.scope_w17` (group B's rule 13) holds W17's sets inline, so that `ruled_w17`'s closure
+        stays in d61_measure; they must be this tool's, and the two rules must agree on every path either names."""
+        import d61_measure as d61
+        self.assertEqual(d61.ALLOWED_W17, m.ALLOWED_W17)
+        self.assertEqual(d61.UNTOUCHED_W17, m.UNTOUCHED_W17)
+        self.assertEqual(d61.UNTOUCHED_PREFIXES_W17, m.UNTOUCHED_PREFIXES_W17)
+        self.assertEqual(d61.SERVED_CHANGES_W17, m.SERVED_CHANGES_W17)
+        self.assertEqual(set(d61.FROZEN_W17), {f'verification/{n}-report.json' for n in m.FROZEN_W17})
+        self.assertEqual(set(d61.W17_REPORTS), set(m.REPORTS.values()))
+        self.assertEqual(len(d61.STALE_UNION_W17), 69)
+        paths = [*m.ALLOWED_W17, *m.UNTOUCHED_W17, *d61.STALE_UNION_W17, *m.REPORTS.values(), 'README.md',
+                 'demos/mockups/synthetic/generate.py', 'tools/test_w17_measure.py', 'patterns/test_api_census.py']
+        self.assertEqual(d61.scope_w17_of(paths), m.scope_of(paths))
+        for p in paths:
+            self.assertEqual(d61.scope_w17_of([p]), m.scope_of([p]), p)
+
+    def test_the_stale_union_is_the_reviewed_list(self):
+        """7.1's 69, now from the repository; equal to the reviewer-confirmed list where that local copy exists."""
+        local = Path.home() / 'ptm-local/w17/stale-union.txt'
+        if not local.is_file():
+            self.skipTest('no local copy of the reviewed list')
+        self.assertEqual(sorted(m.stale_union()), sorted(local.read_text().split()))
+
+    def test_the_branchs_own_diff_passes_both_scopes(self):
+        """G on the branch itself (W6's STOP 6 lesson); skipped without a merge base or without W17's tool in the diff."""
+        import d61_measure as d61
+        base, why = d61.merge_base()
+        if base is None:
+            self.skipTest(f'no merge base: {why}')
+        paths = d61.changed_paths(base)
+        if 'tools/w17_measure.py' not in paths:
+            self.skipTest('no W17 change against the merge base')
+        self.assertEqual(m.scope_of(paths)['failure_total'], 0, m.scope_of(paths))
+        self.assertEqual(d61.scope_w17_of(paths), m.scope_of(paths))
+
+
+class D61GroupBTests(unittest.TestCase):
+    """W17's group B (7.3; T39, ledger #105), in d61_measure on W6's pattern: `ruled_w17` is `ruled_w4` with `scope_w17` and its
+    own profile. Here, not in `test_d61_measure.py`, which W17's G does not allow (T26). Nothing here spends a ruled seed."""
+
+    def test_w17s_d61_scope_can_fail_and_holds_no_frozen_report(self):
+        import d61_measure as d61
+        ok = d61.scope_w17_of(['patterns/trajectory_graph.py', 'patterns/store_negatives.py', 'demos/mockups/store_trajectory.py',
+                               'tools/check_report_closure.py', 'tools/test_w17_measure.py', *d61.W17_REPORTS,
+                               *(p for p in d61.STALE_UNION_W17 if p not in d61.FROZEN_W17)])
+        self.assertEqual(ok['failure_total'], 0, ok)
+        self.assertLessEqual(set(d61.FROZEN_W17), set(d61.STALE_UNION_W17))
+        bad = d61.scope_w17_of(['patterns/execution_store.py', 'demos/mockups/synthetic/generate.py', 'README.md', *d61.FROZEN_W17])
+        self.assertEqual(sorted(bad['untouched_changed']), ['demos/mockups/synthetic/generate.py', 'patterns/execution_store.py'])
+        self.assertEqual(bad['not_allowed'], ['README.md', *d61.FROZEN_W17])
+        self.assertEqual(len(bad['served_changes_missing']), 3)
+
+    def test_ruled_w17_is_ruled_w4_with_its_scope_and_profile(self):
+        import types
+        from unittest.mock import patch
+        import d61_measure as d61
+        seen = {}
+
+        def fake_ruled_w4(args, commands=None, profile='w4-d61-compare-1.0'):
+            seen.update(args=args, commands=commands, profile=profile)
+            return 0
+        args = types.SimpleNamespace(node='node', output='/tmp/w17-d61.json')
+        with patch.object(d61, 'ruled_w4', fake_ruled_w4):
+            self.assertEqual(d61.ruled_w17(args), 0)
+        self.assertIs(seen['args'], args)
+        self.assertIs(seen['commands']['scope'], d61.scope_w17)
+        self.assertEqual(seen['profile'], 'w17-d61-compare-1.0')
+        self.assertEqual({k: v for k, v in seen['commands'].items() if k != 'scope'},
+                         {k: v for k, v in d61.COMMANDS.items() if k != 'scope'})
+
+    def test_ruled_w17_and_scope_w17_are_not_run_by_accident(self):
+        import contextlib
+        import io
+        import d61_measure as d61
+        for argv in (['ruled_w17'], ['ruled_w17', '--ruled'],
+                     ['ruled_w17', '--ruled', '--output', str(d61.ROOT / 'verification/x.json')], ['scope_w17']):
+            with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+                d61.main(argv)
+        self.assertIs(d61.COMMANDS['ruled_w17'], d61.ruled_w17)
+        self.assertIs(d61.COMMANDS['scope_w17'], d61.scope_w17)
+
+    def test_the_five_d61_reports_name_ruled_w17_as_a_producer(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('check_report_closure', ROOT / 'tools/check_report_closure.py')
+        crc = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(crc)
+        import d61_measure as d61
+        for path in d61.REPORTS.values():
+            self.assertIn('tools/d61_measure.py::ruled_w17', crc.PRODUCERS[path]['entries'], path)
+
+
 class RerunTests(unittest.TestCase):
     def test_w6_s_seven_reruns_parse_with_w6_s_own_argparse(self):
         self.assertEqual(sorted(m.GROUP_X), sorted(f'w6-{k}' for k in ('reference', 'served', 'worlds', 'metamorphic', 'derived',
