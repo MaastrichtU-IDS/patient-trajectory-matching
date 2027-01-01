@@ -47,15 +47,16 @@ def cohort(records):
                                                 'follow_up': {'last_contact': '2026-01-01'}, 'records': records}]}
 
 
-def view(records, quality=()):
+def view(records, quality=(), w18=False):
     data = cohort(records)
     data['patients'][0]['quality'] = list(quality)
     data = ir.strip(data, keep_quality=True)
-    return ir.Patient(ir.Cohort(data), data['patients'][0]).view()
+    return ir.Patient(ir.Cohort(data), data['patients'][0], w18).view()
 
 
-def window(records, rule, free_text='present'):
-    return ir.windows(ir.strip(cohort(records)), {'r': rule}, [free_text])['r'][free_text]['P1']
+def window(records, rule, free_text='present', w18=False):
+    """The window of rule reconcile_v2 before W18 (D46's tests below), or under W18 with `w18`."""
+    return ir.windows(ir.strip(cohort(records)), {'r': rule}, [free_text], w18)['r'][free_text]['P1']
 
 
 def day_of(iso):
@@ -144,7 +145,7 @@ class ReconcileTests(unittest.TestCase):
         self.assertNotIn('truth', stripped['patients'][0])
         self.assertTrue(all('truth_event_id' not in r for r in stripped['patients'][0]['records']))
         self.assertEqual(data['patients'][0]['records'][0]['truth_event_id'], 'T1')  # the input is not changed
-        self.assertNotIn('reason', ir.windows(stripped, {'r': SECOND_SEIZURE}, ['present'])['r']['present']['P1'])
+        self.assertNotIn('reason', ir.windows(stripped, {'r': SECOND_SEIZURE}, ['present'], False)['r']['present']['P1'])
 
     def test_compare_reports_a_moved_window(self):
         recs = [record('R1', 'condition', 'seizure', '2019-10-19T00:00', '2019-10-19T23:59', 'day'),
@@ -195,7 +196,7 @@ class PageViewTests(unittest.TestCase):
         cohort_concepts = dict(CONCEPTS, weight={'kind': 'measurement', 'parents': [], 'classes': [], 'codings': [{'system': 'LOINC', 'code': '29463-7'}]})
         data = {'concepts': cohort_concepts, 'patients': [{'patient_id': 'P1', 'birth_date': '2019-01-01', 'follow_up': {'last_contact': '2026-01-01'},
                                                            'records': recs, 'quality': []}]}
-        v = ir.Patient(ir.Cohort(data), data['patients'][0]).view()
+        v = ir.Patient(ir.Cohort(data), data['patients'][0], False).view()
         self.assertEqual(v['series']['weight'], ['M1', 'M2'])
         self.assertEqual(v['items'], [])
 
@@ -204,6 +205,264 @@ class PageViewTests(unittest.TestCase):
         data['patients'][0]['quality'] = [{'case_id': 'Q1', 'record_ids': [], 'truth_event_id': 'T1'}]
         self.assertEqual(ir.strip(data, keep_quality=True)['patients'][0]['quality'], [{'case_id': 'Q1', 'record_ids': []}])
         self.assertNotIn('quality', ir.strip(data)['patients'][0])
+
+
+# W18: hand-made patients only, built here.
+LAST = 1439 / 1440
+
+
+def mention(concept, expression=None, assertion='present'):
+    m = {'concept': concept, 'assertion': assertion, 'experiencer': 'patient'}
+    if expression is not None:
+        m['time_expression'] = expression
+    return m
+
+
+def gene_record(rid, kind, day, gene='SCN1A'):
+    attrs = {'gene': gene} if kind == 'genetic_result' else {'gene_requested': gene}
+    return {'record_id': rid, 'source': 'lab', 'kind': kind, 'occurred': {'earliest': f'{day}T00:00', 'latest': f'{day}T23:59', 'precision': 'day'},
+            'recorded_at': f'{day}T12:00', 'available_at': f'{day}T12:00', 'attributes': attrs, 'status': 'final'}
+
+
+def patient(records):
+    data = ir.strip(cohort(records))
+    data['concepts'] = dict(data['concepts'], **{'gene:SCN1A': {'kind': 'gene', 'parents': [], 'classes': [], 'codings': []}})
+    return ir.Patient(ir.Cohort(data), data['patients'][0])
+
+
+def w18(records, rules=None, settings=('off', 'present', 'possible')):
+    return ir.w18_patient(patient(records), rules or {'r': SECOND_SEIZURE}, list(settings))
+
+
+def reading(records, note_id, pos=0):
+    pat = patient(records)
+    n = next(r for r in records if r['record_id'] == note_id)
+    t = pat.text_span(n, n['mentions'][pos])
+    return t['e'], t['l']
+
+
+class W18ReadingTests(unittest.TestCase):
+    """§2.2 and T1: the readings, clamped to D30's range."""
+
+    def test_bare_years_read_the_whole_year_of_age(self):
+        # Born 2019-01-01: 365 * 3 = day 1095 (2021-12-31), calendar 3 years = day 1096; the year ends at the later of
+        # 1095 + 364 and the day before the 4th birthday (2022-12-31, day 1460), at 23:59.
+        letter = note('N1', '2024-06-01', [mention('seizure', 'at around 3 years')])
+        self.assertEqual(reading([letter], 'N1'), (1095, 1460 + LAST))
+
+    def test_years_and_months_keep_the_old_reading_to_the_end_of_its_last_day(self):
+        letter = note('N1', '2024-06-01', [mention('seizure', 'at around 3 years 2 months')])
+        d = 3 * 365.25 + 2 * 30.44
+        self.assertEqual(reading([letter], 'N1'), (ir.js_round(d - 45), ir.js_round(d + 45) + LAST))
+
+    def test_no_expression_reads_d30_from_the_earliest_record(self):
+        letter = note('N1', '2020-03-01', [mention('seizure')])
+        nd = day_of('2020-03-01T00:00')
+        self.assertEqual(reading([letter], 'N1'), (0, nd + LAST))
+        scan = record('S1', 'condition', 'seizure', '2018-12-01T00:00', '2018-12-01T23:59', 'day')  # before birth
+        self.assertEqual(reading([scan, letter], 'N1'), (day_of('2018-12-01T00:00'), nd + LAST))
+        odd = note('N2', '2020-03-01', [mention('seizure', 'in the spring')])  # wording no form reads
+        self.assertEqual(reading([odd], 'N2'), (0, nd + LAST))
+
+    def test_week_readings_cover_whole_days(self):
+        nd = day_of('2020-03-01T00:00')
+        letter = note('N1', '2020-03-01', [mention('seizure', 'this week'), mention('seizure', 'about a week ago'),
+                                           mention('seizure', 'about 3 weeks ago'), mention('seizure', '12-02-2020')])
+        self.assertEqual(reading([letter], 'N1', 0), (nd - 7, nd + LAST))
+        self.assertEqual(reading([letter], 'N1', 1), (nd - 11, nd - 3 + LAST))
+        self.assertEqual(reading([letter], 'N1', 2), (nd - 28, nd - 14 + LAST))
+        d = day_of('2020-02-12T00:00')
+        self.assertEqual(reading([letter], 'N1', 3), (d, d + LAST))
+
+    def test_readings_are_clamped_to_d30_and_fall_back_to_it_outside(self):
+        nd = day_of('2022-02-01T00:00')  # about 3 years 1 month: the year of age runs past the letter
+        letter = note('N1', '2022-02-01', [mention('seizure', 'at around 3 years'), mention('seizure', '12-02-2023')])
+        self.assertEqual(reading([letter], 'N1', 0), (1095, nd + LAST))  # the letter's latest minute, not its earliest
+        self.assertEqual(reading([letter], 'N1', 1), (0, nd + LAST))  # a date after the letter: D30's range
+
+
+class W18JoinTests(unittest.TestCase):
+    """§2.4: records join only when exactly one happening meets them; mentions never join."""
+
+    def test_a_record_met_by_one_happening_joins(self):
+        recs = [record('R1', 'condition', 'febrile_seizure', '2019-10-19T08:10', '2019-10-19T08:10', 'minute'),
+                record('R2', 'condition', 'seizure', '2019-10-19T00:00', '2019-10-19T23:59', 'day')]
+        v = w18(recs)
+        self.assertEqual([i['key'] for i in v['items']], ['R1|R2'])
+        self.assertEqual(v['joins']['R2'], {'rule': 1, 'met': ['R1|R2'], 'outcome': 'joined', 'item': 'R1|R2'})
+        self.assertEqual(v['joins']['R1'], {'rule': 1, 'met': [], 'outcome': 'none', 'item': 'R1|R2'})
+        self.assertEqual(v['pairs'], [])
+
+    def test_a_record_met_by_two_happenings_stays_apart_marked_with_each(self):
+        recs = [record('R1', 'condition', 'seizure', '2019-10-19T00:00', '2019-10-19T23:59', 'day'),
+                record('R2', 'condition', 'seizure', '2019-10-21T00:00', '2019-10-21T23:59', 'day'),
+                record('R3', 'condition', 'seizure', '2019-10-18T00:00', '2019-10-22T23:59', 'approximate')]
+        v = w18(recs)
+        self.assertEqual([i['key'] for i in v['items']], ['R1', 'R2', 'R3'])
+        self.assertEqual(v['joins']['R3'], {'rule': 1, 'met': ['R1', 'R2'], 'outcome': 'refused', 'item': 'R3'})
+        self.assertEqual(v['pairs'], [['R1', 'R3'], ['R2', 'R3']])
+        self.assertEqual(v['clusters']['off'], [['R1', 'R2', 'R3']])
+
+    def test_a_refused_record_is_a_head_later_records_can_join(self):
+        # R5 (approximate, sorted after R3) meets R3's head alone, so it joins the refused record's happening.
+        recs = [record('R1', 'condition', 'seizure', '2019-10-19T08:00', '2019-10-19T08:00', 'minute'),
+                record('R2', 'condition', 'seizure', '2019-10-21T08:00', '2019-10-21T08:00', 'minute'),
+                record('R3', 'condition', 'seizure', '2019-10-18T00:00', '2019-10-22T23:59', 'approximate'),
+                record('R5', 'condition', 'seizure', '2019-10-22T00:00', '2019-10-23T23:59', 'approximate')]
+        v = w18(recs)
+        self.assertEqual(v['joins']['R5'], {'rule': 1, 'met': ['R3|R5'], 'outcome': 'joined', 'item': 'R3|R5'})
+        self.assertEqual(v['joins']['R3']['outcome'], 'refused')
+        self.assertEqual(v['pairs'], [['R1', 'R3|R5'], ['R2', 'R3|R5']])
+
+    def test_a_diary_entry_met_by_two_seizures_is_no_item(self):
+        diary = {'record_id': 'D1', 'source': 'diary', 'kind': 'diary_entry',
+                 'occurred': {'earliest': '2019-10-18T00:00', 'latest': '2019-10-22T23:59', 'precision': 'approximate'},
+                 'recorded_at': '2019-10-23T00:00', 'available_at': '2019-10-23T00:00'}
+        recs = [record('R1', 'condition', 'seizure', '2019-10-19T00:00', '2019-10-19T23:59', 'day'),
+                record('R2', 'condition', 'seizure', '2019-10-21T00:00', '2019-10-21T23:59', 'day'), diary]
+        v = w18(recs)
+        self.assertEqual([i['key'] for i in v['items']], ['R1', 'R2'])
+        self.assertEqual(v['joins']['D1'], {'rule': 2, 'met': ['R1', 'R2'], 'outcome': 'refused', 'item': None})
+        self.assertEqual(v['pairs'], [])
+        one = w18(recs[:1] + [diary])
+        self.assertEqual(one['joins']['D1'], {'rule': 2, 'met': ['D1|R1'], 'outcome': 'joined', 'item': 'D1|R1'})
+        self.assertIn('D1', patient(recs).view()['unplaced'])
+
+    def test_a_gene_record_joins_the_one_group_of_its_gene_that_meets_it(self):
+        # Rule 4 takes records by earliest time, so two groups that do not meet each other cannot both meet a later
+        # record: on heads of single records a refusal cannot arise there (the branch is kept as §2.4 states it).
+        recs = [gene_record('G1', 'test_order', '2020-01-01'), gene_record('G2', 'genetic_result', '2020-01-01'),
+                gene_record('G3', 'genetic_result', '2020-03-01')]
+        v = w18(recs)
+        self.assertEqual(v['joins']['G2'], {'rule': 4, 'met': ['G1|G2'], 'outcome': 'joined', 'item': 'G1|G2'})
+        self.assertEqual(v['joins']['G3'], {'rule': 4, 'met': [], 'outcome': 'none', 'item': 'G3'})
+        self.assertEqual(v['pairs'], [])
+
+    def test_mentions_never_join_and_are_marked_with_what_they_meet(self):
+        coded = record('R1', 'condition', 'seizure', '2019-10-19T00:00', '2019-10-19T23:59', 'day')
+        letter = note('N1', '2019-11-01', [mention('febrile_seizure', 'about 2 weeks ago'), mention('seizure', 'this week'),
+                                           mention('dravet', 'this week'), mention('seizure', 'this week', 'absent')])
+        v = w18([coded, letter])
+        self.assertEqual([i['key'] for i in v['items']], ['N1#0', 'N1#1', 'N1#2', 'R1'])
+        # N1#0 ([nd - 21, nd - 7 23:59]) meets R1; N1#1 ("this week", [nd - 7, nd 23:59]) is after R1 but meets N1#0 on
+        # day nd - 7; N1#2 (a diagnosis) is compatible with nothing; the negated mention is no item.
+        self.assertEqual(v['pairs'], [['N1#0', 'N1#1'], ['N1#0', 'R1']])
+        self.assertEqual(v['clusters']['present'], [['N1#0', 'N1#1', 'R1']])
+        self.assertEqual(v['clusters']['off'], [])  # mention items are not read under "Coded records only"
+        self.assertEqual(patient([coded, letter]).view()['items'][0]['provisional'], False)
+
+    def test_a_hedged_mention_links_only_under_possible(self):
+        a = record('R1', 'condition', 'seizure', '2019-10-19T00:00', '2019-10-19T23:59', 'day')
+        b = record('R2', 'condition', 'seizure', '2019-10-25T00:00', '2019-10-25T23:59', 'day')
+        letter = note('N1', '2019-11-01', [mention('seizure', 'about 2 weeks ago', 'possible')])
+        v = w18([a, b, letter])
+        self.assertEqual(v['pairs'], [['N1#0', 'R1'], ['N1#0', 'R2']])
+        self.assertEqual(v['clusters']['present'], [])
+        self.assertEqual(v['clusters']['possible'], [['N1#0', 'R1', 'R2']])
+
+
+def event(which, n=1, concept='seizure', offset=0):
+    return {'kind': 'event', 'event': concept, 'which': which, 'n': n, 'offset': offset, 'unit': 'month'}
+
+
+class W18RangeTests(unittest.TestCase):
+    """§2.3, §2.5 and T7: event ranges and windows."""
+
+    def setUp(self):
+        self.d = {k: day_of(f'2019-10-{k}T00:00') for k in (10, 12, 14, 19, 21)}
+
+    def rng(self, records, which, n=1, free_text='present'):
+        pat = patient(records)
+        r = pat.event_range(pat.items(), free_text, 'seizure', which, n)
+        return None if r is None else (r['lo'], r['hi'], r['sure'])
+
+    def test_first_and_last_are_envelopes(self):
+        wide = note('N1', '2019-10-21', [mention('seizure', 'about a week ago')])  # [10-10, 10-18 23:59]
+        point = record('R2', 'condition', 'seizure', '2019-10-12T00:00', '2019-10-12T23:59', 'day')
+        d = self.d
+        self.assertEqual(self.rng([wide, point], 'first'), (d[10], d[12] + LAST, True))
+        self.assertEqual(self.rng([wide, point], 'last'), (d[12], d[19] - 1 + LAST, True))
+        self.assertEqual(self.rng([point], 'first'), (d[12], d[12] + LAST, True))
+        self.assertEqual(self.rng([wide, point], 'first', free_text='off'), (d[12], d[12] + LAST, True))
+        self.assertIsNone(self.rng([], 'first'))
+
+    def test_nth_counts_clusters_on_the_high_end_and_items_on_the_low(self):
+        d = self.d
+        a = record('R1', 'condition', 'seizure', '2019-10-10T00:00', '2019-10-10T23:59', 'day')
+        b = record('R2', 'condition', 'seizure', '2019-10-21T00:00', '2019-10-21T23:59', 'day')
+        twin = note('N1', '2019-10-12', [mention('seizure', 'this week')])  # meets R1 only: one cluster with it
+        self.assertEqual(self.rng([a, b, twin], 'nth', 2), (d[10], d[21] + LAST, True))
+        self.assertEqual(self.rng([a, b, twin], 'nth', 2, 'off'), (d[21], d[21] + LAST, True))
+        self.assertEqual(self.rng([a, b, twin], 'nth_last', 2), (d[10], d[12] + LAST, True))
+        self.assertIsNone(self.rng([a, b, twin], 'nth', 4))
+
+    def test_nth_with_fewer_clusters_than_n_is_not_sure(self):
+        # K16's shape: a record and its twin mention, "from the 2nd seizure"
+        d = self.d
+        a = record('R1', 'condition', 'seizure', '2019-10-10T00:00', '2019-10-10T23:59', 'day')
+        twin = note('N1', '2019-10-12', [mention('seizure', 'this week')])
+        # not sure, over items alone: the 2nd least e and l; the 2nd greatest e and l
+        self.assertEqual(self.rng([a, twin], 'nth', 2), (d[10], d[12] + LAST, False))
+        self.assertEqual(self.rng([a, twin], 'nth_last', 2), (d[12] - 7, d[10] + LAST, False))
+        self.assertIsNone(self.rng([a, twin], 'nth', 2, 'off'))
+        w = window([a, twin], SECOND_SEIZURE, w18=True)
+        self.assertEqual((w['start'], w['startHi'], w['sure']), (ir.to_grid(d[10]), ir.to_grid(d[12] + LAST), False))
+        self.assertEqual(w['endHi'] - w['startHi'], w['end'] - w['start'])
+        self.assertIn('reason', window([a, twin], SECOND_SEIZURE, 'off', w18=True))
+
+    def test_window_ranges_carry_offsets_spans_and_birth(self):
+        wide = record('R1', 'condition', 'seizure', '2019-10-10T00:00', '2019-10-14T23:59', 'approximate')
+        rule = {'start': {'kind': 'span', 'amount': 2, 'unit': 'month'}, 'end': event('first', offset=1)}
+        w = window([wide], rule, w18=True)
+        lo, hi = self.d[10] + 30.44, self.d[14] + LAST + 30.44
+        self.assertEqual(w, {'start': ir.to_grid(lo - 60.88), 'end': ir.to_grid(lo), 'startHi': ir.to_grid(hi - 60.88),
+                             'endHi': ir.to_grid(hi), 'sure': True})
+        early = {'start': {'kind': 'span', 'amount': 24, 'unit': 'month'}, 'end': event('first')}
+        w = window([wide], early, w18=True)
+        self.assertEqual((w['start'], w['startHi']), (0, 0))  # both clamped at birth
+
+    def test_a_mention_with_no_expression_moves_an_anchor_to_birth(self):
+        coded = record('R1', 'condition', 'seizure', '2019-10-19T00:00', '2019-10-19T23:59', 'day')
+        letter = note('N1', '2019-11-01', [mention('seizure')])
+        first = {**SECOND_SEIZURE, 'start': event('first')}
+        w = window([coded, letter], first, w18=True)
+        self.assertEqual((w['start'], w['startHi']), (0, ir.to_grid(self.d[19] + LAST)))
+        self.assertEqual(window([coded, letter], first, 'off', w18=True)['start'], ir.to_grid(self.d[19]))
+
+
+class W18CompareTests(unittest.TestCase):
+    def test_compare_w18_reports_each_part_that_moves(self):
+        import json
+        import tempfile
+        recs = [record('R1', 'condition', 'seizure', '2019-10-19T00:00', '2019-10-19T23:59', 'day'),
+                record('R2', 'condition', 'seizure', '2019-10-21T00:00', '2019-10-21T23:59', 'day'),
+                record('R3', 'condition', 'seizure', '2019-10-18T00:00', '2019-10-22T23:59', 'approximate'),
+                note('N1', '2019-11-01', [mention('seizure', 'about 2 weeks ago')])]
+        settings = ['off', 'present', 'possible']
+        data = cohort(recs)
+        data['patients'][0]['truth'] = {'events': []}
+        want = ir.w18_views(ir.strip(data), {'r': SECOND_SEIZURE}, settings)
+        with tempfile.TemporaryDirectory() as d:
+            c, w = pathlib.Path(d, 'c.json'), pathlib.Path(d, 'p.json')
+            c.write_text(json.dumps(data))
+
+            def run(view):
+                w.write_text(json.dumps({'rules': {'r': SECOND_SEIZURE}, 'settings': settings, 'patients': {'P1': view}}))
+                return ir.compare_w18(c, w)
+            self.assertEqual(run(want['P1'])['mismatches'], 0)
+            for part, change in (('pairs', lambda v: v['pairs'].pop()), ('joins', lambda v: v['joins']['R3'].update(outcome='joined')),
+                                 ('items', lambda v: v['items'][0]['range'].__setitem__(0, 1)),
+                                 ('clusters', lambda v: v['clusters']['off'].clear()),
+                                 ('events', lambda v: v['events']['present']['seizure|nth|2'].update(sure=True)),
+                                 ('windows', lambda v: v['windows']['r']['present'].update(endHi=1))):
+                view = copy.deepcopy(want['P1'])
+                change(view)
+                got = run(view)
+                self.assertEqual((got['mismatches'], got['by_part'][part]), (1, 1), part)
+            view = copy.deepcopy(want['P1'])
+            view['windows']['r']['off'] = {'reason': 'some other words'}
+            placed = want['P1']['windows']['r']['off']
+            self.assertEqual(run(view)['mismatches'], 0 if 'reason' in placed else 1)
 
 
 if __name__ == '__main__':
