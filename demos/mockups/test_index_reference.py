@@ -486,6 +486,37 @@ class W18RangeTests(unittest.TestCase):
         self.assertEqual((w['end'], w['endHi']), (ir.to_grid(day_of('2023-10-01T00:00') + 730.56), ir.to_grid(day_of('2026-01-01T00:00'))))
         self.assertEqual(w['link'], ir.to_grid(730.56))
 
+    def test_a_window_is_excluded_only_when_no_placement_is_possible(self):
+        # T24: the reasons read the ranges' far ends, not their low ends.
+        wide = record('R1', 'condition', 'seizure', '2020-01-01T00:00', '2022-06-30T23:59', 'approximate')
+        age2 = {'kind': 'age', 'amount': 2, 'unit': 'year'}
+        w = window([wide], {'start': age2, 'end': event('first')}, w18=True)  # END may fall after START: placed
+        self.assertEqual((w['start'], w['end'], w['link']), (ir.to_grid(730.5), ir.to_grid(day_of('2020-01-01T00:00')), None))
+        early = record('R2', 'condition', 'seizure', '2019-03-01T00:00', '2019-03-01T23:59', 'day')
+        self.assertEqual(window([early], {'start': {'kind': 'birth'}, 'end': event('first', offset=-3)}, w18=True),
+                         {'reason': 'born after the window ends'})  # endHi < 0
+        spring = record('R3', 'condition', 'seizure', '2019-01-01T00:00', '2019-06-30T23:59', 'approximate')
+        w = window([spring], {'start': {'kind': 'birth'}, 'end': event('first', offset=-3)}, w18=True)  # endLo < 0 <= endHi
+        self.assertEqual((w['start'], w['end'], w['endHi']), (0, ir.to_grid(-3 * 30.44), ir.to_grid(day_of('2019-06-30T23:59') - 3 * 30.44)))
+        self.assertIn('reason', window([wide], {'start': age2, 'end': {'kind': 'age', 'amount': 1, 'unit': 'year'}}, w18=True))
+        # linked by one event: END - START <= 0 excludes, whatever the ranges
+        self.assertEqual(window([wide], {'start': event('first'), 'end': event('first', offset=-1)}, w18=True),
+                         {'reason': 'the window ends before it starts'})
+        # certainly not followed: endLo after last contact (2026-01-01); possibly followed is placed
+        late = record('R4', 'condition', 'seizure', '2025-06-01T00:00', '2025-12-31T23:59', 'approximate')
+        self.assertEqual(window([late], {'start': event('first'), 'end': {'kind': 'span', 'amount': 8, 'unit': 'month'}}, w18=True),
+                         {'reason': 'not followed to the end of the window'})
+        w = window([late], {'start': event('first'), 'end': {'kind': 'span', 'amount': 6, 'unit': 'month'}}, w18=True)
+        self.assertEqual((w['endHi'], w['link']), (ir.to_grid(day_of('2026-01-01T00:00')), ir.to_grid(6 * 30.44)))
+
+    def test_link_is_null_when_start_is_cut_at_birth(self):
+        wide = record('R1', 'condition', 'seizure', '2020-06-01T00:00', '2021-06-01T23:59', 'approximate')
+        back = {'start': {'kind': 'span', 'amount': 24, 'unit': 'month'}, 'end': event('first')}
+        w = window([wide], back, w18=True)
+        self.assertEqual((w['start'], w['link']), (0, None))
+        later = record('R2', 'condition', 'seizure', '2022-06-01T00:00', '2022-06-01T23:59', 'day')
+        self.assertEqual(window([later], back, w18=True)['link'], ir.to_grid(24 * 30.44))
+
     def test_a_mention_with_no_expression_moves_an_anchor_to_birth(self):
         coded = record('R1', 'condition', 'seizure', '2019-10-19T00:00', '2019-10-19T23:59', 'day')
         letter = note('N1', '2019-11-01', [mention('seizure')])

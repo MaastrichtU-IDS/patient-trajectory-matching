@@ -810,24 +810,33 @@ class Patient:
         return {'s': s, 'e': e, 'sure': s[2] and e[2], 'link': e[0] - s[0] if same or span else None}
 
     def window_w18(self, items, free_text, w):
-        """The page's window under W18 (§2.5): `start` and `end` at the ranges' low ends, tested as before W18, plus
-        `startHi` and `endHi`, in grid minutes, and `sure` (T7).
-        AMBIGUITY: the reasons are tested on the low ends only, as the old code placed them ("windowFor keeps start and
-        end at the range's low end"); `startHi` is clamped at birth as `start` is (T17 (3)). `endHi` is the search's END
-        high end, cut at last contact as §2.5 does (D52's semantics; ruled with T18); `link` stays the exact difference."""
+        """The page's window under W18 (§2.5): `start` and `end` at the ranges' low ends, plus `startHi` and `endHi`, in
+        grid minutes, `sure` (T7) and `link` (the exact END - START, or null). `start` and `startHi` are clamped at birth;
+        `endHi` is the search's END high end, cut at last contact (D52's semantics, ruled with T18).
+        T24: a patient is excluded only when no placement is possible:
+        - "born after the window ends": endHi < 0;
+        - "ends before it starts": endHi <= startLo, or link <= 0 when linked;
+        - "not followed to the end": endLo > last contact (certainly not followed).
+        link is null when START is cut at birth (startLo < 0), as END - START is then no longer fixed.
+        AMBIGUITY: T24's endHi and startLo are read as the window reports them (endHi cut at last contact, startLo clamped
+        at birth), and "link <= 0" as the uncut difference of a linked window (T18's sense), tested in T24's order.
+        Reasons are compared by presence only, so only whether a patient is excluded matters."""
         got = self.window_ranges(items, free_text, w)
         if 'reason' in got:
             return got
         s, e = got['s'], got['e']
-        if e[0] < 0:
+        start_lo, start_hi, end_lo, end_hi = max(0, s[0]), max(0, s[1]), e[0], min(e[1], self.last_contact)
+        link = got['link']
+        if end_hi < 0:
             return {'reason': 'born after the window ends'}
-        if e[0] <= s[0]:
+        if end_hi <= start_lo or (link is not None and link <= 0):
             return {'reason': 'the window ends before it starts'}
-        if e[0] > self.last_contact:
+        if end_lo > self.last_contact:
             return {'reason': 'not followed to the end of the window'}
-        return {'start': to_grid(max(0, s[0])), 'end': to_grid(e[0]), 'startHi': to_grid(max(0, s[1])), 'endHi': to_grid(min(e[1], self.last_contact)),
-                'sure': got['sure'], 'link': None if got['link'] is None else to_grid(got['link'])}
-
+        if s[0] < 0:
+            link = None
+        return {'start': to_grid(start_lo), 'end': to_grid(end_lo), 'startHi': to_grid(start_hi), 'endHi': to_grid(end_hi),
+                'sure': got['sure'], 'link': None if link is None else to_grid(link)}
 
 def windows(data, rules, settings, w18=True):
     cohort = Cohort(data)
