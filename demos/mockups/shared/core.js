@@ -680,6 +680,62 @@ function eventTimes(view, q, id) {
   return times.sort((a, b) => a - b);
 }
 
+/* W18 (plan §2.3, §2.5): order under uncertain times. `spans` are [{e, l, cluster}] (a start range and the item's
+   possibly-same cluster, §2.4); `which` is first, last, nth or nth_last. Ranks count events, not items: two items of one
+   cluster may be one event. */
+const forwardOf = which => which === 'first' || which === 'nth';
+const rankOf = (which, n) => which === 'first' || which === 'last' ? 1 : Math.max(1, +n || 1);
+// The range the true Nth (from the start, or from the end) event's start can take, or null with fewer than N clusters
+// (the events may be fewer than N). From the start: [the Nth least e over items, the Nth least over clusters of each
+// cluster's least l]; from the end, the mirror image. N events have N distinct items, each starting no later than its
+// event (the low end); each cluster holds an event no later than its least l (the high end).
+function orderEnvelope(spans, which, n) {
+  const k = rankOf(which, n), fwd = forwardOf(which);
+  const clusters = new Map();
+  for (const x of spans) {
+    const c = clusters.get(x.cluster);
+    clusters.set(x.cluster, c ? {e: Math.max(c.e, x.e), l: Math.min(c.l, x.l)} : {e: x.e, l: x.l});
+  }
+  if (spans.length < k || clusters.size < k) return null;
+  const byItems = TIME_PLANT.name === 'nth_env_items';
+  if (fwd) {
+    const es = spans.map(x => x.e).sort((a, b) => a - b);
+    const ls = (byItems ? spans : [...clusters.values()]).map(x => x.l).sort((a, b) => a - b);
+    return {e: es[k - 1], l: ls[k - 1]};
+  }
+  const ls = spans.map(x => x.l).sort((a, b) => b - a);
+  const es = (byItems ? spans : [...clusters.values()]).map(x => x.e).sort((a, b) => b - a);
+  return {e: es[k - 1], l: ls[k - 1]};
+}
+
+// Each usable item of an index event's concept as a start range and cluster (the order eventTimes reads).
+function eventSpans(view, q, id) {
+  const items = usable(view, {...q, knownByIndex: false}, {start: -Infinity, end: Infinity});
+  const of = (i, e, l) => ({e, l, cluster: i.cluster ?? i.id, item: i});
+  const gene = i => of(i, i.gene.history[0].recorded, i.gene.history[0].recorded);
+  if (id === '@any_diagnosis') return items.filter(i => i.kind === 'diagnosis').map(i => of(i, i.time.best.e, i.time.best.l));
+  if (id === '@any_genetic') return items.filter(i => i.kind === 'genetic' && i.gene.history.length).map(gene);
+  const kind = state.concepts[id]?.kind;
+  if (kind === 'medication' || kind === 'drug_class')
+    return items.filter(i => i.kind === 'medication' && (i.concept === id || classesOf(i.concept).includes(id))).map(i => of(i, i.med.start.e, i.med.start.l));
+  if (kind === 'gene') return items.filter(i => i.kind === 'genetic' && i.concept === id && i.gene.history.length).map(gene);
+  return items.filter(i => (i.kind === 'phenotype' || i.kind === 'diagnosis') && isA(conceptFor(i, q), id)).map(i => of(i, i.time.best.e, i.time.best.l));
+}
+
+// The range an index event's start can take (D52's order-statistic range, index_hull.py), or null when none is recorded.
+// With fewer than N clusters the Nth event may not exist; if it does, it starts no earlier than the Nth least e (from the
+// end: no later than the Nth greatest l) and within the items' hull. Switch `window` off (or the plant `window_point`):
+// one time, as eventDay gives it.
+function eventRange(view, q, id, which = 'first', n = 1) {
+  const spans = eventSpans(view, q, id), k = rankOf(which, n);
+  if (spans.length < k) return null;
+  if (!TIME_FIX.window || TIME_PLANT.name === 'window_point') { const d = eventDay(view, q, id, which, n); return {e: d, l: d}; }
+  const env = orderEnvelope(spans, which, n);
+  if (env) return env;
+  return forwardOf(which) ? {e: spans.map(x => x.e).sort((a, b) => a - b)[k - 1], l: Math.max(...spans.map(x => x.l))}
+    : {e: Math.min(...spans.map(x => x.e)), l: spans.map(x => x.l).sort((a, b) => b - a)[k - 1]};
+}
+
 function eventDay(view, q, id, which = 'first', n = 1) {
   return pickOccurrence(eventTimes(view, q, id), which, n)[0] ?? null;
 }
@@ -709,6 +765,52 @@ function windowFor(view, q) {
   if (end.day <= start.day) return {reason: 'the window ends before it starts'};
   if (end.day > view.lastContact) return {reason: `not followed to the end of the window (last contact at ${ageText(view.lastContact)})`};
   return {start: Math.max(0, start.day), end: end.day};
+}
+
+/* W18 (plan §2.5): the window as the trajectory page's own search reads it: each end a range over every time its records
+   allow, {start, end} at their low ends (as windowFor places them, for display), startLo/startHi/endLo/endHi, and `link`,
+   the exact difference END - START when both ends are placed by one time (a span, or one event's two offsets), else null.
+   END is cut at the last contact: the answer holds over the periods that end by then (D52's semantics). A patient is
+   excluded only when no placement is possible. Switch `window` off: windowFor's one placement. */
+function windowRanges(view, q) {
+  const one = windowFor(view, q);
+  const point = () => one.reason ? one : {...one, startLo: one.start, startHi: one.start, endLo: one.end, endHi: one.end, link: null};
+  // Only an event places an end over a range; a window by birth, ages, dates and spans is windowFor's one placement.
+  if (!TIME_FIX.window || (q.window.start.kind !== 'event' && q.window.end.kind !== 'event')) return point();
+  const resolve = (b, which) => {
+    if (b.kind === 'birth') return {lo: 0, hi: 0};
+    if (b.kind === 'age') { const d = toDays(b.amount, b.unit); return {lo: d, hi: d}; }
+    if (b.kind === 'date') { const d = dayOf(view.p, b.date); return {lo: d, hi: d}; }
+    if (b.kind === 'event') {
+      const r = eventRange(indexViewFor(view.p.patient_id), q, b.event, b.which, b.n);
+      if (!r) return {reason: `no ${occurrenceText(b.which, b.n)} ${eventLabel(b.event)} recorded, so the window cannot ${which}`};
+      const off = toDays(b.offset, b.unit);
+      return {lo: r.e + off, hi: r.l + off};
+    }
+    return null;
+  };
+  const {start: s, end: e} = q.window;
+  let start = s.kind === 'span' ? null : resolve(s, 'start');
+  let end = e.kind === 'span' ? null : resolve(e, 'end');
+  if (start?.reason) return start;
+  if (end?.reason) return end;
+  // A bound kind this function does not place is windowFor's alone (read as one time).
+  if ((s.kind !== 'span' && !start) || (e.kind !== 'span' && !end)) return point();
+  let link = null;
+  if (s.kind === 'span') { const w = toDays(s.amount, s.unit); start = {lo: end.lo - w, hi: end.hi - w}; link = w; }
+  if (e.kind === 'span') { const w = toDays(e.amount, e.unit); end = {lo: start.lo + w, hi: start.hi + w}; link = w; }
+  if (s.kind === 'event' && e.kind === 'event' && s.event === e.event && (s.which || 'first') === (e.which || 'first') && (+s.n || 1) === (+e.n || 1))
+    link = toDays(e.offset, e.unit) - toDays(s.offset, s.unit);
+  if (TIME_PLANT.name === 'link_wrong' && link != null && s.kind === 'event') link = toDays(s.offset, s.unit);
+  if (end.hi < 0) return {reason: 'born after the window ends'};
+  if (link != null ? link <= 0 : end.hi <= start.lo) return {reason: 'the window ends before it starts'};
+  if (end.lo > view.lastContact) return {reason: `not followed to the end of the window (last contact at ${ageText(view.lastContact)})`};
+  // A start before birth is cut at birth, which breaks the link where it cuts.
+  if (start.lo < 0) link = null;
+  const cut = TIME_PLANT.name === 'cut_early' ? view.lastContact - 30 : view.lastContact;
+  const w = {startLo: Math.max(0, start.lo), startHi: Math.max(0, start.hi), endLo: end.lo, endHi: Math.min(end.hi, cut), link};
+  if (w.endHi < w.endLo) return {reason: `not followed to the end of the window (last contact at ${ageText(view.lastContact)})`};
+  return {start: w.startLo, end: w.endLo, ...w};
 }
 
 function boundText(b, which) {
@@ -789,7 +891,11 @@ function timelineSVG(pid, opts) {
   });
   const lanes = {};
   for (const lane of LANES) lanes[lane.key] = {rows: [], marks: []};
-  const posOf = it => truth ? it.day : (it.kind === 'medication' ? it.med.start.l : it.time.best.e);
+  // W18 (plan §4.1): an item whose range is wider than 30 days is drawn as a bar over its range with its mark in the
+  // middle, not as a dot at its earliest day (a mention with no time written reads from birth).
+  const wide = it => !truth && it.kind !== 'medication' && !!it.time.best && it.time.best.l - it.time.best.e > 30;
+  const markDay = it => wide(it) ? (it.time.best.e + it.time.best.l) / 2 : it.time.best.e;
+  const posOf = it => truth ? it.day : (it.kind === 'medication' ? it.med.start.l : markDay(it));
   for (const it of [...items].sort((a, b) => posOf(a) - posOf(b))) {
     const key = truth ? it.lane : laneOf(it.kind);
     const lane = lanes[key];
@@ -895,8 +1001,10 @@ function timelineSVG(pid, opts) {
         else g.push(`<text x="${Math.max(endE, endL) + 8}" y="${cy + 3.5}" font-size="9.5" fill="${color}">${esc(name)}</text>`);
         g.push(dot.replace('{DX}', s1 + 2));
       } else {
-        const px = x(it.time.best.e);
-        if (it.time.env && x(it.time.env.l) - x(it.time.env.e) > 4) {
+        const px = x(markDay(it));
+        if (wide(it)) {
+          g.push(`<rect class="range-bar" x="${x(it.time.best.e)}" y="${cy - 3}" width="${Math.max(3, x(it.time.best.l) - x(it.time.best.e))}" height="6" rx="3" fill="${color}" opacity=".3"/>`);
+        } else if (it.time.env && x(it.time.env.l) - x(it.time.env.e) > 4) {
           g.push(`<line x1="${x(it.time.env.e)}" x2="${x(it.time.env.l)}" y1="${cy}" y2="${cy}" stroke="${it.time.conflicting ? '#B42318' : color}" stroke-width="2" opacity=".45" ${it.time.conflicting ? 'stroke-dasharray="3 2"' : ''}/>`);
         }
         g.push(glyphShape(it.kind, px, cy, 5, `class="glyph" fill="${fill}" stroke="${color}" stroke-width="1.6" ${dash}`));
@@ -905,7 +1013,7 @@ function timelineSVG(pid, opts) {
       }
       const tag = opts.highlight?.get(it.id);
       if (tag) {
-        const hx = lane === 'medication' ? x(it.med.start.l) : x(it.time.best.e);
+        const hx = lane === 'medication' ? x(it.med.start.l) : x(markDay(it));
         g.push(`<circle cx="${hx}" cy="${cy}" r="10" fill="none" stroke="#C2410C" stroke-width="2.5"/>`,
                `<rect x="${hx - 8}" y="${cy - 25}" width="16" height="13" rx="3" fill="#C2410C"/><text x="${hx}" y="${cy - 15}" font-size="10" font-weight="700" fill="#fff" text-anchor="middle">${esc(tag)}</text>`);
       }
@@ -973,7 +1081,8 @@ function timeTip(it) {
     return `started ${ageText(m.start.e)}${m.start.l - m.start.e > 2 ? '–' + ageText(m.start.l) : ''}${m.end ? `, stopped ~${ageText(m.end.e)}` : ', ongoing'}`;
   }
   const b = it.time.best;
-  return `${ageText(b.e)}${b.l - b.e > 2 ? '–' + ageText(b.l) : ''}${it.time.conflicting ? ' (sources disagree)' : ''}`;
+  const same = (it.sameAs || []).length;
+  return `${ageText(b.e)}${b.l - b.e > 2 ? '–' + ageText(b.l) : ''}${it.time.conflicting ? ' (sources disagree)' : ''}${same ? ` · may be the same as ${same === 1 ? 'one other item' : `${same} other items`}` : ''}`;
 }
 
 function freshBound(kind, which) {

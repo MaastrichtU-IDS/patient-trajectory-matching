@@ -7,6 +7,12 @@
      ago" as E0's, and the clamp to D30's range.
    - B, joins and marks (§2.4): a mention never joins; a record two or more happenings meet stays apart and is marked
      possibly the same as each; a diary entry two seizures meet stands alone as no item; clusters.
+   - C, order (§2.3): first/Nth over ranges as possible targets with a sure flag; Nth ranks count clusters; the envelope
+     and where it may stand in for the targets.
+   - D, windows (§2.5): an event-placed end as a range, the link between the ends, the cut at the last contact.
+   - E, count runs (§2.6): sure only when within the span, distinct and inside the period; the run's latest time.
+   - F, the cap (§2.3): exact only when every bound candidate is sure and no two bound items may be one happening.
+   Every plant (`TIME_PLANT`) is also set once and must change an answer here, except abs_tol_off (test_negatives_page T29).
 
      node demos/mockups/test_page_time.cjs
 
@@ -64,6 +70,9 @@ const mentionTime = (run, pid, k = 0) => run(`(() => {
   const t = textSpan({note: n, m: n.mentions[${k}]}, d => dayOf(p, d));
   return [t.e, t.l];
 })()`);
+const withPlant = (run, name, fn) => { run(`TIME_PLANT.name = ${JSON.stringify(name)}; state.evidence.clear()`);
+  try { return fn(); } finally { run('TIME_PLANT.name = null; state.evidence.clear()'); } };
+const ddmmyyyy = (birth, day) => iso(birth, day).slice(0, 10).split('-').reverse().join('-');
 const withSwitch = (run, name, on, fn) => { run(`TIME_FIX.${name} = ${on}`); try { return fn(); } finally { run(`TIME_FIX.${name} = true`); } };
 const near = (got, want, what) => assert.ok(Math.abs(got[0] - want[0]) < 1e-6 && Math.abs(got[1] - want[1]) < 1e-6,
                                            `${what}: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
@@ -96,6 +105,10 @@ const near = (got, want, what) => assert.ok(Math.abs(got[0] - want[0]) < 1e-6 &&
   // A reading that misses D30's range falls back to it: "at 5 years" in a letter written at 400 days.
   const run2 = pageOver(cohortOf([patient('Q', B, [letter(B, 'L1', 400, [['seizure', 'at 5 years']])])]));
   near(mentionTime(run2, 'Q', 0), [0, 400 + LAST], 'a reading after its letter: D30\'s range');
+  // Plants.
+  near(withPlant(run, 'years_naive', () => mentionTime(run, 'Y', 0)), [1051, 1141 + LAST], 'plant years_naive');
+  near(withPlant(run, 'noexpr_120', () => mentionTime(run, 'Y', 1)), [1612 - 120, 1612 + LAST], 'plant noexpr_120');
+  near(withPlant(run, 'clamp_early', () => mentionTime(run, 'Y', 5)), [1612 - 7, 1612], 'plant clamp_early: cut at the letter\'s first minute');
   console.log('A readings: ok');
 }
 
@@ -142,7 +155,166 @@ const near = (got, want, what) => assert.ok(Math.abs(got[0] - want[0]) < 1e-6 &&
   v = withSwitch(run, 'dup', false, () => view('M'));
   assert.deepEqual(v.map(i => i.sameAs.length), [0, 0], 'dup off: no marks');
   run('state.evidence.clear()');
+  assert.equal(withPlant(run, 'merge_nearest', () => view('T')).filter(i => i.recs.length === 2).length, 1, 'plant merge_nearest: R3 joins');
+  assert.equal(withPlant(run, 'merge_single', () => view('M')).length, 1, 'plant merge_single: the mention joins its one target');
   console.log('B joins and marks: ok');
+}
+
+
+/* Parts C to F share these: a step's candidates (with the order the page attaches), and a window by ages. */
+const W10 = {start: {kind: 'birth'}, end: {kind: 'age', amount: 10, unit: 'year'}};
+const cands = (run, pid, node, window = W10) => run(`(() => {
+  state.evidence.clear(); const v = evidenceFor(${JSON.stringify(pid)});
+  const w = windowRanges(v, {freeText: state.freeText, knownByIndex: false, window: ${JSON.stringify(window)}});
+  const c = candidates(v, ${JSON.stringify(node)}, new Set(), w);
+  return {list: c.map(x => ({recs: x.item ? x.item.recs.map(r => r.record_id) : [], mention: !!(x.item && x.item.mentions.length), e: x.e, l: x.l,
+                             sure: x.sure !== false})), order: c.order || null};
+})()`);
+const statusOf = (run, pid, def) => run(`(() => { state.evidence.clear(); const d = ${JSON.stringify(def)};
+  return matchPatient(${JSON.stringify(pid)}, d, analyse(d)).status; })()`);
+CONCEPTS.dravet = {kind: 'diagnosis', label: 'Dravet syndrome', parents: [], classes: [], codings: [{system: 'ICD-10', code: 'G40.84'}]};
+CODES.dravet = ['ICD-10', 'G40.84'];
+
+/* Part C: order. */
+{
+  const B = '2019-01-01';
+  const run = pageOver(cohortOf([
+    // O: a febrile seizure recorded over days 100-130 and a letter naming a seizure on day 110 (possibly the same one);
+    // Dravet syndrome diagnosed on day 125.
+    patient('O', B, [record(B, 'R1', 'febrile_seizure', 100, {to: 130, precision: 'month'}), letter(B, 'L1', 400, [['seizure', ddmmyyyy(B, 110)]]),
+                     record(B, 'D1', 'dravet', 125)]),
+    // N: a seizure on day 100, a letter naming a seizure that day, and a seizure on day 300.
+    patient('N', B, [record(B, 'R1', 'seizure', 100), letter(B, 'L1', 400, [['seizure', ddmmyyyy(B, 100)]]), record(B, 'R2', 'seizure', 300)]),
+    // S: two seizures, days 100 and 300, nothing else.
+    patient('S', B, [record(B, 'R1', 'seizure', 100), record(B, 'R2', 'seizure', 300)]),
+  ]));
+  const first = {id: 'A', concept: 'seizure', occ: 'first'};
+  // O: either could be first; neither is sure; the true first starts in [100, 110 + 23:59].
+  let c = cands(run, 'O', first);
+  assert.equal(c.list.length, 2, 'O: two possible first seizures');
+  assert.ok(c.list.every(x => !x.sure), 'O: neither is sure');
+  assert.deepEqual([c.order.sure, c.order.n], [false, 1]);
+  near([c.order.envelope.e, c.order.envelope.l], [100, 110 + LAST], 'O: the envelope');
+  for (const [what, fn] of [['order off', () => withSwitch(run, 'order', false, () => cands(run, 'O', first))],
+                            ['plant order_certain', () => withPlant(run, 'order_certain', () => cands(run, 'O', first))]]) {
+    c = fn();
+    assert.deepEqual([c.list.length, c.list[0].recs, c.order], [1, ['R1'], null], `${what}: one first, taken as certain`);
+  }
+  // S: the first is certain.
+  c = cands(run, 'S', first);
+  assert.deepEqual([c.list.length, c.list[0].recs, c.list[0].sure, c.order.sure], [1, ['R1'], true, true], 'S: the first is sure');
+  // N: the second seizure. R1 and the mention may be one event, so R2 may be the second; counting items would rule it out.
+  const second = {id: 'A', concept: 'seizure', occ: 'nth', n: 2};
+  c = cands(run, 'N', second);
+  assert.ok(c.list.some(x => x.recs.includes('R2')), 'N: R2 may be the second seizure');
+  assert.ok(c.list.every(x => !x.sure), 'N: no second is sure');
+  near([c.order.envelope.e, c.order.envelope.l], [100, 300 + LAST], 'N: the second\'s envelope counts clusters');
+  assert.ok(!withPlant(run, 'nth_items', () => cands(run, 'N', second)).list.some(x => x.recs.includes('R2')), 'plant nth_items: R2 ruled out');
+  c = withPlant(run, 'nth_env_items', () => cands(run, 'N', second));
+  near([c.order.envelope.e, c.order.envelope.l], [100, 100 + LAST], 'plant nth_env_items: the envelope counts items');
+  // The envelope stands in for the targets only where no other step has any of them among its candidates.
+  const stood = (extra) => run(`(() => { state.evidence.clear(); const v = evidenceFor('O');
+    const w = windowRanges(v, {freeText: state.freeText, knownByIndex: false, window: ${JSON.stringify(W10)}});
+    const a = candidates(v, ${JSON.stringify(first)}, new Set(), w), b = candidates(v, {id: 'B', concept: 'seizure', occ: 'any'}, new Set(), w);
+    return withEnvelope(${extra ? '[a, b], [\'A\', \'B\']' : '[a], [\'A\']'})[0].map(x => !!x.envelope); })()`);
+  assert.deepEqual(stood(false), [true], 'O alone: the envelope stands in');
+  assert.deepEqual(stood(true), [false, false], 'O with a step sharing the items: the targets stay');
+  assert.deepEqual(withPlant(run, 'envelope_unsafe', () => stood(true)), [true], 'plant envelope_unsafe: the envelope despite a shared item');
+  // End to end: the first seizure, then Dravet syndrome. The true first starts by day 110 + 23:59, before day 125: exact.
+  // The old pick (R1, days 100-130) left it possible.
+  const def = {window: W10, scope: 'any', nodes: [first, {id: 'D', concept: 'dravet', occ: 'any'}], edges: [{from: 'A', to: 'D', rel: 'after', min: 0, max: null, unit: 'day'}]};
+  assert.equal(statusOf(run, 'O', def), 'exact', 'O: exact over the envelope');
+  assert.equal(withSwitch(run, 'order', false, () => statusOf(run, 'O', def)), 'possible', 'order off: the old pick');
+  console.log('C order: ok');
+}
+
+/* Part D: windows placed by an event. */
+{
+  const B = '2019-01-01';
+  const run = pageOver(cohortOf([
+    patient('W', B, [record(B, 'R1', 'febrile_seizure', 100, {to: 130, precision: 'month'})]),
+    patient('C', B, [record(B, 'R1', 'febrile_seizure', 100, {to: 130, precision: 'month'})], 400),
+  ]));
+  const at = (offset, unit = 'month') => ({kind: 'event', event: 'seizure', which: 'first', n: 1, offset, unit});
+  const win = (pid, window) => run(`(() => { state.evidence.clear();
+    return windowRanges(evidenceFor(${JSON.stringify(pid)}), {freeText: state.freeText, knownByIndex: false, window: ${JSON.stringify(window)}}); })()`);
+  const year = run("toDays(12, 'month')"), half = run("toDays(6, 'month')"), nine = run("toDays(9, 'month')");
+  let w = win('W', {start: at(0), end: {kind: 'span', amount: 12, unit: 'month'}});
+  near([w.startLo, w.startHi], [100, 130 + LAST], 'W: the start over the seizure\'s range');
+  near([w.endLo, w.endHi], [100 + year, 130 + LAST + year], 'W: the end a year later');
+  assert.ok(Math.abs(w.link - year) < 1e-9, 'W: the ends linked by the span');
+  for (const [what, fn] of [['window off', () => withSwitch(run, 'window', false, () => win('W', {start: at(0), end: {kind: 'span', amount: 12, unit: 'month'}}))],
+                            ['plant window_point', () => withPlant(run, 'window_point', () => win('W', {start: at(0), end: {kind: 'span', amount: 12, unit: 'month'}}))]]) {
+    w = fn();
+    assert.equal(w.startHi - w.startLo, 0, `${what}: one time`);
+  }
+  // Two offsets of one event: linked by their difference, so the period is never empty.
+  w = win('W', {start: at(0), end: at(6)});
+  assert.ok(!w.reason && Math.abs(w.link - half) < 1e-9, 'W: linked by the offsets\' difference');
+  assert.ok(withPlant(run, 'link_wrong', () => win('W', {start: at(0), end: at(6)})).reason, 'plant link_wrong: a wrong link empties the period');
+  // The end is cut at the last contact (day 400): the answer holds over the periods that end by then.
+  w = win('C', {start: at(0), end: {kind: 'span', amount: 9, unit: 'month'}});
+  near([w.endLo, w.endHi], [100 + nine, 400], 'C: the end cut at the last contact');
+  assert.ok(withPlant(run, 'cut_early', () => win('C', {start: at(0), end: {kind: 'span', amount: 9, unit: 'month'}})).reason, 'plant cut_early: cut too early, no period');
+  console.log('D windows: ok');
+}
+
+/* Part E: count runs. */
+{
+  const B = '2019-01-01';
+  const run = pageOver(cohortOf([
+    // K: seizures on days 100 and 120, and a letter on day 400 naming a seizure with no time written.
+    patient('K', B, [record(B, 'R1', 'seizure', 100), record(B, 'R2', 'seizure', 120), letter(B, 'L1', 400, [['seizure', null]])]),
+    // K2: a seizure on day 100 and a febrile seizure recorded over days 110-140.
+    patient('K2', B, [record(B, 'R1', 'seizure', 100), record(B, 'R2', 'febrile_seizure', 110, {to: 140, precision: 'month'})]),
+    // K3: a febrile seizure over days 100-140 and a letter naming a seizure on day 110.
+    patient('K3', B, [record(B, 'R1', 'febrile_seizure', 100, {to: 140, precision: 'month'}), letter(B, 'L1', 400, [['seizure', ddmmyyyy(B, 110)]])]),
+    // KP: a febrile seizure over days 100-130 places the period (6 months from it); seizures on days 200 and 300.
+    patient('KP', B, [record(B, 'R0', 'febrile_seizure', 100, {to: 130, precision: 'month'}), record(B, 'R1', 'seizure', 200), record(B, 'R2', 'seizure', 300)]),
+  ]));
+  const month = {id: 'A', concept: 'seizure', occ: 'count', n: 2, within: {amount: 1, unit: 'month'}};
+  // K: the run with the mention may be one event and may be years apart: not sure. R1, R2: sure, reached on day 120.
+  let c = cands(run, 'K', month);
+  assert.deepEqual(c.list.map(x => x.sure), [false, true], 'K: the run with the mention is not sure; R1, R2 is');
+  near([c.list[1].e, c.list[1].l], [120, 120 + LAST], 'K: reached at the run\'s latest time');
+  assert.deepEqual(withSwitch(run, 'count', false, () => cands(run, 'K', month)).list.map(x => x.sure), [true, true], 'count off: every run sure');
+  // K2: the gap may be 40 days: not sure.
+  assert.deepEqual(cands(run, 'K2', month).list.map(x => x.sure), [false], 'K2: the gap may exceed a month');
+  assert.deepEqual(withPlant(run, 'count_favourable', () => cands(run, 'K2', month)).list.map(x => x.sure), [true], 'plant count_favourable');
+  // K3: the count is reached at the run's latest time, R1's end, not at its last item's.
+  c = cands(run, 'K3', month);
+  near([c.list[0].e, c.list[0].l], [110, 140 + LAST], 'K3: the run\'s latest time');
+  c = withPlant(run, 'run_time_last', () => cands(run, 'K3', month));
+  near([c.list[0].e, c.list[0].l], [110, 110 + LAST], 'plant run_time_last: the last item\'s time');
+  // KP: every item that may lie in the period is in the pool; none is certainly inside it, so no run is sure.
+  const period = {start: {kind: 'event', event: 'febrile_seizure', which: 'first', n: 1, offset: 0, unit: 'month'}, end: {kind: 'span', amount: 6, unit: 'month'}};
+  const inPeriod = {id: 'A', concept: 'seizure', occ: 'count', n: 2, within: 'period'};
+  c = cands(run, 'KP', inPeriod, period);
+  assert.ok(c.list.length > 0 && c.list.every(x => !x.sure), 'KP: runs in the pool, none sure');
+  assert.ok(withPlant(run, 'pool_partial', () => cands(run, 'KP', inPeriod, period)).list.some(x => x.sure), 'plant pool_partial: a run read as inside');
+  console.log('E count runs: ok');
+}
+
+/* Part F: the cap. */
+{
+  const B = '2019-01-01';
+  const run = pageOver(cohortOf([
+    patient('O', B, [record(B, 'R1', 'febrile_seizure', 100, {to: 130, precision: 'month'}), letter(B, 'L1', 400, [['seizure', ddmmyyyy(B, 110)]]),
+                     record(B, 'D1', 'dravet', 135)]),
+  ]));
+  const cap = bind => run(`capped(new Map(${bind}))`);
+  const pair = `(() => { const a = {id: 'a', sameAs: ['b']}, b = {id: 'b', sameAs: ['a']}; return [['A', {item: a}], ['B', {item: b}]]; })()`;
+  assert.equal(cap(`[['A', {sure: false, item: null}]]`), true, 'an unsure candidate caps');
+  assert.equal(cap(pair), true, 'two items that may be one happening cap');
+  assert.equal(withSwitch(run, 'dup', false, () => cap(pair)), false, 'dup off: no cap');
+  assert.equal(withPlant(run, 'dup_sure', () => cap(pair)), false, 'plant dup_sure: no cap');
+  // End to end: a second seizure step shares the first's items, so the envelope cannot stand in: the unsure first caps
+  // the answer at possible (every placement puts the first before day 135, but the page does not claim it).
+  const def = {window: W10, scope: 'any', nodes: [{id: 'A', concept: 'seizure', occ: 'first'}, {id: 'B', concept: 'seizure', occ: 'any'}, {id: 'D', concept: 'dravet', occ: 'any'}],
+               edges: [{from: 'A', to: 'D', rel: 'after', min: 0, max: null, unit: 'day'}]};
+  assert.equal(statusOf(run, 'O', def), 'possible', 'O: capped');
+  assert.equal(withPlant(run, 'order_certain', () => statusOf(run, 'O', def)), 'exact', 'plant order_certain: the old exact');
+  console.log('F the cap: ok');
 }
 
 console.log('test_page_time: ok');

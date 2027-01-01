@@ -317,7 +317,9 @@ function reading(def, a) {
 
 /* Candidates: the events a step can be bound to in one patient */
 
-const point = (e, l, what, item) => ({e, l, fe: e, fl: l, what, item, point: true});
+// `sure` (W18, plan §2.3): false when the candidate may not be the step's event (an uncertain first, last or Nth, or a count
+// run that is only possible); a binding on one is at most possible (the cap, `capped`).
+const point = (e, l, what, item, sure = true) => ({e, l, fe: e, fl: l, what, item, point: true, sure});
 const relaxedParam = n => relative(n.cond) ? Math.max(1.1, Math.round(n.param * 7.5) / 10) : +(n.param * (n.cond === 'above' ? 0.9 : 1.1)).toFixed(2);
 
 function candidates(view, n, relax, win) {
@@ -335,14 +337,27 @@ function candidates(view, n, relax, win) {
     if (n.occ === 'count') {
       // The step happens when the count is reached: at the Nth event of a run inside the span.
       const need = Math.max(1, (+n.n || 2) - (relax.has(`count:${n.id}`) ? 1 : 0));
-      const pool = n.within === 'period' ? evs.filter(i => i.time.best.l >= win.start && i.time.best.e <= win.end) : evs;
+      // W18 (plan §2.6, switch count): the pool holds the items that may lie in the period (over every placement of it);
+      // a run is sure only when its items are certainly distinct events (no possibly-same pair, §2.4), certainly within
+      // the span and, for the period, certainly inside it; the count is reached at the run's latest time.
+      const sLo = win.startLo ?? win.start, sHi = win.startHi ?? win.start, eLo = win.endLo ?? win.end, eHi = win.endHi ?? win.end;
+      const pool = n.within === 'period' ? evs.filter(i => i.time.best.l >= sLo && i.time.best.e <= eHi) : evs;
       const span = n.within === 'period' ? Infinity : toDays(n.within.amount, n.within.unit);
+      const inside = i => TIME_PLANT.name === 'pool_partial' ? i.time.best.l >= sLo && i.time.best.e <= eHi : i.time.best.e >= sHi && i.time.best.l <= eLo;
       const seen = new Set();
       for (let a = 0; a + need - 1 < pool.length; a++) {
         const first = pool[a], last = pool[a + need - 1];
         if (last.time.best.e - first.time.best.l > span || seen.has(last.id)) continue;
         seen.add(last.id);
-        out.push(point(last.time.best.e, last.time.best.l, `${need} × ${last.display.toLowerCase()}, ${ageText(first.time.best.e)}–${ageText(last.time.best.e)}`, last));
+        const what = `${need} × ${last.display.toLowerCase()}, ${ageText(first.time.best.e)}–${ageText(last.time.best.e)}`;
+        if (!TIME_FIX.count) { out.push(point(last.time.best.e, last.time.best.l, what, last)); continue; }
+        const run = pool.slice(a, a + need);
+        const within = TIME_PLANT.name === 'count_favourable' || Math.max(...run.map(i => i.time.best.l)) - first.time.best.e <= span;
+        const distinct = run.every((x, j) => run.every((y, m) => m <= j || !(x.sameAs || []).includes(y.id)));
+        const sure = within && distinct && (n.within !== 'period' || run.every(inside));
+        const at = TIME_PLANT.name === 'run_time_last' ? last.time.best
+          : {e: Math.max(...run.map(i => i.time.best.e)), l: Math.max(...run.map(i => i.time.best.l))};
+        out.push({...point(at.e, at.l, what, last, sure), run: run.map(i => i.id)});
       }
     } else out = evs.map(i => point(i.time.best.e, i.time.best.l, i.display, i));
   } else if (kind === 'medicine') {
@@ -370,7 +385,93 @@ function candidates(view, n, relax, win) {
   // "Last" counts back from the latest possible start, then the earliest, as the engine does (D30): an event known
   // only to lie somewhere in a long range may well be the latest.
   if (n.occ === 'last' || n.occ === 'nth_last') out.sort((a, b) => a.l - b.l || a.e - b.e);
-  return n.occ === 'count' ? out : pickOccurrence(out, n.occ || 'any', n.n);
+  return n.occ === 'count' ? out : ordered(out, n.occ || 'any', n.n);
+}
+
+/* W18 (plan §2.3, switch order): first, last, Nth and Nth from last over candidates whose times are ranges. Ranks count
+   events: the certain side of an item X is the number of distinct possibly-same clusters holding a candidate certainly
+   before X (two identical points are ordered by `out`'s order, as the engine breaks that tie), the possible side the
+   number of candidates possibly before X. X is a possible target when certain <= N - 1 <= possible, and sure when both are
+   N - 1 and there are at least N clusters. The result is the possible targets, each with `sure`; `order` carries what
+   `withEnvelope` needs. Switch off: the old pick by sort order, as if the order were certain. */
+const clusterOf = c => c.item ? (c.item.cluster ?? c.item.id) : `measure:${c.record_id}`;
+function ordered(out, which, n) {
+  if (!['first', 'last', 'nth', 'nth_last'].includes(which)) return out;
+  if (!TIME_FIX.order || TIME_PLANT.name === 'order_certain') return pickOccurrence(out, which, n);
+  const k = rankOf(which, n), fwd = forwardOf(which);
+  const tie = (y, x) => y.e === y.l && x.e === x.l && y.e === x.e;
+  // y certainly before x (for the last: certainly after), by their start ranges
+  const before = (iy, ix) => { const y = out[iy], x = out[ix];
+    return fwd ? (y.l < x.e || (tie(y, x) && iy < ix)) : (y.e > x.l || (tie(y, x) && iy > ix)); };
+  const clusters = new Set(out.map(clusterOf)).size;
+  const targets = [];
+  out.forEach((x, ix) => {
+    const certain = new Set(), items = TIME_PLANT.name === 'nth_items';
+    let possible = 0;
+    out.forEach((y, iy) => {
+      if (iy === ix) return;
+      if (before(iy, ix)) certain.add(items ? iy : clusterOf(y));
+      if (!before(ix, iy)) possible += 1;
+    });
+    if (certain.size <= k - 1 && k - 1 <= possible)
+      targets.push({...x, sure: certain.size === k - 1 && possible === k - 1 && clusters >= k && x.sure !== false});
+  });
+  const sure = targets.find(t => t.sure);
+  const result = sure ? [sure] : targets.map(t => ({...t, ordering: {which, n: k, of: targets.length}}));
+  result.order = {which, n: k, sure: !!sure, envelope: orderEnvelope(out.map(c => ({e: c.e, l: c.l, cluster: clusterOf(c)})), which, k)};
+  return result;
+}
+
+/* W18 (plan §2.3): where the order is uncertain, every possible target is a point and no other step of the request has
+   any of them among its candidates, the step's candidate is one point over the range the true Nth event's start can take
+   (`orderEnvelope`), with a variable of its own: an exact over it holds for the true event, as the engine's D30 point does.
+   `cands` is every step's candidate list, in `ids`' order. */
+function withEnvelope(cands, ids) {
+  return cands.map((list, k) => {
+    const o = list.order;
+    // A negative step keeps its possible targets: what it binds must be one of the patient's negative items (ledger #104).
+    if (!o || o.sure || !o.envelope || !list.length || !list.every(c => c.point) || list.some(c => c.item?.negative)) return list;
+    const mine = new Set(list.map(c => c.item?.id).filter(Boolean));
+    const shared = TIME_PLANT.name !== 'envelope_unsafe' && cands.some((other, j) => j !== k && other.some(c => c.item && mine.has(c.item.id)));
+    if (shared) return list;
+    const first = list[0].item || {};
+    const item = {id: `@order:${ids[k]}:${o.which}:${o.n}`, synthetic: true, kind: first.kind, display: first.display, concept: first.concept,
+                  recs: [], mentions: [], sameAs: [], cluster: `@order:${ids[k]}`, time: {best: o.envelope, env: o.envelope, spans: []}};
+    const out = [{...point(o.envelope.e, o.envelope.l, `${occurrenceText(o.which, o.n)} ${(first.display || '').toLowerCase()} (over the times its records allow)`, item, true), envelope: true}];
+    out.order = o;
+    return out;
+  });
+}
+
+// W18 (plan §10): what the drawer says where the page's times leave a result possible: an index period placed by an event
+// known only within a range, an uncertain order, a count whose run is not sure, and bound items that may be one happening.
+function timeNotes(r) {
+  const out = [], w = r.win;
+  if (r.ownSearch) out.push('This patient\'s index period is placed by an event known only within a range, so this page answered with its own search (the engine takes the period as one time).');
+  if (w && !w.reason && w.startHi - w.startLo > 1e-9) out.push(`The period starts at an event recorded as between ${ageText(w.startLo)} and ${ageText(w.startHi)}.`);
+  if (w && !w.reason && w.endHi - w.endLo > 1e-9) out.push(`The period ends at an event recorded as between ${ageText(w.endLo)} and ${ageText(w.endHi)}.`);
+  if (!r.best) return out;
+  for (const [id, c] of r.best.bind) {
+    if (c.envelope) out.push(`${id}: which event is ${occurrenceText(c.item.id.split(':')[2], +c.item.id.split(':')[3])} is not certain; the step is timed over every time its records allow (${ageText(c.e)}${c.l - c.e > 2 ? '–' + ageText(c.l) : ''}).`);
+    else if (c.sure === false && c.run) out.push(`${id}: the count is possible: the events' times leave the gap uncertain, or two of them may be the same event.`);
+    else if (c.sure === false && c.ordering) out.push(`${id}: which ${(c.item?.display || 'event').toLowerCase()} is ${occurrenceText(c.ordering.which, c.ordering.n)} is not certain: ${c.ordering.of} recorded events could be. The result is possible.`);
+  }
+  const bound = [...r.best.bind].filter(([, c]) => c.item);
+  bound.forEach(([ia, a], i) => bound.forEach(([ib, b], j) => {
+    if (j > i && a.item.id !== b.item.id && (a.item.sameAs || []).includes(b.item.id))
+      out.push(`${a.item.display} (${ia}) may be the same happening as ${b.item.display} (${ib}); where that matters the result is possible.`);
+  }));
+  return out;
+}
+
+// The cap (W18, plan §2.3): a binding is exact only if every bound candidate is sure and no two bound items are marked
+// possibly the same happening (§2.4).
+function capped(bind) {
+  const cs = [...bind.values()];
+  if (cs.some(c => c.sure === false)) return true;
+  if (!TIME_FIX.dup || TIME_PLANT.name === 'dup_sure') return false;
+  const items = cs.map(c => c.item).filter(Boolean);
+  return items.some((a, i) => items.some((b, j) => j > i && a.id !== b.id && (a.sameAs || []).includes(b.id)));
 }
 
 /* Temporal network: variables are the bound events' starts and ends; constraints bound x_j − x_i.
@@ -389,8 +490,10 @@ function compile(def, win, bind, relax) {
     if (key in at) { const v = vars[at[key]]; v.lo = Math.max(v.lo, lo); v.hi = Math.min(v.hi, hi); }
     else { at[key] = vars.length; vars.push({lo, hi}); }
   };
-  add('START', win.start, win.start);
-  add('END', win.end, win.end);
+  // W18 (plan §2.5): the window's ends are ranges over every placement, linked when one time places both (windowRanges).
+  add('START', win.startLo ?? win.start, win.startHi ?? win.start);
+  add('END', win.endLo ?? win.end, win.endHi ?? win.end);
+  if (win.link != null) cons.push({i: at.START, j: at.END, lo: win.link, hi: win.link, tag: 'self'});
   for (const [id, c] of bind) {
     const k = eventKey(c);
     add(`${k}.s`, c.e, c.l);
@@ -435,11 +538,12 @@ function distances(vars, cons) {
     d[c.i + 1][c.j + 1] = Math.min(d[c.i + 1][c.j + 1], c.hi);
     d[c.j + 1][c.i + 1] = Math.min(d[c.j + 1][c.i + 1], -c.lo);
   }
+  const t = tol();
   for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) {
     if (d[i][k] === Infinity) continue;
-    // W17: a tightening smaller than ABS_TOL is rounding, not a constraint: taking it lets the error of minute times held
+    // W17: a tightening smaller than the tolerance (tol) is rounding, not a constraint: taking it lets the error of minute times held
     // as fractions of a day grow round every cycle until a sound binding reads as impossible (crafted cohort, C022)
-    for (let j = 0; j < n; j++) if (d[i][k] + d[k][j] < d[i][j] - ABS_TOL) d[i][j] = d[i][k] + d[k][j];
+    for (let j = 0; j < n; j++) if (d[i][k] + d[k][j] < d[i][j] - t) d[i][j] = d[i][k] + d[k][j];
   }
   return d;
 }
@@ -468,7 +572,9 @@ const certainAll = net => net.cons.filter(c => c.tag !== 'self').every(c => cert
      combined across absences.
    - every network check of the possible phase spends one step of the search budget, so a spent budget stops the search
      (`truncated`): never "no match". The exact phase spends none, as in the engine. */
-const ABS_EPS = 1 / 1440, ABS_TOL = 1e-9;
+const ABS_EPS = 1 / 1440, ABS_TOL_W17 = 1e-9;
+// W18 plan §5 (abs_tol_off): the plant takes W17's rounding tolerance away, to show the tests still catch it.
+const tol = () => TIME_PLANT.name === 'abs_tol_off' ? 0 : ABS_TOL_W17;
 const ABS_STOPPED = Symbol('stopped');
 
 // Is the closed network D (`distances`: index 0 is time zero, variable k is k + 1) consistent with these added constraints
@@ -482,11 +588,12 @@ function feasibleWith(D, extras) {
     if (hi < g[a][b]) g[a][b] = hi;
     if (-lo < g[b][a]) g[b][a] = -lo;
   }
+  const t = tol();
   for (let k = 0; k < nodes.length; k++) for (let i = 0; i < nodes.length; i++) {
     if (g[i][k] === Infinity) continue;
-    for (let j = 0; j < nodes.length; j++) if (g[i][k] + g[k][j] < g[i][j] - ABS_TOL) g[i][j] = g[i][k] + g[k][j];
+    for (let j = 0; j < nodes.length; j++) if (g[i][k] + g[k][j] < g[i][j] - t) g[i][j] = g[i][k] + g[k][j];
   }
-  return g.every((row, k) => row[k] >= -ABS_TOL);
+  return g.every((row, k) => row[k] >= -t);
 }
 
 // The absences with a record in this patient: [{e, k, recs}]. An absence with no record holds in every world and is left out
@@ -536,7 +643,7 @@ function absenceDecision(comp, bind, absences, spend, withPossible = true) {
   const options = [];
   for (const a of list) {
     const opts = [{extras: [[a.t, a.f, 0, Infinity]], linked: []}];   // the period is empty: t <= f
-    const live = a.rs.filter(r => !(hi(r.f) <= lo(a.f) + ABS_TOL) && !(lo(r.s) >= hi(a.t) - ABS_TOL));
+    const live = a.rs.filter(r => !(hi(r.f) <= lo(a.f) + tol()) && !(lo(r.s) >= hi(a.t) - tol()));
     const base = [[a.f, a.t, ABS_EPS, Infinity]];
     const independent = live.filter(r => !bound.has(r.key) && listed.get(r.key) === 1).sort((x, y) => lo(x.f) - lo(y.f));
     const linked = live.filter(r => !(!bound.has(r.key) && listed.get(r.key) === 1));
@@ -596,7 +703,7 @@ function absenceVerdicts(view, def, win, bind) {
 function search(view, def, a, win, relax) {
   const byId = nodeById(def);
   const order = a.order;
-  const cands = order.map(id => candidates(view, byId[id], relax, win));
+  const cands = withEnvelope(order.map(id => candidates(view, byId[id], relax, win)), order);
   const absences = absencesOf(view, def, win, new Set(order));
   const bind = new Map(), blind = [];
   let best = null, calls = 0;
@@ -605,7 +712,7 @@ function search(view, def, a, win, relax) {
     if (best?.status === 'exact' || calls > SEARCH_BUDGET) return;
     if (k === order.length) {
       const net = compile(def, win, bind, relax);
-      let exact = certainAll(net);
+      let exact = certainAll(net) && !capped(bind);
       if (absences.length) {
         // An absence only removes bindings: a binding whose absences cannot hold in any world is no binding.
         const d = absenceDecision(net, bind, absences, spend);
@@ -645,7 +752,7 @@ function negativeCandidates(view, n) {
   out.sort((a, b) => a.e - b.e);
   if (n.occ === 'last' || n.occ === 'nth_last') out.sort((a, b) => a.l - b.l || a.e - b.e);
   const which = n.occ === 'nth' ? 'first' : n.occ === 'nth_last' ? 'last' : (n.occ || 'any');
-  return pickOccurrence(out, which, 1);
+  return ordered(out, which, 1);   // W18: the same order rule as any step (§2.3)
 }
 // One negative item in words (plan, section 10): what was written, by whom and when; never "did not happen".
 function negativeWhat(x) {
@@ -673,7 +780,7 @@ function relaxOptions(def) {
 
 function matchPatient(pid, def, a) {
   const view = evidenceFor(pid);
-  const win = windowFor(view, {freeText: state.freeText, knownByIndex: false, window: def.window});
+  const win = windowRanges(view, {freeText: state.freeText, knownByIndex: false, window: def.window});
   if (win.reason) return {pid, status: 'excluded', reason: win.reason};
   const riseNodes = def.nodes.filter(n => stepKind(n) === 'measure' && !(view.series[n.concept] || []).some(s => typeof s.value === 'number'));
   if (riseNodes.length) {
@@ -753,15 +860,21 @@ function engineRequest(def, pids, relax = true) {
       ? {id: o.key, kind: 'extend_max', cost, relation: `edge:${target}`, max: toGrid(toDays(e.max, e.unit) * 1.5)}
       : {id: o.key, kind: 'extend_grace', cost, relation: `edge:${target}`, grace: toGrid(toDays(+e.grace || 0, e.unit) + 30)};
   });
+  const own = new Set();
   const patients = pids.map(pid => {
     const view = evidenceFor(pid);
-    const win = windowFor(view, {freeText: state.freeText, knownByIndex: false, window: def.window});
+    const win = windowRanges(view, {freeText: state.freeText, knownByIndex: false, window: def.window});
     windows.set(pid, win);
     if (win.reason) return {patient_id: pid, window: null, events: []};
+    // W18 (plan §2.5): the engine's window is one time; a patient whose window is a range is answered by this page's own
+    // search (fromEngine), and the answer says so.
+    if (win.startHi - win.startLo > 1e-9 || win.endHi - win.endLo > 1e-9) { own.add(pid); return {patient_id: pid, window: null, events: []}; }
     const events = [];
+    // W18: each step's unrelaxed candidates with the order envelope where it applies (withEnvelope), as the own search has them.
+    const base = new Map(withEnvelope(def.nodes.map(n => candidates(view, n, new Set(), win)), def.nodes.map(n => n.id)).map((list, k) => [def.nodes[k].id, list]));
     // One engine event per step candidate; the same underlying event, emitted for several
     // steps, names the same time variables, so the engine gives it one time.
-    const add = (n, keys, concept) => candidates(view, n, keys, win).forEach((c, i) => {
+    const add = (n, keys, concept) => (keys.size === 0 && base.has(n.id) && concept === n.id ? base.get(n.id) : candidates(view, n, keys, win)).forEach((c, i) => {
       const id = `${concept}#${i}`, key = eventKey(c);
       lookup.set(`${pid}/${id}`, c);
       events.push({id, concepts: [concept], start: [toGrid(c.e), toGrid(c.l)], start_var: `${key}.s`,
@@ -777,20 +890,24 @@ function engineRequest(def, pids, relax = true) {
   });
   const query = {profile: 'trajectory-graph-1.0', scope: def.scope || 'any', steps: def.nodes.map(n => ({id: n.id, concept: n.id, ...(isNegative(n) ? {polarity: 'absent'} : {}), ...(lastsOf(n) ? {duration: durationGrid(lastsOf(n))} : {})})),
                  relations, relaxations, budget: relax ? '1' : '0', search_budget: SEARCH_BUDGET};
-  return {body: {query, patients}, lookup, windows, opts};
+  return {body: {query, patients}, lookup, windows, opts, own};
 }
 
 function fromEngine(r, def, req) {
   const pid = r.patient_id, win = req.windows.get(pid);
   const bindOf = ids => new Map(Object.entries(ids).map(([s, id]) => [s, req.lookup.get(`${pid}/${id}`)]));
   const textOf = key => req.opts.find(o => o.key === key).text;
-  const best = (ids, certainty, keys) => { const bind = bindOf(ids); return {status: certainty, bind, net: compile(def, win, bind, keys)}; };
+  // W18 (plan §2.3): the engine sees each candidate as an event; the page caps what rests on an unsure candidate or on two
+  // items marked possibly the same.
+  const cap = (ids, certainty) => certainty === 'exact' && capped(bindOf(ids)) ? 'possible' : certainty;
+  const best = (ids, certainty, keys) => { const bind = bindOf(ids); return {status: cap(ids, certainty), bind, net: compile(def, win, bind, keys)}; };
+  if (req.own?.has(pid)) return {...matchPatient(pid, def, analyse(def)), ownSearch: true};
   if (r.status === 'excluded') return {pid, status: 'excluded', reason: win.reason};
   if (r.status === 'exact' || r.status === 'possible')
-    return {pid, win, status: r.status, best: best(r.binding, r.status, new Set()), truncated: r.note === 'EXACT_SEARCH_STOPPED', cost: 0, relaxations: []};
+    return {pid, win, status: cap(r.binding, r.status), best: best(r.binding, r.status, new Set()), truncated: r.note === 'EXACT_SEARCH_STOPPED', cost: 0, relaxations: []};
   if (r.status === 'relaxed') {
     const keys = new Set(r.relaxations);
-    return {pid, win, status: 'relaxed', certainty: r.certainty, best: best(r.binding, r.certainty, keys), cost: +r.cost,
+    return {pid, win, status: 'relaxed', certainty: cap(r.binding, r.certainty), best: best(r.binding, r.certainty, keys), cost: +r.cost,
             relaxations: r.relaxations.map(textOf), relaxKeys: keys, truncated: !!r.note};
   }
   if (r.status === 'unresolved') {
@@ -806,7 +923,16 @@ function fromEngine(r, def, req) {
 // A generator: it yields each request body and resumes with the engine's answer, so the page
 // drives it with fetch and a test can drive it synchronously.
 function* engineSteps(def) {
-  const pids = [...state.patients.keys()], out = new Map();
+  const out = new Map();
+  // W18 (plan §2.5): a patient whose index period is a range (placed by an uncertain event) gets this page's own search;
+  // the engine's window is one time.
+  const a = analyse(def), all = [...state.patients.keys()];
+  const pids = all.filter(pid => {
+    const win = windowRanges(evidenceFor(pid), {freeText: state.freeText, knownByIndex: false, window: def.window});
+    if (win.reason || (win.startHi - win.startLo <= 1e-9 && win.endHi - win.endLo <= 1e-9)) return true;
+    out.set(pid, {...matchPatient(pid, def, a), ownSearch: true});
+    return false;
+  });
   function* ask(d, ids, relax) {
     const req = engineRequest(d, ids, relax);
     const answer = yield req.body;
@@ -829,7 +955,7 @@ function* engineSteps(def) {
     const gone = new Set(rise.map(n => n.id)), rest = withoutNodes(def, gone);
     const answers = rest.nodes.length ? yield* ask(rest, ids, false) : ids.map(pid => [{patient_id: pid, status: 'exact'}, null]);
     for (const [r] of answers) {
-      const win = windowFor(evidenceFor(r.patient_id), {freeText: state.freeText, knownByIndex: false, window: def.window});
+      const win = windowRanges(evidenceFor(r.patient_id), {freeText: state.freeText, knownByIndex: false, window: def.window});
       out.set(r.patient_id, r.status === 'excluded' || win.reason ? {pid: r.patient_id, status: 'excluded', reason: win.reason}
         : ['exact', 'possible'].includes(r.status) ? {pid: r.patient_id, win, status: 'incomparable', reason: `the other steps match, but there are no ${rise.map(n => label(n.concept).toLowerCase()).join(' or ')} measurements for ${[...gone].join(', ')}`}
         : r.status === 'unresolved' ? {pid: r.patient_id, win, status: 'unresolved', reason: `${STOPPED} on the steps that can be measured`}
@@ -855,7 +981,7 @@ function* engineSteps(def) {
       }
     }
   }
-  return pids.map(pid => out.get(pid));
+  return all.map(pid => out.get(pid));
 }
 
 async function matchWithEngine(def, post) {
@@ -1754,6 +1880,7 @@ function renderDetail() {
       + '</tbody></table>');
   }
   if (r.best && r.backend !== 'store') for (const note of stopNotes(def, r.best.bind, false)) out.push(`<p class="hint">${esc(note)}</p>`);
+  if (r.backend !== 'store') for (const note of timeNotes(r)) out.push(`<p class="hint">${esc(note)}</p>`);
   out.push(`<div class="actions"><a class="btn" href="../patient-first/">Open the record view</a></div>`);
   $('#detail-body').innerHTML = out.join('');
 }
