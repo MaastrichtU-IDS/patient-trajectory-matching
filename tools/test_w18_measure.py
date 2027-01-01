@@ -111,7 +111,18 @@ class PlantTests(unittest.TestCase):
         'link_wrong': {'soundness'}, 'cut_early': {'soundness'}, 'pool_partial': {'soundness'},
         'merge_nearest': {'joins', 'soundness', 'views'}, 'merge_single': {'joins', 'soundness', 'views'}, 'dup_sure': {'soundness'},
         'count_favourable': {'soundness'}, 'run_time_last': {'soundness'}, 'abs_tol_off': {'order'},
-        'nth_anchor_sure': {'soundness'}}                            # plan row T7
+        'nth_anchor_sure': {'soundness'},                            # plan row T7
+        'coded_marks_lost': {'soundness', 'views'}}                  # plan rows T24, T27
+
+    def test_every_plant_the_page_names_is_registered(self):
+        """The page's own plant names (TIME_PLANT.name compared with a literal in core.js and app.js) are PLANTS' names."""
+        import re
+        named = set()
+        for f in ('demos/mockups/shared/core.js', 'demos/mockups/trajectory/app.js'):
+            named |= set(re.findall(r"TIME_PLANT\.name [!=]== '([a-z_0-9]+)'", (ROOT / f).read_text()))
+        if not named:
+            self.skipTest('the page has no plants yet')
+        self.assertEqual(named, set(m.PLANTS))
 
     def test_every_ruled_pair_is_registered(self):
         self.assertEqual({p: set(v[2]) for p, v in m.PLANTS.items()}, self.PAIRS_61)

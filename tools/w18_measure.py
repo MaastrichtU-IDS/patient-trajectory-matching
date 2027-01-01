@@ -268,13 +268,17 @@ PLANTS = {
     # T7: the Nth anchor's fallback range (fewer than N clusters) keeps sure: false through windowRanges; the plant drops it.
     'nth_anchor_sure': ('core', 'the Nth anchor\'s fallback range treated as sure (fewer than N clusters)', ('soundness',),
                         (('crafted', 'K16'),)),
+    # T24, T27: under coded records only, a refused join's possibly-same marks kept (T17 (3)); the plant drops them, as 5e3f8b5 did.
+    'coded_marks_lost': ('core', 'coded-only copies carry no possibly-same marks (5e3f8b5)', ('soundness', 'views'),
+                         (('crafted', 'K17'),)),
 }
 # The craft table's ruled-pair column where a plant's rules rest on different hand cases (team-lead's ruling, 2027-01-01): the
 # rule -> the case whose planted answer it catches. window_point: R3 on K10 (the old page answers none, the planted exact is
 # truth-contradicted), R5 on K6 (the old page anchors on the point too, so R3 cannot catch K6). envelope_unsafe: R4 on K7 alone (the
 # truth is exact). K7b is a coverage case (T9): no plant; its checks are the new page's hand answer and R4's agreement.
 RULED_PAIRS = {'window_point': {'soundness': ('crafted', 'K10'), 'views': ('crafted', 'K6')},
-               'envelope_unsafe': {'order': ('crafted', 'K7')}}
+               'envelope_unsafe': {'order': ('crafted', 'K7')},
+               'coded_marks_lost': {'soundness': ('crafted', 'K17'), 'views': ('crafted', 'K17')}}     # T27
 # Disclosures for the log (team-lead, 2027-01-01).
 RULED_PAIR_NOTES = {'envelope_unsafe': 'R4 trigger; no layout found where the plant gives a truth-contradicted exact (w8-planner\'s '
                                        'argument: the first event is never later than the envelope\'s high end)'}
@@ -1545,6 +1549,31 @@ def _k7c(p, concepts, pid):
                                  'in (19, 26]: exact (true here). R4: the page is not stronger than the engine.'}]
 
 
+def _k17(p, concepts, pid):
+    """K17 (coded_marks_lost, T27; w8-planner's patient F): ataxia coded on day 100 (R1) and day 300 (R2), day precision, and an
+    ataxia record with a month-wide range [90, 310] (R3) that meets both: its join is refused (two happenings met it) and it is
+    marked possibly the same as each. R3 is truly R1's event: two true ataxias. (Ataxia, not seizure: the base patient must hold
+    nothing compatible with the case's concept, and no page-cohort patient is free of seizures.)"""
+    c = lambda cid: _coding(concepts, cid)
+    t = lambda k: f'{pid}-T{k:02d}'
+    recs = [_day_record(p, f'{pid}-R01', 'condition', 100, c('ataxia'), 'active', t(1)),
+            _day_record(p, f'{pid}-R02', 'condition', 300, c('ataxia'), 'active', t(2)),
+            _day_record(p, f'{pid}-R03', 'condition', 90, c('ataxia'), 'active', t(1), last_day=310, precision='month')]
+    truth = [{'event_id': t(1), 'concept': 'ataxia', 'kind': 'phenotype', 'day': 100},
+             {'event_id': t(2), 'concept': 'ataxia', 'kind': 'phenotype', 'day': 300}]
+    d = {'window': None, 'scope': 'within', 'nodes': [{'id': 'A', 'concept': 'ataxia', 'occ': 'count', 'n': 3, 'within': 'period'}],
+         'edges': []}
+    return recs, truth, [{'name': 'K17 at least 3 ataxias in the period (coded only)', 'setting': 'off', 'def': d,
+                          'truth': 'relaxed', 'old': 'relaxed', 'new': 'possible', 'planted': {'coded_marks_lost': 'exact'},
+                          'rules': ('soundness', 'views'),
+                          'why': 'truth: two ataxias: no run of 3; relaxed to fewer at a cost: relaxed. Old (905ef31): R3 joins R1 '
+                                 '(nearest), two items: relaxed (2 times instead of 3). New (2.4, 2.6, T17 (3)): '
+                                 'three items, R3 marked with R1 and R2 under coded only (its join refused): the run of 3 holds '
+                                 'possibly-same pairs, so it is not sure: possible. coded_marks_lost: no marks under coded only, '
+                                 'the run is sure: exact (contradicted: the truth needs a relaxation). R5: the mirror\'s coded-only '
+                                 'pairs against the planted page\'s none.'}]
+
+
 def _k16(p, concepts, pid):
     """K16 (nth_anchor_sure, plan row T7): ataxia T1 on day 400 is coded (R1) and restated by a letter's date mention (the twins,
     one true event, one cluster); hypotonia coded on day 450. The window runs a year from the second ataxia, which does not exist."""
@@ -1567,7 +1596,7 @@ def _k16(p, concepts, pid):
                                  'exact.'}]
 
 
-CRAFTED = {'K1': _k1, 'K2': _k2, 'K3': _k3, 'K6': _k6, 'K7': _k7, 'K7b': _k7b, 'K7c': _k7c, 'K8': _k8, 'K8b': _k8b, 'K10': _k10, 'K11': _k11, 'K9': _k9, 'K9b': _k9b, 'K10b': _k10b, 'K13': _k13, 'K14': _k14, 'K15': _k15, 'K16': _k16}
+CRAFTED = {'K1': _k1, 'K2': _k2, 'K3': _k3, 'K6': _k6, 'K7': _k7, 'K7b': _k7b, 'K7c': _k7c, 'K17': _k17, 'K8': _k8, 'K8b': _k8b, 'K10': _k10, 'K11': _k11, 'K9': _k9, 'K9b': _k9b, 'K10b': _k10b, 'K13': _k13, 'K14': _k14, 'K15': _k15, 'K16': _k16}
 CRAFTED_NEEDS_LC = ('K10b', 'K15')
 # Each case's concept families (the base patient holds nothing compatible with any of them); the default is CRAFT_CONCEPTS.
 CASE_FAMILIES = {'K8b': ('cdkl5', 'pcdh19', 'dee', 'hypotonia'), 'K7b': ('cdkl5', 'pcdh19', 'dee', 'hypotonia'),
