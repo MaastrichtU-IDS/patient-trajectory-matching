@@ -15,7 +15,8 @@
    - H, T7-T9 (plan §13): a window whose Nth anchor may not exist caps; a capped engine answer falls back to the page's
      own search; withEnvelope counts possibly-same partners as shared.
    - I, T16-T18 and T20 (plan §13): a relaxed exact over an unsure anchor caps; readings floored to whole days; any
-     other occurrence reads as first; marks and clusters per free-text setting; a course's mark range; the display hint.
+     other occurrence reads as first; marks and clusters per free-text setting (T24: plant coded_marks_lost); a course's mark
+     range; the display hint.
    - G, the performance memos (T15): dayOf, windowRanges and candidates give what they would without a memo when the
      patient's birth date, the concept table, the free-text setting, a switch or a plant changes.
    Every plant (`TIME_PLANT`) is also set once and must change an answer here, except abs_tol_off (test_negatives_page T29).
@@ -408,22 +409,30 @@ CODES.dravet = ['ICD-10', 'G40.84'];
   const refusedOff = run(`(() => { state.evidence.clear(); const v = evidenceFor('F');
     return searchable(v, {freeText: 'off'}).find(i => i.recs.some(r => r.record_id === 'R3')).sameAs.length; })()`);
   assert.equal(refusedOff, 2, 'T17 (3): a refused join keeps its marks under "Coded records only"');
+  // T24: so three seizures are not sure under "Coded records only" (the month-wide record may be either other); the plant
+  // coded_marks_lost (the marks dropped there, as on 5e3f8b5) gives the unsound exact.
+  const three = {window: W10, scope: 'any', nodes: [{id: 'A', concept: 'seizure', occ: 'count', n: 3, within: 'period'}], edges: []};
+  const offStatus = () => run(`(() => { state.evidence.clear(); state.freeText = 'off'; const d = ${JSON.stringify(three)};
+    const s = matchPatient('F', d, analyse(d)).status; state.freeText = 'present'; return s; })()`);
+  assert.equal(offStatus(), 'possible', 'T24: three seizures are possible under "Coded records only"');
+  assert.equal(withPlant(run, 'coded_marks_lost', offStatus), 'exact', 'plant coded_marks_lost: the old unsound exact');
   // T18: a course's mark range reaches back to its first dispensing.
   const marksM = () => run(`(() => { state.evidence.clear(); const v = evidenceFor('M');
     return v.items.filter(i => !i.recs.length).map(i => i.sameAs.length); })()`);
   assert.deepEqual(marksM(), [1], 'T18: the mention on day 85 may be the same as the course');
   // T20: the hint shows that one happening; matching never reads it.
-  const hint = on => run(`(() => { SAME_HINT.on = ${on}; state.evidence.clear(); const v = evidenceFor('M'); const m = v.items.find(i => !i.recs.length);
-    const j = sameHint(v, m), svg = timelineSVG('M', {width: 600, minDay: 0, maxDay: 500}), tip = timeTip(m, v); SAME_HINT.on = true;
+  // The hint removed (sameHint replaced by one that finds nothing) against the page as it is.
+  const hint = on => run(`(() => { const keep = sameHint; if (!${on}) sameHint = () => null; state.evidence.clear(); const v = evidenceFor('M'); const m = v.items.find(i => !i.recs.length);
+    const j = sameHint(v, m), svg = timelineSVG('M', {width: 600, minDay: 0, maxDay: 500}), tip = timeTip(m, v); sameHint = keep;
     return [j ? j.display : null, svg.includes('same-hint'), tip.includes('may be the same as Valproate')]; })()`);
   assert.deepEqual(hint(true), ['Valproate', true, true], 'T20: the hint is shown');
   assert.deepEqual(hint(false), [null, false, false], 'T20: hint off shows none');
-  const answers = on => run(`(() => { SAME_HINT.on = ${on}; const out = [];
+  const answers = on => run(`(() => { const keep = sameHint; if (!${on}) sameHint = () => null; const out = [];
     for (const pid of ['T', 'S', 'F', 'M']) for (const ft of ['off', 'present', 'possible']) for (const d of ${JSON.stringify([relax, nth2,
       {window: W10, scope: 'any', nodes: [{id: 'V', concept: 'valproate', occ: 'first'}, {id: 'A', concept: 'seizure', occ: 'any'}], edges: []}])}) {
       state.evidence.clear(); state.freeText = ft; const r = matchPatient(pid, d, analyse(d));
       out.push([r.status, r.certainty || null, r.best ? [...r.best.bind].map(([k, c]) => [k, c.item?.id, c.e, c.l]) : null]); }
-    SAME_HINT.on = true; state.freeText = 'present'; return JSON.stringify(out); })()`);
+    sameHint = keep; state.freeText = 'present'; return JSON.stringify(out); })()`);
   assert.equal(answers(false), answers(true), 'T20: answers identical with the hint on and off');
   console.log('I T16-T18, T20: ok');
 }

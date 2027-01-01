@@ -367,7 +367,9 @@ function markedFor(view, setting) {
   if (!out) {
     const read = setting === 'off' ? view.items.map(codedOf).filter(Boolean) : view.items.filter(i => admissible(i, {freeText: setting}));
     out = read.map(i => ({...i}));
-    markSame(out, view.refusedPairs || [], view.lastContact);
+    // plant `coded_marks_lost`: "Coded records only" reads items with no marks, as 5e3f8b5 did (T24).
+    if (setting === 'off' && TIME_PLANT.name === 'coded_marks_lost') for (const i of out) { i.sameAs = []; i.cluster = i.id; }
+    else markSame(out, view.refusedPairs || [], view.lastContact);
     memo.set(key, out);
   }
   return out;
@@ -1152,10 +1154,10 @@ function timelineSVG(pid, opts) {
 }
 
 /* W18 (T20, owner ruling on D-3): a letter mention's item whose marks hold exactly one recorded happening is shown beside
-   it, worded "may be the same as" (the marks' words). Display only: no search, index period or count reads it. */
-const SAME_HINT = {on: true};
+   it, worded "may be the same as" (the marks' words). Display only: no search, index period or count reads it. It follows
+   switch dup, as the marks do. */
 function sameHint(view, it) {
-  if (!SAME_HINT.on || !view || it.recs.length || !it.mentions.length) return null;
+  if (!TIME_FIX.dup || !view || it.recs.length || !it.mentions.length) return null;
   const held = (it.sameAs || []).map(id => view.byId.get(id)).filter(j => j && j.recs.length);
   return held.length === 1 ? held[0] : null;
 }
