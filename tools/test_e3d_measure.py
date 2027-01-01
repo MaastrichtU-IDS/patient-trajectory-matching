@@ -243,10 +243,10 @@ class StructureTests(unittest.TestCase):
             self.assertNotIn(f, em.ALLOWED_CHANGES)
 
     def test_no_module_imports_this_tool_and_the_served_builder_is_the_only_new_linker_importer(self):
-        # E0c, E0d and D61 build on this tool by design (E0d imports only this tool and reaches the others through it; D61 reads its cohort and request helpers); W4's, W5's, W6's and W17's rule tools read them too
+        # E0c, E0d and D61 build on this tool by design (E0d imports only this tool and reaches the others through it; D61 reads its cohort and request helpers); W4's, W5's, W6's, W17's and W18's rule tools read them too
         self.assertEqual(em.importers_of(('e3d_measure',), {'tools/e3d_measure.py', 'tools/e0c_measure.py', 'tools/e0d_measure.py', 'tools/d61_measure.py',
                                                              'tools/w4_measure.py', 'tools/w5_measure.py', 'tools/w6_measure.py',
-                                                             'tools/w17_measure.py'}), [])
+                                                             'tools/w17_measure.py', 'tools/w18_measure.py'}), [])
         self.assertEqual(sorted(set(em.importers_of(('mention_link',))) - em.LINKER_USERS - {'tools/e0c_measure.py'}), ['demos/mockups/store_served.py'])
 
     def test_this_tool_does_not_import_the_linker_or_the_layers(self):

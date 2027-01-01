@@ -3158,6 +3158,87 @@ def ruled_w17(args, commands=None):
     return ruled_w4(args, commands=dict(commands) if commands else {**COMMANDS, 'scope': scope_w17}, profile='w17-d61-compare-1.0')
 
 
+# --- W18: page time uncertainty. Its scope (G) and the D61 reports' rerun (group B), on W17's pattern ------------------------------
+
+# G (`scope_w18`): W18's scope (W18 plan v2.1 4.5, 5, 7.1-7.3), the same rule as `w18_measure.scope_of`. The sets are inline, not
+# imported from `tools/w18_measure.py`, so that `ruled_w18`'s closure stays inside this file and the five D61 reports bind no new
+# file; `tools/test_w18_measure.py` checks them equal to w18_measure's (the drift test, inside T26's pattern: plan V12).
+# Every file of 4.5 is allowed from the first freeze, W17's ship exceptions (T41, T43) and D-7's image workflow included.
+ALLOWED_W18 = (
+    # the page, its mirror and fixtures
+    'demos/mockups/shared/core.js', 'demos/mockups/trajectory/app.js', 'demos/mockups/trajectory/workspace.js',
+    'demos/mockups/index_reference.py', 'demos/mockups/test_store_parity.cjs', 'demos/mockups/test_relation_kinds.cjs',
+    # the tool, the gates and their tests
+    'tools/w18_measure.py', 'demos/mockups/w18_page.cjs', 'tools/d61_measure.py', 'tools/check_report_provenance.py',
+    'tools/check_report_closure.py', 'tools/report_closure.py', 'tools/test_report_closure.py', 'tools/test_report_provenance.py',
+    'tools/test_e3d_measure.py',
+    # CI: the tool's tests (with fetch-depth 0), the page's time tests, and D-7's hosted digest check
+    '.github/workflows/execution-store.yml', '.github/workflows/mockups.yml', '.github/workflows/mockups-image.yml',
+    # docs
+    'docs/decisions/engine-increment-log.md', 'docs/status.md', 'docs/api-changelog.md', 'demos/mockups/README.md',
+    'docs/query-surface.md',
+    # the D62 ledger (regenerated with the ruled job)
+    'verification/closure-bindings.json')
+# Section 5: untouched. `patterns/` and `schemas/` whole (W18 edits no engine, store or API file and adds no `patterns/` test), the
+# generator by prefix, and the named files.
+UNTOUCHED_W18 = (
+    'demos/mockups/trajectory/store_request.js', 'demos/mockups/store_trajectory.py', 'demos/mockups/index_hull.py',
+    'demos/mockups/index_simplify.py', 'demos/mockups/patient-first/app.js', 'demos/mockups/d46_windows.cjs',
+    'demos/mockups/d47_page.cjs', 'tools/w17_measure.py')
+UNTOUCHED_PREFIXES_W18 = ('patterns/', 'schemas/', 'demos/mockups/synthetic/', 'data/local-mimic/')
+SERVED_CHANGES_W18 = ('demos/mockups/shared/core.js', 'demos/mockups/trajectory/app.js')     # not vacuous: the page changed
+# The 67 reports W18 stales (plan 7.1, `bindings-plan.txt`): W17's 69 less the 13 that bind only engine or store files, plus W17's
+# own eleven. Of them the four frozen (7.2) are not rerun and may not change; W18 adds its own eleven.
+ENGINE_ONLY_W18 = tuple(f'verification/{n}-report.json' for n in (
+    'd52d-anchor-defects', 'd52d-anchor-worlds', 'e1a-mention-layer', 'e1b-extraction', 'e1b2-extraction', 'e3a-linker',
+    'execution-store-mimic-demo', 'execution-store-scaling', 'w6-census', 'w6-defects', 'w6-exclusions', 'w6-regeneration',
+    'w6-speed'))
+STALE_UNION_W18 = tuple(sorted({*(p for p in STALE_UNION_W17 if p not in ENGINE_ONLY_W18), *W17_REPORTS}))
+FROZEN_W18 = tuple(f'verification/w17-{k}-report.json' for k in ('speed', 'defects', 'regeneration', 'scope'))
+W18_REPORTS = tuple(f'verification/w18-{k}-report.json' for k in (
+    'readings', 'joins', 'soundness', 'order', 'views', 'unresolved', 'speed', 'parity', 'defects', 'scope', 'regeneration'))
+
+
+def is_test_w18(path):
+    """W18's T26 pattern: new or edited `tools/test_w18_*.py`, `demos/mockups/test_*.cjs` and `demos/mockups/test_*.py`."""
+    name = path.rsplit('/', 1)[-1]
+    return ((path.startswith('tools/') and name.startswith('test_w18_') and name.endswith('.py'))
+            or (path.startswith('demos/mockups/') and path.count('/') == 2 and name.startswith('test_')
+                and name.endswith(('.cjs', '.py'))))
+
+
+def scope_w18_of(paths):
+    """G for W18, as `w18_measure.scope_of`: no untouched path changed (the named files; `patterns/`, `schemas/`, the generator
+    and the local MIMIC copy by prefix); every other changed path allowed by name, a report by exact path (the stale union less
+    the four frozen, and W18's own); and, so that the rule is not vacuous, both page files among the changed paths."""
+    frozen = set(FROZEN_W18)
+    allowed = {*ALLOWED_W18, *(p for p in STALE_UNION_W18 if p not in frozen), *W18_REPORTS}
+    untouched = [p for p in paths if p in UNTOUCHED_W18 or p.startswith(UNTOUCHED_PREFIXES_W18)]
+    stray = [p for p in paths if p not in untouched and p not in allowed and not is_test_w18(p)]
+    missing = [p for p in SERVED_CHANGES_W18 if p not in paths]
+    return {'changed': len(paths), 'untouched_changed': untouched, 'not_allowed': stray,
+            'verification_changed': [p for p in paths if p.startswith('verification/')], 'served_changes_missing': missing,
+            'failure_total': len(untouched) + len(stray) + len(missing)}
+
+
+def scope_w18(args):
+    base, why = merge_base()
+    if base is None:
+        raise SystemExit(f'scope_w18: {why}')
+    report = {'profile': 'w18-scope-1.0', 'base': base, **scope_w18_of(changed_paths(base))}
+    write(args.output, report)
+    return report
+
+
+def ruled_w18(args, commands=None):
+    """W18's group B (W18 plan 7.3): `ruled_w4` with W18's scope `scope_w18` in place of D61's rule 13 and its own profile. The
+    same seeds, labels and fixture as D61, W4, W5, W6 and W17 (spent again: the coordinator runs it, never the implementer); runs
+    no provenance gate; the comparison is written to `--output`, outside verification/, for `w18_measure.py regenerate` to fold
+    in. Pre-stated (W18 plan 7.4): d61-census's `/failure_total` is expected to be 0 (W18's own scope; T42 found the same for
+    `ruled_w17`)."""
+    return ruled_w4(args, commands=dict(commands) if commands else {**COMMANDS, 'scope': scope_w18}, profile='w18-d61-compare-1.0')
+
+
 # --- arms (rules 5, 6, 7 and R4) and rule 8 with R2: the generator's truth, in tools/d61_arms.py -----------------------------
 
 def stops_of(cohorts):
@@ -3286,14 +3367,14 @@ def main(argv=None):
     c = sub.add_parser('scope_b')
     common(c, cohorts=False)
     for name in ('ruled_c', 'scope_c', 'speed_c', 'rule_5_after', 'ruled_w4', 'scope_w4', 'ruled_w5', 'scope_w5', 'ruled_w6', 'scope_w6',
-                 'ruled_w17', 'scope_w17'):
+                 'ruled_w17', 'scope_w17', 'ruled_w18', 'scope_w18'):
         c = sub.add_parser(name)
         common(c, cohorts=False)
     args = p.parse_args(argv)
-    if args.command in ('ruled', 'ruled_b', 'ruled_c', 'ruled_w4', 'ruled_w5', 'ruled_w6', 'ruled_w17'):
+    if args.command in ('ruled', 'ruled_b', 'ruled_c', 'ruled_w4', 'ruled_w5', 'ruled_w6', 'ruled_w17', 'ruled_w18'):
         if not args.ruled:
             raise SystemExit(f'{args.command}: pass --ruled (it spends the ruled seeds and labels, once)')
-        if args.command in ('ruled_w4', 'ruled_w5', 'ruled_w6', 'ruled_w17') and (not args.output or Path(args.output).resolve().is_relative_to(ROOT / 'verification')):
+        if args.command in ('ruled_w4', 'ruled_w5', 'ruled_w6', 'ruled_w17', 'ruled_w18') and (not args.output or Path(args.output).resolve().is_relative_to(ROOT / 'verification')):
             raise SystemExit(f'{args.command}: pass --output FILE, outside verification/ (the comparison the B2 report folds in)')
     elif args.command == 'census':
         if not args.ruled and not args.output:
@@ -3321,7 +3402,7 @@ COMMANDS = {'census': census, 'structure': structure, 'step_counts': step_counts
             'regenerate': regenerate, 'ruled': ruled, 'scope_b': scope_b, 'ruled_b': ruled_b, 'scope_c': scope_c, 'ruled_c': ruled_c,
             'speed_c': speed_c, 'rule_5_after': rule_5_after, 'scope_w4': scope_w4, 'ruled_w4': ruled_w4,
             'scope_w5': scope_w5, 'ruled_w5': ruled_w5, 'scope_w6': scope_w6, 'ruled_w6': ruled_w6,
-            'scope_w17': scope_w17, 'ruled_w17': ruled_w17}
+            'scope_w17': scope_w17, 'ruled_w17': ruled_w17, 'scope_w18': scope_w18, 'ruled_w18': ruled_w18}
 
 
 if __name__ == '__main__':

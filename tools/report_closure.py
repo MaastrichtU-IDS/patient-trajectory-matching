@@ -95,6 +95,11 @@ DYNAMIC = {
                                 'patterns/test_trajectory_graph.py', 'patterns/trajectory_graph.py',
                                 'patterns/trajectory_graph_reference.py', 'patterns/trajectory_graph_worlds.py',
                                 'tools/e0_measure.py'],
+    # W18's rule tool loads its oracles and the generator's wrapper by name at run time (`code(name)`, every call with a literal
+    # name): the normaliser (the reading oracle), the converter's floor, the engine (O1) and the seed generator. The page itself
+    # runs in the node harness (`w18_page.cjs`, a run edge), and the served store through W4's `Cohort`.
+    'tools/w18_measure.py:86': ['patterns/mention_time.py', 'patterns/synthetic_ingest.py', 'patterns/trajectory_graph.py',
+                                'tools/e0_measure.py'],
     # The trajectory-graph test loads its pre-kernel fixture by its path.
     'patterns/test_trajectory_graph.py:908': ['patterns/fixtures/trajectory_graph_before_kernel.py'],
 }

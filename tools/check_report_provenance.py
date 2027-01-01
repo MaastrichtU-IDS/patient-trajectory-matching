@@ -240,6 +240,13 @@ HISTORICAL = {'verification/v24-release-manifest.json', 'verification/v25-releas
               #   coordinator's decision (Q3), it records W6's 18 evaluator failures, which a rerun would reproduce.
               'verification/w6-speed-report.json', 'verification/w6-defects-report.json', 'verification/w6-census-report.json',
               'verification/w6-regeneration-report.json', 'verification/w6-exclusions-report.json',
+              # W18 (plan v2.1 7.2, route 4; the owner's OK to D-6, 2027-01-01; as W17 froze W6's): four of W17's own records, which
+              #   no rerun can reproduce. As committed at 905ef31.
+              # - w17-speed: L1/L2/L3 timed against W17's merge base; w17-defects: its page plants are exact-line swaps on W17's
+              #   page (`w17_measure.PAGE_SWAPS`), whose lines W18 rewrites; w17-regeneration: W17's B2 record of its own reruns;
+              #   w17-scope: G against W17's base, which at W18's head would list W18's files.
+              'verification/w17-speed-report.json', 'verification/w17-defects-report.json', 'verification/w17-regeneration-report.json',
+              'verification/w17-scope-report.json',
               # D62 requires every bound report to bind its producer's code (`tools/check_report_closure.py`). Five reports are
               # frozen instead (coordinator as the owner's delegate, D62 plan finding 4), each with its reason:
               # - d44b-exclusions-latency-verdict: paired verdict against a reference commit (D48b era); D55 precedent; frozen by

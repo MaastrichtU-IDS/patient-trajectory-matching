@@ -263,8 +263,12 @@ class ReportProvenanceTests(unittest.TestCase):
                       'verification/w6-census-report.json', 'verification/w6-regeneration-report.json',
                       'verification/w6-exclusions-report.json'}
         self.assertTrue(w17_frozen <= set(gate.HISTORICAL))
+        # W18 (plan 7.2, D-6) froze four of W17's own records (speed, defects, regeneration and scope).
+        w18_frozen = {'verification/w17-speed-report.json', 'verification/w17-defects-report.json',
+                      'verification/w17-regeneration-report.json', 'verification/w17-scope-report.json'}
+        self.assertTrue(w18_frozen <= set(gate.HISTORICAL))
         skipped = set(gate.HISTORICAL) | set(gate.UNBOUND)
-        self.assertEqual(skipped - at_a660444, set(frozen) | w4_frozen | w5_frozen | w6_frozen | w17_frozen)
+        self.assertEqual(skipped - at_a660444, set(frozen) | w4_frozen | w5_frozen | w6_frozen | w17_frozen | w18_frozen)
         self.assertEqual(at_a660444 - skipped, set())
         comments = ' '.join(line.strip().lstrip('#').strip() for line in
                             (gate.ROOT / 'tools/check_report_provenance.py').read_text().splitlines() if line.strip().startswith('#'))

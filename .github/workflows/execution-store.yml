@@ -11,7 +11,10 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
+      # W18 (plan V12): the full history, because W18's tool tests read the old page (905ef31's core.js and app.js) from git.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -69,6 +72,8 @@ jobs:
       # W17: "X documented absent" (negatives), and the tool that measures them; its cohort-reading tests read the generated
       # cohort above (T41, ledger #106: a ruled G deviation, as W6's 295d40e).
       - run: python -m unittest -v tools.test_w17_measure
+      # W18: page time uncertainty, and the tool that measures it (the old page read from git at 905ef31; the cohort above).
+      - run: python -m unittest -v tools.test_w18_measure
       # W9: estimated capture by two-source agreement on the open MIMIC-IV demo (evidence only); synthetic fixtures, and the
       # committed report's binding.
       - run: python -m unittest -v tools.test_w9_capture

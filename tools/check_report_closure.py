@@ -85,20 +85,25 @@ PRODUCERS = {
     'verification/d54-generator-timing-report.json': {'entries': ['tools/d54_census.py'], 'how': 'profile'},
     'verification/d60-stop-grouping-census-report.json': {'entries': ['demos/mockups/d60_stop_grouping.cjs'], 'how': 'profile'},
     'verification/d61-arms-report.json': {'entries': ['tools/d61_measure.py::ruled_c', 'tools/d61_measure.py::ruled_w4', 'tools/d61_measure.py::ruled_w5', 'tools/d61_measure.py::ruled_w6',
-                                                     'tools/d61_measure.py::ruled_w17'],
-                                          'how': 'table, per subcommand (D62 plan, finding 6); W4 reruns it by ruled_w4, W5 by ruled_w5, W6 by ruled_w6, W17 by ruled_w17'},
+                                                     'tools/d61_measure.py::ruled_w17',
+                                                     'tools/d61_measure.py::ruled_w18'],
+                                          'how': 'table, per subcommand (D62 plan, finding 6); W4 reruns it by ruled_w4, W5 by ruled_w5, W6 by ruled_w6, W17 by ruled_w17, W18 by ruled_w18'},
     'verification/d61-census-report.json': {'entries': ['tools/d61_measure.py::ruled_c', 'tools/d61_measure.py::ruled_w4', 'tools/d61_measure.py::ruled_w5', 'tools/d61_measure.py::ruled_w6',
-                                                     'tools/d61_measure.py::ruled_w17'],
-                                          'how': 'table, per subcommand (D62 plan, finding 6); W4 reruns it by ruled_w4, W5 by ruled_w5, W6 by ruled_w6, W17 by ruled_w17'},
+                                                     'tools/d61_measure.py::ruled_w17',
+                                                     'tools/d61_measure.py::ruled_w18'],
+                                          'how': 'table, per subcommand (D62 plan, finding 6); W4 reruns it by ruled_w4, W5 by ruled_w5, W6 by ruled_w6, W17 by ruled_w17, W18 by ruled_w18'},
     'verification/d61-defects-report.json': {'entries': ['tools/d61_measure.py::ruled_c', 'tools/d61_measure.py::ruled_w4', 'tools/d61_measure.py::ruled_w5', 'tools/d61_measure.py::ruled_w6',
-                                                     'tools/d61_measure.py::ruled_w17'],
-                                          'how': 'table, per subcommand (D62 plan, finding 6); W4 reruns it by ruled_w4, W5 by ruled_w5, W6 by ruled_w6, W17 by ruled_w17'},
+                                                     'tools/d61_measure.py::ruled_w17',
+                                                     'tools/d61_measure.py::ruled_w18'],
+                                          'how': 'table, per subcommand (D62 plan, finding 6); W4 reruns it by ruled_w4, W5 by ruled_w5, W6 by ruled_w6, W17 by ruled_w17, W18 by ruled_w18'},
     'verification/d61-latency-report.json': {'entries': ['tools/d61_measure.py::ruled_c', 'tools/d61_measure.py::ruled_w4', 'tools/d61_measure.py::ruled_w5', 'tools/d61_measure.py::ruled_w6',
-                                                     'tools/d61_measure.py::ruled_w17'],
-                                          'how': 'table, per subcommand (D62 plan, finding 6); W4 reruns it by ruled_w4, W5 by ruled_w5, W6 by ruled_w6, W17 by ruled_w17'},
+                                                     'tools/d61_measure.py::ruled_w17',
+                                                     'tools/d61_measure.py::ruled_w18'],
+                                          'how': 'table, per subcommand (D62 plan, finding 6); W4 reruns it by ruled_w4, W5 by ruled_w5, W6 by ruled_w6, W17 by ruled_w17, W18 by ruled_w18'},
     'verification/d61-worlds-report.json': {'entries': ['tools/d61_measure.py::ruled_c', 'tools/d61_measure.py::ruled_w4', 'tools/d61_measure.py::ruled_w5', 'tools/d61_measure.py::ruled_w6',
-                                                     'tools/d61_measure.py::ruled_w17'],
-                                          'how': 'table, per subcommand (D62 plan, finding 6); W4 reruns it by ruled_w4, W5 by ruled_w5, W6 by ruled_w6, W17 by ruled_w17'},
+                                                     'tools/d61_measure.py::ruled_w17',
+                                                     'tools/d61_measure.py::ruled_w18'],
+                                          'how': 'table, per subcommand (D62 plan, finding 6); W4 reruns it by ruled_w4, W5 by ruled_w5, W6 by ruled_w6, W17 by ruled_w17, W18 by ruled_w18'},
     'verification/e0b-mention-time-arms-report.json': {'entries': ['tools/e0_measure.py'], 'how': 'table'},
     'verification/e0b-mention-time-defects-report.json': {'entries': ['tools/e0_measure.py'], 'how': 'table'},
     'verification/e0b-mention-time-soundness-report.json': {'entries': ['tools/e0_measure.py'], 'how': 'table'},
@@ -152,6 +157,17 @@ PRODUCERS = {
     'verification/source-record-catalogue-demo-report.json': {'entries': ['patterns/source_record_catalogue.py'], 'how': 'writes'},
     'verification/source-record-catalogue-synthetic-report.json': {'entries': ['patterns/verify_source_record_catalogue.py'], 'how': 'profile'},
     'verification/unique-claim-review-demo-report.json': {'entries': ['patterns/verify_unique_claim_review.py'], 'how': 'profile'},
+    'verification/w18-defects-report.json': {'entries': ['tools/w18_measure.py'], 'how': 'table (W18: REPORTS, one per subcommand; B2 by regenerate)', 'path_template': 'verification/w18-{k}-report.json', 'profile_template': 'w18-{k}-1.0'},
+    'verification/w18-joins-report.json': {'entries': ['tools/w18_measure.py'], 'how': 'table (W18: REPORTS, one per subcommand; B2 by regenerate)', 'path_template': 'verification/w18-{k}-report.json', 'profile_template': 'w18-{k}-1.0'},
+    'verification/w18-order-report.json': {'entries': ['tools/w18_measure.py'], 'how': 'table (W18: REPORTS, one per subcommand; B2 by regenerate)', 'path_template': 'verification/w18-{k}-report.json', 'profile_template': 'w18-{k}-1.0'},
+    'verification/w18-parity-report.json': {'entries': ['tools/w18_measure.py'], 'how': 'table (W18: REPORTS, one per subcommand; B2 by regenerate)', 'path_template': 'verification/w18-{k}-report.json', 'profile_template': 'w18-{k}-1.0'},
+    'verification/w18-readings-report.json': {'entries': ['tools/w18_measure.py'], 'how': 'table (W18: REPORTS, one per subcommand; B2 by regenerate)', 'path_template': 'verification/w18-{k}-report.json', 'profile_template': 'w18-{k}-1.0'},
+    'verification/w18-regeneration-report.json': {'entries': ['tools/w18_measure.py'], 'how': 'table (W18: REPORTS, one per subcommand; B2 by regenerate)', 'path_template': 'verification/w18-{k}-report.json', 'profile_template': 'w18-{k}-1.0'},
+    'verification/w18-scope-report.json': {'entries': ['tools/w18_measure.py'], 'how': 'table (W18: REPORTS, one per subcommand; B2 by regenerate)', 'path_template': 'verification/w18-{k}-report.json', 'profile_template': 'w18-{k}-1.0'},
+    'verification/w18-soundness-report.json': {'entries': ['tools/w18_measure.py'], 'how': 'table (W18: REPORTS, one per subcommand; B2 by regenerate)', 'path_template': 'verification/w18-{k}-report.json', 'profile_template': 'w18-{k}-1.0'},
+    'verification/w18-speed-report.json': {'entries': ['tools/w18_measure.py'], 'how': 'table (W18: REPORTS, one per subcommand; B2 by regenerate)', 'path_template': 'verification/w18-{k}-report.json', 'profile_template': 'w18-{k}-1.0'},
+    'verification/w18-unresolved-report.json': {'entries': ['tools/w18_measure.py'], 'how': 'table (W18: REPORTS, one per subcommand; B2 by regenerate)', 'path_template': 'verification/w18-{k}-report.json', 'profile_template': 'w18-{k}-1.0'},
+    'verification/w18-views-report.json': {'entries': ['tools/w18_measure.py'], 'how': 'table (W18: REPORTS, one per subcommand; B2 by regenerate)', 'path_template': 'verification/w18-{k}-report.json', 'profile_template': 'w18-{k}-1.0'},
     'verification/w4-coverage-report.json': {'entries': ['tools/w4_measure.py'], 'how': 'table (W4: REPORTS, one per subcommand)', 'path_template': 'verification/w4-{k}-report.json', 'profile_template': 'w4-{k}-1.0'},
     'verification/w4-differential-report.json': {'entries': ['tools/w4_measure.py'], 'how': 'table (W4: REPORTS, one per subcommand)', 'path_template': 'verification/w4-{k}-report.json', 'profile_template': 'w4-{k}-1.0'},
     'verification/w4-metamorphic-report.json': {'entries': ['tools/w4_measure.py'], 'how': 'table (W4: REPORTS, one per subcommand)', 'path_template': 'verification/w4-{k}-report.json', 'profile_template': 'w4-{k}-1.0'},
@@ -170,13 +186,9 @@ PRODUCERS = {
     'verification/w5-worlds-report.json': {'entries': ['tools/w5_measure.py'], 'how': 'table (W5: REPORTS, one per subcommand; U1 and U2 in census)', 'path_template': 'verification/w5-{k}-report.json', 'profile_template': 'w5-{k}-1.0'},
     'verification/w17-census-report.json': {'entries': ['tools/w17_measure.py'], 'how': 'table (W17: REPORTS, one per subcommand; B2 by regenerate)', 'path_template': 'verification/w17-{k}-report.json', 'profile_template': 'w17-{k}-1.0'},
     'verification/w17-coverage-report.json': {'entries': ['tools/w17_measure.py'], 'how': 'table (W17: REPORTS, one per subcommand; B2 by regenerate)', 'path_template': 'verification/w17-{k}-report.json', 'profile_template': 'w17-{k}-1.0'},
-    'verification/w17-defects-report.json': {'entries': ['tools/w17_measure.py'], 'how': 'table (W17: REPORTS, one per subcommand; B2 by regenerate)', 'path_template': 'verification/w17-{k}-report.json', 'profile_template': 'w17-{k}-1.0'},
     'verification/w17-metamorphic-report.json': {'entries': ['tools/w17_measure.py'], 'how': 'table (W17: REPORTS, one per subcommand; B2 by regenerate)', 'path_template': 'verification/w17-{k}-report.json', 'profile_template': 'w17-{k}-1.0'},
     'verification/w17-reference-report.json': {'entries': ['tools/w17_measure.py'], 'how': 'table (W17: REPORTS, one per subcommand; B2 by regenerate)', 'path_template': 'verification/w17-{k}-report.json', 'profile_template': 'w17-{k}-1.0'},
-    'verification/w17-regeneration-report.json': {'entries': ['tools/w17_measure.py'], 'how': 'table (W17: REPORTS, one per subcommand; B2 by regenerate)', 'path_template': 'verification/w17-{k}-report.json', 'profile_template': 'w17-{k}-1.0'},
-    'verification/w17-scope-report.json': {'entries': ['tools/w17_measure.py'], 'how': 'table (W17: REPORTS, one per subcommand; B2 by regenerate)', 'path_template': 'verification/w17-{k}-report.json', 'profile_template': 'w17-{k}-1.0'},
     'verification/w17-served-report.json': {'entries': ['tools/w17_measure.py'], 'how': 'table (W17: REPORTS, one per subcommand; B2 by regenerate)', 'path_template': 'verification/w17-{k}-report.json', 'profile_template': 'w17-{k}-1.0'},
-    'verification/w17-speed-report.json': {'entries': ['tools/w17_measure.py'], 'how': 'table (W17: REPORTS, one per subcommand; B2 by regenerate)', 'path_template': 'verification/w17-{k}-report.json', 'profile_template': 'w17-{k}-1.0'},
     'verification/w17-unresolved-report.json': {'entries': ['tools/w17_measure.py'], 'how': 'table (W17: REPORTS, one per subcommand; B2 by regenerate)', 'path_template': 'verification/w17-{k}-report.json', 'profile_template': 'w17-{k}-1.0'},
     'verification/w17-worlds-report.json': {'entries': ['tools/w17_measure.py'], 'how': 'table (W17: REPORTS, one per subcommand; B2 by regenerate)', 'path_template': 'verification/w17-{k}-report.json', 'profile_template': 'w17-{k}-1.0'},
     'verification/w6-derived-report.json': {'entries': ['tools/w6_measure.py'], 'how': 'table (W6: REPORTS, one per subcommand; U1 and U2 in census)', 'path_template': 'verification/w6-{k}-report.json', 'profile_template': 'w6-{k}-1.0'},
@@ -246,14 +258,17 @@ _D61_TREE_STATE = (
     '`ruled_w6` is `ruled_w4` with `scope_w6`, which reads `git diff` and `git ls-files` only; the N4 branch reads a world\'s times '
     'only (re-made for W6: the line references above moved by 12 lines and are updated). W17\'s changes (`scope_w17_of`, '
     '`scope_w17`, `ruled_w17`, W17 plan 7.3, T39) touch no gate call either: `ruled_w17` is `ruled_w4` with `scope_w17`, which '
-    'reads `git diff` and `git ls-files` only (appended after `ruled_w6`: the line references above do not move). The edge is '
-    'still a tree-state observation.')
+    'reads `git diff` and `git ls-files` only (appended after `ruled_w6`: the line references above do not move). W18\'s changes '
+    '(`scope_w18_of`, `scope_w18`, `ruled_w18`, W18 plan 7.3) touch no gate call either: `ruled_w18` is `ruled_w4` with '
+    '`scope_w18`, which reads `git diff` and `git ls-files` only (appended after `ruled_w17`: the line references above do not '
+    'move). The edge is still a tree-state observation.')
 _W4_D61_GATE = (
     'W4\'s rule tool imports `d61_measure` for its helpers only (`merge_base`, `median`, `replay`, `spec_of`, `scope_w4_of`, the '
     'regeneration tables and the like); it calls none of the functions that run or load the gate (`ruled_c`, `rule_5_after`, '
     '`rule_5_before`, `rule_5_after_of`; see `_D61_TREE_STATE`), and runs no gate itself. No W4 report\'s figure depends on the '
     'gate\'s code (W4, after its ruled run; the coordinator). Re-made for W17 (T39): W17 adds `scope_w17_of`, `scope_w17` and '
-    '`ruled_w17` to `d61_measure`, none of which calls or loads the gate, and W4\'s tool is unchanged.')
+    '`ruled_w17` to `d61_measure`, none of which calls or loads the gate, and W4\'s tool is unchanged. Re-made for W18: W18 adds '
+    '`scope_w18_of`, `scope_w18` and `ruled_w18`, none of which calls or loads the gate, and W4\'s tool is unchanged.')
 EXEMPT = [
     {'producer': 'tools/e1_evaluate.py', 'from': 'tools/e0_measure.py', 'to': 'demos/mockups/e0_requests.cjs',
      'from_blob': 'da5570725cb3af066838bf54b58cd1fb4bce99a4', 'kind': 'run', 'reason': _E0_REQUESTS},
@@ -264,9 +279,9 @@ EXEMPT = [
     {'producer': 'tools/e0c_measure.py', 'from': 'tools/e0c_measure.py', 'to': 'tools/check_report_provenance.py',
      'from_blob': 'feff596f639c6b391c9ce717e051ad2a34e6fe59', 'kind': 'run', 'reason': _E0C_TREE_STATE},
     {'producer': 'tools/d61_measure.py', 'from': 'tools/d61_measure.py', 'to': 'tools/check_report_provenance.py',
-     'from_blob': '4e6fbcfa74eaaedf3f29151a9f77e683054ed885', 'kind': 'function', 'reason': _D61_TREE_STATE},
+     'from_blob': 'e411b162c59486634495b6211063fcd1a8dcf03a', 'kind': 'function', 'reason': _D61_TREE_STATE},
     {'producer': 'tools/w4_measure.py', 'from': 'tools/d61_measure.py', 'to': 'tools/check_report_provenance.py',
-     'from_blob': '4e6fbcfa74eaaedf3f29151a9f77e683054ed885', 'kind': 'function', 'reason': _W4_D61_GATE},
+     'from_blob': 'e411b162c59486634495b6211063fcd1a8dcf03a', 'kind': 'function', 'reason': _W4_D61_GATE},
 ]
 EXEMPT_EXACTLY = frozenset({
     ('tools/e1_evaluate.py', 'tools/e0_measure.py', 'demos/mockups/e0_requests.cjs'),
