@@ -63,15 +63,18 @@ const DEFECTS = {
   // Reconciliation 30 days wide: ranges that miss by up to 30 days still meet.
   tau30: ['const meets = (a, b) => a.e <= b.l && a.l >= b.e;', 'const meets = (a, b) => a.e <= b.l + 30 && a.l >= b.e - 30;'],
   // Reading the truth: a coded record joins the happening of its truth event first.
-  truth: ['const h = nearest(coded.filter(k => compatible(k.concept, c) && meets(k.head, range)), range);',
-          'const h = coded.find(k => r.truth_event_id && k.recs[0].truth_event_id === r.truth_event_id) || nearest(coded.filter(k => compatible(k.concept, c) && meets(k.head, range)), range);'],
+  // W18 (T5): re-pointed to rule 1's join as W18 writes it (joinOf); the defect is unchanged in meaning.
+  truth: ['const {h, refused} = joinOf(coded.filter(k => compatible(k.concept, c) && meets(k.head, range)), range);',
+          'const {h, refused} = (t => t ? {h: t, refused: []} : joinOf(coded.filter(k => compatible(k.concept, c) && meets(k.head, range)), range))(coded.find(k => r.truth_event_id && k.recs[0].truth_event_id === r.truth_event_id));'],
   // The review's mutants (D46 review, S1), each a departure from one clause of reconcile_v1:
   reach400: ['(k.lastDisp.attributes?.supply_days || 30) + 45 : Infinity', '(k.lastDisp.attributes?.supply_days || 30) + 400 : Infinity'],
   stop_ignored: ['} else if (open) { open.recs.push(r); open = null; }', '} else if (open) { open.recs.push(r); }'],
   diary_any: ["coded.filter(k => isA(k.concept, 'seizure') && meets(k.head, range))", 'coded.filter(k => meets(k.head, range))'],
   tie_last: ['Math.abs(mid(h.range) - mid(x)) < Math.abs(mid(best.range) - mid(x))', 'Math.abs(mid(h.range) - mid(x)) <= Math.abs(mid(best.range) - mid(x))'],
   no_precision: ['findings.sort((a, b) => PRECISION[a.occurred.precision] - PRECISION[b.occurred.precision] || ', 'findings.sort((a, b) => '],
-  mention_head: ['meets(k.range, y.range)), y.range);\n    if (h) { h.ms.push', 'meets(k.head || k.range, y.range)), y.range);\n    if (h) { h.ms.push'],
+  // W18 (T5): re-pointed to the live line that decides which items a mention meets (markSame): against an item's best time
+  // (its head-like core) instead of its whole range.
+  mention_head: ['meets(ranges.get(m), ranges.get(j))) pair(m, j);', 'meets(ranges.get(m), j.time?.best || ranges.get(j))) pair(m, j);'],
   gene_any: ['tests.filter(k => k.gene === g && meets(k.head, range))', 'tests.filter(k => k.gene === g)'],
   join_whole_range: ['coded.filter(k => compatible(k.concept, c) && meets(k.head, range))', 'coded.filter(k => compatible(k.concept, c) && meets(k.range, range))'],
 };

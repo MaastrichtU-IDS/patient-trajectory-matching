@@ -57,10 +57,12 @@ const SMOKE = process.env.D47_SMOKE === '1';
 const DEFECTS = {
   // Reading the truth, three ways: a coded record joins its truth event's happening first; a mention joins the happening
   // that holds a record of its truth event; a data-quality case attaches through its truth event too.
-  truth: ['const h = nearest(coded.filter(k => compatible(k.concept, c) && meets(k.head, range)), range);',
-          'const h = coded.find(k => r.truth_event_id && k.recs[0].truth_event_id === r.truth_event_id) || nearest(coded.filter(k => compatible(k.concept, c) && meets(k.head, range)), range);'],
-  mention_truth: ['    const h = nearest(targets.filter(k => compatible(k.concept, c) && meets(k.range, y.range)), y.range);',
-                  '    const h = targets.find(k => y.x.m.truth_event_id && k.recs.some(r => r.truth_event_id === y.x.m.truth_event_id)) || nearest(targets.filter(k => compatible(k.concept, c) && meets(k.range, y.range)), y.range);'],
+  // W18 (T5): re-pointed to rule 1's join as W18 writes it (joinOf); the defect is unchanged in meaning.
+  truth: ['const {h, refused} = joinOf(coded.filter(k => compatible(k.concept, c) && meets(k.head, range)), range);',
+          'const {h, refused} = (t => t ? {h: t, refused: []} : joinOf(coded.filter(k => compatible(k.concept, c) && meets(k.head, range)), range))(coded.find(k => r.truth_event_id && k.recs[0].truth_event_id === r.truth_event_id));'],
+  // W18 (T5): re-pointed to rule 5's line that is live under W18's defaults (a mention is its own item unless this joins it).
+  mention_truth: ["      const one = TIME_PLANT.name === 'merge_single' ? targets.filter(k => compatible(k.concept, c) && meets(k.range, y.range)) : [];",
+                  "      const one = (t => t ? [t] : TIME_PLANT.name === 'merge_single' ? targets.filter(k => compatible(k.concept, c) && meets(k.range, y.range)) : [])(targets.find(k => y.x.m.truth_event_id && k.recs.some(r => r.truth_event_id === y.x.m.truth_event_id)));"],
   case_truth: ['  const casesOf = recs => uniq(recs.flatMap(r => byRecord.get(r.record_id) || []));',
                '  const casesOf = recs => uniq([...recs.flatMap(r => byRecord.get(r.record_id) || []), ...p.quality.filter(q => q.truth_event_id && recs.some(r => r.truth_event_id === q.truth_event_id))]);'],
   // Departures from the rule, which the reference must catch (D46's ruled defects).

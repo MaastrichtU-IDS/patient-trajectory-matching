@@ -398,11 +398,16 @@ test('T-N18 under coded records only no mention is evidence', () => {
   const letter = note('E', 9, '2021-01-15', [{text: 'seizure', concept: 'seizure', time_expression: '01-01-2021'},
                                              {text: 'a seizure', concept: 'seizure', time_expression: '01-01-2021'}]);
   const p = page({data: cohortWith([patient('E', [coded, letter])])});
-  const off = rowOf(p, 'E', "i => i.concept === 'seizure'", 'off'), on = rowOf(p, 'E', "i => i.concept === 'seizure'", 'present');
+  // W18 (plan §2.4, T2): a mention never joins a record; each is its own item, marked possibly the same as the record.
+  const record = "i => i.concept === 'seizure' && i.recs.length", mention = "i => i.concept === 'seizure' && !i.recs.length";
+  const off = rowOf(p, 'E', record, 'off'), on = rowOf(p, 'E', record, 'present'), said = rowOf(p, 'E', mention, 'present');
   assert.equal(off.source, 'Hospital EHR');
-  assert.ok(off.notes.includes('2 letter mentions not read under this setting'));
-  assert.equal(on.source, 'Hospital EHR, clinic letter (mention)');
-  assert.ok(!on.notes.some(n => n.includes('not read')));
+  assert.equal(on.source, 'Hospital EHR');
+  assert.equal(said.source, 'clinic letter (mention)');
+  assert.ok(!on.notes.some(n => n.includes('not read')) && !said.notes.some(n => n.includes('not read')));
+  // under coded records only a mention's own item has no coded view, so it is no evidence at all
+  assert.equal(p.json(`(() => { const v = evidenceFor('E'); return v.items.filter(${mention}).map(i => codedOf(i) || null); })()`).filter(Boolean).length, 0);
+  assert.equal(p.json(`evidenceFor('E').items.filter(${mention}).length`), 2);
 });
 
 /* The page's own answers, with and without workspace.js (T-B2, T-N13, T-N14) */

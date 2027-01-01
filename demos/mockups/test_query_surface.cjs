@@ -106,8 +106,11 @@ const CELLS = {
   'Q4|': {on: def([scb, seizure()], [{from: 'B', to: 'A', rel: 'during', grace: 0, unit: 'day'}]), off: {d: def([scb, seizure()])}},
   'Q5|': {on: def([seizure(), {id: 'B', concept: 'dravet', occ: 'any'}], [after('A', 'B')], {scope: 'within', window: TWO_YEARS}),
           off: {d: def([seizure(), {id: 'B', concept: 'dravet', occ: 'any'}], [after('A', 'B')], {window: TWO_YEARS})}},
-  'Q6|': {on: def([seizure('first'), asm], [after('A', 'B', 7, 'day')]),
-          off: {d: def([seizure('first'), asm], [after('A', 'B', 7, 'day')]), drop: ['edge:']}},
+  // W18 (T2): under stated findings every page patient's first seizure is uncertain (a mention is its own item, possibly
+  // earlier than the first record), so no answer there rests on the 7-day gap; the witness is coded records only, where 40
+  // page patients have a certain first seizure.
+  'Q6|': {on: def([seizure('first'), asm], [after('A', 'B', 7, 'day')]), freeText: 'off',
+          off: {d: def([seizure('first'), asm], [after('A', 'B', 7, 'day')]), drop: ['edge:'], freeText: 'off'}},
   'Q8|': {on: def([seizure(), weight('above', 20)], [after('A', 'M')]), off: {d: def([seizure(), weight('above', 0)], [after('A', 'M')])}},
   'Q9|': {on: def([seizure(), weight('above', 20)], [after('A', 'M')]),
           off: {d: def([seizure(), weight('above', 20)], [after('A', 'M')]), drop: ['node:M']}},
@@ -115,8 +118,10 @@ const CELLS = {
   'Q11|': {on: def([seizure('count', {n: 3, within: {amount: 1, unit: 'month'}}), scb], [after('A', 'B')]),
            off: {d: def([seizure(), scb], [after('A', 'B')])}},
   'Q12|': {on: def([seizure('count', {n: 5, within: 'period'}), scb], [after('A', 'B')]), off: {d: def([seizure(), scb], [after('A', 'B')])}},
-  'Q13|': {on: def([seizure('count', {n: 4, within: 'period'}), scb], [after('A', 'B')]),
-           off: {d: def([seizure('count', {n: 4, within: 'period'}), scb], [after('A', 'B')]), drop: ['count:']}},
+  // W18 (T2's reasoning, proposed for Q13|): under stated findings no run of 4 seizures in the period is sure (a mention may be
+  // one of the recorded seizures), so the count relaxation changes no page patient; the witness is coded records only.
+  'Q13|': {on: def([seizure('count', {n: 4, within: 'period'}), scb], [after('A', 'B')]), freeText: 'off',
+           off: {d: def([seizure('count', {n: 4, within: 'period'}), scb], [after('A', 'B')]), drop: ['count:'], freeText: 'off'}},
   'Q14|': {on: def([asm, freq('rise', 2)], [after('B', 'M')]), off: {d: def([asm, freq('above', 0)], [after('B', 'M')])}},
   'Q15|': {on: def([asm, freq('rise', 3)], [after('B', 'M')]), off: {d: def([asm, freq('rise', 3)], [after('B', 'M')]), drop: ['node:M']}},
   'Q16|': {on: def([seizure('first'), {id: 'G', concept: 'gene:SCN1A'}], [after('A', 'G', 5, 'year')]), off: {d: def([seizure('first')])}},
