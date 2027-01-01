@@ -33,6 +33,11 @@ const conceptKind = c => ({phenotype: 'occurrence', diagnosis: 'occurrence', med
 // the candidates, `analyse`, the editor's label and the translator read. Only the translator writes the array the store takes.
 const stepKind = n => conceptKind(n.concept);
 const stepConcepts = n => [n.concept, ...(n.or || [])];
+/* W17: a step with `polarity: 'absent'` asks for a documented absence, "X documented absent": it binds only negative items
+   (core.js `negativeItems`, in `view.negatives`), a point each, of its concept or of an ancestor of it. A step without the
+   field is present (every definition saved before W17 reads so). A negative step takes any, first or last; it has no end,
+   no condition, no alternatives and no widening. */
+const isNegative = n => !!n && n.polarity === 'absent';
 const hasOr = n => Array.isArray(n.or) && n.or.length > 0;
 const KIND_GROUP_KINDS = {occurrence: ['phenotype', 'diagnosis'], medicine: ['medication', 'drug_class']};
 // What bounds the alternatives a step may list: the engine's 64, and on a hosted copy /api/limits' (8 a step, 16 a request). A
@@ -124,7 +129,8 @@ const ABSENCES_HOSTED = 2, ABSENCES_LOCAL = 8;
 const absenceLimit = () => state.limits || state.limitsFailed ? ABSENCES_HOSTED : ABSENCES_LOCAL;
 const eventPlaced = w => !!w && (w.start.kind === 'event' || w.end.kind === 'event');
 // An endpoint step with a condition entry in the store's sense (a value, a gene, a count, an Nth beyond the first).
-const conditionedEnd = n => ['measure', 'gene'].includes(stepKind(n)) || n.occ === 'count' || ((n.occ === 'nth' || n.occ === 'nth_last') && Math.max(1, +n.n || 1) > 1);
+// W17: a negative step (a gene's included) is a plain step, with no condition entry.
+const conditionedEnd = n => !isNegative(n) && (['measure', 'gene'].includes(stepKind(n)) || n.occ === 'count' || ((n.occ === 'nth' || n.occ === 'nth_last') && Math.max(1, +n.n || 1) > 1));
 const endName = (id, point) => isAnchor(id) ? `the ${ANCHORS[id].toLowerCase()}` : point === 'end' ? `${id} stops` : id;
 function absenceText(e) {
   const x = absenceConcepts(e).map(c => c ? label(c).toLowerCase() : 'unset').join(' or ');
@@ -165,6 +171,23 @@ function analyse(def) {
     if ((finite(l.min) && +l.min < 0) || (finite(l.max) && +l.max < 0)) errors.push(`Step ${n.id}: a duration cannot be negative.`);
     if (finite(l.min) && finite(l.max) && +l.max < +l.min) errors.push(`Step ${n.id}: the longest duration is smaller than the shortest.`);
   });
+  // W17: a documented absence is one statement at one time: no alternatives, no count or Nth beyond the first, no duration,
+  // no stop to time from; and no window set from an event (the store refuses index windows with a negative step). The store
+  // refuses each by the code named, and this page does not match such a definition.
+  for (const n of def.nodes.filter(isNegative)) {
+    if (stepKind(n) === 'measure') errors.push(`Step ${n.id}: a measurement carries a value condition, so it cannot be documented absent; only a finding, a diagnosis, a medicine or a gene (NEGATIVE_STEP_CONDITIONED).`);
+    if (hasOr(n)) errors.push(`Step ${n.id}: a documented absence names one event, not alternatives (NEGATIVE_STEP_ALTERNATIVES_UNSUPPORTED).`);
+    if (n.occ === 'count' || (['nth', 'nth_last'].includes(n.occ) && Math.max(1, +n.n || 1) > 1))
+      errors.push(`Step ${n.id}: a documented absence takes any, first or last statement, not a count or an Nth (NEGATIVE_STEP_CONDITIONED).`);
+    if (lastsOf(n)) errors.push(`Step ${n.id}: a documented absence is a statement at one time, so it has no duration (NEGATIVE_STEP_HAS_NO_END).`);
+  }
+  for (const e of def.edges) {
+    const neg = id => id in byId && isNegative(byId[id]);
+    if ((e.rel === 'during' && neg(e.from)) || ((e.rel === 'after' || isAbsent(e)) && ((edgePoint(e, 'from') === 'end' && neg(e.from)) || (edgePoint(e, 'to') === 'end' && neg(e.to)))))
+      errors.push(`A constraint reads the stop of a documented absence, which is a statement at one time and has none (NEGATIVE_STEP_HAS_NO_END).`);
+  }
+  if (def.nodes.some(isNegative) && eventPlaced(def.window))
+    errors.push('A documented absence cannot be asked for when the index window is set from an event: choose a window from birth, an age or a date (INDEX_WINDOW_NEGATIVE_UNSUPPORTED).');
   // The most alternatives this server takes (the engine's 64 a step; hosted, /api/limits' 8 a step and 16 a request).
   {
     const limit = alternativesLimit(), counted = def.nodes.filter(hasOr).filter(n => stepKind(n)).map(n => [n, new Set(stepConcepts(n).filter(Boolean)).size]);
@@ -225,6 +248,11 @@ function analyse(def) {
 
 function nodeText(n) {
   const kind = stepKind(n), name = n.concept ? stepConcepts(n).map(c => c ? label(c).toLowerCase() : 'unset').join(' or ') : 'unset';
+  if (isNegative(n) && kind) {
+    // W17 (plan, section 10): what someone wrote, never that X did not happen; a gene step never reads "SCN1A absent".
+    const which = n.occ && n.occ !== 'any' ? `${occurrenceText(n.occ, 1)} statement: ` : '';
+    return kind === 'gene' ? `${which}no relevant ${label(n.concept)} variant documented` : `${which}${name} documented absent`;
+  }
   if (kind === 'occurrence') {
     if (n.occ === 'count') return `${n.n || 2}× ${name} ${n.within === 'period' ? 'in the index period' : `within ${amountText(n.within.amount, n.within.unit)}`}`;
     return `${n.occ && n.occ !== 'any' ? occurrenceText(n.occ, n.n) + ' ' : ''}${name}`;
@@ -293,6 +321,7 @@ const point = (e, l, what, item) => ({e, l, fe: e, fl: l, what, item, point: tru
 const relaxedParam = n => relative(n.cond) ? Math.max(1.1, Math.round(n.param * 7.5) / 10) : +(n.param * (n.cond === 'above' ? 0.9 : 1.1)).toFixed(2);
 
 function candidates(view, n, relax, win) {
+  if (isNegative(n)) return negativeCandidates(view, n);
   const q = {freeText: state.freeText};
   // Under "Coded records only" each item as its coded records alone make it (D53, core.js's searchable).
   const items = searchable(view, q);
@@ -330,7 +359,7 @@ function candidates(view, n, relax, win) {
       });
   } else if (kind === 'gene') {
     out = items.filter(i => i.kind === 'genetic' && i.concept === n.concept).flatMap(i => {
-      const h = i.gene.history.find(x => x.classification !== 'no relevant variant');
+      const h = i.gene.history.find(x => !GENE_NEGATIVE.includes(x.classification));  // D-W17-4: NRV, benign and likely benign pass
       return h ? [point(h.recorded, h.recorded, `${i.gene.gene} ${h.classification}`, i)] : [];
     });
   } else if (kind === 'measure') {
@@ -408,7 +437,9 @@ function distances(vars, cons) {
   }
   for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) {
     if (d[i][k] === Infinity) continue;
-    for (let j = 0; j < n; j++) if (d[i][k] + d[k][j] < d[i][j]) d[i][j] = d[i][k] + d[k][j];
+    // W17: a tightening smaller than ABS_TOL is rounding, not a constraint: taking it lets the error of minute times held
+    // as fractions of a day grow round every cycle until a sound binding reads as impossible (crafted cohort, C022)
+    for (let j = 0; j < n; j++) if (d[i][k] + d[k][j] < d[i][j] - ABS_TOL) d[i][j] = d[i][k] + d[k][j];
   }
   return d;
 }
@@ -453,7 +484,7 @@ function feasibleWith(D, extras) {
   }
   for (let k = 0; k < nodes.length; k++) for (let i = 0; i < nodes.length; i++) {
     if (g[i][k] === Infinity) continue;
-    for (let j = 0; j < nodes.length; j++) if (g[i][k] + g[k][j] < g[i][j]) g[i][j] = g[i][k] + g[k][j];
+    for (let j = 0; j < nodes.length; j++) if (g[i][k] + g[k][j] < g[i][j] - ABS_TOL) g[i][j] = g[i][k] + g[k][j];
   }
   return g.every((row, k) => row[k] >= -ABS_TOL);
 }
@@ -605,9 +636,28 @@ function search(view, def, a, win, relax) {
   return {best, blind, truncated: calls > SEARCH_BUDGET};
 }
 
+// W17: a negative step's candidates: its negative items whose concept is its own or an ancestor's ("no seizures" documents
+// febrile seizures absent; the closure runs downward), each a point; under "Coded records only" no letter's. First and last
+// pick as for any step (D30's order over points).
+function negativeCandidates(view, n) {
+  const out = (view.negatives || []).filter(x => isA(n.concept, x.concept) && !(state.freeText === 'off' && x.kind === 'mention'))
+    .map(x => point(x.e, x.l, negativeWhat(x), x));
+  out.sort((a, b) => a.e - b.e);
+  if (n.occ === 'last' || n.occ === 'nth_last') out.sort((a, b) => a.l - b.l || a.e - b.e);
+  const which = n.occ === 'nth' ? 'first' : n.occ === 'nth_last' ? 'last' : (n.occ || 'any');
+  return pickOccurrence(out, which, 1);
+}
+// One negative item in words (plan, section 10): what was written, by whom and when; never "did not happen".
+function negativeWhat(x) {
+  if (x.kind === 'genetic_result')
+    return `no relevant ${label(x.concept)} variant documented (${x.method || 'genetic test'}: ${x.classification}; reported ${dateOf(x.report.recorded_at)})`;
+  return `${label(x.concept)} documented as absent on ${dateOf(x.note.occurred.earliest)} (${SOURCE_SHORT[x.source] || x.source}: '${x.mention.text}')`;
+}
+
 function relaxOptions(def) {
   const out = [];
   def.nodes.forEach(n => {
+    if (isNegative(n)) return;  // W17: a negative step is never widened (the store refuses NEGATIVE_STEP_WIDEN_UNSUPPORTED)
     const kind = stepKind(n), c = state.concepts[n.concept];
     if (kind === 'occurrence' && c.parents.length && !hasOr(n)) out.push({key: `node:${n.id}`, cost: 0.5, text: `${n.id} as any ${label(c.parents[0]).toLowerCase()}`});
     if (kind === 'occurrence' && n.occ === 'count' && (+n.n || 2) > 1) out.push({key: `count:${n.id}`, cost: 0.5, text: `${n.id} ${(+n.n || 2) - 1} times instead of ${n.n}`});
@@ -715,6 +765,7 @@ function engineRequest(def, pids, relax = true) {
       const id = `${concept}#${i}`, key = eventKey(c);
       lookup.set(`${pid}/${id}`, c);
       events.push({id, concepts: [concept], start: [toGrid(c.e), toGrid(c.l)], start_var: `${key}.s`,
+        ...(isNegative(n) ? {polarity: 'absent'} : {}),   // W17: a negative item is a point, matched only by a negative step
         ...(c.point ? {} : {end: [Math.max(toGrid(c.fe), toGrid(c.e)), Number.isFinite(c.fl) ? toGrid(c.fl) : null], end_var: `${key}.f`})});
     });
     for (const n of def.nodes) {
@@ -724,7 +775,7 @@ function engineRequest(def, pids, relax = true) {
     for (const {e, k} of absenceEdges(def)) add(absenceItem(e), new Set(), `absent:${k}`);
     return {patient_id: pid, window: {start: toGrid(win.start), end: toGrid(win.end)}, events};
   });
-  const query = {profile: 'trajectory-graph-1.0', scope: def.scope || 'any', steps: def.nodes.map(n => ({id: n.id, concept: n.id, ...(lastsOf(n) ? {duration: durationGrid(lastsOf(n))} : {})})),
+  const query = {profile: 'trajectory-graph-1.0', scope: def.scope || 'any', steps: def.nodes.map(n => ({id: n.id, concept: n.id, ...(isNegative(n) ? {polarity: 'absent'} : {}), ...(lastsOf(n) ? {duration: durationGrid(lastsOf(n))} : {})})),
                  relations, relaxations, budget: relax ? '1' : '0', search_budget: SEARCH_BUDGET};
   return {body: {query, patients}, lookup, windows, opts};
 }
@@ -905,6 +956,16 @@ const STORE_REFUSAL = {
   // The server's own checks, before the store sees the query.
   TIME_OUT_OF_RANGE: 'a time or gap lies beyond what the server accepts (about 1,900 years)',
   TIME_MUST_BE_WHOLE_MINUTES: 'the server takes times in whole minutes',
+  // W17: documented absences. The page's own checks refuse the first five first; the store and the server refuse them too.
+  NEGATIVE_STEP_CONDITIONED: 'a documented absence takes any, first or last statement, with no condition of its own',
+  NEGATIVE_STEP_HAS_NO_END: 'a documented absence is a statement at one time, so it has no stop and no duration',
+  NEGATIVE_STEP_ALTERNATIVES_UNSUPPORTED: 'a documented absence names one event, not alternatives',
+  NEGATIVE_STEP_WIDEN_UNSUPPORTED: 'a documented absence is never widened to a broader event',
+  INDEX_WINDOW_NEGATIVE_UNSUPPORTED: 'a documented absence cannot be asked for when the window is set from an event',
+  NEGATIVE_WITH_STEP_CONDITIONS_UNSUPPORTED: 'the store answers a documented absence only beside steps with no condition of their own (not a count, an Nth occurrence, a measurement or a gene)',
+  NEGATIVE_STEP_UNSUPPORTED: 'this store route holds no documented absences',
+  NEGATIVES_NOT_BUILT: 'the store\'s documented absences were not built',
+  NEGATIVES_SNAPSHOT_MISMATCH: 'the store\'s documented absences are not its snapshot\'s',
 };
 // D52 (review, S2): why a period placed by an event was sent as this page's point window, not as a hidden step.
 const STORE_POINT_REASON = {
@@ -972,6 +1033,14 @@ function absenceReasons(def, r) {
     out.push(`records of ${[...new Set((r.excluded_absences || []).map(id => absenceName(def, id)))].join(' and ') || 'the event'} were left out of this source and could lie in the period${r.reason === 'ABSENCE_EXCLUDED_RECORDS' ? ' (ABSENCE_EXCLUDED_RECORDS)' : ''}`);
   for (const id of r.absence_unobserved || []) out.push(`no source recording ${absenceName(def, id)} observed this period`);
   return out;
+}
+// W17 (plan, section 10): not comparable for want of a source that documents absences of a negative step's event.
+function negativeReason(def, r) {
+  const byId = nodeById(def), named = storeSteps(r).filter(id => isNegative(byId[id]));
+  if (!named.length || !COVERAGE_REASONS.includes(r.reason)) return null;
+  const what = [...new Set(named.map(id => label(byId[id].concept).toLowerCase()))].join(' or ');
+  return r.reason === 'NO_SOURCE_RECORDS_CONCEPT' ? `No source in this dataset documents absence of ${what} (${r.reason})`
+    : `No source documenting absence of ${what} covers this period (${r.reason})`;
 }
 const storeSteps = r => Object.entries(r).filter(([k, v]) => k.endsWith('_steps') && Array.isArray(v)).flatMap(([, v]) => v);
 const reasonText = (dict, code, steps) => `${(dict[code] || '').replace('{steps}', steps.length ? `step ${steps.join(', ')}` : 'a step') || code} (${code})`;
@@ -1147,7 +1216,8 @@ function partialTable(r, def) {
   const mark = {found: '● found', absent: '○ missing', not_comparable: '○ not comparable', undecided: '○ undecided', not_asked: '○ not asked'};
   const stepRows = def.nodes.map(n => {
     const own = anchor.includes(n.id), st = p.steps[n.id];
-    const how = own ? `◆ ${PERIOD_OWN_EVENT}` : mark[st] || st;
+    // W17 (F13): a negative step's "absent" in the partial answer is "not found", unrelated to its polarity
+    const how = own ? `◆ ${PERIOD_OWN_EVENT}` : isNegative(n) && st === 'absent' ? `○ not found: no documented absence of ${label(n.concept).toLowerCase()} fits` : mark[st] || st;
     const why = !own && st === 'not_comparable' && p.not_comparable[n.id] ? ` · ${esc(notComparableText(p.not_comparable[n.id]))}` : '';
     return `<tr><td><span class="tj-id">${esc(n.id)}</span> ${esc(nodeText(n))}</td><td>${esc(how)}${why}</td></tr>`;
   });
@@ -1184,7 +1254,7 @@ function fromStore(answer, def) {
     const m = r.relaxed_match, u = r.unverified_match, keys = r.relaxations || (m && m.relaxations) || [];
     const reasons = [];
     const am = r.absence_match;
-    if (r.reason && r.reason !== 'ABSENCE_EXCLUDED_RECORDS') reasons.push(reasonText(reasonDict, r.reason, storeSteps(r)));
+    if (r.reason && r.reason !== 'ABSENCE_EXCLUDED_RECORDS') reasons.push(negativeReason(def, r) || reasonText(reasonDict, r.reason, storeSteps(r)));
     if (u) reasons.push(`an unrelaxed ${u.certainty} match was found but is not verified`);
     if (m) reasons.push(`relaxing ${keys.flatMap(textOf).join('; ')} gives ${m.certainty === 'exact' ? 'an exact' : 'a possible'} match at cost ${+m.cost}, but the unrelaxed query is undecided`);
     if (am) reasons.push(`without the records this source left out, a ${am.certainty} match was found, withdrawn because they could lie in an absence's period`);
@@ -1265,6 +1335,14 @@ function storeBest(view, binding, witness, status) {
       bind.set(step, {e: NaN, l: NaN, what: 'the Nth occurrence: a point the store derives from the coded records', store: d, at, measure: true, derived: true});
       continue;
     }
+    if (d.polarity === 'absent') {  // W17: a documented absence, described from the store's sidecar; this page's own item by id
+      const e = d.start[0] / GRID, l = d.start[1] / GRID, item = (view.negatives || []).find(x => x.id === d.id) || null;
+      const what = item ? negativeWhat(item) : d.kind === 'genetic_result'
+        ? `no relevant ${label(d.concept)} variant documented (${d.classification || 'a negative report'}) · ${d.record_id}`
+        : `${label(d.concept)} documented as absent (${SOURCE_SHORT[d.source] || d.source}: '${d.display || ''}'${d.as_written ? `, letter dated ${d.as_written}` : ''}) · ${d.record_id}`;
+      bind.set(step, {e, l, fe: e, fl: l, point: true, what, item, store: d, at, measure: true, negative: true});
+      continue;
+    }
     const e = d.start[0] / GRID, l = d.start[1] / GRID;
     const source = SOURCE_SHORT[d.source] || d.source;
     const value = d.value !== undefined ? ` = ${d.value}${d.unit && d.unit !== '/month' ? ' ' + d.unit : d.unit ? ' per month' : ''}` : '';
@@ -1288,7 +1366,12 @@ function declaredCauses(r, page) {
   const out = new Map(), def = state.def, reason = r.store?.reason;
   const add = (cause, text) => { if (!out.has(cause)) out.set(cause, text || cause); };
   if (['NO_SOURCE_COVERAGE', 'NO_SOURCE_RECORDS_CONCEPT'].includes(reason)) add('coverage', 'coverage (the store\'s comparability rule)');
-  if (reason === 'ADMISSION_EXCLUDED_RECORDS') add('measurement records', 'measurement records (unitless values are excluded records in the store)');
+  // W17: a negative gene step's excluded records are the gene's unclassified reports; a measurement's, its unitless values.
+  const negativeGene = def.nodes.filter(n => isNegative(n) && stepKind(n) === 'gene').map(n => n.id);
+  const excludedNegative = negativeGene.some(id => (r.store?.excluded_steps || []).includes(id));
+  if (excludedNegative) add('excluded records', 'excluded records (a report of the gene with no classification: the store cannot tell whether it came before the first finding)');
+  if (reason === 'ADMISSION_EXCLUDED_RECORDS' && !(excludedNegative && !def.nodes.some(n => stepKind(n) === 'measure')))
+    add('measurement records', 'measurement records (unitless values are excluded records in the store)');
   if (reason === 'OCCURRENCE_ORDER_UNCERTAIN') add('order uncertain', 'order uncertain (the store decides first and last over every time the records allow)');
   if (r.indexed || (r.store && r.status === 'excluded' && hasEventBound(def.window) && state.storeMeta?.index))
     add('index anchor', 'index anchor (the store places the period from its own records of the event, over every time they allow; this page places it at one time)');
@@ -1302,6 +1385,7 @@ function declaredCauses(r, page) {
     if (kinds.includes('medicine')) { add('medication records'); add('absence dispensings', 'absence dispensings (the store reads each dispensing as a record of the event; this page folds them into courses)'); }
   }
   for (const n of def.nodes) {
+    if (isNegative(n)) continue;  // W17: the store's rule for negative records is the page's (core.js negativeItems)
     const kind = stepKind(n);
     const mentions = state.freeText !== 'off';  // with coded records only, the page reads no letter mention
     if (kind === 'occurrence') { if (mentions) add('letter mentions'); add('record reconciliation'); }
@@ -1436,7 +1520,7 @@ function occurrenceSelect(n, i, extra, noun = 'occurrence') {
 // "or" is offered for findings, diagnoses and medicines, up to what the engine (64) or a hosted copy (/api/limits) allows.
 function alternativesEditor(def, n, i) {
   const group = KIND_GROUP_KINDS[stepKind(n)];
-  if (!group) return '';
+  if (!group || (isNegative(n) && !hasOr(n))) return '';  // W17: a documented absence names one event
   const limit = alternativesLimit();
   const used = def.nodes.reduce((sum, x) => sum + (hasOr(x) ? stepConcepts(x).length : 0), 0);
   const rows = (n.or || []).map((c, k) => `<div class="tj-or"><span class="hint">or</span> ${combo({value: c || null, kinds: group, action: 'node-or', data: {i, k}, placeholder: 'Search an alternative'})}${c ? comboCodes(c, 2) : ''}
@@ -1445,7 +1529,28 @@ function alternativesEditor(def, n, i) {
   return `${rows}<div class="actions"><button class="btn small" data-action="add-or" data-i="${i}" ${room && n.concept ? '' : 'disabled'}${room ? '' : ' title="The most alternatives this server allows"'}>or…</button></div>`;
 }
 
+// W17: "recorded" (the default) or "documented absent", for a finding, a diagnosis, a medicine or a gene (plan, section 10).
+const NEGATIVE_HELP = 'A documented absence is what a clinician or laboratory wrote on that date. It does not mean the event never happened, and a patient without such a statement is not counted as free of it.';
+function polaritySelect(n, i) {
+  const kind = stepKind(n);
+  if (!['occurrence', 'medicine', 'gene'].includes(kind)) return '';
+  const absent = kind === 'gene' ? 'no relevant variant documented' : 'documented absent';
+  return `<select data-action="node-field" data-i="${i}" data-f="polarity" aria-label="Recorded or documented absent"><option value="present" ${isNegative(n) ? '' : 'selected'}>${kind === 'gene' ? 'variant reported' : 'recorded'}</option><option value="absent" ${isNegative(n) ? 'selected' : ''}>${absent}</option></select> `;
+}
+function negativeEditor(n, i) {
+  const which = n.occ === 'first' || n.occ === 'last' ? n.occ : 'any';
+  const opts = [['any', 'any statement'], ['first', 'first statement'], ['last', 'last recorded statement']];
+  return polaritySelect(n, i) + `<select data-action="node-field" data-i="${i}" data-f="occ" aria-label="Which statement">${opts.map(([k, t]) => `<option value="${k}" ${which === k ? 'selected' : ''}>${t}</option>`).join('')}</select>`
+    + `<div class="hint">${stepKind(n) === 'gene' ? 'A genetic result that states no relevant variant (or a benign or likely benign one) before any finding. ' : 'A letter that states the event is absent. '}${esc(NEGATIVE_HELP)}</div>`;
+}
+
 function conditionEditor(n, i) {
+  const kind = stepKind(n);
+  if (isNegative(n)) return negativeEditor(n, i);
+  if (['occurrence', 'medicine', 'gene'].includes(kind)) return polaritySelect(n, i) + positiveEditor(n, i);
+  return positiveEditor(n, i);
+}
+function positiveEditor(n, i) {
   const kind = stepKind(n);
   const field = (f, value, attrs = '') => `<input type="number" step="any" value="${esc(value)}" data-action="node-field" data-i="${i}" data-f="${f}" ${attrs}>`;
   if (kind === 'occurrence') {
@@ -1581,7 +1686,7 @@ function renderMatches() {
   }
   $('#summary').innerHTML = `${matcher}${backendBanner()}${notice}<p class="hint">Every patient is searched; there is no reference patient here. Each step is bound to one of the patient's events, and the constraints are checked jointly over the recorded time ranges.</p>
     <div class="tj-filters" role="group" aria-label="Show results">${ORDER.map(st => `<button class="tj-filter${HIDDEN_BY_DEFAULT.includes(st) ? ' tj-filter-none' : ''}" aria-pressed="${state.filter.has(st)}" data-action="filter" data-s="${st}">${statusLabel(st)[0]} ${statusLabel(st)[1]} · ${c[st] || 0}${st === 'part' ? stoppedText(stoppedCount(state.results)) : ''}</button>`).join('')}</div>
-    ${partialNotice()}
+    ${partialNotice()}${state.def.nodes.some(isNegative) ? `<p class="hint">${esc(NEGATIVE_HELP)}</p>` : ''}
     <p class="hint">Select several result types to see them together. <em>No recorded match</em> and <em>No index period</em> are hidden until selected; <em>No recorded match</em> is shown only on its own. ${state.matcher === 'store' && state.storeMeta ? '<em>Unresolved</em> patients are undecided in the store, for the reason given (a stopped search, record times that leave a count or condition uncertain, or excluded records), and may still match.' : '<em>Unresolved</em> patients were not fully searched and may still match.'}</p>`;
   const rows = state.results.filter(r => state.filter.has(groupOf(r)));
   $('#list').innerHTML = rows.map(r => {
@@ -1621,7 +1726,8 @@ function renderDetail() {
   const highlight = new Map(), markers = [];
   const shown = r.best || partialBest(r);  // D61: the largest part's binding, drawn as a match's is
   if (shown) for (const [id, c] of shown.bind) {
-    if (c.measure) { const e = c.at ?? c.e, l = c.at ?? c.l; if (Number.isFinite(e)) markers.push({e, l, tag: id}); } else highlight.set(c.item.id, id);
+    // W17: a documented absence is no event on the timeline: it is marked at its statement's time, as a measurement is
+    if (c.measure || c.item?.negative) { const e = c.at ?? c.e, l = c.at ?? c.l; if (Number.isFinite(e)) markers.push({e, l, tag: id}); } else highlight.set(c.item.id, id);
   }
   const width = $('#detail-body').clientWidth || drawer.clientWidth - 36;
   const hullShown = r.indexed && r.hullOnly && r.win && !r.win.reason;
@@ -1762,6 +1868,14 @@ function handle(action, el) {
       if (f === 'within-kind') n.within = el.value === 'period' ? 'period' : {amount: 1, unit: 'month'};
       else if (f === 'within-amount') n.within.amount = Math.max(0, +el.value || 0);
       else if (f === 'within-unit') n.within.unit = el.value;
+      else if (f === 'polarity') {
+        // W17: a documented absence keeps any, first or last, and drops what it cannot have (alternatives, a count, a duration).
+        if (el.value === 'absent') {
+          n.polarity = 'absent';
+          delete n.or; delete n.lasts; delete n.within;
+          if (!['any', 'first', 'last'].includes(n.occ || 'any')) n.occ = n.occ === 'nth_last' ? 'last' : 'first';
+        } else delete n.polarity;
+      }
       else if (f === 'occ') { n.occ = el.value; n.n = n.n || 2; if (n.occ === 'count' && !n.within) n.within = {amount: 1, unit: 'month'}; }
       else if (f === 'n') n.n = Math.max(1, Math.round(+el.value || 1));
       else if (f === 'lasts-min' || f === 'lasts-max') {

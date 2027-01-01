@@ -1,7 +1,7 @@
 # Public engine API
 
 What other code may call, in place of reaching into the engine's internals. It is one module, `patterns/api.py`, version
-**1.3.0** (roadmap W3; 1.1.0 adds step alternatives, W4; 1.2.0 adds end points and durations, W5; 1.3.0 adds absences, W6). Changes are recorded in [api-changelog.md](api-changelog.md).
+**1.4.0** (roadmap W3; 1.1.0 adds step alternatives, W4; 1.2.0 adds end points and durations, W5; 1.3.0 adds absences, W6; 1.4.0 adds documented absences, W17). Changes are recorded in [api-changelog.md](api-changelog.md).
 
 ```python
 from patterns import api
@@ -27,7 +27,7 @@ then made together with `API_VERSION` and the changelog.
 
 | Name | Signature | Calls, at call time |
 |---|---|---|
-| `API_VERSION` | `'1.3.0'` | none. Semver; equal to the `x-api-version` of `schemas/served-request.schema.json` |
+| `API_VERSION` | `'1.4.0'` | none. Semver; equal to the `x-api-version` of `schemas/served-request.schema.json` |
 | `engine_profile()` | | `trajectory_graph.PROFILE_ID` |
 | `conditions_profiles()` | | `store_conditions.profiles()` |
 | `match_events(query, patients)` | | `trajectory_graph.run`. The engine's form: each patient is `{patient_id, window, events}` |
@@ -152,6 +152,46 @@ byte for byte.
   both its ends are kept.
 - **Hosted caps.** At most 2 absences (`TOO_MANY_ABSENCES`); an absence's alternatives count toward the caps of
   `TOO_MANY_ALTERNATIVES`, and an absence counts as a relation toward `TOO_MANY_RELATIONS`.
+
+## Documented absences (1.4.0)
+
+A step may ask for an explicitly recorded negative finding (roadmap W17): "developmental regression documented absent",
+"no relevant SCN1A variant documented". It matches a statement, written at a known time, that *X* is absent. A request
+without a negative step is unchanged, byte for byte.
+
+- **The step.** `{"id": "N", "concept": "dev_regression", "polarity": "absent"}`, with `occurrence` as for any step.
+  `polarity` is `"present"` by default. A negative step binds only negative records of its concept or of a broader one
+  (the closure runs downward), and a positive step never binds a negative record.
+- **What is a negative record, on the store.** Two kinds, and nothing else:
+  - a letter's mention with assertion `absent` and experiencer `patient`, of a concept that is not a gene, in a note that
+    is performed and not superseded, at the letter's own date. A possible, hypothetical or family mention is not one;
+  - for a coded genetic result, each report classified no relevant variant, benign or likely benign before the record's
+    first finding or unclassified report, at that report's `recorded_at`.
+  Under coded only (`exclude_kinds`), negatives of a left-out kind are left out.
+- **The meaning.** A documented absence is what a clinician or laboratory wrote on that date. It does not mean *X* never
+  happened, and a patient without such a statement is not counted as free of *X*. `none` means no documented absence of
+  *X* fits. Against W6: "no *X* recorded between A and B" says no record of *X* is found in that period; "*X* documented
+  absent" says someone wrote that *X* was absent.
+- **Conflicts.** A negative record and a positive record of one concept both stand, and nothing is reconciled. "*X*
+  documented absent on t_N; *X* recorded by t_P" states two records, with the result's own certainty, and makes no claim
+  about when *X* began.
+- **Coverage.** A `none` for a negative step stands only where a source that documents absences of *X* (one holding a
+  negative record of *X* or of a broader concept) covers the window; otherwise the result is `not_comparable`
+  (`NO_SOURCE_COVERAGE`, or `NO_SOURCE_RECORDS_CONCEPT` when no source documents absences of *X*). An unclassified
+  genetic record of the gene is an excluded record of a negative gene step, as it is of a positive one.
+- **Refusals.** `NEGATIVE_STEP_HAS_NO_END` (its end read by a point, a duration or `during`),
+  `NEGATIVE_STEP_ALTERNATIVES_UNSUPPORTED`, `NEGATIVE_STEP_WIDEN_UNSUPPORTED`, `NEGATIVE_STEP_CONDITIONED` (a condition
+  entry on it), `NEGATIVE_WITH_STEP_CONDITIONS_UNSUPPORTED` (a step condition entry elsewhere in the request),
+  `INDEX_WINDOW_NEGATIVE_UNSUPPORTED` (an index window), `NEGATIVE_STEP_UNSUPPORTED` (a store route that does not load
+  negatives), `NEGATIVES_NOT_BUILT`, `NEGATIVES_SNAPSHOT_MISMATCH` and `NEGATIVES_NOT_THE_SERVED_COHORT` (the store's
+  sidecar is missing or not the snapshot's), and `RESERVED_CONCEPT_PREFIX` for `documented-absent:` in a request with a
+  negative step.
+- **Records given to `match_events`.** An event may carry `polarity`: `"present"` (the default, stripped) or
+  `"absent"`, a negative record, which must be a point (`INVALID_EVENT_POLARITY` otherwise, and for any other value).
+- **Refusal order.** The request's own checks come before `NEGATIVE_STEP_UNSUPPORTED`.
+- **Partial matches.** A part keeps a negative step's polarity. In `partial.steps`, `"absent"` means *not found*: no part
+  bound that step. It is unrelated to a step's polarity.
+- **Hosted caps.** A negative step counts toward the 6 steps; there is no cap of its own.
 
 ## The store's clock
 

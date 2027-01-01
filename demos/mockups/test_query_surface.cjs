@@ -130,6 +130,8 @@ const CELLS = {
   // W6: no anti-seizure medicine recorded between the first seizure and status epilepticus, against the same two steps without it.
   'Q25|': {on: def([seizure('first'), {id: 'B', concept: 'status_epilepticus', occ: 'any'}], [after('A', 'B'), {from: 'A', to: 'B', rel: 'absent', concept: 'antiseizure'}]),
            off: {d: def([seizure('first'), {id: 'B', concept: 'status_epilepticus', occ: 'any'}], [after('A', 'B')])}},
+  // W17: no developmental regression documented absent before a seizure, against the seizure alone.
+  'Q26|': {on: def([{id: 'N', concept: 'dev_regression', polarity: 'absent', occ: 'any'}, seizureB], [after('N', 'B')]), off: {d: def([seizureB])}},
   'Q17|': {on: def([{id: 'A', concept: 'dravet', occ: 'first'}, {id: 'B', concept: 'seizure', occ: 'any'}], [after('A', 'B')]), freeText: 'off',
            off: {d: def([{id: 'A', concept: 'dravet', occ: 'first'}, {id: 'B', concept: 'seizure', occ: 'any'}], [after('A', 'B')])}},
 };
@@ -153,7 +155,8 @@ test('the BR triples are the cells, the editor checks, NC and the ones not run',
   assert.deepEqual(by('A'), Object.keys(CELLS).sort());
   assert.deepEqual(by('—'), Object.keys(NOT_RUN).sort());
   assert.deepEqual(by('NO'), ['Q22|count-or-nth', 'Q22|gene-or-measure', 'Q23|count-step', 'Q23|non-medicine', 'Q24|count-step', 'Q24|non-medicine',
-                                'Q25|anchor-endpoint-under-index', 'Q25|conditioned-endpoint', 'Q4|from-non-medicine', 'Q8|eq-gt-lt']);
+                                'Q25|anchor-endpoint-under-index', 'Q25|conditioned-endpoint', 'Q26|alternatives', 'Q26|condition-on-step',
+                                'Q26|end-read', 'Q26|event-window', 'Q4|from-non-medicine', 'Q8|eq-gt-lt']);
   assert.deepEqual(by('NC'), ['Q21|']);
   assert.deepEqual(Object.keys(column).filter(k => !['A', '—', 'NO', 'NC'].includes(column[k])), [], 'a BR verdict this test does not run');
   for (const [k, reason] of [...Object.entries(NOT_RUN), ...Object.entries(NO_EFFECT_ON_COHORT)]) {
@@ -213,6 +216,21 @@ const absentEdge = (from, to, extra = {}) => ({from, to, rel: 'absent', concept:
 const sa = {id: 'A', concept: 'seizure', occ: 'first'}, sb = {id: 'B', concept: 'status_epilepticus', occ: 'any'};
 const absenceErrors = (nodes, edges, over = {}) => { page.context.__def = def(nodes, edges, over); return page.run('analyse(__def).errors'); };
 const EVENT_WINDOW = {start: {kind: 'event', event: 'seizure', which: 'first', n: 1, offset: 0, unit: 'month'}, end: {kind: 'span', amount: 24, unit: 'month'}};
+
+// W17: a step's documented absence (the page commit): the codes the doc's NO:CODE cells name, from `analyse`.
+const negN = (concept, more = {}) => ({id: 'N', concept, polarity: 'absent', occ: 'any', ...more});
+test('Q26|condition-on-step, Q26|end-read, Q26|alternatives, Q26|event-window NO: the editor refuses them by the store\'s codes', () => {
+  const has = (code, nodes, edges = [], over = {}) => assert.ok(absenceErrors(nodes, edges, over).some(e => e.includes(code)), code);
+  const cbzN = negN('carbamazepine');
+  has(NO_CODES['Q26|condition-on-step'], [negN('seizure', {occ: 'nth', n: 2}), scb], [after('N', 'B')]);
+  has(NO_CODES['Q26|condition-on-step'], [negN('seizure', {occ: 'count', n: 3, within: {amount: 1, unit: 'month'}}), scb], [after('N', 'B')]);
+  has(NO_CODES['Q26|end-read'], [cbzN, seizureB], [{...after('N', 'B', 3), fromPoint: 'end'}]);
+  has(NO_CODES['Q26|end-read'], [cbzN, seizureB], [{from: 'N', to: 'B', rel: 'during', grace: 0, unit: 'day'}]);
+  has(NO_CODES['Q26|alternatives'], [negN('dravet', {or: ['febrile_seizure']}), scb], [after('N', 'B')]);
+  has(NO_CODES['Q26|event-window'], [negN('dev_regression')], [], {window: EVENT_WINDOW});
+  // answered where none applies: first and last, the window by ages
+  for (const occ of ['any', 'first', 'last']) assert.deepEqual(absenceErrors([negN('dev_regression', {occ}), seizureB], [after('N', 'B')]), []);
+});
 
 test('Q25|anchor-endpoint-under-index NO: an absence cannot start or end at the window\'s edge when the window is set from an event', () => {
   assert.equal(NO_CODES['Q25|anchor-endpoint-under-index'], 'INDEX_WINDOW_ABSENCE_UNSUPPORTED');

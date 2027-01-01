@@ -109,7 +109,8 @@ const SAME_DAY = 1439;
 const storeAbsences = def => def.edges.flatMap((e, k) => e.rel === 'absent' ? [{e, k}] : []);
 const storeAbsenceConcept = e => { const alts = [...new Set([e.concept, ...(e.or || [])].filter(Boolean))].sort(); return alts.length >= 2 ? alts : e.concept; };
 // A step with a condition entry in the store's sense: it may not be an end of an absence (ABSENCE_ON_CONDITIONED_STEP).
-const storeConditioned = n => ['measure', 'gene'].includes(stepKind(n)) || n.occ === 'count' || derivedOcc(n);
+// W17: a negative step (a gene's included) is a plain step, with no condition entry.
+const storeConditioned = n => n.polarity !== 'absent' && (['measure', 'gene'].includes(stepKind(n)) || n.occ === 'count' || derivedOcc(n));
 // Hosted, at most 2 absences (TOO_MANY_ABSENCES); the page knows it is hosted as it knows the alternatives caps.
 const storeAbsenceCap = () => state.limits || state.limitsFailed ? 2 : Infinity;
 const derivedOcc = n => (n.occ === 'nth' || n.occ === 'nth_last') && Math.max(1, +n.n || 1) > 1;
@@ -123,8 +124,34 @@ const relativeFloor = cond => cond === 'rise' ? '1' : '0.000000001';
 const relativeCondition = (n, factor) => ({kind: n.cond, factor: storeDecimal(factor), unit: STORE_UNIT[n.concept],
   floor: relativeFloor(n.cond), baseline: {previous: RELATIVE_PREVIOUS, within: toGrid(RELATIVE_WITHIN_DAYS)}});
 
+/* W17: documented absences (`polarity: 'absent'`; the store's patterns/store_negatives.py). The translator's own copy of the
+   page's checks, in this order, before any other: per negative step, alternatives, then a count, an Nth beyond the first or
+   a measurement (its value condition), then an end read (a duration, a stop, "while taking" from it); then a window set
+   from an event; then any condition entry elsewhere in the request (a gene, a measurement, a count or an Nth beyond the
+   first: the store answers a negative request only in the plain profile or "coded only" without step entries); then, with
+   gene steps turned off, a negative gene step.
+   A negative gene step is otherwise a plain step, with no gene condition: the gene checks below pass it by. */
+const storeNegative = n => n.polarity === 'absent';
+function negativeRefusals(def, options) {
+  const negative = def.nodes.filter(storeNegative);
+  if (!negative.length) return;
+  const ended = storeEndRead(def);
+  for (const n of negative) {
+    if (storeHasOr(n)) throw new StoreRefusal('NEGATIVE_STEP_ALTERNATIVES_UNSUPPORTED', n.id);
+    if (n.occ === 'count' || derivedOcc(n) || stepKind(n) === 'measure') throw new StoreRefusal('NEGATIVE_STEP_CONDITIONED', n.id);
+    if (ended.has(n.id) || def.edges.some(e => e.rel === 'during' && e.from === n.id)) throw new StoreRefusal('NEGATIVE_STEP_HAS_NO_END', n.id);
+  }
+  if (hasEventBound(def.window)) throw new StoreRefusal('INDEX_WINDOW_NEGATIVE_UNSUPPORTED');
+  const conditioned = def.nodes.find(n => !storeNegative(n) && storeConditioned(n));
+  if (conditioned) throw new StoreRefusal('NEGATIVE_WITH_STEP_CONDITIONS_UNSUPPORTED', conditioned.id);
+  const genes = options.genes === undefined ? STORE_GENES : options.genes;
+  const gene = negative.find(n => stepKind(n) === 'gene');
+  if (gene && !genes) throw new StoreRefusal('GENE_CLASSIFICATION_UNSUPPORTED', gene.id);
+}
+
 function storeRefusals(def, freeText, options = {}) {
   if (freeText === 'possible') throw new StoreRefusal('FREE_TEXT_HEDGED_UNSUPPORTED');
+  negativeRefusals(def, options);
   const rises = options.rises === undefined ? STORE_RISES : options.rises;
   const genes = options.genes === undefined ? STORE_GENES : options.genes;
   const ended = storeEndRead(def);
@@ -141,6 +168,7 @@ function storeRefusals(def, freeText, options = {}) {
     if (end && storeConditioned(end)) throw new StoreRefusal('ABSENCE_ON_CONDITIONED_STEP', id);
   }
   for (const n of def.nodes) {
+    if (storeNegative(n)) continue;  // W17: refused above, or a plain step
     const kind = stepKind(n);
     // W4: an "or" step is a plain list of concepts. The page's `analyse` refuses these shapes first; the store refuses them too.
     if (storeHasOr(n) && (kind === 'gene' || kind === 'measure' || n.occ === 'count' || derivedOcc(n)))
@@ -191,7 +219,8 @@ function baseRequest(def, freeText, pids, options) {
     // A list only when at least two distinct alternatives remain; otherwise the step's own concept, as a string.
     const alts = [...new Set(storeStepConcepts(n).filter(Boolean))].sort();
     const duration = storeDuration(n);
-    return {id: n.id, concept: alts.length >= 2 ? alts : n.concept, occurrence, ...(duration ? {duration} : {})};
+    // W17: `polarity` only on a negative step, never "present" (the store's default)
+    return {id: n.id, concept: alts.length >= 2 ? alts : n.concept, ...(storeNegative(n) ? {polarity: 'absent'} : {}), occurrence, ...(duration ? {duration} : {})};
   });
   // W5: "meets (same day)": a stop to a start with gaps 0 to 0 is the same calendar day on the page's day grid.
   for (const r of q.relations) if (r.kind === 'after' && r.from_point === 'end' && r.to_point === undefined && r.min === 0 && r.max === 0) r.max = SAME_DAY;
@@ -208,8 +237,8 @@ function baseRequest(def, freeText, pids, options) {
       steps11[n.id] = {count: {at_least: Math.max(1, +n.n || 2), within}};
     } else if (derivedOcc(n)) {
       steps11[n.id] = {occurrence: {[n.occ]: Math.max(1, +n.n || 1)}};
-    } else if (stepKind(n) === 'gene') {
-      steps11[n.id] = {gene: {...GENE_CONDITION}};  // D38
+    } else if (stepKind(n) === 'gene' && !storeNegative(n)) {
+      steps11[n.id] = {gene: {...GENE_CONDITION}};  // D38 (W17: a negative gene step has no gene condition)
     }
   }
   const parent = n => stepKind(n) === 'medicine' ? classesOf(n.concept).find(k => k !== 'antiseizure') : state.concepts[n.concept].parents[0];

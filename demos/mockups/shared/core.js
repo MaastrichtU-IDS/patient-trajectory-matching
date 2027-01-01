@@ -173,9 +173,57 @@ function evidenceFor(pid) {
                             ...letters.flatMap(l => l.cases), ...unplaced.flatMap(u => u.cases)].map(q => q.case_id));
   Object.values(series).forEach(s => s.sort((a, b) => a.day - b.day));
   const view = {p, items, series, letters, unplaced, lastContact, snapshot: day(p.follow_up.snapshot), rule: 'reconcile_v2',
-                unattached: p.quality.filter(q => !attached.has(q.case_id)), byId: new Map(items.map(i => [i.id, i]))};
+                unattached: p.quality.filter(q => !attached.has(q.case_id)), byId: new Map(items.map(i => [i.id, i])),
+                negatives: negativeItems(p, day)};
   state.evidence.set(pid, view);
   return view;
+}
+
+/* W17: documented absences, "X documented absent". A negative item is a statement, written at a known time, that a concept
+   was absent (rule documented_v1, the store's patterns/store_negatives.py, written again here):
+   - (L) a letter's mention asserted `absent` of the patient, of a concept that is not a gene, in a note that is performed
+     and that no record supersedes, a point within the letter's own date range (never D30's range back from the letter);
+   - (G) for a genetic result that no record supersedes, its reports (its own and those of every record it supersedes,
+     followed through `supersedes`) in D38's order (recorded_at, then supersession order): each report classified no
+     relevant variant, benign or likely benign before the first that is not (a finding, or unclassified) is one negative,
+     a point at that report's recorded_at. A report after a finding is not a negative.
+   Negative items live in `view.negatives`, apart from `view.items`: only a negative step reads them, so no positive step,
+   index period, feature or "not recorded" constraint ever sees one. Their ids are the store's (`<source>/<record>#n<i>`,
+   `<source>/<record>#g<k>`), so a store binding finds its item. Nothing here reads `truth`, `quality` or a truth link. */
+const GENE_NEGATIVE = ['no relevant variant', 'benign', 'likely benign'];
+// The converter's performed statuses (patterns/synthetic_ingest.py PERFORMED; a record with another status holds no event).
+const PERFORMED_STATUS = [undefined, null, 'active', 'final', 'amended', 'stopped'];
+function negativeItems(p, day) {
+  const out = [];
+  const superseded = new Set(p.records.filter(r => r.supersedes).map(r => `${r.source}/${r.supersedes}`));
+  const bySource = new Map(p.records.map(r => [`${r.source}/${r.record_id}`, r]));
+  for (const r of p.records) {
+    if (r.kind !== 'note' || superseded.has(`${r.source}/${r.record_id}`) || !PERFORMED_STATUS.includes(r.status)) continue;
+    const e = day(r.occurred.earliest), l = day(r.occurred.latest);
+    (r.mentions || []).forEach((m, i) => {
+      if (m.assertion !== 'absent' || m.experiencer !== 'patient' || !m.concept || m.concept.startsWith('gene:')) return;
+      out.push({id: `${r.source}/${r.record_id}#n${i}`, negative: true, kind: 'mention', concept: m.concept, e, l,
+                source: r.source, record_id: r.record_id, note: r, mention: m, as_written: r.occurred.as_written});
+    });
+  }
+  for (const r of p.records) {
+    if (r.kind !== 'genetic_result' || superseded.has(`${r.source}/${r.record_id}`) || !PERFORMED_STATUS.includes(r.status)) continue;
+    const chain = [];
+    for (let x = r, seen = new Set(); x && !seen.has(x); x = x.supersedes ? bySource.get(`${x.source}/${x.supersedes}`) : null) { seen.add(x); chain.push(x); }
+    chain.reverse();   // oldest first, as the store's gene_reports
+    const order = chain.map((x, k) => k).sort((a, b) => day(chain[a].recorded_at) - day(chain[b].recorded_at) || a - b);
+    const concept = conceptOf(r.coding) || (r.attributes?.gene ? `gene:${r.attributes.gene}` : null);
+    if (!concept) continue;
+    for (const k of order) {
+      const c = chain[k].attributes?.classification;
+      if (!GENE_NEGATIVE.includes(c)) break;
+      const t = day(chain[k].recorded_at);
+      out.push({id: `${r.source}/${r.record_id}#g${k}`, negative: true, kind: 'genetic_result', concept, e: t, l: t,
+                source: r.source, record_id: r.record_id, record: r, report: chain[k], classification: c,
+                method: chain[k].attributes?.method || r.attributes?.method || null});   // the report's, else the result's (as the store's C7)
+    }
+  }
+  return out;
 }
 
 /* An item, and (D53) the item as "Coded records only" searches it. A search under that setting reads no clinical note

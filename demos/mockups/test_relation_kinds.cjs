@@ -294,6 +294,27 @@ const PIN = [
   ["w6_requests.cjs", "edges: [{from: 'A', to: 'B', rel: 'after', min: 0, max: 365, unit: 'day'}, {from: 'B', to: 'C', rel: 'after', min: 0, max: 365, unit: 'day'},", "fixture"],
   ["w6_requests.cjs", "edges: [{from: 'A', to: 'B', rel: 'after', min: 0, max: 365, unit: 'day'}, absenceEdge('A', 'B', x)]}));", "fixture"],
   ["w6_requests.cjs", "const within = (days, from, to) => ({from, to, rel: 'after', min: 0, max: days, unit: 'day'});", "fixture"],
+  // W17 (the page commit): the negative step's refusals and its tests.
+  ["test_engine_parity.cjs", "edges: [{from: 'N', to: 'B', rel: 'after', min: 0, max: null, unit: 'day'}]},", "fixture"],
+  ["test_engine_parity.cjs", "edges: [{from: 'A', to: 'N', rel: 'after', min: 0, max: 12, unit: 'month'}]},", "fixture"],
+  ["test_engine_parity.cjs", "edges: [{from: 'N', to: 'B', rel: 'after', min: 0, max: 36, unit: 'month'}]},", "fixture"],
+  ["test_engine_parity.cjs", "edges: [{from: 'N', to: 'B', rel: 'after', min: 0, max: null, unit: 'day'}]},", "fixture"],
+  ["test_engine_parity.cjs", "edges: [{from: 'A', to: 'N', rel: 'during', grace: 0, unit: 'day'}]},", "fixture"],
+  ["test_negatives_page.cjs", "['while taking from it', d([neg('N', 'valproate'), seiz], [{from: 'N', to: 'P', rel: 'during', grace: 0, unit: 'day'}]), 'NEGATIVE_STEP_HAS_NO_END', true],", "fixture"],
+  ["test_negatives_page.cjs", "['its stop', d([neg('N', 'valproate'), seiz], [{from: 'N', to: 'P', rel: 'after', fromPoint: 'end', min: 0, unit: 'day'}]), 'NEGATIVE_STEP_HAS_NO_END', true],", "fixture"],
+  ["test_negatives_page.cjs", "['a positive gene step beside it (the gene bracket)', d([neg('N', 'gene:SCN1A'), {id: 'P', concept: 'gene:SCN1A'}], [{from: 'N', to: 'P', rel: 'after', min: 0, unit: 'day'}]),", "fixture"],
+  ["test_negatives_page.cjs", "assert.equal(refusal(d([neg('N', 'gene:SCN1A'), {id: 'P', concept: 'seizure'}], [{from: 'N', to: 'END', rel: 'absent', concept: 'seizure'}])), null);", "fixture"],
+  ["test_negatives_page.cjs", "assert.equal(pageErrors(d([neg('N', 'gene:SCN1A'), {id: 'P', concept: 'seizure'}], [{from: 'N', to: 'END', rel: 'absent', concept: 'seizure'}])), '');", "fixture"],
+  ["test_negatives_page.cjs", "const b1 = body(d([neg('N', 'dev_regression', 'first'), {id: 'P', concept: 'febrile_seizure', occ: 'any'}], [{from: 'N', to: 'P', rel: 'after', min: 0, max: 12, unit: 'month'}]));", "fixture"],
+  ["test_negatives_page.cjs", "const after = (from, to) => ({from, to, rel: 'after', min: 0, unit: 'day'});", "fixture"],
+  ["test_negatives_page.cjs", "'a negative endpoint of an absence': x => ({nodes: [neg('N', x)], edges: [{from: 'N', to: 'END', rel: 'absent', concept: x.startsWith('gene:') ? 'seizure' : x}]}),", "fixture"],
+  ["test_polarity_sites.cjs", "[\"trajectory/app.js\", \"if (e.rel === 'during' && (isAnchor(e.from) || stepKind(byId[e.from] || {}) !== 'medicine')) errors.push(`${name}: \\\"while taking\\\" needs a medicine as its first step, because only a medicine has an end.`);\", \"same-both\"],", "fixture"],
+  ["test_query_surface.cjs", "has(NO_CODES['Q26|end-read'], [cbzN, seizureB], [{from: 'N', to: 'B', rel: 'during', grace: 0, unit: 'day'}]);", "fixture"],
+  ["trajectory/app.js", "if ((e.rel === 'during' && neg(e.from)) || ((e.rel === 'after' || isAbsent(e)) && ((edgePoint(e, 'from') === 'end' && neg(e.from)) || (edgePoint(e, 'to') === 'end' && neg(e.to)))))", "guarded", "W17: names isAbsent(e) on the line beside after and during, so every kind is handled"],
+  ["trajectory/store_request.js", "if (ended.has(n.id) || def.edges.some(e => e.rel === 'during' && e.from === n.id)) throw new StoreRefusal('NEGATIVE_STEP_HAS_NO_END', n.id);", "during-only"],
+  ["test_negatives_page.cjs", "{__d: d([neg('N', 'gene:SCN1A')], [{from: 'N', to: 'END', rel: 'absent', concept: 'seizure'}]),", "fixture"],
+  ["test_negatives_page.cjs", "__m: d([{id: 'A', concept: 'seizure', occ: 'any'}, {id: 'M', concept: 'weight', cond: 'above', param: 10}], [{from: 'A', to: 'M', rel: 'after', min: 0, unit: 'day'}])});", "fixture"],
+  ["test_negatives_page.cjs", "'the first statement as an endpoint of an absence': x => ({nodes: [neg('N', x, 'first')], edges: [{from: 'N', to: 'END', rel: 'absent', concept: x.startsWith('gene:') ? 'seizure' : x}]}),", "fixture"],
 ];
 
 module.exports = {scan, digest, PIN, CLASSES};

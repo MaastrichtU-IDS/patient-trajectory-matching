@@ -3970,5 +3970,456 @@ class AbsenceTests(unittest.TestCase):
         self.assertEqual([r for r in got], [r if r['status'] != 'unresolved' else g for r, g in zip(plain, got)])
 
 
+# W17: documented absences ("X documented absent"). S1's draw at development size, plan v2.2 section 6 S1: seven families
+# (N 25%, B 15%, F 15%, M 10%, A 10%, R 10%, G 15%), small search budgets on 15% of draws. The closure is the caller's: a
+# negative record lists its concept and every concept below it, so families draw concepts directly.
+W17_CONCEPTS = ('x', 'y')
+
+
+def neg(eid, concept, start, *more):
+    """A negative record: a point stating that `concept` (and `more`) was documented absent."""
+    return {'id': eid, 'concepts': [concept, *more], 'start': list(start), 'polarity': 'absent'}
+
+
+def nstep(sid, concept, occurrence='any'):
+    return {'id': sid, 'concept': concept, 'polarity': 'absent', 'occurrence': occurrence}
+
+
+def nmatch(q, p):
+    """The engine on caller-supplied records, where negatives are loaded (as `api.match_events` runs it)."""
+    with tg.negatives_loaded():
+        return tg.match(q, p)
+
+
+def _w17_point(rng, lo=0, hi=80, widths=(0, 0, 2, 6)):
+    s = rng.randint(lo, hi)
+    return (s, s + rng.choice(widths))
+
+
+def _w17_records(rng, concepts, k, negative_share=0.5):
+    out = []
+    for i in range(k):
+        c = rng.choice(concepts)
+        if rng.random() < negative_share:
+            out.append(neg(f'n{i}', c, _w17_point(rng)))
+        else:
+            e = event(f'p{i}', c, _w17_point(rng))
+            if rng.random() < 0.3:
+                end = e['start'][1] + rng.randint(0, 15)
+                e['end'] = [end, rng.choice([end, end + 5, None])]
+            out.append(e)
+    return out
+
+
+def _w17_after(rng, rid, a, b):
+    lo = rng.choice([None, -5, 0, 0, 1, 3])
+    hi = rng.choice([None, 10, 25, 40]) if lo is None or lo <= 10 else None
+    return {'id': rid, 'kind': 'after', 'from': a, 'to': b, **({} if lo is None else {'min': lo}),
+            **({} if hi is None else {'max': hi})}
+
+
+def _w17_family_n(rng):
+    """N: a negative step with one or two positive steps, `after` relations either way, mixed records."""
+    c = rng.choice(W17_CONCEPTS)
+    steps = [nstep('N', c, rng.choice(['any', 'any', 'first', 'last']))]
+    rel = []
+    for i, sid in enumerate(['A', 'B'][:rng.choice([1, 2])]):
+        steps.append({'id': sid, 'concept': rng.choice(W17_CONCEPTS), 'occurrence': rng.choice(['any', 'any', 'first'])})
+        a, b = ('N', sid) if rng.random() < 0.5 else (sid, 'N')
+        rel.append(_w17_after(rng, f'r{i}', a, b))
+    if rng.random() < 0.3:
+        rel.append({'id': 'anchor', 'kind': 'after', 'from': 'START', 'to': 'N', 'min': 0, 'max': rng.choice([30, 60])})
+    q = query(steps, rel, scope=rng.choice(['any', 'any', 'from_start', 'within']), relaxations=[], budget=0,
+              search_budget=10 ** 7)
+    return q, patient(_w17_records(rng, list(W17_CONCEPTS), rng.randint(3, 8)), (10, 70))
+
+
+def _w17_family_b(rng):
+    """B: negative and positive records of one concept, in conflict both ways, with the bracket request (documented
+    absent, then recorded) or its reverse."""
+    ev = []
+    for i in range(rng.randint(1, 3)):
+        ev.append(neg(f'n{i}', 'x', _w17_point(rng, 10, 60)))
+    for i in range(rng.randint(1, 3)):
+        e = event(f'p{i}', 'x', _w17_point(rng, 0, 75, (0, 3, 10)))
+        if rng.random() < 0.25:
+            e['end'] = [e['start'][1] + 2, None]
+        ev.append(e)
+    if rng.random() < 0.4:
+        ev.append(event('y0', 'y', _w17_point(rng)))
+    which_n, which_p = rng.choice(['any', 'first', 'last']), rng.choice(['any', 'first'])
+    a, b = ('N', 'P') if rng.random() < 0.75 else ('P', 'N')
+    q = query([nstep('N', 'x', which_n), {'id': 'P', 'concept': 'x', 'occurrence': which_p}],
+              [{'id': 'r', 'kind': 'after', 'from': a, 'to': b, 'min': rng.choice([0, 1, 1])}],
+              scope='any', relaxations=[], budget=0, search_budget=10 ** 7)
+    return q, patient(ev, (0, 80))
+
+
+def _w17_family_f(rng):
+    """F: a `first` or `last` negative step over 2-4 negative records with day-range times, and a positive step."""
+    which = rng.choice(['first', 'last'])
+    r0, ev = rng.randint(15, 50), []
+    for i in range(rng.randint(2, 4)):
+        lo = r0 + rng.randint(-4, 4)
+        ev.append(neg(f'n{i}', 'x', (lo, lo + rng.choice([0, 1, 3, 6]))))
+    for i in range(rng.randint(1, 2)):
+        ev.append(event(f'y{i}', 'y', _w17_point(rng, 5, 75)))
+    a, b = ('N', 'A') if rng.random() < 0.5 else ('A', 'N')
+    q = query([nstep('N', 'x', which), {'id': 'A', 'concept': 'y'}], [_w17_after(rng, 'r', a, b)],
+              scope=rng.choice(['any', 'from_start']), relaxations=[], budget=0, search_budget=10 ** 7)
+    return q, patient(ev, (10, 70))
+
+
+def _w17_family_m(rng):
+    """M: records listing several concepts, mixed polarities; steps on either concept, either polarity."""
+    ev = []
+    for i in range(rng.randint(3, 7)):
+        cs = rng.choice([['x'], ['y'], ['x', 'y'], ['y', 'x']])
+        if rng.random() < 0.5:
+            ev.append(neg(f'n{i}', *cs, _w17_point(rng))) if False else ev.append(
+                {'id': f'n{i}', 'concepts': cs, 'start': list(_w17_point(rng)), 'polarity': 'absent'})
+        else:
+            ev.append({'id': f'p{i}', 'concepts': cs, 'start': list(_w17_point(rng))})
+    steps = [nstep('N', rng.choice(W17_CONCEPTS), rng.choice(['any', 'first', 'last'])),
+             {'id': 'A', 'concept': rng.choice(W17_CONCEPTS)}]
+    if rng.random() < 0.4:
+        steps.append(nstep('M', rng.choice(W17_CONCEPTS)))
+    rel = [_w17_after(rng, f'r{i}', *rng.sample([s['id'] for s in steps], 2)) for i in range(len(steps) - 1)]
+    q = query(steps, rel, scope='any', relaxations=[], budget=0, search_budget=10 ** 7)
+    return q, patient(ev, (0, 90))
+
+
+def _w17_family_a(rng):
+    """A: a negative step as an endpoint of a W6 absence of the same concept, records of X (and negatives of X) near it."""
+    ev = [neg(f'n{i}', 'x', _w17_point(rng, 10, 60)) for i in range(rng.randint(1, 3))]
+    ev += [event(f'p{i}', 'x', _w17_point(rng, 0, 75, (0, 2, 8))) for i in range(rng.randint(0, 2))]
+    ev += [event(f'y{i}', 'y', _w17_point(rng, 5, 75)) for i in range(rng.randint(1, 2))]
+    shape = rng.choice(['start', 'end', 'pair'])
+    steps = [nstep('N', 'x', rng.choice(['any', 'any', 'first', 'last']))]
+    rel = []
+    if shape == 'start':
+        rel.append({'id': 'no', 'kind': 'absent', 'from': 'START', 'to': 'N', 'concept': rng.choice(['x', 'x', 'y'])})
+    elif shape == 'end':
+        rel.append({'id': 'no', 'kind': 'absent', 'from': 'N', 'to': 'END', 'concept': rng.choice(['x', 'x', 'y'])})
+    else:
+        steps.append({'id': 'A', 'concept': 'y'})
+        a, b = ('N', 'A') if rng.random() < 0.5 else ('A', 'N')
+        rel += [{'id': 'r', 'kind': 'after', 'from': a, 'to': b, 'min': 0},
+                {'id': 'no', 'kind': 'absent', 'from': a, 'to': b, 'concept': 'x'}]
+    q = query(steps, rel, scope='any', relaxations=[], budget=0, search_budget=10 ** 7)
+    return q, patient(ev, (5, 80))
+
+
+def _w17_family_r(rng):
+    """R: relation relaxations (extend_max, extend_grace) around a negative step, widen_concept on positive steps only."""
+    q, p = _w17_family_n(rng)
+    afters = [r for r in q['relations'] if r['kind'] == 'after' and r.get('max') is not None]
+    for r in afters[:1]:
+        r['max'] = max(r.get('min') or 0, r['max'] - 10)
+        q['relaxations'].append({'id': 'longer', 'kind': 'extend_max', 'cost': '0.25', 'relation': r['id'],
+                                 'max': r['max'] + 20})
+    positive = [s for s in q['steps'] if s.get('polarity') != 'absent']
+    if rng.random() < 0.5:
+        q['relaxations'].append({'id': 'widen', 'kind': 'widen_concept', 'cost': '0.5',
+                                 'step': rng.choice(positive)['id'], 'concept': 'any'})
+        for e in p['events']:
+            if 'polarity' not in e and rng.random() < 0.5:
+                e['concepts'] = [*e['concepts'], 'any']
+    if rng.random() < 0.4:  # a `during` into the negative step (its start inside a positive course), with a grace to widen
+        host = positive[0]['id']
+        q['relations'].append({'id': 'in', 'kind': 'during', 'from': host, 'to': 'N', 'grace': 0})
+        q['relaxations'].append({'id': 'grace', 'kind': 'extend_grace', 'cost': '0.5', 'relation': 'in', 'grace': 10})
+    q['budget'] = 1
+    return q, p
+
+
+def _w17_family_g(rng):
+    """G: `random_case` (its stream unchanged), then one negative step related to a step, and 1-4 negative records."""
+    q, p = random_case(rng, rng.choice(['chain', 'tree', 'graph']), True)
+    c = rng.choice(['x', 'y'])
+    q['steps'].append(nstep('N', c, rng.choice(['any', 'any', 'first', 'last'])))
+    other = rng.choice([s['id'] for s in q['steps'][:-1]])
+    a, b = ('N', other) if rng.random() < 0.5 else (other, 'N')
+    q['relations'].append(_w17_after(rng, 'rn', a, b))
+    for i in range(rng.randint(1, 4)):
+        p['events'].append(neg(f'n{i}', rng.choice(['x', 'x', 'y']), _w17_point(rng)))
+    return q, p
+
+
+W17_FAMILIES = (('N', 0.25, _w17_family_n), ('B', 0.40, _w17_family_b), ('F', 0.55, _w17_family_f),
+                ('M', 0.65, _w17_family_m), ('A', 0.75, _w17_family_a), ('R', 0.85, _w17_family_r),
+                ('G', 1.0, _w17_family_g))
+
+
+def negative_case(rng):
+    """(family, small budget, query, patient): one W17 S1 draw."""
+    u = rng.random()
+    family, make = next((f, m) for f, top, m in W17_FAMILIES if u < top)
+    q, p = make(rng)
+    small = rng.random() < 0.15
+    if small:
+        q['search_budget'] = rng.choice([rng.randint(1, 5), rng.randint(5, 40), rng.randint(40, 200)])
+    return family, small, q, p
+
+
+def negative_failures(q, p, small, engine=None, oracle=None):
+    """S1's failures of the engine on one case against the reference, or a named skip, as W6's `absence_failures`, with
+    the relaxed form of the stopped-exact skip from the start (W6's case 1230: `relaxed`, certainty `possible`,
+    `complete: false` where the reference's relaxed match on the same set is exact)."""
+    e = nmatch(q, p) if engine is None else engine
+    if small and e['status'] == 'relaxed' and e['certainty'] == 'possible' and not e['complete']:
+        r = ref.match(q, p) if oracle is None else oracle
+        if r['status'] == 'relaxed' and (r['relaxations'], r['certainty']) == (e['relaxations'], 'exact'):
+            return [], 'small_exact_stopped'
+    return absence_failures(q, p, small, e, oracle)
+
+
+W17_ENGINE_PLANTS = ('polarity_ignored', 'negative_counted_as_x')
+
+
+@contextlib.contextmanager
+def w17_plant(name):
+    with mock.patch.object(tg, '_W17_DEFECT', name):
+        yield
+
+
+class DocumentedAbsenceTests(unittest.TestCase):
+    """W17: a step with `polarity: "absent"` binds only negative records ("X documented absent"). S1 at development size
+    against the reference with every engine plant, the worlds check, hand cases, the refusals, the gated prefix, the
+    loaded-negatives context, and byte-identity of a request without a negative step."""
+
+    CASES = 1500
+
+    @classmethod
+    def setUpClass(cls):
+        rng = random.Random('w17-dev-s1-tests')
+        cls.cases = [negative_case(rng) for _ in range(cls.CASES)]
+        cls.engine = [nmatch(q, p) for _, _, q, p in cls.cases]
+        cls.oracle = [ref.match(q, p) for _, _, q, p in cls.cases]
+
+    def test_s1_the_engine_equals_the_reference_with_negative_steps(self):
+        tally, failures = Counter(), []
+        for (family, small, q, p), e, r in zip(self.cases, self.engine, self.oracle):
+            found, skip = negative_failures(q, p, small, e, r)
+            tally[skip or 'decided'] += 1
+            tally['family ' + family] += 1
+            if found:
+                failures.append((found, q, p))
+            tally[e['status']] += 1
+            tally['small'] += small
+            if skip is None and e['status'] in ('exact', 'possible'):
+                tally['negative bound'] += 1
+        self.assertEqual(failures[:3], [])
+        for name, floor in (('decided', 1200), ('family N', 300), ('family B', 170), ('family F', 170), ('family M', 110),
+                            ('family A', 110), ('family R', 110), ('family G', 170), ('exact', 150), ('possible', 60),
+                            ('none', 300), ('negative bound', 300), ('small', 150)):
+            self.assertGreaterEqual(tally[name], floor, (name, tally))
+
+    def test_s1_catches_every_engine_plant(self):
+        caught = Counter()
+        for name in W17_ENGINE_PLANTS:
+            with w17_plant(name):
+                for (_, small, q, p), r in zip(self.cases, self.oracle):
+                    try:
+                        found, _ = negative_failures(q, p, small, oracle=r)
+                    except Exception:  # noqa: BLE001 (a plant may also break the engine outright)
+                        found = ['error']
+                    if found:
+                        caught[name] += 1
+                        if caught[name] >= 30:
+                            break
+        # at development size (1,500 cases) at least 5 each, as W6's; the ruled job's 30,000 must give 30 (STOP 1)
+        self.assertEqual({n for n in W17_ENGINE_PLANTS if caught[n] < 5}, set(), caught)
+
+    def test_the_worlds_check_finds_no_violation(self):
+        checked = Counter()
+        for (family, small, q, p), e in zip(self.cases, self.engine):
+            if family not in 'NBFA' or worlds.count_worlds(p, worlds._horizon(q, p)) > 20_000:
+                continue
+            self.assertEqual(worlds.check(e, q, p), [], (q, p, e))
+            checked[family] += 1
+            if not undecided(e) and not incomplete(e) and not small:
+                self.assertEqual(worlds.result_key(e), worlds.truth(q, p), (q, p, e))
+        self.assertGreaterEqual(sum(checked.values()), 200, checked)
+
+    def test_the_meaning_on_hand_cases(self):
+        n1, n2 = neg('n1', 'reg', (10, 10)), neg('n2', 'reg', (40, 40))
+        p1 = event('p1', 'reg', (20, 30))
+        bracket = query([nstep('N', 'reg'), {'id': 'P', 'concept': 'reg'}],
+                        [{'id': 'r', 'kind': 'after', 'from': 'N', 'to': 'P', 'min': 1}])
+        # absent, then present: the bracket binds the statement and the later record
+        self.assertEqual(nmatch(bracket, patient([n1, p1]))['binding'], {'N': 'n1', 'P': 'p1'})
+        # present, then absent: no statement precedes a record
+        self.assertEqual(nmatch(bracket, patient([p1, n2]))['status'], 'none')
+        # a positive step never binds a negative record, and a negative step never a positive one
+        self.assertEqual(nmatch(query([{'id': 'P', 'concept': 'reg'}]), patient([n1]))['status'], 'none')
+        self.assertEqual(nmatch(query([nstep('N', 'reg')]), patient([p1]))['status'], 'none')
+        # `first` and `last` range over the negative records only
+        first = query([nstep('N', 'reg', 'first')])
+        self.assertEqual(nmatch(first, patient([event('p0', 'reg', (1, 1)), n2, n1]))['binding'], {'N': 'n1'})
+        last = query([nstep('N', 'reg', 'last')])
+        self.assertEqual(nmatch(last, patient([n1, n2, event('p9', 'reg', (90, 90))]))['binding'], {'N': 'n2'})
+        # a negative record is never a record of X for a W6 absence
+        absence = query([{'id': 'A', 'concept': 'seizure'}],
+                        [{'id': 'no', 'kind': 'absent', 'from': 'START', 'to': 'A', 'concept': 'reg'}])
+        p = patient([n1, event('s', 'seizure', (50, 50))])
+        self.assertEqual(nmatch(absence, p)['status'], 'exact')
+        with w17_plant('negative_counted_as_x'):
+            self.assertEqual(nmatch(absence, p)['status'], 'none')
+        with w17_plant('polarity_ignored'):
+            self.assertEqual(nmatch(query([nstep('N', 'reg')]), patient([p1]))['status'], 'exact')
+        # a record listing two concepts: a negative one documents both absent
+        two = {'id': 'n3', 'concepts': ['reg', 'macule'], 'start': [5, 5], 'polarity': 'absent'}
+        self.assertEqual(nmatch(query([nstep('N', 'macule')]), patient([two]))['binding'], {'N': 'n3'})
+
+    def test_refusals_by_name(self):
+        base = lambda *rel, **extra: query([nstep('N', 'x'), {'id': 'A', 'concept': 'y'}], list(rel), **extra)  # noqa: E731
+        cases = {
+            'NEGATIVE_STEP_HAS_NO_END': [
+                base({'id': 'r', 'kind': 'after', 'from': 'N', 'from_point': 'end', 'to': 'A'}),
+                base({'id': 'r', 'kind': 'after', 'from': 'A', 'to': 'N', 'to_point': 'end'}),
+                base({'id': 'r', 'kind': 'during', 'from': 'N', 'to': 'A'}),
+                query([{**nstep('N', 'x'), 'duration': {'min': 1}}]),
+                base({'id': 'no', 'kind': 'absent', 'from': 'N', 'from_point': 'end', 'to': 'END', 'concept': 'z'})],
+            'NEGATIVE_STEP_ALTERNATIVES_UNSUPPORTED': [query([nstep('N', ['x', 'y'])])],
+            'NEGATIVE_STEP_WIDEN_UNSUPPORTED': [
+                base(relaxations=[{'id': 'w', 'kind': 'widen_concept', 'cost': '1', 'step': 'N', 'concept': 'z'}], budget=1)],
+            'RESERVED_CONCEPT_PREFIX': [
+                query([nstep('N', 'x'), {'id': 'A', 'concept': 'documented-absent:x'}]),
+                query([nstep('N', 'documented-absent:x')]),
+                base({'id': 'no', 'kind': 'absent', 'from': 'START', 'to': 'N', 'concept': 'documented-absent:y'}),
+                base(relaxations=[{'id': 'w', 'kind': 'widen_concept', 'cost': '1', 'step': 'A',
+                                   'concept': 'documented-absent:y'}], budget=1)],
+            'INVALID_STEP': [query([{'id': 'N', 'concept': 'x', 'polarity': 'negative'}]),
+                             query([{'id': 'N', 'concept': 'x', 'polarity': None}])],
+        }
+        with tg.negatives_loaded():
+            for code, qs in cases.items():
+                for q in qs:
+                    with self.subTest(code=code, q=q):
+                        with self.assertRaisesRegex(tg.TrajectoryError, code):
+                            tg.validate_query(q)
+        # the unit-only plants each let one through
+        for name, code in (('negative_end_read_allowed', 'NEGATIVE_STEP_HAS_NO_END'),
+                           ('negative_widen_allowed', 'NEGATIVE_STEP_WIDEN_UNSUPPORTED'),
+                           ('prefix_ungated', 'RESERVED_CONCEPT_PREFIX')):
+            with self.subTest(plant=name), tg.negatives_loaded(), w17_plant(name):
+                for q in cases[code]:
+                    tg.validate_query(q)
+        # a step whose start lies inside a positive course reads no negative end: accepted
+        with tg.negatives_loaded():
+            tg.validate_query(base({'id': 'r', 'kind': 'during', 'from': 'A', 'to': 'N'}))
+
+    def test_negative_records_are_points_and_refused_otherwise(self):
+        q = query([nstep('N', 'x')])
+        for bad in ({**neg('n', 'x', (1, 1)), 'end': [2, 3]}, {**neg('n', 'x', (1, 1)), 'end_var': 'v'},
+                    {**neg('n', 'x', (1, 1)), 'proper': False}, {**neg('n', 'x', (1, 1)), 'polarity': 'negative'},
+                    {**neg('n', 'x', (1, 1)), 'polarity': None}):
+            with self.subTest(bad=bad), self.assertRaisesRegex(tg.TrajectoryError, 'INVALID_EVENT_POLARITY'):
+                nmatch(q, patient([bad]))
+        for bad in ({**neg('n', 'x', (1, 1)), 'concepts': []}, {**neg('n', 'x', (1, 1)), 'concepts': 'x'}):
+            with self.subTest(bad=bad), self.assertRaisesRegex(tg.TrajectoryError, 'INVALID_EVENT_CONCEPTS'):
+                nmatch(q, patient([bad]))
+        # `polarity: "present"` on an event is the default, stripped, as on a step: a positive record
+        present = {**event('p', 'x', (1, 1)), 'polarity': 'present'}
+        self.assertEqual(tg.match(query([{'id': 'A', 'concept': 'x'}]), patient([present]))['status'], 'exact')
+        self.assertEqual(nmatch(q, patient([present]))['status'], 'none')
+
+    def test_the_trusted_path_renames_negative_records_too(self):
+        """Review S-1: a store calls `match_prepared` trusted; negative records it loads must still bind only negative
+        steps (plant `negatives_not_renamed` skips the rename there)."""
+        q = query([nstep('N', 'x'), {'id': 'A', 'concept': 'x'}], [{'id': 'r', 'kind': 'after', 'from': 'N', 'to': 'A', 'min': 0}])
+        only_neg = patient([neg('n', 'x', (1, 1)), neg('m', 'x', (5, 5))])
+        with tg.negatives_loaded():
+            pq = tg.PreparedQuery(q)
+            self.assertEqual(tg.match_prepared(pq, only_neg, trusted=True)['status'], 'none')
+            both = patient([neg('n', 'x', (1, 1)), event('p', 'x', (5, 5))])
+            self.assertEqual(tg.match_prepared(pq, both, trusted=True)['status'], 'exact')
+            with w17_plant('negatives_not_renamed'):
+                self.assertEqual(tg.match_prepared(pq, both, trusted=True)['status'], 'none')
+        # a request without a negative step: the trusted path does not scan the events (the same object reaches it)
+        plain = tg.PreparedQuery(query([{'id': 'A', 'concept': 'x'}]))
+        with mock.patch.object(tg, 'with_polarity', side_effect=AssertionError('scanned')):
+            tg.match_prepared(plain, patient([event('p', 'x', (5, 5))]), trusted=True)
+
+    def test_the_prefix_is_gated_on_a_negative_step_or_a_negative_record(self):
+        # R4: a positive step named `documented-absent:x` over negative records would bind them: refused
+        sneaky = query([{'id': 'A', 'concept': 'documented-absent:x'}])
+        with self.assertRaisesRegex(tg.TrajectoryError, 'RESERVED_CONCEPT_PREFIX'):
+            tg.match(sneaky, patient([neg('n', 'x', (1, 1))]))
+        # a positive record named so, beside a negative record, or for a request with a negative step: refused
+        with self.assertRaisesRegex(tg.TrajectoryError, 'RESERVED_CONCEPT_PREFIX'):
+            tg.match(query([{'id': 'A', 'concept': 'y'}]),
+                     patient([neg('n', 'x', (1, 1)), event('p', 'documented-absent:x', (2, 2))]))
+        with self.assertRaisesRegex(tg.TrajectoryError, 'RESERVED_CONCEPT_PREFIX'):
+            nmatch(query([nstep('N', 'x')]), patient([event('p', 'documented-absent:x', (2, 2))]))
+        # neither: answered as today (the name is an ordinary concept)
+        self.assertEqual(tg.match(sneaky, patient([event('p', 'documented-absent:x', (2, 2))]))['status'], 'exact')
+        with w17_plant('prefix_ungated'):
+            self.assertEqual(tg.match(sneaky, patient([neg('n', 'x', (1, 1))]))['status'], 'exact')
+
+    def test_a_negative_step_needs_the_loaded_negatives_context(self):
+        q = query([nstep('N', 'x')])
+        with self.assertRaisesRegex(tg.TrajectoryError, 'NEGATIVE_STEP_UNSUPPORTED'):
+            tg.validate_query(q)
+        with self.assertRaisesRegex(tg.TrajectoryError, 'NEGATIVE_STEP_UNSUPPORTED'):
+            tg.PreparedQuery(q)
+        with tg.negatives_loaded():
+            tg.PreparedQuery(q)
+        with self.assertRaisesRegex(tg.TrajectoryError, 'NEGATIVE_STEP_UNSUPPORTED'):
+            tg.validate_query(q)  # and the context is closed after it
+        # R3: per thread. A thread inside the context never opens it for another running at the same time.
+        import threading
+        inside, outside, go = threading.Event(), [], threading.Event()
+        def holder():
+            with tg.negatives_loaded():
+                inside.set()
+                go.wait(5)
+        def other():
+            inside.wait(5)
+            try:
+                tg.validate_query(q)
+                outside.append('accepted')
+            except tg.TrajectoryError as error:
+                outside.append(str(error))
+            go.set()
+        threads = [threading.Thread(target=holder), threading.Thread(target=other)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(10)
+        self.assertEqual(outside, ['NEGATIVE_STEP_UNSUPPORTED'])
+
+    def test_api_match_events_loads_negatives(self):
+        from . import api
+        q = query([nstep('N', 'x')])
+        out = api.match_events(q, [patient([neg('n', 'x', (3, 3))])])
+        self.assertEqual(out['results'][0]['binding'], {'N': 'n'})
+        with self.assertRaisesRegex(tg.TrajectoryError, 'NEGATIVE_STEP_UNSUPPORTED'):
+            tg.run(q, [patient([neg('n', 'x', (3, 3))])])
+
+    def test_a_request_without_a_negative_step_takes_none_of_the_w17_paths(self):
+        rng = random.Random('w17-untouched')
+        for _ in range(60):
+            q, p = random_case(rng, rng.choice(['chain', 'tree', 'graph']), True)
+            pq = tg.PreparedQuery(q)
+            self.assertIs(pq.query, q)
+            self.assertFalse(pq.negative)
+            self.assertIs(tg.with_polarity(p), p)
+            self.assertIs(tg.internal_query(q), q)
+            with mock.patch.object(tg, 'with_polarity', wraps=tg.with_polarity) as seen:
+                tg.match(q, p)
+            self.assertTrue(seen.call_args_list)
+            self.assertTrue(all(c.args[0] is p for c in seen.call_args_list))
+
+    def test_the_engine_decides_the_internal_query(self):
+        q = query([nstep('N', 'x', 'first'), {'id': 'A', 'concept': 'y'}],
+                  [{'id': 'r', 'kind': 'after', 'from': 'N', 'to': 'A', 'min': 0}])
+        with tg.negatives_loaded():
+            pq = tg.PreparedQuery(q)
+        self.assertEqual(pq.query['steps'][0], {'id': 'N', 'concept': 'documented-absent:x', 'occurrence': 'first'})
+        self.assertEqual(q['steps'][0]['polarity'], 'absent')  # the request is not changed
+
+
 if __name__ == '__main__':
     unittest.main()

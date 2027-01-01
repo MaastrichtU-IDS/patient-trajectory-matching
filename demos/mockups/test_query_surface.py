@@ -45,7 +45,7 @@ WHEEL = ROOT / '.github' / 'scripts' / 'expected-wheel-files.json'
 COHORT = st.COHORT
 NODE = os.environ.get('NODE', 'node')
 SCHEMA_ID = 'https://github.com/MaastrichtU-IDS/patient-trajectory-matching/schemas/served-request.schema.json'
-API_VERSION = '1.3.0'  # equal to patterns.api.API_VERSION (roadmap W3)
+API_VERSION = '1.4.0'  # equal to patterns.api.API_VERSION (roadmap W3)
 DAY = 1440  # minutes
 P = 'trajectory-graph-1.0'
 # W5 (end points, durations): rows Q23 and Q24 and the W5 agreement tests need the engine of feature/w5-end-points. A tree
@@ -724,7 +724,7 @@ KEEPER = ({'id': 'K', 'concept': 'height', 'occurrence': 'any'}, {'unit': 'cm', 
 COMPANION = ({'id': 'N', 'concept': 'dravet', 'occurrence': 'any'}, {'count': {'at_least': 2, 'within': 'window'}})
 HIDDEN = '@index_start'
 # Diff rows (§6.3): their `A` cells in B to GC and IX differ from the request with the feature removed.
-DIFF_ROWS = ('Q2', 'Q6', 'Q8', 'Q9', 'Q10', 'Q11', 'Q12', 'Q13', 'Q14', 'Q15', 'Q16', 'Q17', 'Q22', 'Q23', 'Q24', 'Q25')
+DIFF_ROWS = ('Q2', 'Q6', 'Q8', 'Q9', 'Q10', 'Q11', 'Q12', 'Q13', 'Q14', 'Q15', 'Q16', 'Q17', 'Q22', 'Q23', 'Q24', 'Q25', 'Q26')
 DIFF_COLUMNS = ROUTED + ('IX',)
 NONMATCH = ('none', 'not_comparable')
 
@@ -985,8 +985,19 @@ def q25(c, on=True):
     return ask(c, [s('A', 'seizure', 'first'), s('B', 'status_epilepticus')], relations)
 
 
+
+def neg(sid, concept, occurrence='any'):
+    return {**s(sid, concept, occurrence), 'polarity': 'absent'}
+
+
+def q26(c, on=True):
+    """Documented absence (W17): a febrile seizure, then developmental regression documented absent after it; without the
+    feature, developmental regression recorded after it (the same step, positive)."""
+    return ask(c, [FEBRILE, neg('D', 'dev_regression') if on else s('D', 'dev_regression')], [after('r', 'A', 'D')])
+
+
 ROWS = {'Q1': q1, 'Q2': q2, 'Q3': q3, 'Q4': q4, 'Q5': q5, 'Q6': q6, 'Q7': q7, 'Q8': q8, 'Q9': q9, 'Q10': q10, 'Q11': q11,
-        'Q12': q12, 'Q13': q13, 'Q14': q14, 'Q15': q15, 'Q16': q16, 'Q17': q17, 'Q18': q18, 'Q19': q19, 'Q21': q21, 'Q22': q22, 'Q23': q23, 'Q24': q24, 'Q25': q25}
+        'Q12': q12, 'Q13': q13, 'Q14': q14, 'Q15': q15, 'Q16': q16, 'Q17': q17, 'Q18': q18, 'Q19': q19, 'Q21': q21, 'Q22': q22, 'Q23': q23, 'Q24': q24, 'Q25': q25, 'Q26': q26}
 # Rows whose feature, once removed, leaves the request of another row or of none (§6.3): no `without`.
 NO_WITHOUT = ('Q1', 'Q19', 'Q21')
 
@@ -1209,6 +1220,22 @@ def build_cells():
     out['Q25', 'IX', 'anchor-endpoint'] = refused(ask('IX', [SEIZURE, s('B', 'status_epilepticus')],
                                                       [absent('n', 'START', 'A', 'antiseizure')]),
                                                   'INDEX_WINDOW_ABSENCE_UNSUPPORTED', by='server')
+    # Q26 (W17): the store answers a negative step on the plain profile and on profile 1.3 without step entries; every other
+    # step condition entry is refused, so are the engine's own refusals and an index window (plan 2.5).
+    for c in ('RF', 'G', 'GC', 'CNT'):
+        out['Q26', c, ''] = refused(q26(c), 'NEGATIVE_WITH_STEP_CONDITIONS_UNSUPPORTED')
+    out['Q26', 'IX', ''] = refused(q26('IX'), 'INDEX_WINDOW_NEGATIVE_UNSUPPORTED', by='server')
+    out['Q26', 'B', 'condition-on-step'] = refused(ask('B', [FEBRILE, neg('D', 'dev_regression')], [after('r', 'A', 'D')],
+                                                       conds={'D': {'occurrence': {'nth': 2}}}), 'NEGATIVE_STEP_CONDITIONED')
+    out['Q26', 'B', 'condition-elsewhere'] = refused(ask('B', [s('A', 'febrile_seizure'), neg('D', 'dev_regression')],
+                                                         [after('r', 'A', 'D')], conds={'A': {'occurrence': {'nth': 2}}}),
+                                                     'NEGATIVE_WITH_STEP_CONDITIONS_UNSUPPORTED')
+    out['Q26', 'B', 'end-read'] = refused(ask('B', [s('A', 'carbamazepine'), neg('D', 'dev_regression')],
+                                              [after('r', 'D', 'A', 0, None, from_point='end')]), 'NEGATIVE_STEP_HAS_NO_END')
+    out['Q26', 'B', 'alternatives'] = refused(ask('B', [FEBRILE, neg('D', ['dev_regression', 'hypomelanotic_macule'])],
+                                                  [after('r', 'A', 'D')]), 'NEGATIVE_STEP_ALTERNATIVES_UNSUPPORTED')
+    out['Q26', 'B', 'widen'] = refused(ask('B', [FEBRILE, neg('D', 'dev_regression')], [after('r', 'A', 'D')],
+                                           [widen('D', 'dev_delay', 1)], budget='1'), 'NEGATIVE_STEP_WIDEN_UNSUPPORTED')
     # CNT for the gene step and coded only: the routed profile, with the companion.
     out['Q16', 'CNT', ''] = cell(ask('CNT', [s('A', 'seizure', 'first')], [after('r', 'A', 'G', 0, 5 * YEAR)], gene=True,
                                      profile=PROFILES['G']))

@@ -108,6 +108,48 @@ vm.runInContext(fs.readFileSync(path.join(here, 'shared/core.js'), 'utf8') + '\n
       edges: [{from: 'A', to: 'B', rel: 'after', min: 0, max: 36, unit: 'month'}, none('A', 'B', 'phenytoin')]},
     'the sequence template with no anti-seizure medicine between its first two steps': {nodes: TEMPLATES.sequence.nodes, edges: [...TEMPLATES.sequence.edges, none('A', 'B', 'antiseizure')]},
   };
+  // W17: documented absences ("X documented absent"). The page binds a negative step to its negative items (core.js
+  // negativeItems); the engine path sends them as events with polarity "absent", answered by api.match_events as the server's
+  // engine route answers them. Each patient's own window, birth to last contact (both paths read it from windowFor): an
+  // event-placed one refuses a negative step, and one by ages leaves out the patients not followed to its end.
+  var neg = (id, concept, occ = 'any') => ({id, concept, polarity: 'absent', occ});
+  var OWN_WINDOW = {start: {kind: 'birth'}, end: {kind: 'age', amount: 18, unit: 'year'}, own: true};
+  var __windowFor = windowFor;
+  windowFor = (view, q) => q.window && q.window.own ? {start: 0, end: view.lastContact} : __windowFor(view, q);
+  var NEGATIVE = {
+    'no developmental regression documented, then a seizure': {nodes: [neg('N', 'dev_regression'), seizure('B')],
+      edges: [{from: 'N', to: 'B', rel: 'after', min: 0, max: null, unit: 'day'}]},
+    'a seizure, then the first statement of no hypomelanotic macules within a year': {nodes: [seizure('A'), neg('N', 'hypomelanotic_macule', 'first')],
+      edges: [{from: 'A', to: 'N', rel: 'after', min: 0, max: 12, unit: 'month'}]},
+    'the last statement of no regression before a febrile seizure': {nodes: [neg('N', 'dev_regression', 'last'), {id: 'B', concept: 'febrile_seizure', occ: 'any'}],
+      edges: [{from: 'N', to: 'B', rel: 'after', min: 0, max: 36, unit: 'month'}]},
+    'no relevant SCN1A variant documented, and no status epilepticus after it': {nodes: [neg('N', 'gene:SCN1A')], edges: [none('N', 'END', 'status_epilepticus')]},
+    'regression documented absent, then present': {nodes: [neg('N', 'dev_regression'), {id: 'B', concept: 'dev_regression', occ: 'any'}],
+      edges: [{from: 'N', to: 'B', rel: 'after', min: 0, max: null, unit: 'day'}]},
+    'valproate while a seizure is recorded, and no regression documented during it': {nodes: [med('A', 'valproate'), neg('N', 'dev_regression')],
+      edges: [{from: 'A', to: 'N', rel: 'during', grace: 0, unit: 'day'}]},
+  };
+  var negativeParity = function (post) {
+    const out = [];
+    const key = x => x.status + (x.certainty ? '/' + x.certainty : '') + (x.relaxKeys ? ' ' + [...x.relaxKeys].sort().join('+') : '');
+    for (const [name, t] of Object.entries(NEGATIVE)) for (const freeText of ['present', 'off']) {
+      state.freeText = freeText;
+      const def = {...defaultDef(), scope: 'any', window: OWN_WINDOW, ...clone(t)}, a = analyse(def);
+      if (a.errors.length) throw new Error(name + ': the page refuses it: ' + a.errors.join(' '));
+      const steps = engineSteps(def);
+      let step = steps.next();
+      while (!step.done) step = steps.next(post(step.value));
+      const tally = {}, diffs = [];
+      for (const r of step.value) {
+        const b = matchPatient(r.pid, def, a);
+        tally[key(r)] = (tally[key(r)] || 0) + 1;
+        if (key(r) !== key(b)) diffs.push(r.pid + ': engine ' + key(r) + ', page ' + key(b));
+      }
+      out.push({name: name + ' (' + freeText + ')', tally, diffs});
+    }
+    state.freeText = 'present';
+    return out;
+  };
   var parity = function (withEnd, withAbsence) {
     const out = [];
     const defs = [...Object.entries(TEMPLATES), ...Object.entries(HEAVY), ...Object.entries(ALTERNATIVES), ...(withEnd ? Object.entries(END) : []), ...(withAbsence ? Object.entries(ABSENCE) : [])].map(([name, t]) => [name, {...defaultDef(), ...clone(t)}]);
@@ -173,6 +215,24 @@ if (W6_ENGINE) {
   console.log(`W6 hand-built cases: ${Object.keys(CASES).length}, the engine answers each as worked by hand.`);
   console.log(`W6 absences: ${names.length} trajectories, ${hit.length} with matches, ${changed} where the absence changes an answer; engine and page agree on each.`);
 } else console.log('W6 absences: SKIPPED, the engine has no `absences` (needs feature/w6-absence; run after the rebase).');
+
+// W17: documented absences need the engine of feature/w17-negatives (`negatives_loaded`, the context api.match_events enters).
+const W17_ENGINE = execFileSync(python, ['-c', 'from patterns import trajectory_graph as t; print(hasattr(t, "negatives_loaded"))'],
+  {cwd: root, encoding: 'utf8'}).trim() === 'True';
+if (W17_ENGINE) {
+  const postServed = body => JSON.parse(execFileSync(python, ['-c',
+    "import json,sys; from patterns import api; d=json.load(sys.stdin); print(json.dumps(api.match_events(d['query'], d['patients'])))"],
+    {cwd: root, input: JSON.stringify(body), encoding: 'utf8', maxBuffer: 1 << 28}));
+  context.POST_SERVED = postServed;
+  const negative = vm.runInContext('negativeParity(POST_SERVED)', context);
+  for (const {name, diffs} of negative) assert.equal(diffs.length, 0, `${name}: the engine and the page disagree:\n${[...diffs].join('\n')}`);
+  // non-vacuous: most match someone under stated findings (the cohort's negatives are mostly letters), the gene one under
+  // "Coded records only" too (the bracket matches no one here: no child of this cohort has regression stated both ways)
+  const hit = negative.filter(r => Object.keys(r.tally).some(k => /^(exact|possible|relaxed)/.test(k))).map(r => r.name);
+  assert.ok(hit.filter(n => n.endsWith('(present)')).length >= 4, `only ${hit.length} documented-absence trajectories matched anyone: ${hit.join('; ')}`);
+  assert.ok(hit.some(n => n.includes('SCN1A') && n.endsWith('(off)')), 'the gene negative matches no one under coded records only');
+  console.log(`W17 documented absences: ${negative.length} trajectories (stated findings and coded records only), ${hit.length} with matches; engine and page agree on each.`);
+} else console.log('W17 documented absences: SKIPPED, the engine has no `negatives_loaded` (needs feature/w17-negatives).');
 
 /* D46: index periods are placed over the index view (shared/core.js, rule reconcile_v1), which reads no truth. Every
    window under the twelve period rules and three free-text settings is the same with every truth field removed from the

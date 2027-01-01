@@ -51,6 +51,8 @@ compare the two on seeded random trajectories of every shape.
 from __future__ import annotations
 
 from bisect import bisect_left
+import contextlib
+import contextvars
 from dataclasses import dataclass
 from decimal import Decimal
 from fractions import Fraction
@@ -126,6 +128,91 @@ def ended_key(key):
     return key if key.startswith(ENDED_PREFIX) else ENDED_PREFIX + key
 
 
+# W17: a step with `polarity: "absent"` binds only negative records, statements that its concept was documented absent. The
+# engine matches a negative step, and each concept of a negative record (an event with `polarity: "absent"`), by a synthetic
+# name, `documented-absent:<concept>`, so positive and negative families never meet: a positive step never binds a negative
+# record, and a negative record is never a record of X for a W6 absence. The one gate predicate is `negative_steps` (on the
+# request) or a negative record (on the patients); a request with neither is untouched. A negative step is accepted only
+# where negatives are loaded (`negatives_loaded`): the public engine on caller-supplied patients (`api.match_events`) and
+# the store's negatives module; every other store entry calls `validate_query` outside it and refuses the step
+# `NEGATIVE_STEP_UNSUPPORTED`, so a route that holds no negatives can never answer `none` for want of them.
+NEGATIVE_PREFIX = 'documented-absent:'
+POLARITIES = ('present', 'absent')
+_NEGATIVES_LOADED = contextvars.ContextVar('trajectory_graph_negatives_loaded', default=False)
+
+
+@contextlib.contextmanager
+def negatives_loaded():
+    """W17: within this context (per thread and per task: a ContextVar, so a `ThreadingHTTPServer` thread entering it never
+    opens it for another), `validate_query` accepts a negative step. Entered by `api.match_events` (the caller supplies the
+    records, polarity included) and by `store_negatives` around its own engine calls."""
+    token = _NEGATIVES_LOADED.set(True)
+    try:
+        yield
+    finally:
+        _NEGATIVES_LOADED.reset(token)
+
+
+def negative_steps(query):
+    """W17: the ids of the steps with `polarity: "absent"`. The one gate predicate on a request: every W17 branch tests this
+    (or a negative record, on the patients) and nothing else."""
+    return {s['id'] for s in query.get('steps', []) if isinstance(s, dict) and s.get('polarity') == 'absent'}
+
+
+def negative_key(concept):
+    """The synthetic name a negative step, and each concept of a negative record, is matched by."""
+    return NEGATIVE_PREFIX + concept
+
+
+def internal_query(query):
+    """W17: the query the engine decides: each negative step's concept replaced by its `documented-absent:` name and its
+    `polarity` removed (the type kept, so a CompiledQuery stays one); the query itself without a negative step."""
+    negative = negative_steps(query)
+    if not negative:
+        return query
+    out = {**query, 'steps': [({k: v for k, v in s.items() if k != 'polarity'} |
+                               {'concept': s['concept'] if _W17_DEFECT == 'polarity_ignored' else negative_key(s['concept'])})
+                              if s['id'] in negative else {k: v for k, v in s.items() if k != 'polarity'}
+                              for s in query['steps']]}
+    return type(query)(out) if isinstance(query, CompiledQuery) else out
+
+
+def with_polarity(patient, strict=False):
+    """W17: the patient with each negative record (`polarity: "absent"`) carrying its concepts' `documented-absent:` names
+    in their place, without the `polarity` key; the patient itself when no event has a `polarity`. `polarity: "present"`
+    is the default, stripped, as a step's is. A negative record is a point: an `end`, `end_var` or `proper` on one, or a
+    polarity other than the two, is `INVALID_EVENT_POLARITY`. A positive
+    event naming the prefix is `RESERVED_CONCEPT_PREFIX`, in a patient with a negative record or, `strict`, for a request
+    with a negative step (it would bind the step)."""
+    events = patient.get('events') if isinstance(patient, dict) else None
+    if not isinstance(events, list) or not (strict or any(isinstance(e, dict) and 'polarity' in e for e in events)):
+        return patient
+    out = []
+    for e in events:
+        if isinstance(e, dict) and e.get('polarity', 0) == 'present':  # the default, as on a step
+            e = {k: v for k, v in e.items() if k != 'polarity'}
+        if not (isinstance(e, dict) and 'polarity' in e):
+            if isinstance(e, dict) and isinstance(e.get('concepts'), list) and _W17_DEFECT != 'prefix_ungated':
+                require(not any(type(c) is str and c.startswith(NEGATIVE_PREFIX) for c in e['concepts']),
+                        'RESERVED_CONCEPT_PREFIX')
+            out.append(e)
+            continue
+        require(e['polarity'] == 'absent' and not ({'end', 'end_var', 'proper'} & set(e)), 'INVALID_EVENT_POLARITY')
+        cs = e.get('concepts')
+        require(isinstance(cs, list) and cs and all(type(c) is str and c for c in cs), 'INVALID_EVENT_CONCEPTS')
+        require(_W17_DEFECT == 'prefix_ungated' or not any(c.startswith(NEGATIVE_PREFIX) for c in cs), 'RESERVED_CONCEPT_PREFIX')
+        out.append({**{k: v for k, v in e.items() if k != 'polarity'}, 'concepts': [negative_key(c) for c in cs]})
+    return {**patient, 'events': out}
+
+
+def _query_concepts(query):
+    """Every concept a validated query names: its steps' (a list's members), its widenings' and its absences'."""
+    named = [c for s in query['steps'] for c in ([s['concept']] if type(s['concept']) is str else s['concept'])]
+    named += [x['concept'] for x in query.get('relaxations', []) if x['kind'] == 'widen_concept']
+    named += [c for r in absences(query) for c in ([r['concept']] if type(r['concept']) is str else r['concept'])]
+    return named
+
+
 class CompiledQuery(dict):
     """W5 (review finding 3): a query the store compiled (`es.compile_alternatives`, through `compiled_copy` and
     `engine_query`). Its `with-end:` names are the store's own, on end-read steps and their widenings, and the store tags the
@@ -158,7 +245,9 @@ def validate_query(query):
     require(isinstance(steps, list) and steps, 'NO_STEPS')
     ids = []
     for step in steps:
-        require(isinstance(step, dict) and set(step) <= {'id', 'concept', 'occurrence', 'duration'} and {'id', 'concept'} <= set(step), 'INVALID_STEP')
+        require(isinstance(step, dict) and set(step) <= {'id', 'concept', 'occurrence', 'duration', 'polarity'}
+                and {'id', 'concept'} <= set(step), 'INVALID_STEP')
+        require(step.get('polarity', 'present') in POLARITIES, 'INVALID_STEP')  # W17
         if 'duration' in step:  # W5: whole grid units, min >= 0, min <= max, at least one bound
             d = step['duration']
             require(isinstance(d, dict) and d and set(d) <= {'min', 'max'}, 'INVALID_DURATION')
@@ -238,6 +327,18 @@ def validate_query(query):
         # since `PreparedQuery` adds no name for the type (review-core-1, nit 6)
         require(not mine or all(c.startswith(ENDED_PREFIX) for sid, c in named if sid in ends) and
                 all(type(s['concept']) is str for s in steps if s['id'] in ends), 'RESERVED_CONCEPT_PREFIX')
+    negative = negative_steps(query)
+    if negative:  # W17: a negative step is a point, never widened, never a list, and accepted only where negatives are loaded
+        require(all(type(s['concept']) is str for s in steps if s['id'] in negative), 'NEGATIVE_STEP_ALTERNATIVES_UNSUPPORTED')
+        if _W17_DEFECT != 'negative_end_read_allowed':
+            require(not (negative & ends), 'NEGATIVE_STEP_HAS_NO_END')
+            require(not any(r['kind'] == 'during' and r['from'] in negative for r in relations), 'NEGATIVE_STEP_HAS_NO_END')
+        if _W17_DEFECT != 'negative_widen_allowed':
+            require(not any(x['kind'] == 'widen_concept' and x['step'] in negative for x in query.get('relaxations', [])),
+                    'NEGATIVE_STEP_WIDEN_UNSUPPORTED')
+        if _W17_DEFECT != 'prefix_ungated':
+            require(not any(c.startswith(NEGATIVE_PREFIX) for c in _query_concepts(query)), 'RESERVED_CONCEPT_PREFIX')
+        require(_NEGATIVES_LOADED.get(), 'NEGATIVE_STEP_UNSUPPORTED')
     _cost(query.get('budget', 0))
     budget = query.get('search_budget', 40_000)
     require(type(budget) is int and 1 <= budget <= MAX_SEARCH_BUDGET, 'INVALID_SEARCH_BUDGET')
@@ -528,6 +629,19 @@ DEFECTS = ('closed_period', 'starts_only', 'empty_period_violates', 'endpoint_re
            'certain_filter_overprune', 'certain_closed_strict', 'pairs_refute_overeager')
 _DEFECT = None
 
+# W17's planted misses (tools/w17_measure.py and the tests only; None in every real run), kept apart from W6's `DEFECTS`:
+#   polarity_ignored           a negative step is matched by its own concept: it binds positive records of X
+#   negative_counted_as_x      a negative record of X counts as a record of X for a W6 absence
+#   negative_end_read_allowed  a negative step's end may be read (S7, unit only)
+#   negative_widen_allowed     a negative step may be widened (S7, unit only)
+#   prefix_ungated             `documented-absent:` is accepted in a request with a negative step, or over negative records
+#                              (S7, unit only)
+#   negatives_not_renamed      on the trusted (store) path, negative records keep their own concepts: they bind positive
+#                              steps of X and never the negative step (S2, the store path; plan v2.3, review S-1)
+W17_DEFECTS = ('polarity_ignored', 'negative_counted_as_x', 'negative_end_read_allowed', 'negative_widen_allowed',
+               'prefix_ungated', 'negatives_not_renamed')
+_W17_DEFECT = None
+
 
 def _point(r, side):
     """A relation side's point: 'start' (the default) or 'end' on a step, None on an anchor."""
@@ -573,6 +687,8 @@ def compile_absences(query):
 def _x_records(times, key):
     """W6: the records of X, the patient's own events only (kernel records never include `Times.synthetic` points, so an
     envelope point carrying a step's concepts is never a record of X)."""
+    if _W17_DEFECT == 'negative_counted_as_x':
+        return [r[_EVENT] for r in times.candidate_records(key)] + [r[_EVENT] for r in times.candidate_records(negative_key(key))]
     return [r[_EVENT] for r in times.candidate_records(key)]
 
 
@@ -1623,7 +1739,10 @@ class PreparedQuery:
     every patient. The query must not be changed after it is prepared."""
 
     def __init__(self, query):
-        self.query = validate_query(query)
+        validate_query(query)
+        # W17: whether the request has a negative step (the gate), and the query the engine decides (`internal_query`)
+        self.negative = bool(negative_steps(query))
+        self.query = query = internal_query(query)
         self.step_ids = [s['id'] for s in query['steps']]
         self.budget = query.get('search_budget', 40_000)
         self.sets = relaxation_sets(query)
@@ -1643,7 +1762,11 @@ class PreparedQuery:
         self.ended = {} if isinstance(query, CompiledQuery) else {ended_key(b): b for b in bases}
 
     def without(self, ids):
-        """W6: this query with the absences `ids` removed, prepared once (`match_prepared`'s per-patient drop)."""
+        """W6: this query with the absences `ids` removed, prepared once (`match_prepared`'s per-patient drop).
+
+        W17: it is prepared from the *internal* query (negative steps already renamed), so its `negative` is False. Only
+        `live_prepared` uses it, which never re-enters `match_prepared`; do not match it untrusted over negative records,
+        where the prefix gate would refuse the internal names."""
         if ids not in self._without:
             q = {**self.query, 'relations': [r for r in self.query.get('relations', []) if r['id'] not in ids]}
             if isinstance(self.query, CompiledQuery):
@@ -2758,7 +2881,9 @@ def live_prepared(pq, times):
     if not (_DROP_DEAD and pq.absent):
         return pq
     dead = frozenset(r['id'] for r in absences(pq.query) if 'end' not in (r.get('from_point'), r.get('to_point'))
-                     and not times.candidate_records(concept_key(r['concept'])))
+                     and not times.candidate_records(concept_key(r['concept']))
+                     and not (_W17_DEFECT == 'negative_counted_as_x'
+                              and times.candidate_records(negative_key(concept_key(r['concept'])))))
     return pq.without(dead) if dead else pq
 
 
@@ -2770,6 +2895,16 @@ def match_prepared(pq, patient, trusted=False):
     for a public query that reads an end, each event with an end of its own that carries an end-read step's base also
     carrying its `with-end:` name (`with_ended`), after the alternatives' names."""
     query = pq.query
+    # W17: negative records carry their `documented-absent:` names; a patient without one is the same object. Untrusted, the
+    # records are checked too. Trusted (the store's calls), the rename still runs for a request with a negative step (the
+    # gate), so negative rows a store loads can never bind a positive step; a request without one skips it, at no cost.
+    if not trusted or (pq.negative and _W17_DEFECT != 'negatives_not_renamed'):
+        given = patient
+        patient = with_polarity(patient, strict=not trusted and pq.negative and _W17_DEFECT != 'prefix_ungated')
+        if not trusted and (patient is not given or pq.negative) and _W17_DEFECT != 'prefix_ungated':
+            # a positive step (or widening, or absence) named `documented-absent:` over negative records would bind them
+            require(pq.negative or not any(c.startswith(NEGATIVE_PREFIX) for c in _query_concepts(query)),
+                    'RESERVED_CONCEPT_PREFIX')
     if pq.alternatives:
         if not trusted:
             validate_patient(patient)

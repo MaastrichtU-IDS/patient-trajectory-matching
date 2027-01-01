@@ -1,6 +1,6 @@
 {
  "rule": "E1a rules 1 to 4 (decision log, E1a): the mention layer through patterns/mention_layer.py: the default unchanged, the gold layer identical to arms G and GT (and, with DuckDB, equal table content digests), the layer read, and each named refusal planted once per cohort",
- "base": "a256d16e44320ecc55431edac2e9d119f1964808",
+ "base": "2c7f61b27a30e946424eca8bb7ff209041f24200",
  "cohorts_ruled": [
   "page",
   "6405",

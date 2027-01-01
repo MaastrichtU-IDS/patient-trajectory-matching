@@ -1,5 +1,8 @@
 """The true semantics of trajectory-graph results, by enumerating every choice of a patient's times (D30).
 
+W17: a step with `polarity: "absent"` binds only the negative records of its concept (events with `polarity: "absent"`);
+every other step, and every absence's records, are the other events.
+
 `trajectory_graph_reference.py` re-implements the engine's decision rule, so a defect in the rule itself (the
 `last` order before D30, or reading the end of a `first` step that may not be the first) would reappear there,
 and the differential between the two could not see it. This module checks results against what they mean.
@@ -100,7 +103,8 @@ def _events(patient):
         else:
             f, fv = s, sv
         out.append({'id': e['id'], 'concepts': set(e['concepts']), 's': s, 'f': f, 'sv': sv, 'fv': fv,
-                    'point': 'end' not in e, 'proper': e.get('proper') is True})
+                    'point': 'end' not in e, 'proper': e.get('proper') is True,
+                    'negative': e.get('polarity') == 'absent'})  # W17: a negative record (a statement of absence)
     return out
 
 
@@ -205,8 +209,10 @@ class _Question:
         self.scope, self.events, self.worlds, self.window = query.get('scope', 'any'), events, all_worlds, window
         self.ended = ended_steps(query)        # W5: these bind only events with an end of their own
         self.duration = {s['id']: s['duration'] for s in query['steps'] if 'duration' in s}
-        self.family = {s: [e for e in events if self.concept[s] in e['concepts'] and not (s in self.ended and e['point'])]
-                       for s in self.steps}
+        # W17: a negative step's family is the negative records of its concept; every other step's, the positive ones
+        self.negative = {s['id'] for s in query['steps'] if s.get('polarity') == 'absent'}
+        self.family = {s: [e for e in events if self.concept[s] in e['concepts'] and e['negative'] == (s in self.negative)
+                           and not (s in self.ended and e['point'])] for s in self.steps}
         self.free = [s for s in self.steps if self.occurrence[s] == 'any']
 
     def constraints_hold(self, t, bound, times):
@@ -233,7 +239,8 @@ class _Question:
                 # inside when a < b, s < b and f > a. Every record counts, the endpoints' own included.
                 a = value(r['from'], r.get('from_point', 'start'))
                 wanted = set(r['concept']) if isinstance(r['concept'], list) else {r['concept']}
-                if a < b and any(wanted & e['concepts'] and t[e['sv']] < b and t[e['fv']] > a for e in self.events):
+                if a < b and any(wanted & e['concepts'] and not e['negative'] and t[e['sv']] < b and t[e['fv']] > a
+                                 for e in self.events):  # W17: a negative record is never a record of X
                     return False
             else:
                 a, end = value(r['from'], 'start'), t[bound[r['from']]['fv']]
@@ -300,7 +307,8 @@ def check(result, query, patient, horizon=None, whole=False):
     def certainty_holds(question, certainty, binding, settled=True):
         # `settled`: a `possible` certainty also claims that no binding of the set is exact (`claims_no_exact`)
         free = {s: by_id[binding[s]] for s in question.free}
-        if any(question.concept[s] not in free[s]['concepts'] or (s in question.ended and free[s]['point']) for s in free):
+        if any(question.concept[s] not in free[s]['concepts'] or (s in question.ended and free[s]['point'])
+               or free[s]['negative'] != (s in question.negative) for s in free):
             return False
         if certainty == 'exact':
             return question.exact_for(free)

@@ -49,6 +49,10 @@ jobs:
         run: node demos/mockups/test_query_surface.cjs
       - name: Every place the page's code reads a relation's kind is reviewed for absences (W6, N3)
         run: node demos/mockups/test_relation_kinds.cjs
+      - name: Every place the page's code reads a step's concept or kind is reviewed for documented absences (W17)
+        run: node demos/mockups/test_polarity_sites.cjs
+      - name: Documented absences on the trajectory page (W17) - the matcher, the translator, the workspace, and parity with the store on the page and crafted cohorts
+        run: node demos/mockups/test_negatives_page.cjs
       - name: The pages' sign-in (PKCE, tokens in memory and the tab's storage), with the browser stubbed
         run: node demos/mockups/test_auth_page.cjs
       - name: The trajectory workspace (W8) - search bridge, pairwise view and evidence rows; the page's own answers unchanged

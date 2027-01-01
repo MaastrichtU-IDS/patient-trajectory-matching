@@ -3,8 +3,10 @@
    (a) Search bridge. With the execution store, the concept search also asks the server's concept table
        (GET ../api/trajectory-store/concepts, profile ptm-concept-search-1.0), which ranks exactly as searchConcepts
        does and lists narrower concepts as the store's closure holds them (a medicine under its classes). The local
-       list shows first; the server's list replaces it when it arrives. Any failure switches back to local search for
-       good. Labels and codes always come from the page's own concept table, never from the answer.
+       list shows first; the server's list replaces it when it arrives. A 503 (index or store building, busy) is
+       transient: that search stays local and the next one asks the server again. Any other failure (a refusal, a
+       missing route, a malformed answer, a network error or a timeout) switches back to local search for the
+       session. Labels and codes always come from the page's own concept table, never from the answer.
    (b) "Compare two patients", after the list: per step, what each patient's binding holds; per record, rule
        pairwise_v2 over the items the page's own index-window rule counts (usable), in each patient's own index period.
    (c) Evidence for each bound event, in the drawer: source, record kinds, how precisely the time is known, the time as
@@ -125,7 +127,8 @@
   }
   const byLabel = (x, y) => label(x).localeCompare(label(y)) || (x < y ? -1 : x > y ? 1 : 0);
   const mostSpecific = set => [...set].filter(x => ![...set].some(y => y !== x && up(y).has(x))).sort(byLabel);
-  const geneFinding = (item, end) => item.gene.history.find(x => x.recorded <= end && x.classification !== 'no relevant variant');
+  // D-W17-4: no relevant variant, benign and likely benign are passed over, as app.js's gene rule does.
+  const geneFinding = (item, end) => item.gene.history.find(x => x.recorded <= end && !GENE_NEGATIVE.includes(x.classification));
 
   // One patient's side: the concepts its counted items hold, each with its first time, and its tests without a finding.
   function recordSide(pid, def = state.def, freeText = state.freeText) {
@@ -205,7 +208,8 @@
     out.push(`<table class="tj-table"><thead><tr><th>Step</th><th>${esc(pidA)}</th><th>${esc(pidB)}</th><th>Bound</th></tr></thead><tbody>`
       + def.nodes.map(n => {
         const ca = ba && ba.bind.get(n.id), cb = bb && bb.bind.get(n.id);
-        const both = ca && cb ? 'both' : ca ? `only ${pidA}` : cb ? `only ${pidB}` : 'neither';
+        const both = (ca && cb ? 'both' : ca ? `only ${pidA}` : cb ? `only ${pidB}` : 'neither')
+          + (n.polarity === 'absent' && (ca || cb) ? ' (a documented absence: what was written, not that it never happened)' : '');
         const cell = c => c ? `${esc(c.what || '—')} · ${timeText(c)}` : '—';
         return `<tr><td><span class="tj-id">${esc(n.id)}</span> ${esc(nodeText(n))}</td><td>${cell(ca)}</td><td>${cell(cb)}</td><td>${esc(both)}</td></tr>`;
       }).join('') + '</tbody></table>');
@@ -243,9 +247,23 @@
   const late = (from, to, what) => to - from > 1 ? `${what} ${Math.round(to - from)} days after ${what === 'recorded' ? 'its latest possible time' : 'recording'}` : '';
   const statusText = list => [...new Set(list.filter(s => !QUIET_STATUS.has(s)))].join(', ');
 
+  // W17: a documented absence's row: the statement, its source and its time (the letter's own date, or the report's recording).
+  function negativeRow(p, x) {
+    const gene = x.kind === 'genetic_result', rec = recordOf(p, x.record_id), notes = [];
+    const width = days(x.start[1] - x.start[0]);
+    const row = {source: `${SOURCE_SHORT[x.source] || x.source} (documented absence)`, kinds: gene ? 'genetic_result' : 'note',
+                 certainty: gene ? 'at its report\'s recording' : `the letter's own date (${widthText(width)})`,
+                 written: gene ? (x.classification || '') : (x.as_written || ''), recorded: '', status: rec ? statusText([rec.status]) : '', notes};
+    if (gene) notes.push(`report ${x.report_record_id || x.record_id}${x.method ? ` (${x.method})` : ''}: ${x.classification || 'no classification'}; no relevant ${label(x.concept)} variant documented`);
+    else notes.push(`stated: '${x.display || ''}'`);
+    if (rec && rec.recorded_at && rec.available_at) row.recorded = late(dayOf(p, rec.recorded_at), dayOf(p, rec.available_at), 'available');
+    return row;
+  }
+
   function storeRow(pid, c) {
     const p = state.patients.get(pid), d = c.store, notes = [];
     if (d.derived) return {source: '', kinds: '', certainty: c.what || '', written: '', recorded: '', status: '', notes};
+    if (d.polarity === 'absent') return negativeRow(p, d);
     const rec = recordOf(p, d.record_id);
     const row = {source: SOURCE_SHORT[d.source] || d.source, kinds: d.record_kind || d.kind, written: '', recorded: '', status: '', notes};
     const width = days(d.start[1] - d.start[0]);
@@ -278,6 +296,12 @@
 
   function pageRow(pid, c, freeText) {
     const p = state.patients.get(pid), notes = [];
+    if (c.item && c.item.negative) {  // W17: this page's own negative item, described as the store describes one
+      const x = c.item, toGrid = d => Math.round(d * GRID);
+      return negativeRow(p, {kind: x.kind, source: x.source, record_id: x.record_id, concept: x.concept, start: [toGrid(x.e), toGrid(x.l)],
+                             classification: x.classification, report_record_id: x.report && x.report.record_id, method: x.method,
+                             as_written: x.as_written, display: x.mention && x.mention.text});
+    }
     if (!c.item) {
       const rec = recordOf(p, c.record_id);
       if (!rec) return {source: '', kinds: '', certainty: c.what || '', written: '', recorded: '', status: '', notes};

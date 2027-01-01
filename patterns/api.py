@@ -25,7 +25,7 @@ from . import execution_store as _es
 from . import store_conditions as _sc
 from . import trajectory_graph as _tg
 
-API_VERSION = '1.3.0'
+API_VERSION = '1.4.0'
 
 _CODE = _re.compile(r'[A-Z][A-Z0-9_]*')   # the mockup server's refusal-code pattern (store_trajectory.CODE)
 
@@ -42,8 +42,11 @@ def conditions_profiles():
 
 def match_events(query, patients):
     """The engine's answer to `query` over `patients` (`{patient_id, window, events}`), as `trajectory_graph.run`
-    gives it; a query or record outside the profile raises a ValueError whose message is its code."""
-    return _tg.run(query, patients)
+    gives it; a query or record outside the profile raises a ValueError whose message is its code. W17: the caller supplies
+    the records, negative records (`polarity: "absent"`) included, so a negative step is accepted here
+    (`trajectory_graph.negatives_loaded`)."""
+    with _tg.negatives_loaded():
+        return _tg.run(query, patients)
 
 
 def open_store(path, *, threads=1, verify='files', memory_limit=None, expected_snapshot_id=None):

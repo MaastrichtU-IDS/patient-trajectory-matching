@@ -4089,17 +4089,17 @@
  "store_requests_differing": 0,
  "unexplained": 0,
  "first_unexplained": [],
- "elapsed_s": 8.719,
+ "elapsed_s": 8.827,
  "view_cost": {
   "rule": "reported, not ruled (D47 rule 7): node, one process, after the census",
   "here": {
    "repeats": 21,
-   "median_ms_all_patients": 35.01195800000096,
+   "median_ms_all_patients": 36.6840830000001,
    "patients": 48
   },
   "main": {
    "repeats": 21,
-   "median_ms_all_patients": 14.906791999999768,
+   "median_ms_all_patients": 15.229750000000422,
    "patients": 48
   }
  },
@@ -4108,9 +4108,9 @@
   "demos/mockups/d47_page.cjs": "3e6a0733b531b95301145f118cab37eb1d1eaac5fef775bb2c6bb424038a2686",
   "demos/mockups/index_reference.py": "c87ff18eeba4b2456c4aaaa20e96796d8130441cde957b04328dbde24df0072e",
   "demos/mockups/option_sweep.js": "b4b66e9e323b17fb4909cdc6e47d5832e497e639d6c23b9aa871814d3be6616c",
-  "demos/mockups/trajectory/store_request.js": "eeb5bb1ec92ec66cda99646c45ed3b4b943d89875c11ddd2a9bd0ae6d7557d11",
-  "demos/mockups/trajectory/app.js": "22fd9ae434bf0d2957851910676354f620c673c84ffda51f01549d301631273e",
-  "demos/mockups/shared/core.js": "fdb71a31b6dfd43282ee607587d583a418b45042f0310d27d513430308b809cc",
+  "demos/mockups/trajectory/store_request.js": "65281ae648d09851d4fa7e60a1f708996572e777733a8458500abd047bab98e8",
+  "demos/mockups/trajectory/app.js": "78d69968d6e10e917d0a97492aade915fef82297895ff03e60a30ec792b93b6f",
+  "demos/mockups/shared/core.js": "abe65c5ca148a97cd9f23da8fc0a2273e30f13bd80be0af11bf0cea4ccecd665",
   "demos/mockups/synthetic/generate.py": "4a26cfa1f3f7fc17a1c58f8d1ea527a3e306ef11d26b4f1239da4cb11b8d3804"
  },
  "contains_patient_level_data": false,

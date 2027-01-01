@@ -1,0 +1,3534 @@
+{
+ "i": {
+  "cohorts": [
+   "page",
+   "8501",
+   "8502",
+   "8503",
+   "8504",
+   "8505",
+   "8506",
+   "8507",
+   "8508",
+   "8509",
+   "8510",
+   "8511",
+   "8512",
+   "8513",
+   "8514",
+   "8515",
+   "8516",
+   "8517",
+   "8518",
+   "8519",
+   "8520",
+   "8521",
+   "8522",
+   "8523",
+   "8524",
+   "8525",
+   "8526",
+   "8527",
+   "8528",
+   "8529",
+   "8530"
+  ],
+  "base": {
+   "commit": "2c7f61b27a30e946424eca8bb7ff209041f24200",
+   "root": "/var/folders/yp/ssyv0rzs1j915rkwrqvwq8bw0000gp/T/d61-base-v1na6nb2/base"
+  },
+  "requests_by_set": {
+   "page": 994,
+   "8501": 9,
+   "8502": 9,
+   "8503": 9,
+   "8504": 9,
+   "8505": 9,
+   "8506": 9,
+   "8507": 9,
+   "8508": 9,
+   "8509": 9,
+   "8510": 9,
+   "8511": 9,
+   "8512": 9,
+   "8513": 9,
+   "8514": 9,
+   "8515": 9,
+   "8516": 9,
+   "8517": 9,
+   "8518": 9,
+   "8519": 9,
+   "8520": 9,
+   "8521": 9,
+   "8522": 9,
+   "8523": 9,
+   "8524": 9,
+   "8525": 9,
+   "8526": 9,
+   "8527": 9,
+   "8528": 9,
+   "8529": 9,
+   "8530": 9,
+   "page templates": 9,
+   "page w4 alternatives": 687,
+   "page w5 end points": 729,
+   "page w6 census": 551,
+   "8501 w4 alternatives": 687,
+   "8501 w5 end points": 729,
+   "8501 w6 census": 551,
+   "8502 w4 alternatives": 687,
+   "8502 w5 end points": 729,
+   "8502 w6 census": 551,
+   "8503 w4 alternatives": 687,
+   "8503 w5 end points": 729,
+   "8503 w6 census": 551,
+   "8504 w4 alternatives": 687,
+   "8504 w5 end points": 729,
+   "8504 w6 census": 551,
+   "8505 w4 alternatives": 687,
+   "8505 w5 end points": 729,
+   "8505 w6 census": 551,
+   "8506 w4 alternatives": 687,
+   "8506 w5 end points": 729,
+   "8506 w6 census": 551,
+   "8507 w4 alternatives": 687,
+   "8507 w5 end points": 729,
+   "8507 w6 census": 551,
+   "8508 w4 alternatives": 687,
+   "8508 w5 end points": 729,
+   "8508 w6 census": 551,
+   "8509 w4 alternatives": 687,
+   "8509 w5 end points": 729,
+   "8509 w6 census": 551,
+   "8510 w4 alternatives": 687,
+   "8510 w5 end points": 729,
+   "8510 w6 census": 551,
+   "8511 w4 alternatives": 687,
+   "8511 w5 end points": 729,
+   "8511 w6 census": 551,
+   "8512 w4 alternatives": 687,
+   "8512 w5 end points": 729,
+   "8512 w6 census": 551,
+   "8513 w4 alternatives": 687,
+   "8513 w5 end points": 729,
+   "8513 w6 census": 551,
+   "8514 w4 alternatives": 687,
+   "8514 w5 end points": 729,
+   "8514 w6 census": 551,
+   "8515 w4 alternatives": 687,
+   "8515 w5 end points": 729,
+   "8515 w6 census": 551,
+   "8516 w4 alternatives": 687,
+   "8516 w5 end points": 729,
+   "8516 w6 census": 551,
+   "8517 w4 alternatives": 687,
+   "8517 w5 end points": 729,
+   "8517 w6 census": 551,
+   "8518 w4 alternatives": 687,
+   "8518 w5 end points": 729,
+   "8518 w6 census": 551,
+   "8519 w4 alternatives": 687,
+   "8519 w5 end points": 729,
+   "8519 w6 census": 551,
+   "8520 w4 alternatives": 687,
+   "8520 w5 end points": 729,
+   "8520 w6 census": 551,
+   "8521 w4 alternatives": 687,
+   "8521 w5 end points": 729,
+   "8521 w6 census": 551,
+   "8522 w4 alternatives": 687,
+   "8522 w5 end points": 729,
+   "8522 w6 census": 551,
+   "8523 w4 alternatives": 687,
+   "8523 w5 end points": 729,
+   "8523 w6 census": 551,
+   "8524 w4 alternatives": 687,
+   "8524 w5 end points": 729,
+   "8524 w6 census": 551,
+   "8525 w4 alternatives": 687,
+   "8525 w5 end points": 729,
+   "8525 w6 census": 551,
+   "8526 w4 alternatives": 687,
+   "8526 w5 end points": 729,
+   "8526 w6 census": 551,
+   "8527 w4 alternatives": 687,
+   "8527 w5 end points": 729,
+   "8527 w6 census": 551,
+   "8528 w4 alternatives": 687,
+   "8528 w5 end points": 729,
+   "8528 w6 census": 551,
+   "8529 w4 alternatives": 687,
+   "8529 w5 end points": 729,
+   "8529 w6 census": 551,
+   "8530 w4 alternatives": 687,
+   "8530 w5 end points": 729,
+   "8530 w6 census": 551
+  },
+  "with_a_negative_step": {
+   "count": 0,
+   "examples": []
+  },
+  "polarity_keys": {
+   "count": 0,
+   "examples": []
+  },
+  "own_budget": {
+   "cohorts": [
+    "page",
+    "8501",
+    "8502",
+    "8503",
+    "8504",
+    "8505",
+    "8506",
+    "8507",
+    "8508",
+    "8509",
+    "8510",
+    "8511",
+    "8512",
+    "8513",
+    "8514",
+    "8515",
+    "8516",
+    "8517",
+    "8518",
+    "8519",
+    "8520",
+    "8521",
+    "8522",
+    "8523",
+    "8524",
+    "8525",
+    "8526",
+    "8527",
+    "8528",
+    "8529",
+    "8530",
+    "page templates",
+    "page w4 alternatives",
+    "page w5 end points",
+    "page w6 census",
+    "8501 w4 alternatives",
+    "8501 w5 end points",
+    "8501 w6 census",
+    "8502 w4 alternatives",
+    "8502 w5 end points",
+    "8502 w6 census",
+    "8503 w4 alternatives",
+    "8503 w5 end points",
+    "8503 w6 census",
+    "8504 w4 alternatives",
+    "8504 w5 end points",
+    "8504 w6 census",
+    "8505 w4 alternatives",
+    "8505 w5 end points",
+    "8505 w6 census",
+    "8506 w4 alternatives",
+    "8506 w5 end points",
+    "8506 w6 census",
+    "8507 w4 alternatives",
+    "8507 w5 end points",
+    "8507 w6 census",
+    "8508 w4 alternatives",
+    "8508 w5 end points",
+    "8508 w6 census",
+    "8509 w4 alternatives",
+    "8509 w5 end points",
+    "8509 w6 census",
+    "8510 w4 alternatives",
+    "8510 w5 end points",
+    "8510 w6 census",
+    "8511 w4 alternatives",
+    "8511 w5 end points",
+    "8511 w6 census",
+    "8512 w4 alternatives",
+    "8512 w5 end points",
+    "8512 w6 census",
+    "8513 w4 alternatives",
+    "8513 w5 end points",
+    "8513 w6 census",
+    "8514 w4 alternatives",
+    "8514 w5 end points",
+    "8514 w6 census",
+    "8515 w4 alternatives",
+    "8515 w5 end points",
+    "8515 w6 census",
+    "8516 w4 alternatives",
+    "8516 w5 end points",
+    "8516 w6 census",
+    "8517 w4 alternatives",
+    "8517 w5 end points",
+    "8517 w6 census",
+    "8518 w4 alternatives",
+    "8518 w5 end points",
+    "8518 w6 census",
+    "8519 w4 alternatives",
+    "8519 w5 end points",
+    "8519 w6 census",
+    "8520 w4 alternatives",
+    "8520 w5 end points",
+    "8520 w6 census",
+    "8521 w4 alternatives",
+    "8521 w5 end points",
+    "8521 w6 census",
+    "8522 w4 alternatives",
+    "8522 w5 end points",
+    "8522 w6 census",
+    "8523 w4 alternatives",
+    "8523 w5 end points",
+    "8523 w6 census",
+    "8524 w4 alternatives",
+    "8524 w5 end points",
+    "8524 w6 census",
+    "8525 w4 alternatives",
+    "8525 w5 end points",
+    "8525 w6 census",
+    "8526 w4 alternatives",
+    "8526 w5 end points",
+    "8526 w6 census",
+    "8527 w4 alternatives",
+    "8527 w5 end points",
+    "8527 w6 census",
+    "8528 w4 alternatives",
+    "8528 w5 end points",
+    "8528 w6 census",
+    "8529 w4 alternatives",
+    "8529 w5 end points",
+    "8529 w6 census",
+    "8530 w4 alternatives",
+    "8530 w5 end points",
+    "8530 w6 census"
+   ],
+   "requests": 60454,
+   "refused": {
+    "INVALID_FACTOR": 526,
+    "VALUE_RELAXATION_MUST_WIDEN": 526,
+    "RELAXATION_MUST_WIDEN": 744
+   },
+   "compared_with_the_merge_base": 60454,
+   "failures": {},
+   "failure_total": 0,
+   "examples": [],
+   "partial_digests_compared": 60212,
+   "partial_digests_excluded_stopped": [
+    [
+     "page w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "page w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "page w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "page w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "page w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "page w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8501 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8501 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8501 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8501 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8501 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8501 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8501 w4 alternatives",
+     "blank chain of 6 steps / last / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8501 w4 alternatives",
+     "blank chain of 6 steps / last / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8502 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8502 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8502 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8502 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8502 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8502 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8503 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8503 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8503 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8503 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8503 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8503 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8504 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8504 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8504 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8504 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8504 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8504 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8504 w4 alternatives",
+     "blank chain of 6 steps / last / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8504 w4 alternatives",
+     "blank chain of 6 steps / last / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8505 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8505 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8505 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8505 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8505 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8506 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8506 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8506 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8506 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8506 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8506 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8507 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8507 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8507 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8507 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8507 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8507 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8507 w4 alternatives",
+     "blank chain of 6 steps / last / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8507 w4 alternatives",
+     "blank chain of 6 steps / last / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8508 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8508 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8508 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8508 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8508 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8508 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8509 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8509 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8509 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8509 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8509 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8509 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8510 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8510 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8510 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8510 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8510 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8510 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8511 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8511 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8511 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8511 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8511 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8511 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8511 w4 alternatives",
+     "blank chain of 6 steps / last / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8511 w4 alternatives",
+     "blank chain of 6 steps / last / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8512 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8512 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8512 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8512 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8512 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8513 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8513 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8513 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8513 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8513 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8513 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8513 w4 alternatives",
+     "blank chain of 6 steps / last / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8513 w4 alternatives",
+     "blank chain of 6 steps / last / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8514 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "DEADLINE",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8514 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8514 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8514 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8514 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8514 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8514 w4 alternatives",
+     "blank chain of 6 steps / last / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8514 w4 alternatives",
+     "blank chain of 6 steps / last / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8515 w4 alternatives",
+     "graph template with B as 4 alternatives | stated findings",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8515 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8515 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8515 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8515 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8515 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8515 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8515 w4 alternatives",
+     "blank chain of 6 steps / last / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8516 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8516 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8516 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8516 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8516 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8516 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8517 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8517 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8517 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8517 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8517 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8517 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8517 w4 alternatives",
+     "blank chain of 6 steps / last / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8518 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8518 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8518 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8518 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8518 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8518 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8519 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8519 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8519 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8519 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8519 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8519 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8520 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8520 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8520 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8520 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "DEADLINE",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8520 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8520 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8520 w4 alternatives",
+     "blank chain of 6 steps / last / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8521 w4 alternatives",
+     "graph template with D as 8 alternatives | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8521 w4 alternatives",
+     "blank chain of 5 steps / first / during | stated findings",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8521 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8521 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8521 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8521 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8521 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8521 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8521 w4 alternatives",
+     "blank chain of 6 steps / last / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8521 w4 alternatives",
+     "blank chain of 6 steps / last / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8522 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8522 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8522 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8522 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "DEADLINE",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8522 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8522 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8522 w4 alternatives",
+     "blank chain of 6 steps / last / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8522 w4 alternatives",
+     "blank chain of 6 steps / last / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8523 w4 alternatives",
+     "sequence template with B as 8 alternatives | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8523 w4 alternatives",
+     "graph template with B as 8 alternatives | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8523 w4 alternatives",
+     "blank chain of 4 steps / last / during | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8523 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8523 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8523 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8523 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8523 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8523 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "DEADLINE",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8524 w4 alternatives",
+     "blank chain of 5 steps / first / after | stated findings",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8524 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8524 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8524 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8524 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8524 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8524 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8524 w4 alternatives",
+     "blank chain of 6 steps / last / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8524 w4 alternatives",
+     "blank chain of 6 steps / last / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8524 w5 end points",
+     "meets (same day): sweep: a blocker then the diary rising / from_start / 12 months up to the last seizure | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8524 w6 census",
+     "graph template with an absence | no status_epilepticus between A and B | stated findings",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8525 w4 alternatives",
+     "graph template with D as 2 alternatives | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8525 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8525 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8525 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "DEADLINE",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8525 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8525 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8525 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8525 w4 alternatives",
+     "blank chain of 6 steps / last / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8525 w4 alternatives",
+     "blank chain of 6 steps / last / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8525 w5 end points",
+     "a relation to its stop: template graph | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8526 w4 alternatives",
+     "tree template with C as 8 alternatives | stated findings",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8526 w4 alternatives",
+     "graph template with D as 8 alternatives | stated findings",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8526 w4 alternatives",
+     "blank chain of 4 steps / first / after | stated findings",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8526 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8526 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8526 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8526 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "DEADLINE",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8526 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8526 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8526 w4 alternatives",
+     "blank chain of 6 steps / last / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8526 w4 alternatives",
+     "blank chain of 6 steps / last / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8526 w5 end points",
+     "lasting at most 90 days: template sequence | stated findings",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8527 w4 alternatives",
+     "sequence template with B as 8 alternatives | stated findings",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8527 w4 alternatives",
+     "blank chain of 3 steps / last / during | stated findings",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8527 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8527 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8527 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8527 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "DEADLINE",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8527 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8527 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8527 w4 alternatives",
+     "blank chain of 6 steps / last / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8527 w5 end points",
+     "a relation from its stop: sweep: a blocker then the diary rising / after / the first seizure for 24 months | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8527 w5 end points",
+     "switch from carbamazepine to lamotrigine, then a seizure within 3 months | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8528 w4 alternatives",
+     "graph template with B as 8 alternatives | stated findings",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8528 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8528 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "DEADLINE",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8528 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8528 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8528 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8528 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8528 w5 end points",
+     "a relation from its stop: sweep: a blocker then the diary rising / from_start / the first diagnosis for 2 years | stated findings",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8528 w5 end points",
+     "lasting at most 90 days: sweep: a blocker then the diary rising / after / 12 months up to the last seizure | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8529 w4 alternatives",
+     "seizure or febrile seizure / last / then a febrile seizure within 12 months | stated findings",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8529 w4 alternatives",
+     "sequence template with B as 4 alternatives | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8529 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8529 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8529 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8529 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8529 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8529 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8529 w4 alternatives",
+     "sibling variant of sweep: last blocker start / then a febrile seizure at least a day later / present | stated findings",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8529 w4 alternatives",
+     "sibling variant of sweep: a blocker then the diary rising / within / from 2020-01-01 for 3 years | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8529 w5 end points",
+     "lasting at least 30 days: sweep: a blocker then the diary rising / any / the first seizure for 24 months | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8530 w4 alternatives",
+     "sequence template with B as 8 alternatives | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8530 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8530 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8530 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8530 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8530 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8530 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8530 w4 alternatives",
+     "sibling variant of sweep: last blocker start / and a febrile seizure up to 2 years either side / present | stated findings",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8530 w5 end points",
+     "lasting at most 90 days: sweep: weight at most 9 / after the first blocker, within 60 days / present | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8530 w6 census",
+     "sequence template with an absence | no midazolam between A and B | stated findings",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8530 w6 census",
+     "index window / no midazolam between seizure (last) and levetiracetam | coded only",
+     "DEADLINE",
+     null
+    ]
+   ],
+   "graph_stated_compared": [
+    "page",
+    "8501",
+    "8502",
+    "8503",
+    "8504",
+    "8505",
+    "8506",
+    "8507",
+    "8508",
+    "8509",
+    "8510",
+    "8511",
+    "8512",
+    "8513",
+    "8514",
+    "8515",
+    "8516",
+    "8517",
+    "8518",
+    "8519",
+    "8520",
+    "8521",
+    "8522",
+    "8523",
+    "8524",
+    "8525",
+    "8526",
+    "8527",
+    "8528",
+    "8529",
+    "8530",
+    "page templates"
+   ],
+   "search_budget_clamp": null
+  },
+  "hosted_budget": {
+   "cohorts": [
+    "page",
+    "8501",
+    "8502",
+    "8503",
+    "8504",
+    "8505",
+    "8506",
+    "8507",
+    "8508",
+    "8509",
+    "8510",
+    "8511",
+    "8512",
+    "8513",
+    "8514",
+    "8515",
+    "8516",
+    "8517",
+    "8518",
+    "8519",
+    "8520",
+    "8521",
+    "8522",
+    "8523",
+    "8524",
+    "8525",
+    "8526",
+    "8527",
+    "8528",
+    "8529",
+    "8530",
+    "page templates",
+    "page w4 alternatives",
+    "page w5 end points",
+    "page w6 census",
+    "8501 w4 alternatives",
+    "8501 w5 end points",
+    "8501 w6 census",
+    "8502 w4 alternatives",
+    "8502 w5 end points",
+    "8502 w6 census",
+    "8503 w4 alternatives",
+    "8503 w5 end points",
+    "8503 w6 census",
+    "8504 w4 alternatives",
+    "8504 w5 end points",
+    "8504 w6 census",
+    "8505 w4 alternatives",
+    "8505 w5 end points",
+    "8505 w6 census",
+    "8506 w4 alternatives",
+    "8506 w5 end points",
+    "8506 w6 census",
+    "8507 w4 alternatives",
+    "8507 w5 end points",
+    "8507 w6 census",
+    "8508 w4 alternatives",
+    "8508 w5 end points",
+    "8508 w6 census",
+    "8509 w4 alternatives",
+    "8509 w5 end points",
+    "8509 w6 census",
+    "8510 w4 alternatives",
+    "8510 w5 end points",
+    "8510 w6 census",
+    "8511 w4 alternatives",
+    "8511 w5 end points",
+    "8511 w6 census",
+    "8512 w4 alternatives",
+    "8512 w5 end points",
+    "8512 w6 census",
+    "8513 w4 alternatives",
+    "8513 w5 end points",
+    "8513 w6 census",
+    "8514 w4 alternatives",
+    "8514 w5 end points",
+    "8514 w6 census",
+    "8515 w4 alternatives",
+    "8515 w5 end points",
+    "8515 w6 census",
+    "8516 w4 alternatives",
+    "8516 w5 end points",
+    "8516 w6 census",
+    "8517 w4 alternatives",
+    "8517 w5 end points",
+    "8517 w6 census",
+    "8518 w4 alternatives",
+    "8518 w5 end points",
+    "8518 w6 census",
+    "8519 w4 alternatives",
+    "8519 w5 end points",
+    "8519 w6 census",
+    "8520 w4 alternatives",
+    "8520 w5 end points",
+    "8520 w6 census",
+    "8521 w4 alternatives",
+    "8521 w5 end points",
+    "8521 w6 census",
+    "8522 w4 alternatives",
+    "8522 w5 end points",
+    "8522 w6 census",
+    "8523 w4 alternatives",
+    "8523 w5 end points",
+    "8523 w6 census",
+    "8524 w4 alternatives",
+    "8524 w5 end points",
+    "8524 w6 census",
+    "8525 w4 alternatives",
+    "8525 w5 end points",
+    "8525 w6 census",
+    "8526 w4 alternatives",
+    "8526 w5 end points",
+    "8526 w6 census",
+    "8527 w4 alternatives",
+    "8527 w5 end points",
+    "8527 w6 census",
+    "8528 w4 alternatives",
+    "8528 w5 end points",
+    "8528 w6 census",
+    "8529 w4 alternatives",
+    "8529 w5 end points",
+    "8529 w6 census",
+    "8530 w4 alternatives",
+    "8530 w5 end points",
+    "8530 w6 census"
+   ],
+   "requests": 60454,
+   "refused": {
+    "INVALID_FACTOR": 526,
+    "VALUE_RELAXATION_MUST_WIDEN": 526,
+    "RELAXATION_MUST_WIDEN": 744
+   },
+   "compared_with_the_merge_base": 60454,
+   "failures": {},
+   "failure_total": 0,
+   "examples": [],
+   "partial_digests_compared": 60216,
+   "partial_digests_excluded_stopped": [
+    [
+     "page w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "page w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "page w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "page w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "page w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "page w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8501 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8501 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8501 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8501 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8501 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8501 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8501 w4 alternatives",
+     "blank chain of 6 steps / last / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8501 w4 alternatives",
+     "blank chain of 6 steps / last / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8502 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8502 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8502 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8502 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8502 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8502 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8503 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8503 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8503 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8503 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8503 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8503 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8504 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8504 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8504 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8504 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8504 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8504 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8504 w4 alternatives",
+     "blank chain of 6 steps / last / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8504 w4 alternatives",
+     "blank chain of 6 steps / last / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8505 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8505 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8505 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8505 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8505 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8506 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8506 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8506 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8506 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8506 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8506 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8507 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8507 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8507 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8507 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8507 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8507 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8507 w4 alternatives",
+     "blank chain of 6 steps / last / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8507 w4 alternatives",
+     "blank chain of 6 steps / last / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8508 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8508 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8508 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8508 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8508 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8508 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8509 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8509 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8509 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8509 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8509 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8509 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8510 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8510 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8510 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8510 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "DEADLINE",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8510 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8510 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8511 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8511 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8511 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8511 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8511 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8511 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8511 w4 alternatives",
+     "blank chain of 6 steps / last / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8511 w4 alternatives",
+     "blank chain of 6 steps / last / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8512 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8512 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8512 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8512 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8512 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8513 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8513 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8513 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8513 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8513 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8513 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "DEADLINE",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8513 w4 alternatives",
+     "blank chain of 6 steps / last / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8513 w4 alternatives",
+     "blank chain of 6 steps / last / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8514 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8514 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8514 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8514 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8514 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8514 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8514 w4 alternatives",
+     "blank chain of 6 steps / last / during | coded only",
+     "DEADLINE",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8514 w4 alternatives",
+     "blank chain of 6 steps / last / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8515 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8515 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8515 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8515 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8515 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8515 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8515 w4 alternatives",
+     "blank chain of 6 steps / last / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8516 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8516 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8516 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8516 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8516 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8516 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "DEADLINE",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8517 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8517 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8517 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8517 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8517 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8517 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8517 w4 alternatives",
+     "blank chain of 6 steps / last / during | stated findings",
+     "DEADLINE",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8518 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8518 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8518 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "DEADLINE",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8518 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8518 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8518 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8519 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8519 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "DEADLINE",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8519 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8519 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8519 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8519 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8520 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8520 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8520 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8520 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8520 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8520 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "DEADLINE",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8520 w4 alternatives",
+     "blank chain of 6 steps / last / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8521 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "DEADLINE",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8521 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8521 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8521 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8521 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8521 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8521 w4 alternatives",
+     "blank chain of 6 steps / last / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8521 w4 alternatives",
+     "blank chain of 6 steps / last / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8522 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8522 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8522 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8522 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8522 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8522 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "DEADLINE",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8522 w4 alternatives",
+     "blank chain of 6 steps / last / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8522 w4 alternatives",
+     "blank chain of 6 steps / last / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8523 w4 alternatives",
+     "graph template with B as 8 alternatives | stated findings",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8523 w4 alternatives",
+     "blank chain of 5 steps / first / after | stated findings",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8523 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8523 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8523 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8523 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8523 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8523 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8524 w4 alternatives",
+     "blank chain of 5 steps / first / during | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8524 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8524 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8524 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8524 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8524 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8524 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8524 w4 alternatives",
+     "blank chain of 6 steps / last / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8524 w4 alternatives",
+     "blank chain of 6 steps / last / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8524 w6 census",
+     "graph template with an absence | no status_epilepticus between A and B | stated findings",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8524 w6 census",
+     "an Nth step elsewhere (n = 3) / no antiseizure between febrile_seizure and valproate | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8525 w4 alternatives",
+     "graph template with B as 8 alternatives | stated findings",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8525 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8525 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8525 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8525 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "DEADLINE",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8525 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8525 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8525 w4 alternatives",
+     "blank chain of 6 steps / last / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8525 w4 alternatives",
+     "blank chain of 6 steps / last / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8525 w6 census",
+     "an Nth step elsewhere (n = 2) / no antiseizure between febrile_seizure and valproate | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8526 w4 alternatives",
+     "graph template with B as 2 alternatives | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8526 w4 alternatives",
+     "blank chain of 4 steps / first / after | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8526 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8526 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8526 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "DEADLINE",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8526 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8526 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8526 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8526 w4 alternatives",
+     "blank chain of 6 steps / last / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8526 w4 alternatives",
+     "blank chain of 6 steps / last / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8526 w4 alternatives",
+     "sibling variant of sweep: a blocker then the diary rising / within / the first seizure for 24 months | stated findings",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8527 w4 alternatives",
+     "sequence template with B as 8 alternatives | stated findings",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8527 w4 alternatives",
+     "blank chain of 3 steps / last / during | stated findings",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8527 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8527 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8527 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8527 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8527 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8527 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8527 w4 alternatives",
+     "blank chain of 6 steps / last / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8527 w4 alternatives",
+     "sibling variant of sweep: any blocker start / then a febrile seizure at least a day later / present | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8527 w4 alternatives",
+     "sibling variant of sweep: first blocker start / then a febrile seizure at least a day later / present | stated findings",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8527 w4 alternatives",
+     "sibling variant of sweep: a blocker then the diary rising / within / 12 months up to the last seizure | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8527 w5 end points",
+     "lasting at most 90 days: sweep: height at least 80 / after the first blocker, within 60 days / present | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8528 w4 alternatives",
+     "sequence template with B as 8 alternatives | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8528 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8528 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "DEADLINE",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8528 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8528 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8528 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8528 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8528 w5 end points",
+     "meets (same day): sweep: 1st-to-last seizure / after the first blocker, within 60 days / present | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8528 w5 end points",
+     "a relation from its stop: sweep: a blocker then the diary rising / from_start / the first diagnosis for 2 years | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8528 w5 end points",
+     "lasting at most 90 days: sweep: a blocker then the diary rising / after / 12 months up to the last seizure | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8529 w4 alternatives",
+     "blank chain of 3 steps / last / after | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8529 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8529 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8529 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "DEADLINE",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8529 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8529 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8529 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8529 w5 end points",
+     "blank chain of 5 steps / last / while taking | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8530 w4 alternatives",
+     "tree template with C as 4 alternatives | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8530 w4 alternatives",
+     "graph template with D as 4 alternatives | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8530 w4 alternatives",
+     "blank chain of 6 steps / first / after | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8530 w4 alternatives",
+     "blank chain of 6 steps / first / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8530 w4 alternatives",
+     "blank chain of 6 steps / first / during | coded only",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8530 w4 alternatives",
+     "blank chain of 6 steps / first / during | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8530 w4 alternatives",
+     "blank chain of 6 steps / last / after | coded only",
+     "DEADLINE",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8530 w4 alternatives",
+     "blank chain of 6 steps / last / after | stated findings",
+     "MAX_REQUESTS",
+     "MAX_REQUESTS"
+    ],
+    [
+     "8530 w4 alternatives",
+     "sibling variant of sweep: 1st-to-last seizure / after the first blocker, within 60 days / present | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8530 w5 end points",
+     "lasting at least 30 days: sweep: a blocker then the diary rising / any / the first seizure for 24 months | stated findings",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8530 w5 end points",
+     "a relation from its stop: sweep: a blocker then the diary rising / within / the first diagnosis for 2 years | coded only",
+     "DEADLINE",
+     null
+    ],
+    [
+     "8530 w6 census",
+     "no status_epilepticus between A and B: template sequence | stated findings",
+     "DEADLINE",
+     null
+    ]
+   ],
+   "graph_stated_compared": [
+    "page",
+    "8501",
+    "8502",
+    "8503",
+    "8504",
+    "8505",
+    "8506",
+    "8507",
+    "8508",
+    "8509",
+    "8510",
+    "8511",
+    "8512",
+    "8513",
+    "8514",
+    "8515",
+    "8516",
+    "8517",
+    "8518",
+    "8519",
+    "8520",
+    "8521",
+    "8522",
+    "8523",
+    "8524",
+    "8525",
+    "8526",
+    "8527",
+    "8528",
+    "8529",
+    "8530",
+    "page templates"
+   ],
+   "search_budget_clamp": 1000
+  },
+  "failures": {
+   "own_budget": {},
+   "hosted_budget": {}
+  },
+  "failure_total": 0
+ },
+ "cohorts": [
+  "page",
+  "8501",
+  "8502",
+  "8503",
+  "8504",
+  "8505",
+  "8506",
+  "8507",
+  "8508",
+  "8509",
+  "8510",
+  "8511",
+  "8512",
+  "8513",
+  "8514",
+  "8515",
+  "8516",
+  "8517",
+  "8518",
+  "8519",
+  "8520",
+  "8521",
+  "8522",
+  "8523",
+  "8524",
+  "8525",
+  "8526",
+  "8527",
+  "8528",
+  "8529",
+  "8530",
+  "crafted"
+ ],
+ "parts": [
+  "i",
+  "ii",
+  "iii",
+  "iv"
+ ],
+ "tally": {
+  "(ii) pairs compared": 21154,
+  "(ii) pairs skipped (not_comparable, unresolved or excluded)": 32510,
+  "(ii) requests skipped: no step without the negative one": 1360,
+  "(iii) patients judged": 83424,
+  "(iii) requests": 1644,
+  "(iv a) read": 3128,
+  "(iv b) read": 4865,
+  "(iv) patients read": 9448,
+  "(iv) skipped: R not examined": 3786,
+  "(iv) skipped: a part not_comparable": 14606
+ },
+ "floors": {
+  "(ii) pairs compared": {
+   "got": 21154,
+   "bar": 2000
+  },
+  "(iii) patients judged": {
+   "got": 83424,
+   "bar": 1000
+  },
+  "(iv) patients read": {
+   "got": 9448,
+   "bar": 100
+  }
+ },
+ "floors_short": [],
+ "failures": {},
+ "examples": [],
+ "failure_total": 0,
+ "profile": "w17-metamorphic-1.0",
+ "plant": null,
+ "seconds": 17662,
+ "met": true,
+ "artifacts": {
+  "tools/w17_measure.py": "510f20a17c92b11c0f360cf9b765104a75334192b26a91c886b5c0c1b3dcc387",
+  "tools/w6_measure.py": "82008eaf0b8e74005a353885f2a95bbd36de1bddf40d02d687a450848a9a174c",
+  "tools/w5_measure.py": "c7e2ef8a31748d684948a6bf269b6bcad6550eea66130a7ef1cda73a4aced04f",
+  "tools/w4_measure.py": "08440f2032212f5289627f7c92508037b3ca2fbab8553c1436db3ba42f76952c",
+  "tools/d61_measure.py": "e7eec736e45ed2762f8a8c42878299bfdd8313b53a7240a49a140016a216f32e",
+  "tools/d52_measure.py": "b7db89596b66fb97a504804d5f3749a7bfad970a9a378905ca5bb7f62fbd7dbb",
+  "tools/e3d_measure.py": "d43c156d1c8e0800b66fc6f44fbb0648173f3ebbaa5995c7663d61771a033362",
+  "tools/e0_measure.py": "9986b0f31d78a605dd45bc5eba7cf198e874fb7bbf302c440fa3820ed6f67300",
+  "demos/mockups/w17_requests.cjs": "29ee90c6731400d107c172b291f5d182c5a7b2aeecb29216ebc7e84cf4ca6682",
+  "demos/mockups/trajectory/app.js": "78d69968d6e10e917d0a97492aade915fef82297895ff03e60a30ec792b93b6f",
+  "demos/mockups/trajectory/store_request.js": "65281ae648d09851d4fa7e60a1f708996572e777733a8458500abd047bab98e8",
+  "demos/mockups/trajectory/workspace.js": "e3593405e72411dee3a52ffa8490d6e6d4dec8dfbbc5a1991a1215d2d5f9f7fe",
+  "demos/mockups/shared/core.js": "abe65c5ca148a97cd9f23da8fc0a2273e30f13bd80be0af11bf0cea4ccecd665",
+  "demos/mockups/test_store_parity.cjs": "e7649d678bb68d4fb25cd365355106387fd72a9f1b08b9601fe6220b9f477c23",
+  "demos/mockups/store_trajectory.py": "85df4c1ff0a73de1a6f39c734e848bc362fb1ea61ac9e7861290a22cd2a38ce4",
+  "demos/mockups/store_served.py": "930ced9e7ec31336b4ccc88198e272cd796bd4d92f725dabbae255db0db052f9",
+  "demos/mockups/store_parity.py": "6032e9469fc382685733175a7118087cf9266e5187bd85a8a026eeaa32f0ec94",
+  "demos/mockups/index_hull.py": "6714fe84a6fa924e9c379e2b721a5e0dcbc3d72c7a741a608888f1fec748bec2",
+  "demos/mockups/index_simplify.py": "976ff62cefbe8e1bc6387a724a2a29d2fb3e97079c0aee96103d13cd0fac0c49",
+  "demos/mockups/server.py": "b493872755990fc5c49069a08f9b83a62f392891e8a377e0f7ef447aa213f9b0",
+  "demos/mockups/match_worker.py": "81de7fbf0b00f71a8f30adbc11d32180bb60fefa02467dd36f133a1f651ffbe3",
+  "demos/mockups/synthetic/generate.py": "4a26cfa1f3f7fc17a1c58f8d1ea527a3e306ef11d26b4f1239da4cb11b8d3804",
+  "patterns/trajectory_graph.py": "ecc770d4d8aa5b06904c67855a016fd4835cfcbf9947a40b933112f28c17d9ba",
+  "patterns/trajectory_graph_reference.py": "6aa5351f9b66b5a605938c9834d669381c393584bbb97a03b44c7982594e0d50",
+  "patterns/trajectory_graph_worlds.py": "f6c91c1955009423740c9c713874a671e4518ec11b35822684f28da939c78363",
+  "patterns/trajectory_times.py": "07e01e290f48839a89bb15b0fad041c9021c1cec709d8dd128b15ecee375233b",
+  "patterns/temporal_stn.py": "e0daa63c5c10fab8bcc089e0fa615c2d48f177bdc38b8057e27a2f480ddafe9e",
+  "patterns/execution_store.py": "358c0eded8a1f9c1715e8da57c97945f3092f7f1760755e79b15bfc86cf1fb46",
+  "patterns/store_conditions.py": "37206433cb777864d7dd744dbaeac72fd802cb3001b81cbac1c089e299c163c9",
+  "patterns/store_negatives.py": "3ab7736b5d259e3e151c81b327a04299274a289c21c0880f41dfe78e1dd3ab82",
+  "patterns/store_conditions_relative.py": "6fe4524f2e46315e154a13f79f8b15255af91edb0f23adbfe73dd258b5f8d9f8",
+  "patterns/store_conditions_coded.py": "a83713a853a1b7d6cdf71b2b351253f53322f9b376c08fbdf0f5587d93ba7b8c",
+  "patterns/store_conditions_gene.py": "0f63f89cbda1e2274470ad0e4e19324c1fcdaea50c9bfd1a06c1f2356a7221a9",
+  "patterns/store_conditions_counts.py": "da65a6dcee85066e32793f18bda47899416851554aa84a59e8305803c2a30c3b",
+  "patterns/store_partial.py": "1ae0ebde279c8bb7dc584217ccc05430d3326c503c9435704e9a30dcda9aefb0",
+  "patterns/api.py": "f640942c44c0ffd639d7006bd152ae6f03105988a8fc12620fec1a2ee9a9f01f",
+  "patterns/_resources.py": "67a4d20bd213c4dfd624c94e4a34c3bc6740917342d66b532f28d442dd06faf5",
+  "patterns/__init__.py": "4dca8a0a2001bcdbd2a0d0134815985beb9eb03d21148141cf4a6ebdcd3d960f",
+  "patterns/synthetic_ingest.py": "d378756c60efcac713b3ad7283511f7f7bdb63c797e225aa1b364279dc015108",
+  "patterns/test_trajectory_graph.py": "513bc6529b920de9596c999523851f99f00f4cc0dccc603886d26934335ad485",
+  "schemas/served-request.schema.json": "eb5135fe123ec015268cda7ae95517c9aa83ad49974949958a0d1987abd76e2d",
+  "schemas/execution-store-manifest.schema.json": "70c85f458538863fb1ffe4601ee866c28b362a393e8d01b0351ff2f9a0299f12"
+ },
+ "result_sha256": "25a241955e4ba33afd66351f6c63bb2f1eae6d85bb58540c797fef6922d77b72"
+}
