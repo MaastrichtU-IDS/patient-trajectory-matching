@@ -51,7 +51,7 @@ Sign-in is phase 2 (the sections below marked "phase 2"). It needs the realm, th
 - **Realm:** `ids-apps` as code, in `deploy/ids3/keycloak/ids-apps-realm.json`.
 
 **Image:** phase 2 needs a new image, because the fetch module and the page's attribution are new code. Published
-from tag `mockups-v0.2.11` (main 315f3b9): `0.2.11@sha256:d31b3b62f8c8022cfd4236d8837385ab0b789ed36d4bd3af60ed973a8610bb50`, pinned in `app.yaml` (0.2.11: W8's workspace (terminology search on the server, the pairwise view, evidence per event); 0.2.10: W6's absence relation ("no X recorded between A and B"); 0.2.9: W5's end points and durations; 0.2.8: W4's alternatives ("or"); 0.2.7: D61c's in-memory store; 0.2.6: D61b's partial deadline 1.5 s; 0.2.5: D61's partial matching; 0.2.4: E0d's wording-timed store, D50c, D50d and the image fix). The package
+from tag `mockups-v0.2.12` (main a01cbbb): `0.2.12@sha256:964ac2ee56598faa64d5a89656d794354ec834ce8f759c34fe97b49eb722ed1a`, pinned in `app.yaml` (0.2.12: W17's documented negatives (a step matching only an explicitly recorded negative finding); 0.2.11: W8's workspace (terminology search on the server, the pairwise view, evidence per event); 0.2.10: W6's absence relation ("no X recorded between A and B"); 0.2.9: W5's end points and durations; 0.2.8: W4's alternatives ("or"); 0.2.7: D61c's in-memory store; 0.2.6: D61b's partial deadline 1.5 s; 0.2.5: D61's partial matching; 0.2.4: E0d's wording-timed store, D50c, D50d and the image fix). The package
 is public; an anonymous pull by digest and an anonymous resolution of the tag both gave that digest.
 
 **What the owner must do before phase 2:**
