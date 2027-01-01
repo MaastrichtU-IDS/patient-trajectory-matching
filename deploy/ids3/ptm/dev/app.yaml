@@ -48,8 +48,11 @@ spec:
       containers:
         - name: server
           # PINNED: a version tag AND its digest, never `latest`. Deploy a new build by a reviewed one-line change
-          # here (hosting plan, "The image"). Published from tag mockups-v0.2.11 of the app repo (main 315f3b9;
-          # check and publish passed; the tag resolves anonymously to this digest). 0.2.11 (#252, W8): the trajectory
+          # here (hosting plan, "The image"). Published from tag mockups-v0.2.12 of the app repo (main a01cbbb;
+          # check and publish passed; the tag resolves anonymously to this digest). 0.2.12 (#255, W17): a step may be
+          # {concept, polarity: "absent"}, matching only an explicitly recorded negative finding (a coded negative, a
+          # negated letter statement, a negative gene result), never the lack of a positive record (API 1.4.0); every
+          # request without one is answered as before. 0.2.11 (#252, W8): the trajectory
           # page gains terminology search on the server over the store's concept closure (GET
           # /api/datasets/<id>/concepts; caps, policy first, no-store; counts only on the synthetic cohort), a pairwise
           # shared/unique view and per-event evidence; the image starts workspace_server.py, which serves every
@@ -72,7 +75,7 @@ spec:
           # server's snapshot instead of rebuilding it (D50c); the hosted relation cap counts the user's relations (D50d)
           # and the image copies index_hull/index_simplify, so the page's anchored templates reach the store again
           # (both broken on hosted copies since D52d, 2026-11-21: they were matched in the browser).
-          image: ghcr.io/maastrichtu-ids/patient-trajectory-matching/mockups:0.2.11@sha256:d31b3b62f8c8022cfd4236d8837385ab0b789ed36d4bd3af60ed973a8610bb50
+          image: ghcr.io/maastrichtu-ids/patient-trajectory-matching/mockups:0.2.12@sha256:964ac2ee56598faa64d5a89656d794354ec834ce8f759c34fe97b49eb722ed1a
           imagePullPolicy: IfNotPresent
           ports:
             - { containerPort: 8080, name: http }
