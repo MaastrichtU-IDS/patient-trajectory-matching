@@ -18,10 +18,25 @@ and its period rules (`usable`, `eventTimes`, `pickOccurrence`, `windowFor`; sin
 as its coded records alone make it, `codedOf`). It mirrors core.js step by step, so it
 catches a divergence between the two implementations, not a flaw in the rule itself. It reads no `truth_event_id` or
 `truth`: `strip` removes them (and, for windows, every data-quality case) before anything else runs. Synthetic data only.
+
+W18 (page time uncertainty; plan §2, rows T1-T16) is the default (`Patient(..., w18=True)`), so `compare` and
+`compare-view` follow the W18 page (T5); `w18=False` keeps D46/D47/D60's rule for the tests of that rule. Under W18, written
+from the plan's text by an author who had not seen W18's page code:
+- readings (§2.2, T1): a bare "N years" is E0's whole year of age; no expression reads D30's range, [min(birth, the
+  earliest record's start), the letter's latest time]; "about a week ago" is [letter - 11, letter - 3]; every reading's
+  last day runs to 23:59 and is clamped to D30's range, falling back to it when it does not meet it;
+- joins (§2.4): a record of rules 1, 2 and 4 joins only when exactly one happening meets it (a refused coded finding or
+  gene record is its own item, a refused diary entry no item); letter mentions never join, each is its own item;
+- possibly-same pairs and their clusters (§2.4), the order-statistic range of an event (§2.3, §2.5, T7) and windows with
+  `startHi`, `endHi` and `sure` (§2.5):
+
+    python demos/mockups/index_reference.py compare-w18 COHORT.json PAGE.json   # R5: items, joins, pairs, clusters, events, windows
+
+Points the plan's text leaves open are marked `AMBIGUITY` where they are decided.
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime, timedelta
 import json
 import math
 import re
@@ -32,6 +47,7 @@ MONTH = 30.44
 UNITS = {'second': 1 / 86400, 'minute': 1 / 1440, 'hour': 1 / 24, 'day': 1, 'week': 7, 'month': MONTH, 'year': 365.25}
 PRECISION = {'minute': 0, 'day': 1, 'approximate': 2, 'month': 3}
 GRID = 1440
+LAST_MINUTE = 1439 / 1440  # a day's 23:59, in days
 INF = math.inf
 MEASURED = {'measurement', 'diary_summary'}
 MEDICATION = {'medication_order', 'dispensing'}
@@ -58,6 +74,14 @@ def strip(cohort, keep_quality=False):
 
 def to_days(amount, unit):
     return float(amount or 0) * UNITS.get(unit, 1)
+
+
+def add_months(d, n):
+    """The calendar date n months after `d`, its day of the month clamped to the month's last (as E0 counts months)."""
+    y, m = divmod(d.month - 1 + n, 12)
+    year, month = d.year + y, m + 1
+    last = (date(year + month // 12, month % 12 + 1, 1) - timedelta(days=1)).day
+    return date(year, month, min(d.day, last))
 
 
 def js_round(x):
@@ -115,10 +139,13 @@ def uniq(xs):
 
 
 class Patient:
-    def __init__(self, cohort, p):
-        self.c, self.p = cohort, p
+    def __init__(self, cohort, p, w18=True):
+        self.c, self.p, self.w18 = cohort, p, w18
         self.birth = datetime.fromisoformat(p['birth_date'] + 'T00:00')
         self.last_contact = self.day(p['follow_up']['last_contact'])
+        # W18 §2.2 (2): D30's floor, min(birth, the earliest record's start) (synthetic_ingest.earliest: every record)
+        self.floor = min([0.0] + [self.day(r['occurred']['earliest']) for r in p['records'] if r.get('occurred')])
+        self._built = None
 
     def day(self, iso):
         at = datetime.fromisoformat(iso[:16]) if len(iso) > 10 else datetime.fromisoformat(iso[:10] + 'T00:00')
@@ -130,6 +157,8 @@ class Patient:
         return {'e': self.day(o['earliest']), 'l': self.day(o['latest']), 'precision': o['precision']}
 
     def text_span(self, note, m):
+        if self.w18:
+            return self.text_span_w18(note, m)
         nd, t = self.day(note['occurred']['earliest']), m.get('time_expression') or ''
 
         def out(e, l):
@@ -153,9 +182,65 @@ class Patient:
             return out(js_round(d - spread), js_round(d + spread))
         return out(nd - 120, nd)
 
+    # W18 §2.2 and T1: the page's readings (limits (i) and (ii)), written from the plan's text.
+    def age_year_range(self, n):
+        """E0's whole year of age `at N years` (mention_time._age_range, no months): the hull of [365N, 365N + 364] and
+        the calendar years N to N + 1 less a day, from birth; (first day, last day) in days from birth."""
+        b = self.birth.date()
+        lo = min(b + timedelta(days=365 * n), add_months(b, 12 * n))
+        hi = max(b + timedelta(days=365 * n + 364), add_months(b, 12 * (n + 1)) - timedelta(days=1))
+        return (lo - b).days, (hi - b).days
+
+    def d30(self, note):
+        """D30's range for a mention of `note`: [min(birth, the earliest record's start), the letter's latest time]."""
+        return self.floor, self.day(note['occurred']['latest'])
+
+    def text_span_w18(self, note, m):
+        nd, t = self.day(note['occurred']['earliest']), m.get('time_expression') or ''
+        lo30, hi30 = self.d30(note)
+        precision = 'approximate'
+
+        def whole(l):  # T1: a mention's last day runs to 23:59
+            return math.floor(l) + LAST_MINUTE
+        # AMBIGUITY: T1 says "every mention range covers whole days" but only names the last day; the first end is kept as
+        # each form computes it (whole days on generator letters, whose dates start at 00:00), not floored.
+        rng = None
+        g = None
+        if 'this week' in t:
+            rng = (nd - 7, whole(nd))
+        elif 'a week ago' in t:
+            rng = (nd - 11, whole(nd - 3))  # E0's [letter - 11, letter - 3] (§2.2)
+        elif (g := re.search(r'about (\d+) weeks ago', t)):
+            rng = (nd - (int(g[1]) + 1) * 7, whole(nd - max(0, int(g[1]) - 1) * 7))
+        elif (g := re.search(r'(\d{2})-(\d{2})-(\d{4})', t)):
+            d = self.day(f'{g[3]}-{g[2]}-{g[1]}')
+            rng, precision = (d, whole(d)), 'day'
+        elif (g := re.search(r'(\d+) (days?|months?|years?)(?: (\d+) months?)?', t)):
+            n, unit = int(g[1]), g[2][0]
+            if unit == 'y' and g[3] is None:
+                a, b = self.age_year_range(n)  # §2.2 (1): bare "N years", the whole year of age
+                rng = (a, whole(b))
+            else:
+                d = n if unit == 'd' else n * MONTH if unit == 'm' else n * 365.25 + int(g[3] or 0) * MONTH
+                spread = 45 if unit == 'y' else 30  # every other form keeps its old reading ("N years M months": ± 45)
+                rng = (js_round(d - spread), whole(js_round(d + spread)))
+        # AMBIGUITY: §2.2 (2) "no expression" is read as every case no form matches (an empty expression, or wording the
+        # page does not read), as the old page's fall-through to its 120 days was.
+        if rng is None:
+            return {'e': lo30, 'l': hi30, 'precision': 'approximate'}
+        # §2.2 (3): clamped to D30's range as the store clamps it; a reading that does not meet it falls back to it
+        e, l = max(lo30, rng[0]), min(hi30, rng[1])
+        if e > l:
+            return {'e': lo30, 'l': hi30, 'precision': 'approximate'}
+        return {'e': e, 'l': l, 'precision': precision}
+
     # Rule reconcile_v2 (v1 from D46; v2 from D60: step 3's v1 pass, then every stop re-paired as the store pairs it).
     def happenings(self):
-        c, day = self.c, self.day
+        """The happenings of rule reconcile_v2 (D46/D47/D60) or, with `w18`, of W18's §2.4. Under W18 this also fills
+        `self.joins` (per record of rules 1, 2 and 4: the happenings that met it and what became of it) and
+        `self.refused_pairs` (a refused record's happening with each happening that met it)."""
+        c, day, w18 = self.c, self.day, self.w18
+        self.joins, self.refused_pairs = [], []
         rng = lambda r: (day(r['occurred']['earliest']), day(r['occurred']['latest']))  # noqa: E731
         meets = lambda a, b: a[0] <= b[1] and a[1] >= b[0]  # noqa: E731
         mid = lambda a: (a[0] + a[1]) / 2  # noqa: E731
@@ -194,7 +279,23 @@ class Patient:
         findings.sort(key=lambda r: (PRECISION[r['occurred']['precision']], day(r['occurred']['earliest']), r['record_id']))
         for r in findings:
             cid, x = c.concept_of(r['coding']), rng(r)
-            h = nearest([k for k in coded if c.compatible(k['concept'], cid) and meets(k['head'], x)], x)
+            met = [k for k in coded if c.compatible(k['concept'], cid) and meets(k['head'], x)]
+            if w18:
+                # §2.4: joins only when exactly one happening meets it; with two or more it stays its own item, marked
+                # possibly the same as each of them.
+                # AMBIGUITY: a refused record "stays its own item" as a record that meets none does, so it starts a
+                # happening (its own head) that later records of rule 1 (and diary entries) can meet and join.
+                own = {'recs': [r], 'ms': [], 'concept': cid, 'head': x, 'range': x}
+                self.joins.append({'rule': 1, 'record': r, 'met': list(met), 'joined': met[0] if len(met) == 1 else None,
+                                   'own': None if len(met) == 1 else own})
+                if len(met) == 1:
+                    met[0]['recs'].append(r)
+                    grow(met[0], x)
+                else:
+                    coded.append(own)
+                    self.refused_pairs.extend((own, k) for k in met)
+                continue
+            h = nearest(met, x)
             if h:
                 h['recs'].append(r)
                 grow(h, x)
@@ -204,7 +305,14 @@ class Patient:
         diary.sort(key=lambda r: (day(r['occurred']['earliest']), r['record_id']))
         for r in diary:
             x = rng(r)
-            h = nearest([k for k in coded if c.is_a(k['concept'], 'seizure') and meets(k['head'], x)], x)
+            met = [k for k in coded if c.is_a(k['concept'], 'seizure') and meets(k['head'], x)]
+            if w18:
+                # §2.4, V14: joins only when exactly one seizure happening meets it; otherwise it stands alone (no item)
+                self.joins.append({'rule': 2, 'record': r, 'met': list(met), 'joined': met[0] if len(met) == 1 else None,
+                                   'own': None})
+                h = met[0] if len(met) == 1 else None
+            else:
+                h = nearest(met, x)
             if h:
                 h['recs'].append(r)
                 grow(h, x)
@@ -292,12 +400,22 @@ class Patient:
         for r in genetic:
             a = r.get('attributes') or {}
             g, x = a.get('gene') or a.get('gene_requested'), rng(r)
-            h = nearest([k for k in tests if k['gene'] == g and meets(k['head'], x)], x) if g else None
+            met = [k for k in tests if k['gene'] == g and meets(k['head'], x)] if g else []
+            own = {'recs': [r], 'ms': [], 'gene': g, 'concept': f'gene:{g}' if g else None, 'head': x, 'range': x}
+            if w18:
+                # §2.4: joins only when exactly one group of its gene meets it; with two or more it is its own group,
+                # marked possibly the same as each of them
+                h = met[0] if len(met) == 1 else None
+                self.joins.append({'rule': 4, 'record': r, 'met': list(met), 'joined': h, 'own': None if h else own})
+                if len(met) > 1:
+                    self.refused_pairs.extend((own, k) for k in met)
+            else:
+                h = nearest(met, x)
             if h:
                 h['recs'].append(r)
                 grow(h, x)
             else:
-                tests.append({'recs': [r], 'ms': [], 'gene': g, 'concept': f'gene:{g}' if g else None, 'head': x, 'range': x})
+                tests.append(own)
         # 5. letter mentions
         mentions = []
         for n in notes:
@@ -306,6 +424,10 @@ class Patient:
                     t = self.text_span(n, m)
                     mentions.append((n, i, m, (t['e'], t['l'])))
         mentions.sort(key=lambda y: (y[3][1] - y[3][0], y[3][0], y[0]['record_id'], y[1]))
+        if w18:
+            # §2.4: letter mentions never join another item; each stated or hedged mention about the patient is its own
+            spoken = [{'recs': [], 'ms': [(n, m)], 'concept': m['concept'], 'head': x, 'range': x} for n, i, m, x in mentions]
+            return coded + courses + tests + spoken + alone
         targets = [k for k in coded + courses + tests if k['concept']]
         spoken = []
         for n, i, m, x in mentions:
@@ -322,6 +444,12 @@ class Patient:
 
     # The page's items (restated from makeItem and its provisional split), with only the fields periods read.
     def items(self):
+        """The page's items, built once per patient (the list and its dicts are reused, so W18's marks can name them)."""
+        if self._built is None:
+            self._built = self._items()
+        return self._built
+
+    def _items(self):
         out = []
         for k in self.happenings():
             recs, ms = k['recs'], k['ms']
@@ -331,14 +459,85 @@ class Patient:
             if early:
                 it = self.item([], early)
                 if it:
-                    out.append({**it, 'provisional': True, 'records': [], 'mentions': early})
+                    out.append({**it, 'provisional': True, 'records': [], 'mentions': early, '_h': None})
             rest = [x for x in ms if not any(x is y for y in early)]
             it = self.item(recs, rest)
             if it:
                 # D53: under "Coded records only" the page searches each item as its coded records alone make it
                 # (the item without its mentions; none for an item with no coded record).
                 coded = self.item(recs, []) if rest and not it['free_text_only'] else None
-                out.append({**it, 'provisional': False, 'records': recs, 'mentions': rest, 'coded': coded})
+                out.append({**it, 'provisional': False, 'records': recs, 'mentions': rest, 'coded': coded, '_h': k})
+        return out
+
+    # W18 §2.4: possibly-same marks and clusters.
+    def marks(self):
+        """The possibly-same pairs, as (item, item) with the first item made first (§2.4, "Possibly the same"):
+        - one of them is a mention's item, their concepts are compatible, and their ranges meet;
+        - one of them is the item of a coded finding or gene record whose join was refused because two or more happenings
+          met it, and the other is one of those happenings' items.
+        AMBIGUITY: "concept" and "range" are read as the happening's, as rule 5 read them before W18 (a records'
+        happening's concept is its head record's, its range its records' hull; a course runs to its supply or last
+        contact; a mention's is its reading), not the built item's most specific concept or its best span."""
+        if not self.w18:
+            return []
+        items = self.items()
+        order = {id(it): i for i, it in enumerate(items)}
+        of = {id(it['_h']): it for it in items if it['_h'] is not None}
+        meets = lambda a, b: a[0] <= b[1] and a[1] >= b[0]  # noqa: E731
+        pairs = set()
+
+        def add(a, b):
+            if a is not None and b is not None and a is not b:
+                pairs.add(tuple(sorted((order[id(a)], order[id(b)]))))
+        for a, b in self.refused_pairs:
+            add(of.get(id(a)), of.get(id(b)))
+        for m in items:
+            h = m['_h']
+            if h is None or h['recs'] or not h['ms']:
+                continue
+            for x in items:
+                k = x['_h']
+                if k is None or x is m or not k.get('concept') or k.get('range') is None:
+                    continue
+                if self.c.compatible(h['concept'], k['concept']) and meets(h['range'], k['range']):
+                    add(m, x)
+        return [(items[a], items[b]) for a, b in sorted(pairs)]
+
+    def searchable(self, items, free_text):
+        """The items a search reads under a free-text setting (D53): under "Coded records only" each as its coded
+        records alone make it (paired with the item it stands for), otherwise the admissible items."""
+        out = []
+        for i in items:
+            if free_text == 'off':
+                x = None if i['free_text_only'] else i.get('coded') if i['mentions'] else i
+                if x:
+                    out.append((i, x))
+            elif not (i['possible_only'] and free_text != 'possible'):
+                out.append((i, i))
+        return out
+
+    def clusters(self, free_text):
+        """{id(item): cluster number} over the items the setting reads: the connected groups of the possibly-same
+        relation (§2.4), each unmarked item a cluster of its own.
+        AMBIGUITY: clusters are formed per free-text setting, over the items that setting reads (a mention item left out
+        under "Coded records only", or a hedged one under stated findings, links nothing), not once over every item."""
+        read = [i for i, _ in self.searchable(self.items(), free_text)]
+        ids = {id(i) for i in read}
+        parent = {id(i): id(i) for i in read}
+
+        def find(x):
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            return x
+        for a, b in self.marks():
+            if id(a) in ids and id(b) in ids:
+                ra, rb = find(id(a)), find(id(b))
+                if ra != rb:
+                    parent[max(ra, rb)] = min(ra, rb)
+        roots, out = {}, {}
+        for i in read:
+            out[id(i)] = roots.setdefault(find(id(i)), len(roots))
         return out
 
     # The page's whole view (D47): items, series readings, letters and the data-quality cases each holds, per record.
@@ -424,38 +623,83 @@ class Patient:
         return {**it, 'kind': kind, 'concept': concept, 'text_concept': text, 'best': best}
 
     # The page's period rules (restated from usable, eventTimes, pickOccurrence and windowFor).
-    def event_times(self, items, free_text, eid):
-        def admissible(i):
-            return not (i['free_text_only'] and free_text == 'off') and not (i['possible_only'] and free_text != 'possible')
-
+    def event_items(self, items, free_text, eid):
+        """[(item, (e, l))] for every usable item matching the event `eid`, `item` being the view's item (under "Coded
+        records only" the range is its coded view's). The range is W18's (§2.5): the best span's [e, l], a course's start
+        range, a gene's first recorded result as a point; before W18 only `e` was read."""
         def usable(i):
-            if not i['concept'] or not admissible(i):
+            if not i['concept']:
                 return False
             if i['kind'] == 'genetic':
                 return bool(i['history'])
             if i['kind'] == 'medication':
                 return i['start'] is not None
             return i['best'] is not None
-        if free_text == 'off':
-            # D53: each item as its coded records alone make it; an item with no coded record is not read.
-            items = [x for x in (None if i['free_text_only'] else i.get('coded') if i['mentions'] else i for i in items) if x]
-        items = [i for i in items if usable(i)]
+        # D53: under "Coded records only" each item as its coded records alone make it; one with no coded record is not read
+        read = [(i, x) for i, x in self.searchable(items, free_text) if usable(x)]
+
+        def concept_for(x):
+            return x['text_concept'] if free_text != 'off' and x.get('text_concept') else x['concept']
+
+        def best(x):
+            return (x['best']['e'], x['best']['l'])
+
+        def gene(x):
+            return (x['history'][0], x['history'][0])
         if eid == '@any_diagnosis':
-            times = [i['best']['e'] for i in items if i['kind'] == 'diagnosis']
+            out = [(i, best(x)) for i, x in read if x['kind'] == 'diagnosis']
         elif eid == '@any_genetic':
-            times = [i['history'][0] for i in items if i['kind'] == 'genetic']
+            out = [(i, gene(x)) for i, x in read if x['kind'] == 'genetic']
         else:
             kind = self.c.kind_of(eid)
             if kind in ('medication', 'drug_class'):
-                times = [i['start']['e'] for i in items if i['kind'] == 'medication'
-                         and (i['concept'] == eid or eid in self.c.concepts.get(i['concept'], {}).get('classes', []))]
+                out = [(i, (x['start']['e'], x['start']['l'])) for i, x in read if x['kind'] == 'medication'
+                       and (x['concept'] == eid or eid in self.c.concepts.get(x['concept'], {}).get('classes', []))]
             elif kind == 'gene':
-                times = [i['history'][0] for i in items if i['kind'] == 'genetic' and i['concept'] == eid]
+                out = [(i, gene(x)) for i, x in read if x['kind'] == 'genetic' and x['concept'] == eid]
             else:
-                def concept_for(i):
-                    return i['text_concept'] if free_text != 'off' and i.get('text_concept') else i['concept']
-                times = [i['best']['e'] for i in items if i['kind'] in ('phenotype', 'diagnosis') and self.c.is_a(concept_for(i), eid)]
-        return sorted(times)
+                out = [(i, best(x)) for i, x in read if x['kind'] in ('phenotype', 'diagnosis') and self.c.is_a(concept_for(x), eid)]
+        return out
+
+    def event_times(self, items, free_text, eid):
+        return sorted(r[0] for _, r in self.event_items(items, free_text, eid))
+
+    def event_range(self, items, free_text, eid, which='first', n=1):
+        """W18 §2.5 `eventRange`: the order-statistic range of §2.3 over the matching items, as {'lo', 'hi', 'sure'}, or
+        None when there is no such occurrence (fewer than N matching items).
+        - first: [least e, least l]; last: [greatest e, greatest l] (first and last are the Nth with N = 1);
+        - Nth, with N or more possibly-same clusters among the matching items: [the Nth least e over items, the Nth least
+          over clusters of each cluster's least l]; Nth from last is its mirror image: [the Nth greatest over clusters of
+          each cluster's greatest e, the Nth greatest l over items];
+        - Nth with fewer than N clusters (T7): not sure.
+        AMBIGUITY: the range T7's not-sure fallback carries is not stated. Here it is the order-statistic range over
+        items alone (each item taken as an event of its own, D52's item-level bound): Nth [the Nth least e, the Nth least
+        l]; Nth from last [the Nth greatest e, the Nth greatest l]; it needs N matching items.
+        AMBIGUITY: a cluster here is the setting's cluster (see `clusters`) restricted to the matching items: matching
+        items in one cluster count once, even when they are linked only through an item the step does not match.
+        AMBIGUITY: an occurrence other than first, last, nth or nth_last (such as "any") is read as first, as the
+        page's eventDay took the first of pickOccurrence's list."""
+        got = self.event_items(items, free_text, eid)
+        n = max(1, int(n or 1))
+        if which == 'last':
+            which, n = 'nth_last', 1
+        elif which not in ('nth', 'nth_last'):
+            which, n = 'nth', 1
+        if len(got) < n:
+            return None
+        cl = self.clusters(free_text)
+        groups = {}
+        for i, r in got:
+            groups.setdefault(cl[id(i)], []).append(r)
+        es, ls = sorted(r[0] for _, r in got), sorted(r[1] for _, r in got)
+        if which == 'nth':
+            if len(groups) >= n:
+                return {'lo': es[n - 1], 'hi': sorted(min(r[1] for r in g) for g in groups.values())[n - 1], 'sure': True}
+            return {'lo': es[n - 1], 'hi': ls[n - 1], 'sure': False}
+        if len(groups) >= n:
+            return {'lo': sorted((max(r[0] for r in g) for g in groups.values()), reverse=True)[n - 1],
+                    'hi': ls[len(ls) - n], 'sure': True}
+        return {'lo': es[len(es) - n], 'hi': ls[len(ls) - n], 'sure': False}
 
     def event_day(self, items, free_text, eid, which, n):
         times = self.event_times(items, free_text, eid)
@@ -473,6 +717,9 @@ class Patient:
         return pick[0] if pick else None
 
     def window(self, items, free_text, w):
+        if self.w18:
+            return self.window_w18(items, free_text, w)
+
         def resolve(b):
             if b['kind'] == 'birth':
                 return 0
@@ -499,17 +746,175 @@ class Patient:
             return {'reason': 'not followed to the end of the window'}
         return {'start': to_grid(max(0, s)), 'end': to_grid(e)}
 
+    def window_ranges(self, items, free_text, w):
+        """W18 §2.5 `windowFor`: each bound as a range [lo, hi] (an event bound over `event_range`, plus its offset; a
+        fixed bound a point; a span from the other bound's range), in days, with `sure` false when an event bound's range
+        is not sure (T7); or {'reason'}. Nothing is rounded or cut here."""
+        def resolve(b):
+            if b['kind'] == 'birth':
+                return (0, 0, True)
+            if b['kind'] == 'age':
+                d = to_days(b['amount'], b['unit'])
+                return (d, d, True)
+            if b['kind'] == 'date':
+                d = self.day(b['date'])
+                return (d, d, True)
+            if b['kind'] == 'event':
+                r = self.event_range(items, free_text, b['event'], b.get('which', 'first'), b.get('n'))
+                off = to_days(b.get('offset'), b.get('unit'))
+                return None if r is None else (r['lo'] + off, r['hi'] + off, r['sure'])
+            return 'span'
+        s, e = resolve(w['start']), resolve(w['end'])
+        if s is None or e is None:
+            return {'reason': 'no anchor'}
+        if s == 'span':
+            a = to_days(w['start']['amount'], w['start']['unit'])
+            s = (e[0] - a, e[1] - a, e[2])
+        if e == 'span':
+            a = to_days(w['end']['amount'], w['end']['unit'])
+            e = (s[0] + a, s[1] + a, s[2])
+        return {'s': s, 'e': e, 'sure': s[2] and e[2]}
 
-def windows(data, rules, settings):
+    def window_w18(self, items, free_text, w):
+        """The page's window under W18 (§2.5): `start` and `end` at the ranges' low ends, tested as before W18, plus
+        `startHi` and `endHi`, in grid minutes, and `sure` (T7).
+        AMBIGUITY: the reasons are tested on the low ends only, as the old code placed them ("windowFor keeps start and
+        end at the range's low end"); `startHi` is clamped at birth as `start` is; `endHi` is not cut at last contact
+        (§2.5 cuts END at last contact in the page's search, not in windowFor)."""
+        got = self.window_ranges(items, free_text, w)
+        if 'reason' in got:
+            return got
+        s, e = got['s'], got['e']
+        if e[0] < 0:
+            return {'reason': 'born after the window ends'}
+        if e[0] <= s[0]:
+            return {'reason': 'the window ends before it starts'}
+        if e[0] > self.last_contact:
+            return {'reason': 'not followed to the end of the window'}
+        return {'start': to_grid(max(0, s[0])), 'end': to_grid(e[0]), 'startHi': to_grid(max(0, s[1])), 'endHi': to_grid(e[1]),
+                'sure': got['sure']}
+
+
+def windows(data, rules, settings, w18=True):
     cohort = Cohort(data)
     out = {}
     for p in data['patients']:
-        pat = Patient(cohort, p)
+        pat = Patient(cohort, p, w18)
         items = pat.items()
         for name, w in rules.items():
             for f in settings:
                 out.setdefault(name, {}).setdefault(f, {})[p['patient_id']] = pat.window(items, f, w)
     return out
+
+
+def happening_key(h):
+    """An item's (or a happening's) name in W18's output: its record ids and letter mentions (letter#position), sorted,
+    joined by '|' (D47's canonical signature, as one string)."""
+    ms = [n['record_id'] + '#' + str(next(i for i, y in enumerate(n['mentions']) if y is m)) for n, m in h['ms']]
+    return '|'.join(sorted([r['record_id'] for r in h['recs']] + ms))
+
+
+def anchor_key(b):
+    """An event bound's name in W18's output: `event|which|n` (n is 1 for first and last)."""
+    which = b.get('which', 'first')
+    n = max(1, int(b.get('n') or 1)) if which in ('nth', 'nth_last') else 1
+    return f"{b['event']}|{which}|{n}"
+
+
+def w18_patient(pat, rules, settings):
+    """One patient's W18 view (R5, §6 and T10), canonical and in grid minutes:
+    - items: each item's key, records, mentions, kind, concept, flags, its happening's range (the one marks read), its
+      best span, course start and gene history;
+    - joins: per record of rules 1, 2 and 4, the happenings that met it (keys), its outcome (`joined`, `refused` or
+      `none`) and the item it is in (none for a refused diary entry, which stands alone);
+    - pairs: the possibly-same pairs (sorted key pairs); clusters: per setting, the clusters of two or more items;
+    - events: per setting and event bound of `rules`, `event_range` ({lo, hi, sure} or null);
+    - windows: per rule and setting, `window_w18`."""
+    g = lambda d: to_grid(d)  # noqa: E731
+    items = pat.items()
+    key = {id(i): happening_key(i['_h']) for i in items if i['_h'] is not None}
+    out_items = []
+    for i in items:
+        h = i['_h']
+        out_items.append({'key': key[id(i)], 'records': sorted(r['record_id'] for r in i['records']),
+                          'mentions': sorted(happening_key({'recs': [], 'ms': [x]}) for x in i['mentions']),
+                          'kind': i['kind'], 'concept': i['concept'], 'free_text_only': i['free_text_only'],
+                          'possible_only': i['possible_only'],
+                          'range': [g(h['range'][0]), g(h['range'][1])] if h.get('range') else None,
+                          'best': [g(i['best']['e']), g(i['best']['l'])] if i.get('best') and i['kind'] not in ('genetic', 'medication') else None,
+                          'start': [g(i['start']['e']), g(i['start']['l'])] if i['kind'] == 'medication' and i.get('start') else None,
+                          'history': [g(x) for x in i['history']] if i['kind'] == 'genetic' else None})
+    joins = {}
+    for j in pat.joins:
+        outcome = 'joined' if j['joined'] is not None else 'refused' if len(j['met']) > 1 else 'none'
+        into = j['joined'] if j['joined'] is not None else j['own']
+        joins[j['record']['record_id']] = {'rule': j['rule'], 'met': sorted(happening_key(h) for h in j['met']), 'outcome': outcome,
+                                           'item': happening_key(into) if into is not None else None}
+    # a happening's key is its final records: the keys of `met` are read after every record is placed
+    pairs = sorted(sorted([key[id(a)], key[id(b)]]) for a, b in pat.marks())
+    clusters, events = {}, {}
+    anchors = {anchor_key(b): b for w in rules.values() for b in (w['start'], w['end']) if b['kind'] == 'event'}
+    for f in settings:
+        cl = pat.clusters(f)
+        groups = {}
+        for i in items:
+            if id(i) in cl:
+                groups.setdefault(cl[id(i)], []).append(key[id(i)])
+        clusters[f] = sorted(sorted(x) for x in groups.values() if len(x) > 1)
+        events[f] = {}
+        for k, b in sorted(anchors.items()):
+            r = pat.event_range(items, f, b['event'], b.get('which', 'first'), b.get('n'))
+            events[f][k] = None if r is None else {'lo': g(r['lo']), 'hi': g(r['hi']), 'sure': r['sure']}
+    wins = {name: {f: pat.window(items, f, w) for f in settings} for name, w in rules.items()}
+    return {'items': sorted(out_items, key=lambda x: x['key']), 'joins': joins, 'pairs': pairs, 'clusters': clusters,
+            'events': events, 'windows': wins}
+
+
+def w18_views(data, rules, settings):
+    """{patient_id: w18_patient} for a cohort already stripped of its truth."""
+    cohort = Cohort(data)
+    return {p['patient_id']: w18_patient(Patient(cohort, p), rules, settings) for p in data['patients']}
+
+
+W18_PARTS = ('items', 'joins', 'pairs', 'clusters', 'events', 'windows')
+
+
+def same_window(got, want):
+    if ('reason' in got) != ('reason' in want):
+        return False
+    return 'reason' in got or all(got.get(k) == want.get(k) for k in ('start', 'end', 'startHi', 'endHi', 'sure'))
+
+
+def compare_w18(cohort_path, page_path):
+    """R5 (W18 §6, T10): the page's W18 view (PAGE.json: {"rules", "settings", "patients": {pid: view}}, each view in
+    `w18_patient`'s shape) against this reference's, patient by patient and part by part. A window's reason is compared by
+    presence only, as `compare` does."""
+    with open(cohort_path) as f:
+        data = strip(json.load(f))
+    with open(page_path) as f:
+        page = json.load(f)
+    rules, settings = page['rules'], page['settings']
+    want_all = w18_views(data, rules, settings)
+    compared, items, mismatches, by_part = 0, 0, [], {k: 0 for k in W18_PARTS}
+    for pid, want in want_all.items():
+        got = page['patients'].get(pid)
+        items += len(want['items'])
+        for part in W18_PARTS:
+            compared += 1
+            g = None if got is None else got.get(part)
+            if part == 'items' and g is not None:
+                g = sorted(g, key=lambda x: x['key'])
+            if part == 'windows' and g is not None:
+                ok = set(g) == set(want[part]) and all(set(g[r]) == set(want[part][r]) and all(same_window(g[r][f], want[part][r][f])
+                                                                                        for f in want[part][r]) for r in want[part])
+            else:
+                ok = json.dumps(g, sort_keys=True) == json.dumps(want[part], sort_keys=True)
+            if not ok:
+                by_part[part] += 1
+                mismatches.append({'patient_id': pid, 'part': part, 'page': g, 'reference': want[part]})
+    extra = sorted(set(page['patients']) - set(want_all))
+    return {'compared': compared, 'patients': len(want_all), 'items': items, 'mismatches': len(mismatches) + len(extra),
+            'by_part': by_part, 'page_only_patients': extra[:20], 'first_mismatches': mismatches[:20]}
 
 
 def compare_view(cohort_path, view_path):
@@ -548,15 +953,19 @@ def compare(cohort_path, windows_path):
                 want = ref[name][f][pid]
                 compared += 1
                 placed += 'start' in want
-                same = ('reason' in got) == ('reason' in want) and ('reason' in got or (got['start'], got['end']) == (want['start'], want['end']))
+                # W18 (§4.2): the page's startHi, endHi and sure are compared too, when its output carries them
+                fields = ['start', 'end'] + [k for k in ('startHi', 'endHi', 'sure') if k in got]
+                same = ('reason' in got) == ('reason' in want) and ('reason' in got or all(got[k] == want.get(k) for k in fields))
                 if not same:
                     mismatches.append({'rule': name, 'free_text': f, 'patient_id': pid, 'page': got, 'reference': want})
     return {'compared': compared, 'placed': placed, 'mismatches': len(mismatches), 'first_mismatches': mismatches[:20]}
 
 
+COMMANDS = {'compare': compare, 'compare-view': compare_view, 'compare-w18': compare_w18}
+
 if __name__ == '__main__':
-    if len(sys.argv) != 4 or sys.argv[1] not in ('compare', 'compare-view'):
-        sys.exit('usage: python demos/mockups/index_reference.py compare|compare-view COHORT.json WINDOWS.json|VIEW.json')
-    summary = (compare if sys.argv[1] == 'compare' else compare_view)(sys.argv[2], sys.argv[3])
+    if len(sys.argv) != 4 or sys.argv[1] not in COMMANDS:
+        sys.exit('usage: python demos/mockups/index_reference.py compare|compare-view|compare-w18 COHORT.json WINDOWS.json|VIEW.json|PAGE.json')
+    summary = COMMANDS[sys.argv[1]](sys.argv[2], sys.argv[3])
     print(json.dumps(summary))
     sys.exit(1 if summary['mismatches'] else 0)
