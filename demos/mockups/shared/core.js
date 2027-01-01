@@ -749,8 +749,11 @@ function eventRange(view, q, id, which = 'first', n = 1) {
   if (!TIME_FIX.window || TIME_PLANT.name === 'window_point') { const d = eventDay(view, q, id, which, n); return {e: d, l: d}; }
   const env = orderEnvelope(spans, which, n);
   if (env) return env;
-  return forwardOf(which) ? {e: spans.map(x => x.e).sort((a, b) => a - b)[k - 1], l: Math.max(...spans.map(x => x.l))}
-    : {e: Math.min(...spans.map(x => x.e)), l: spans.map(x => x.l).sort((a, b) => b - a)[k - 1]};
+  // W18 (T7): fewer than N clusters, so the Nth event may not exist: the range is marked unsure, and a window it places
+  // caps every exact over it (plant `nth_anchor_sure` drops the mark).
+  const unsure = TIME_PLANT.name === 'nth_anchor_sure' ? {} : {sure: false};
+  return forwardOf(which) ? {e: spans.map(x => x.e).sort((a, b) => a - b)[k - 1], l: Math.max(...spans.map(x => x.l)), ...unsure}
+    : {e: Math.min(...spans.map(x => x.e)), l: spans.map(x => x.l).sort((a, b) => b - a)[k - 1], ...unsure};
 }
 
 function eventDay(view, q, id, which = 'first', n = 1) {
@@ -814,7 +817,7 @@ function placeWindowRanges(view, q) {
       const r = eventRange(indexViewFor(view.p.patient_id), q, b.event, b.which, b.n);
       if (!r) return {reason: `no ${occurrenceText(b.which, b.n)} ${eventLabel(b.event)} recorded, so the window cannot ${which}`};
       const off = toDays(b.offset, b.unit);
-      return {lo: r.e + off, hi: r.l + off};
+      return {lo: r.e + off, hi: r.l + off, ...(r.sure === false ? {sure: false} : {})};
     }
     return null;
   };
@@ -837,7 +840,8 @@ function placeWindowRanges(view, q) {
   // A start before birth is cut at birth, which breaks the link where it cuts.
   if (start.lo < 0) link = null;
   const cut = TIME_PLANT.name === 'cut_early' ? view.lastContact - 30 : view.lastContact;
-  const w = {startLo: Math.max(0, start.lo), startHi: Math.max(0, start.hi), endLo: end.lo, endHi: Math.min(end.hi, cut), link};
+  const w = {startLo: Math.max(0, start.lo), startHi: Math.max(0, start.hi), endLo: end.lo, endHi: Math.min(end.hi, cut), link,
+             ...(start.sure === false || end.sure === false ? {sure: false} : {})};  // T7
   if (w.endHi < w.endLo) return {reason: `not followed to the end of the window (last contact at ${ageText(view.lastContact)})`};
   return {start: w.startLo, end: w.endLo, ...w};
 }

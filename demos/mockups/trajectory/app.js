@@ -447,7 +447,8 @@ function withEnvelope(cands, ids) {
     const o = list.order;
     // A negative step keeps its possible targets: what it binds must be one of the patient's negative items (ledger #104).
     if (!o || o.sure || !o.envelope || !list.length || !list.every(c => c.point) || list.some(c => c.item?.negative)) return list;
-    const mine = new Set(list.map(c => c.item?.id).filter(Boolean));
+    // T9: a possibly-same partner of a target, reached through another step, shares it too.
+    const mine = new Set(list.flatMap(c => c.item ? [c.item.id, ...(c.item.sameAs || [])] : []));
     const shared = TIME_PLANT.name !== 'envelope_unsafe' && cands.some((other, j) => j !== k && other.some(c => c.item && mine.has(c.item.id)));
     if (shared) return list;
     const first = list[0].item || {};
@@ -465,6 +466,7 @@ function timeNotes(r) {
   const out = [], w = r.win;
   if (r.ownSearch) out.push('This patient\'s index period is placed by an event known only within a range, so this page answered with its own search (the engine takes the period as one time).');
   if (w && !w.reason && w.startHi - w.startLo > 1e-9) out.push(`The period starts at an event recorded as between ${ageText(w.startLo)} and ${ageText(w.startHi)}.`);
+  if (w && !w.reason && w.sure === false) out.push('The event that places the period may not exist: fewer of its recorded events than its rank may be distinct (some may be the same event), so the result is at most possible.');
   if (w && !w.reason && w.endHi - w.endLo > 1e-9) out.push(`The period ends at an event recorded as between ${ageText(w.endLo)} and ${ageText(w.endHi)}.`);
   if (!r.best) return out;
   for (const [id, c] of r.best.bind) {
@@ -482,7 +484,8 @@ function timeNotes(r) {
 
 // The cap (W18, plan §2.3): a binding is exact only if every bound candidate is sure and no two bound items are marked
 // possibly the same happening (§2.4).
-function capped(bind) {
+function capped(bind, win) {
+  if (win && win.sure === false) return true;   // T7: the window's anchor may not exist
   const cs = [...bind.values()];
   if (cs.some(c => c.sure === false)) return true;
   if (!TIME_FIX.dup || TIME_PLANT.name === 'dup_sure') return false;
@@ -760,7 +763,7 @@ function search(view, def, a, win, relax) {
     if (best?.status === 'exact' || calls > SEARCH_BUDGET) return;
     if (k === order.length) {
       const net = last || compile(def, win, bind, relax);   // the network the last step was just checked on
-      let exact = !capped(bind) && certainAll(net);   // the cap first: a capped binding needs no closure of its facts
+      let exact = !capped(bind, win) && certainAll(net);   // the cap first: a capped binding needs no closure of its facts
       if (absences.length) {
         // An absence only removes bindings: a binding whose absences cannot hold in any world is no binding.
         const d = absenceDecision(net, bind, absences, spend);
@@ -785,11 +788,11 @@ function search(view, def, a, win, relax) {
     const quiet = k === order.length - 1 && !absences.length;
     // ... and when the earlier steps already cap the binding, every candidate here would: spend their calls at once, as the
     // loop would (it stops once the budget is passed).
-    if (quiet && best && capped(bind)) { calls = calls + cands[k].length <= SEARCH_BUDGET ? calls + cands[k].length : SEARCH_BUDGET + 1; return; }
+    if (quiet && best && capped(bind, win)) { calls = calls + cands[k].length <= SEARCH_BUDGET ? calls + cands[k].length : SEARCH_BUDGET + 1; return; }
     for (const c of cands[k]) {
       bind.set(id, c);
       calls += 1;
-      if (!(quiet && best && capped(bind))) {
+      if (!(quiet && best && capped(bind, win))) {
         const net = compile(def, win, bind, relax);
         if (consistent(net)) walk(k + 1, net);
       }
@@ -957,10 +960,15 @@ function fromEngine(r, def, req) {
   const textOf = key => req.opts.find(o => o.key === key).text;
   // W18 (plan §2.3): the engine sees each candidate as an event; the page caps what rests on an unsure candidate or on two
   // items marked possibly the same.
-  const cap = (ids, certainty) => certainty === 'exact' && capped(bindOf(ids)) ? 'possible' : certainty;
+  const cap = (ids, certainty) => certainty === 'exact' && capped(bindOf(ids), win) ? 'possible' : certainty;
+  // T8: the engine returns one binding; where the cap fires on it, another binding might be exact, so the page's own search
+  // answers this patient (and says so).
+  const own = () => ({...matchPatient(pid, def, analyse(def)), ownSearch: true});
   const best = (ids, certainty, keys) => { const bind = bindOf(ids); return {status: cap(ids, certainty), bind, net: compile(def, win, bind, keys)}; };
   if (req.own?.has(pid)) return {...matchPatient(pid, def, analyse(def)), ownSearch: true};
   if (r.status === 'excluded') return {pid, status: 'excluded', reason: win.reason};
+  if (r.status === 'exact' && cap(r.binding, 'exact') !== 'exact') return own();
+  if (r.status === 'relaxed' && r.certainty === 'exact' && cap(r.binding, 'exact') !== 'exact') return own();
   if (r.status === 'exact' || r.status === 'possible')
     return {pid, win, status: cap(r.binding, r.status), best: best(r.binding, r.status, new Set()), truncated: r.note === 'EXACT_SEARCH_STOPPED', cost: 0, relaxations: []};
   if (r.status === 'relaxed') {

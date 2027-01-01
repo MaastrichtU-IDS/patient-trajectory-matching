@@ -12,6 +12,8 @@
    - D, windows (§2.5): an event-placed end as a range, the link between the ends, the cut at the last contact.
    - E, count runs (§2.6): sure only when within the span, distinct and inside the period; the run's latest time.
    - F, the cap (§2.3): exact only when every bound candidate is sure and no two bound items may be one happening.
+   - H, T7-T9 (plan §13): a window whose Nth anchor may not exist caps; a capped engine answer falls back to the page's
+     own search; withEnvelope counts possibly-same partners as shared.
    - G, the performance memos (T15): dayOf, windowRanges and candidates give what they would without a memo when the
      patient's birth date, the concept table, the free-text setting, a switch or a plant changes.
    Every plant (`TIME_PLANT`) is also set once and must change an answer here, except abs_tol_off (test_negatives_page T29).
@@ -317,6 +319,40 @@ CODES.dravet = ['ICD-10', 'G40.84'];
   assert.equal(statusOf(run, 'O', def), 'possible', 'O: capped');
   assert.equal(withPlant(run, 'order_certain', () => statusOf(run, 'O', def)), 'exact', 'plant order_certain: the old exact');
   console.log('F the cap: ok');
+}
+
+/* Part H: T7, T8, T9. */
+{
+  const B = '2019-01-01';
+  const run = pageOver(cohortOf([
+    // T: a seizure on day 100 and a letter naming a seizure that day (possibly the same one); Dravet syndrome on day 150.
+    patient('T', B, [record(B, 'R1', 'seizure', 100), letter(B, 'L1', 400, [['seizure', ddmmyyyy(B, 100)]]), record(B, 'D1', 'dravet', 150)]),
+    patient('O', B, [record(B, 'R1', 'febrile_seizure', 100, {to: 130, precision: 'month'}), letter(B, 'L1', 400, [['seizure', ddmmyyyy(B, 110)]]),
+                     record(B, 'D1', 'dravet', 135)]),
+  ]));
+  // T7: "from the 2nd seizure for 12 months": one cluster of two items, so the 2nd seizure may not exist.
+  const second = {start: {kind: 'event', event: 'seizure', which: 'nth', n: 2, offset: 0, unit: 'month'}, end: {kind: 'span', amount: 12, unit: 'month'}};
+  const def = {window: second, scope: 'within', nodes: [{id: 'D', concept: 'dravet', occ: 'any'}], edges: []};
+  const w = run(`(() => { state.evidence.clear(); return windowRanges(evidenceFor('T'), {freeText: state.freeText, knownByIndex: false, window: ${JSON.stringify(second)}}); })()`);
+  assert.equal(w.sure, false, 'T7: the window carries the unsure anchor');
+  assert.equal(statusOf(run, 'T', def), 'possible', 'T7: an exact over it is capped');
+  assert.equal(withPlant(run, 'nth_anchor_sure', () => statusOf(run, 'T', def)), 'exact', 'plant nth_anchor_sure: the old exact');
+  // T8: an engine answer whose binding the cap fires on: the page's own search answers, and says so.
+  const defF = {window: W10, scope: 'any', nodes: [{id: 'A', concept: 'seizure', occ: 'first'}, {id: 'B', concept: 'seizure', occ: 'any'}, {id: 'D', concept: 'dravet', occ: 'any'}],
+                edges: [{from: 'A', to: 'D', rel: 'after', min: 0, max: null, unit: 'day'}]};
+  const viaEngine = run(`(() => { state.evidence.clear(); const d = ${JSON.stringify(defF)}; const req = engineRequest(d, ['O'], false);
+    const ids = {}; for (const [key, c] of req.lookup) { const [pid, id] = key.split('/'); const step = id.split('#')[0];
+      if (!(step in ids) && (step !== 'A' || c.sure === false)) ids[step] = id; }
+    const r = fromEngine({patient_id: 'O', status: 'exact', binding: ids}, d, req);
+    return {own: !!r.ownSearch, status: r.status}; })()`);
+  assert.deepEqual(viaEngine, {own: true, status: 'possible'}, 'T8: a capped engine exact falls back to the own search');
+  // T9: a target's possibly-same partner among another step's candidates counts as shared.
+  const shared = run(`(() => { const o = {which: 'first', n: 1, sure: false, envelope: {e: 0, l: 1}};
+    const a = [{e: 0, l: 0, point: true, item: {id: 'x', sameAs: ['y']}}, {e: 1, l: 1, point: true, item: {id: 'z', sameAs: []}}]; a.order = o;
+    const b = [{e: 5, l: 5, point: true, item: {id: 'y', sameAs: ['x']}}];
+    return [withEnvelope([a, b], ['A', 'B'])[0].length, withEnvelope([a, [{e: 5, l: 5, point: true, item: {id: 'w', sameAs: []}}]], ['A', 'B'])[0].length]; })()`);
+  assert.deepEqual(shared, [2, 1], 'T9: a partner through sameAs keeps the targets; an unrelated item does not');
+  console.log('H T7-T9: ok');
 }
 
 /* Part G: the performance memos (T15). Each memo must give what a fresh computation gives. */
