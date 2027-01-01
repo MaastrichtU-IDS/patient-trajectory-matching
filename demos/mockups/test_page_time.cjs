@@ -23,6 +23,8 @@
 
      node demos/mockups/test_page_time.cjs
 
+   `dupSureChecks()` (exported; requiring the file runs no part) gives dup_sure's two ruled checks for the defects run (T29).
+
    Hand-made synthetic patients only; reads no file but the page's code. */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -84,6 +86,41 @@ const withSwitch = (run, name, on, fn) => { run(`TIME_FIX.${name} = ${on}`); try
 const near = (got, want, what) => assert.ok(Math.abs(got[0] - want[0]) < 1e-6 && Math.abs(got[1] - want[1]) < 1e-6,
                                            `${what}: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
 
+/* Parts C to F share these: a step's candidates (with the order the page attaches), and a window by ages. */
+const W10 = {start: {kind: 'birth'}, end: {kind: 'age', amount: 10, unit: 'year'}};
+const cands = (run, pid, node, window = W10) => run(`(() => {
+  state.evidence.clear(); const v = evidenceFor(${JSON.stringify(pid)});
+  const w = windowRanges(v, {freeText: state.freeText, knownByIndex: false, window: ${JSON.stringify(window)}});
+  const c = candidates(v, ${JSON.stringify(node)}, new Set(), w);
+  return {list: c.map(x => ({recs: x.item ? x.item.recs.map(r => r.record_id) : [], mention: !!(x.item && x.item.mentions.length), e: x.e, l: x.l,
+                             sure: x.sure !== false})), order: c.order || null};
+})()`);
+const statusOf = (run, pid, def) => run(`(() => { state.evidence.clear(); const d = ${JSON.stringify(def)};
+  return matchPatient(${JSON.stringify(pid)}, d, analyse(d)).status; })()`);
+CONCEPTS.dravet = {kind: 'diagnosis', label: 'Dravet syndrome', parents: [], classes: [], codings: [{system: 'ICD-10', code: 'G40.84'}]};
+CODES.dravet = ['ICD-10', 'G40.84'];
+
+/* dup_sure's ruled checks (T29), named for the W18 defects run (tools/w18_measure.py): Part F's cap on a marked pair and
+   patient X end to end, each with every switch on (`clean`) and under the plant (`planted`). The pair is caught only when
+   partF is {clean: true, planted: false} and patientX is {clean: 'possible', planted: 'exact'}. Requiring this file runs
+   nothing else. */
+function dupSureChecks() {
+  const B = '2019-01-01';
+  // Patient X: a day record and a month-wide record of one seizure are one item, timed by the day record [100, 101) over a
+  // hull [90, 131); a letter dates a seizure to day 125, inside the hull only, so the two items may be one happening. The
+  // edge holds for every time (24-26 days) and every candidate is sure: only the marks cap it.
+  const run = pageOver(cohortOf([patient('X', B, [record(B, 'R1', 'seizure', 100), record(B, 'R2', 'seizure', 90, {to: 130, precision: 'month'}),
+                                                  letter(B, 'L1', 400, [['seizure', ddmmyyyy(B, 125)]])])]));
+  const pair = `(() => { const a = {id: 'a', sameAs: ['b']}, b = {id: 'b', sameAs: ['a']}; return new Map([['A', {item: a}], ['B', {item: b}]]); })()`;
+  const cap = () => run(`capped(${pair})`);
+  const gap = {window: W10, scope: 'any', nodes: [{id: 'A', concept: 'seizure', occ: 'any'}, {id: 'B', concept: 'seizure', occ: 'any'}],
+               edges: [{from: 'A', to: 'B', rel: 'after', min: 1, max: 30, unit: 'day'}]};
+  return {partF: {clean: cap(), planted: withPlant(run, 'dup_sure', cap)},
+          patientX: {clean: statusOf(run, 'X', gap), planted: withPlant(run, 'dup_sure', () => statusOf(run, 'X', gap))}};
+}
+module.exports = {dupSureChecks};
+
+if (require.main === module) {
 /* Part A: readings. Birth 2019-01-01: the 3rd birthday is day 1096 (2020 is a leap year), the 4th day 1461. */
 {
   const B = '2019-01-01';
@@ -168,19 +205,6 @@ const near = (got, want, what) => assert.ok(Math.abs(got[0] - want[0]) < 1e-6 &&
 }
 
 
-/* Parts C to F share these: a step's candidates (with the order the page attaches), and a window by ages. */
-const W10 = {start: {kind: 'birth'}, end: {kind: 'age', amount: 10, unit: 'year'}};
-const cands = (run, pid, node, window = W10) => run(`(() => {
-  state.evidence.clear(); const v = evidenceFor(${JSON.stringify(pid)});
-  const w = windowRanges(v, {freeText: state.freeText, knownByIndex: false, window: ${JSON.stringify(window)}});
-  const c = candidates(v, ${JSON.stringify(node)}, new Set(), w);
-  return {list: c.map(x => ({recs: x.item ? x.item.recs.map(r => r.record_id) : [], mention: !!(x.item && x.item.mentions.length), e: x.e, l: x.l,
-                             sure: x.sure !== false})), order: c.order || null};
-})()`);
-const statusOf = (run, pid, def) => run(`(() => { state.evidence.clear(); const d = ${JSON.stringify(def)};
-  return matchPatient(${JSON.stringify(pid)}, d, analyse(d)).status; })()`);
-CONCEPTS.dravet = {kind: 'diagnosis', label: 'Dravet syndrome', parents: [], classes: [], codings: [{system: 'ICD-10', code: 'G40.84'}]};
-CODES.dravet = ['ICD-10', 'G40.84'];
 
 /* Part C: order. */
 {
@@ -312,23 +336,18 @@ CODES.dravet = ['ICD-10', 'G40.84'];
   const cap = bind => run(`capped(new Map(${bind}))`);
   const pair = `(() => { const a = {id: 'a', sameAs: ['b']}, b = {id: 'b', sameAs: ['a']}; return [['A', {item: a}], ['B', {item: b}]]; })()`;
   assert.equal(cap(`[['A', {sure: false, item: null}]]`), true, 'an unsure candidate caps');
-  assert.equal(cap(pair), true, 'two items that may be one happening cap');
+  const dup = dupSureChecks();
+  assert.equal(dup.partF.clean, true, 'two items that may be one happening cap');
   assert.equal(withSwitch(run, 'dup', false, () => cap(pair)), false, 'dup off: no cap');
-  assert.equal(withPlant(run, 'dup_sure', () => cap(pair)), false, 'plant dup_sure: no cap');
+  assert.equal(dup.partF.planted, false, 'plant dup_sure: no cap');
   // End to end: a second seizure step shares the first's items, so the envelope cannot stand in: the unsure first caps
   // the answer at possible (every placement puts the first before day 135, but the page does not claim it).
   const def = {window: W10, scope: 'any', nodes: [{id: 'A', concept: 'seizure', occ: 'first'}, {id: 'B', concept: 'seizure', occ: 'any'}, {id: 'D', concept: 'dravet', occ: 'any'}],
                edges: [{from: 'A', to: 'D', rel: 'after', min: 0, max: null, unit: 'day'}]};
   assert.equal(statusOf(run, 'O', def), 'possible', 'O: capped');
-  // End to end, the marks' condition alone (T28): a day record and a month-wide record of one seizure are one item, timed
-  // by the day record [100, 101) over a hull [90, 131); a letter dates a seizure to day 125, inside the hull only, so the two
-  // items may be one happening. The edge holds for every time (24-26 days), every candidate is sure: only the marks cap it.
-  const runX = pageOver(cohortOf([patient('X', B, [record(B, 'R1', 'seizure', 100), record(B, 'R2', 'seizure', 90, {to: 130, precision: 'month'}),
-                                                   letter(B, 'L1', 400, [['seizure', ddmmyyyy(B, 125)]])])]));
-  const gap = {window: W10, scope: 'any', nodes: [{id: 'A', concept: 'seizure', occ: 'any'}, {id: 'B', concept: 'seizure', occ: 'any'}],
-               edges: [{from: 'A', to: 'B', rel: 'after', min: 1, max: 30, unit: 'day'}]};
-  assert.equal(statusOf(runX, 'X', gap), 'possible', 'X: the marks cap a binding whose times are certain');
-  assert.equal(withPlant(runX, 'dup_sure', () => statusOf(runX, 'X', gap)), 'exact', 'plant dup_sure: the old exact on X');
+  // End to end, the marks' condition alone (T28, patient X in dupSureChecks).
+  assert.equal(dup.patientX.clean, 'possible', 'X: the marks cap a binding whose times are certain');
+  assert.equal(dup.patientX.planted, 'exact', 'plant dup_sure: the old exact on X');
   assert.equal(withPlant(run, 'order_certain', () => statusOf(run, 'O', def)), 'exact', 'plant order_certain: the old exact');
   console.log('F the cap: ok');
 }
@@ -489,3 +508,4 @@ CODES.dravet = ['ICD-10', 'G40.84'];
 }
 
 console.log('test_page_time: ok');
+}
