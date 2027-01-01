@@ -194,8 +194,9 @@ function evidenceFor(pid) {
       if (provisional) { provisional.provisional = true; items.push(provisional); }
     }
     const item = makeItem(p, id, recs, ms.filter(x => !early.includes(x)), casesOf(recs), day, lastContact);
-    if (item) items.push(item);
+    if (item) { items.push(item); k.item = item; }
   });
+  markSame(items, happenings, lastContact);
   for (const r of measured) {
     const cid = conceptOf(r.coding);
     if (series[cid] && r.occurred) {
@@ -219,6 +220,36 @@ function evidenceFor(pid) {
                 negatives: negativeItems(p, day)};
   state.evidence.set(pid, view);
   return view;
+}
+
+/* W18 (plan §2.4, switch dup): which items may be one happening. Two items are marked possibly the same when
+   - one is a letter mention's own item (no record), their concepts are compatible, and their ranges meet; or
+   - one is a coded finding's or gene record's item whose join was refused because two or more happenings met it
+     (`reconcile`), and the other is one of those.
+   Any other two items are distinct (D47 rule 1's trust in coded records). `sameAs` lists an item's marked partners, and
+   `cluster` names its connected group (the first item of the group, in the view's order): a group may be fewer
+   happenings than items, never more. The search caps what depends on two marked items being distinct (app.js). */
+function itemRange(i, lastContact) {
+  if (i.kind === 'medication') return i.med.start ? {e: i.med.start.e, l: i.med.end ? i.med.end.l : Math.max(lastContact, i.med.start.l)} : null;
+  return i.time?.env || null;
+}
+function markSame(items, happenings, lastContact) {
+  for (const i of items) { i.sameAs = []; i.cluster = i.id; }
+  if (!TIME_FIX.dup) return;
+  const compatible = (a, b) => !!a && !!b && (isA(a, b) || isA(b, a));
+  const pair = (a, b) => { if (a && b && a !== b && !a.sameAs.includes(b.id)) { a.sameAs.push(b.id); b.sameAs.push(a.id); } };
+  for (const k of happenings) for (const h of k.refused || []) pair(k.item, h.item);
+  const ranges = new Map(items.map(i => [i, itemRange(i, lastContact)]));
+  const meets = (a, b) => !!a && !!b && a.e <= b.l && a.l >= b.e;
+  for (const m of items.filter(i => !i.recs.length && i.mentions.length))
+    for (const j of items) if (j !== m && compatible(m.concept, j.concept) && meets(ranges.get(m), ranges.get(j))) pair(m, j);
+  const parent = new Map(items.map(i => [i.id, i.id])), order = new Map(items.map((i, k) => [i.id, k]));
+  const find = x => { while (parent.get(x) !== x) { parent.set(x, parent.get(parent.get(x))); x = parent.get(x); } return x; };
+  for (const i of items) for (const j of i.sameAs) {
+    const a = find(i.id), b = find(j);
+    if (a !== b) { if (order.get(a) < order.get(b)) parent.set(b, a); else parent.set(a, b); }
+  }
+  for (const i of items) { i.sameAs.sort((a, b) => order.get(a) - order.get(b)); i.cluster = find(i.id); }
 }
 
 /* W17: documented absences, "X documented absent". A negative item is a statement, written at a known time, that a concept
@@ -417,6 +448,10 @@ function reconcile(p) {
   const meets = (a, b) => a.e <= b.l && a.l >= b.e;
   const mid = r => (r.e + r.l) / 2;
   const nearest = (list, x) => list.reduce((best, h) => !best || Math.abs(mid(h.range) - mid(x)) < Math.abs(mid(best.range) - mid(x)) ? h : best, null);
+  // W18 (§2.4, switch merge): a record joins only the one happening that meets it. With two or more it stays apart (the
+  // caller marks it possibly the same as each); D47's nearest of them is what the page did before.
+  const joinOf = (met, x) => !TIME_FIX.merge || TIME_PLANT.name === 'merge_nearest' ? {h: nearest(met, x), refused: []}
+    : met.length === 1 ? {h: met[0], refused: []} : {h: null, refused: met};
   const rangeOf = r => ({e: day(r.occurred.earliest), l: day(r.occurred.latest)});
   const byRecord = (a, b) => a.record_id < b.record_id ? -1 : a.record_id > b.record_id ? 1 : 0;
   const MEASURED = new Set(['measurement', 'diary_summary']), MEDICATION = new Set(['medication_order', 'dispensing']),
@@ -438,15 +473,16 @@ function reconcile(p) {
   findings.sort((a, b) => PRECISION[a.occurred.precision] - PRECISION[b.occurred.precision] || day(a.occurred.earliest) - day(b.occurred.earliest) || byRecord(a, b));
   for (const r of findings) {
     const c = conceptOf(r.coding), range = rangeOf(r);
-    const h = nearest(coded.filter(k => compatible(k.concept, c) && meets(k.head, range)), range);
+    const {h, refused} = joinOf(coded.filter(k => compatible(k.concept, c) && meets(k.head, range)), range);
     if (h) { h.recs.push(r); h.range = {e: Math.min(h.range.e, range.e), l: Math.max(h.range.l, range.l)}; }
-    else coded.push({recs: [r], ms: [], concept: c, head: range, range: {...range}});
+    else coded.push({recs: [r], ms: [], concept: c, head: range, range: {...range}, refused});
   }
   // 2. Uncoded seizure-diary entries, in order of earliest time and record id.
   diary.sort((a, b) => day(a.occurred.earliest) - day(b.occurred.earliest) || byRecord(a, b));
   for (const r of diary) {
     const range = rangeOf(r);
-    const h = nearest(coded.filter(k => isA(k.concept, 'seizure') && meets(k.head, range)), range);
+    // W18: with two or more seizures meeting it, it stands alone as no item, as an unjoined entry does (§2.4, V14).
+    const {h} = joinOf(coded.filter(k => isA(k.concept, 'seizure') && meets(k.head, range)), range);
     // It times the happening only if it is its most precise record, as in evidenceFor.
     if (h) { h.recs.push(r); h.range = {e: Math.min(h.range.e, range.e), l: Math.max(h.range.l, range.l)}; }
     else happenings.push({recs: [r], ms: [], concept: null, range: null});
@@ -514,9 +550,9 @@ function reconcile(p) {
   genetic.sort((a, b) => day(a.occurred.earliest) - day(b.occurred.earliest) || byRecord(a, b));
   for (const r of genetic) {
     const g = geneOf(r), range = rangeOf(r);
-    const h = g ? nearest(tests.filter(k => k.gene === g && meets(k.head, range)), range) : null;
+    const {h, refused} = g ? joinOf(tests.filter(k => k.gene === g && meets(k.head, range)), range) : {h: null, refused: []};
     if (h) { h.recs.push(r); h.range = {e: Math.min(h.range.e, range.e), l: Math.max(h.range.l, range.l)}; }
-    else tests.push({recs: [r], ms: [], gene: g, concept: g ? `gene:${g}` : null, head: range, range: {...range}});
+    else tests.push({recs: [r], ms: [], gene: g, concept: g ? `gene:${g}` : null, head: range, range: {...range}, refused});
   }
   // 5. Letter mentions.
   const mentions = [];
@@ -534,6 +570,14 @@ function reconcile(p) {
   const targets = [...coded, ...courses, ...tests].filter(k => k.concept), spoken = [];
   for (const y of mentions) {
     const c = y.x.m.concept;
+    // W18 (§2.4, switch merge): a mention never joins another item; it is its own, marked possibly the same as every
+    // compatible item it meets (evidenceFor). Overlap alone says nothing about identity.
+    if (TIME_FIX.merge && TIME_PLANT.name !== 'merge_nearest') {
+      const one = TIME_PLANT.name === 'merge_single' ? targets.filter(k => compatible(k.concept, c) && meets(k.range, y.range)) : [];
+      if (one.length === 1) one[0].ms.push(y.x);
+      else spoken.push({recs: [], ms: [y.x], concept: c, head: y.range, range: {...y.range}});
+      continue;
+    }
     const h = nearest(targets.filter(k => compatible(k.concept, c) && meets(k.range, y.range)), y.range);
     if (h) { h.ms.push(y.x); continue; }
     const s = nearest(spoken.filter(k => compatible(k.concept, c) && meets(k.head, y.range)), y.range);

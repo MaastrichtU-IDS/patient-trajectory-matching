@@ -5,6 +5,8 @@
    then see the old page's answer, so a check that passes either way is caught here:
    - A, readings (§2.2): bare years as the whole year of age; no expression as D30's range; whole days, "about a week
      ago" as E0's, and the clamp to D30's range.
+   - B, joins and marks (§2.4): a mention never joins; a record two or more happenings meet stays apart and is marked
+     possibly the same as each; a diary entry two seizures meet stands alone as no item; clusters.
 
      node demos/mockups/test_page_time.cjs
 
@@ -52,7 +54,7 @@ function letter(birth, id, day, mentions) {
 }
 function patient(id, birth, records, lastContact = 4000) {
   return {patient_id: id, sex: 'F', birth_date: birth, records, quality: [], truth: {events: []},
-          follow_up: {last_contact: iso(birth, lastContact)}};
+          follow_up: {last_contact: iso(birth, lastContact), snapshot: iso(birth, lastContact)}};
 }
 const cohortOf = patients => ({concepts: CONCEPTS, patients});
 
@@ -95,6 +97,52 @@ const near = (got, want, what) => assert.ok(Math.abs(got[0] - want[0]) < 1e-6 &&
   const run2 = pageOver(cohortOf([patient('Q', B, [letter(B, 'L1', 400, [['seizure', 'at 5 years']])])]));
   near(mentionTime(run2, 'Q', 0), [0, 400 + LAST], 'a reading after its letter: D30\'s range');
   console.log('A readings: ok');
+}
+
+/* Part B: joins and possibly-same marks. */
+{
+  const B = '2019-01-01';
+  const diary = (id, day) => ({record_id: id, source: 'diary', kind: 'diary_entry', occurred: {earliest: iso(B, day), latest: iso(B, day, '23:59'), precision: 'day'},
+                               recorded_at: iso(B, day, '23:59'), available_at: iso(B, day, '23:59')});
+  const run = pageOver(cohortOf([
+    // M: a coded seizure on day 100 and a letter on day 200 naming a seizure with no time written.
+    patient('M', B, [record(B, 'R1', 'seizure', 100), letter(B, 'L1', 200, [['seizure', null]])]),
+    // T: two day-precise seizures (days 100, 110) and a month-precise febrile seizure over days 95-125 meeting both;
+    // a diary entry on day 110 meets... only the second; one on day 100 only the first; plus a mention at 5 years (no meet).
+    patient('T', B, [record(B, 'R1', 'seizure', 100), record(B, 'R2', 'seizure', 110),
+                     record(B, 'R3', 'febrile_seizure', 95, {to: 125, precision: 'month'}), letter(B, 'L1', 2000, [['seizure', 'at 5 years']])]),
+    // D: two seizures a day apart and a diary entry spanning both days.
+    patient('D', B, [record(B, 'R1', 'seizure', 100), record(B, 'R2', 'seizure', 101),
+                     {...diary('E1', 100), occurred: {earliest: iso(B, 100), latest: iso(B, 101, '23:59'), precision: 'approximate'}}]),
+  ]));
+  const view = pid => run(`(() => { state.evidence.clear(); const v = evidenceFor(${JSON.stringify(pid)});
+    return v.items.map(i => ({id: i.id, recs: i.recs.map(r => r.record_id), ms: i.mentions.length, sameAs: i.sameAs, cluster: i.cluster})); })()`);
+  const held = pid => run(`evidenceFor(${JSON.stringify(pid)}).items.flatMap(i => i.recs.map(r => r.record_id)).sort()`);
+  // M: the mention is its own item, marked possibly the same as the seizure; with merge off it joins the seizure.
+  let v = view('M');
+  assert.equal(v.length, 2, 'M: the record and the mention are two items');
+  assert.deepEqual(v.map(i => i.sameAs.length), [1, 1], 'M: each marked possibly the same as the other');
+  assert.equal(v[0].cluster, v[1].cluster, 'M: one cluster');
+  v = withSwitch(run, 'merge', false, () => view('M'));
+  assert.equal(v.length, 1, 'merge off: the mention joins the seizure (D47)');
+  // T: R3 meets both heads, so it stays apart, marked with both; the mention at 5 years meets nothing and is unmarked.
+  v = view('T');
+  const r3 = v.find(i => i.recs.includes('R3')), men = v.find(i => i.ms);
+  assert.deepEqual(r3.recs, ['R3'], 'T: R3 stays its own item');
+  assert.equal(r3.sameAs.length, 2, 'T: R3 possibly the same as each seizure');
+  assert.deepEqual(men.sameAs, [], 'T: a mention that meets no compatible item is certainly its own event');
+  assert.equal(v.filter(i => i.recs.length === 2).length, 0, 'T: no record joined another');
+  v = withSwitch(run, 'merge', false, () => view('T'));
+  assert.ok(v.some(i => i.recs.length === 2 && i.recs.includes('R3')), 'merge off: R3 joins the nearest seizure');
+  // D: the diary entry meets both seizures: it stands alone as no item; merge off, it joins one.
+  run('state.evidence.clear()');
+  assert.deepEqual(held('D'), ['R1', 'R2'], 'D: the diary entry is held by no item');
+  assert.deepEqual(withSwitch(run, 'merge', false, () => { run('state.evidence.clear()'); return held('D'); }), ['E1', 'R1', 'R2'], 'merge off: it joins');
+  // dup off: no marks at all.
+  v = withSwitch(run, 'dup', false, () => view('M'));
+  assert.deepEqual(v.map(i => i.sameAs.length), [0, 0], 'dup off: no marks');
+  run('state.evidence.clear()');
+  console.log('B joins and marks: ok');
 }
 
 console.log('test_page_time: ok');
