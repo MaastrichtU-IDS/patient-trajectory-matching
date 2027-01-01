@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 for p in (str(ROOT), str(ROOT / 'tools'), str(ROOT / 'demos/mockups'), str(ROOT / 'demos/mockups/synthetic')):
@@ -108,7 +109,8 @@ class PlantTests(unittest.TestCase):
         'nth_items': {'soundness'}, 'nth_env_items': {'soundness'}, 'window_point': {'soundness', 'views'},
         'link_wrong': {'soundness'}, 'cut_early': {'soundness'}, 'pool_partial': {'soundness'},
         'merge_nearest': {'joins', 'soundness', 'views'}, 'merge_single': {'joins', 'soundness', 'views'}, 'dup_sure': {'soundness'},
-        'count_favourable': {'soundness'}, 'run_time_last': {'soundness'}, 'abs_tol_off': {'order'}}
+        'count_favourable': {'soundness'}, 'run_time_last': {'soundness'}, 'abs_tol_off': {'order'},
+        'nth_anchor_sure': {'soundness'}}                            # plan row T7
 
     def test_every_ruled_pair_is_registered(self):
         self.assertEqual({p: set(v[2]) for p, v in m.PLANTS.items()}, self.PAIRS_61)
@@ -126,6 +128,8 @@ class PlantTests(unittest.TestCase):
     def test_each_crafted_trigger_is_a_hand_case_once_built(self):
         named = {t[1] for v in m.PLANTS.values() for t in v[3] if t[0] == 'crafted'}
         self.assertLessEqual(set(m.CRAFTED), named)
+        # every named trigger is built, but K4 (dup_sure: its shape is still being sought, T6/T14; until then C001 carries it)
+        self.assertEqual(named - set(m.CRAFTED) - set(m.CRAFTED_COPIES), {'K4'})
 
     def test_a_plant_runs_only_under_a_rule_that_must_catch_it(self):
         with self.assertRaises(SystemExit):
@@ -251,6 +255,64 @@ class ReadingOracleTests(unittest.TestCase):
         self.assertIn('(c) outside D30', m.reading_failures(p, wide)[0])
         lost = {'items': good['items'][:1]}
         self.assertEqual(m.reading_failures(p, lost)[0]['no own item'], 1)
+
+
+class ProvisionalDayTests(unittest.TestCase):
+    """Plan rows T4 (R1 (a)) and T12 (the truth cohort): a hedged mention of a provisional diagnosis, written before the
+    confirmation, is judged against the provisional day, and a diagnosis evidenced only so is placed there."""
+    CONCEPTS = {'concepts': {'dravet': {'kind': 'diagnosis', 'parents': [], 'codings': [{'system': 'OMIM', 'code': '607208'}]}}}
+
+    def patient(self, letter_iso):
+        p = _patient([_letter('L1', letter_iso, 'possible Dravet syndrome', None, None, concept='dravet', assertion='possible',
+                              tid='T1')])
+        p['truth']['events'] = [{'event_id': 'T1', 'concept': 'dravet', 'kind': 'diagnosis', 'day': 760, 'provisional_day': 466}]
+        return p
+
+    def test_r1_judges_the_provisional_day_before_the_confirmation_only(self):
+        early, late = self.patient('2020-06-01'), self.patient('2021-06-01')       # days 517 and 882 from 2019-01-01
+        for p, want in ((early, 466), (late, 760)):
+            (_, note, mention), = m.read_mentions(p)
+            self.assertEqual(m.judged_day(p['truth']['events'][0], mention, note, p), want)
+        (_, note, mention), = m.read_mentions(early)
+        self.assertEqual(m.judged_day(early['truth']['events'][0], dict(mention, assertion='present'), note, early), 760)
+
+    def test_the_truth_cohort_places_a_hedged_only_diagnosis_on_its_provisional_day(self):
+        c = m.Concepts(self.CONCEPTS)
+        tp, counts = m.truth_patient(self.patient('2020-06-01'), c, 'possible')
+        (r,) = [r for r in tp['records'] if r.get('truth_event_id') == 'T1']
+        self.assertEqual(m.days(tp, r['occurred']['earliest']), 466)
+        self.assertEqual(counts['provisional day (T12)'], 1)
+        tp, _ = m.truth_patient(self.patient('2021-06-01'), c, 'possible')
+        (r,) = [r for r in tp['records'] if r.get('truth_event_id') == 'T1']
+        self.assertEqual(m.days(tp, r['occurred']['earliest']), 760)
+        tp, _ = m.truth_patient(self.patient('2020-06-01'), c, 'present')          # not evidenced under "stated"
+        self.assertFalse([r for r in tp['records'] if r.get('truth_event_id') == 'T1'])
+
+
+class NoAnchorTests(unittest.TestCase):
+    """Plan rows T7 and T16."""
+
+    def test_the_anchor_check_counts_evidenced_true_events(self):
+        c = m.Concepts(CONCEPTS)
+        p = _patient([_coded('R1', '2020-01-10', HPO['ataxia'], tid='T1')])
+        p['truth']['events'] = [{'event_id': 'T1', 'concept': 'ataxia', 'kind': 'phenotype', 'day': 374}]
+        tp, _ = m.truth_patient(p, c, 'off')
+        w = lambda which, n: {'def': {'window': {'start': {'kind': 'event', 'event': 'ataxia', 'which': which, 'n': n, 'offset': 0,
+                                                          'unit': 'day'}, 'end': {'kind': 'span', 'amount': 1, 'unit': 'year'}}}}
+        self.assertFalse(m.anchor_missing(tp, w('first', 1), c))
+        self.assertTrue(m.anchor_missing(tp, w('nth', 2), c))
+        self.assertFalse(m.anchor_missing(tp, {'def': {'window': None}}, c))
+
+    def test_only_a_claimed_match_is_judged(self):
+        cl = m.claims
+        self.assertEqual(m.judge_no_anchor(None, cl({'status': 'exact'})), ('contradicted', True))
+        self.assertEqual(m.judge_no_anchor(cl({'status': 'exact'}), cl({'status': 'exact'})), ('contradicted', False))
+        self.assertEqual(m.judge_no_anchor(None, cl({'status': 'relaxed', 'certainty': 'exact', 'cost': 0.5})),
+                         ('contradicted', True))                                    # T16
+        for s in ('possible', 'none'):
+            self.assertIsNone(m.judge_no_anchor(None, cl({'status': s}))[0])
+        self.assertEqual(m.truth_claims({'status': 'excluded', 'w18_no_anchor': True}), 'no anchor')
+        self.assertEqual(m.truth_claims({'status': 'excluded'}), 'excluded')
 
 
 HPO = {'ataxia': 'HP:0001251', 'hypotonia': 'HP:0001252', 'seizure': 'HP:0001250', 'febrile_seizure': 'HP:0002373'}
@@ -411,8 +473,8 @@ class CraftTests(unittest.TestCase):
     def test_deterministic_and_added_beside_the_page_cohort(self):
         again = m.crafted_cohort(copy.deepcopy(self.page))
         self.assertEqual(json.dumps(again, sort_keys=True), json.dumps((self.cohort, self.manifest), sort_keys=True))
-        self.assertEqual(len(self.cohort['patients']), len(self.page['patients']) + len(m.CRAFTED))
-        self.assertEqual(set(self.manifest['cases']), set(m.CRAFTED))
+        self.assertEqual(len(self.cohort['patients']), len(self.page['patients']) + len(m.CRAFTED) + len(m.CRAFTED_COPIES))
+        self.assertEqual(set(self.manifest['cases']), set(m.CRAFTED) | set(m.CRAFTED_COPIES))
         ids = [r['record_id'] for p in self.cohort['patients'] for r in p['records']]
         self.assertEqual(len(ids), len(set(ids)))
 
@@ -437,16 +499,35 @@ class CraftTests(unittest.TestCase):
                 else:
                     self.assertEqual(why, 'no_expression', (name, key))
 
+    def test_the_ruled_pair_column_agrees_with_the_cases(self):
+        """RULED_PAIRS: each named rule is one the plant must catch, its case is a trigger, and the case's definition says it is
+        caught by that rule (K10: R3; K6: R5; K7: R4)."""
+        for plant, pairs in m.RULED_PAIRS.items():
+            for rule, (kind, case) in pairs.items():
+                self.assertIn(rule, m.PLANTS[plant][2], (plant, rule))
+                self.assertIn((kind, case), m.PLANTS[plant][3], (plant, case))
+                defs = self.manifest['cases'][case]['definitions']
+                self.assertTrue(any(plant in d['planted'] and rule in d.get('rules', ('soundness',)) for d in defs),
+                                (plant, rule, case))
+
     def test_each_case_names_its_plant_and_a_false_claim_the_old_page_does_not_make(self):
         for name, case in self.manifest['cases'].items():
             for d in case['definitions']:
                 truth = {'status': d['truth'], 'certainty': 'exact', 'cost': 0.5}
+                old = m.claims({'status': d['old'], 'certainty': 'exact', 'cost': 0.5})
+                new = m.claims({'status': d['new']})
                 for plant, got in d['planted'].items():
                     self.assertIn(('crafted', name), m.PLANTS[plant][3], (name, plant))
                     planted = m.claims({'status': got})
-                    old = m.claims({'status': d['old'], 'certainty': 'exact', 'cost': 0.5})
+                    if 'soundness' not in d.get('rules', ('soundness',)):     # K6 (R5), K7 (R4): no truth-contradicted claim
+                        self.assertLessEqual(set(d['rules']), set(m.PLANTS[plant][2]), (name, plant))
+                        continue
+                    if d['truth'] == 'no anchor':             # T7/T16
+                        self.assertEqual(m.judge_no_anchor(old, planted), ('contradicted', True), (name, plant))
+                        self.assertIsNone(m.judge_no_anchor(old, new)[0], name)
+                        continue
                     self.assertTrue(m.newly_contradicted(old, planted, m.claims(truth)), (name, plant))
-                    self.assertNotEqual(m.judge(m.claims({'status': d['new']}), m.claims(truth)), 'contradicted', name)
+                    self.assertNotEqual(m.judge(new, m.claims(truth)), 'contradicted', name)
 
     def answers(self, page, plant=None):
         with tempfile.TemporaryDirectory(prefix='w18-test-') as tmp:
@@ -462,7 +543,48 @@ class CraftTests(unittest.TestCase):
         for d in m.crafted_definitions(self.manifest):
             case = next(c for c in self.manifest['cases'].values() if c['patient'] == d['patient'])
             want = next(x for x in case['definitions'] if x['name'] == d['name'])['old']
+            self.assertIsNotNone(want, f"{d['name']}: the old answer is still to be read from 905ef31")
             self.assertEqual(got[d['name']]['rows'][d['patient']]['status'], want, d['name'])
+
+    def test_the_reading_cases_readings_are_sound_by_the_oracle(self):
+        """K1, K2, K11 (R1): the hand truth day lies in the new reading and outside the planted one or the old one (the plant's
+        false claim); the new reading lies in D30's and holds E0's; a mention with no expression reads D30's exactly."""
+        cases = {n: c for n, c in self.manifest['cases'].items() if c['readings']}
+        self.assertEqual(sorted(cases), ['K1', 'K11', 'K2'])
+        pats = {p['patient_id']: p for p in self.cohort['patients']}
+        for name, case in cases.items():
+            p = pats[case['patient']]
+            for r in case['readings']:
+                rid, i = r['mention'].split('#m')
+                note = next(x for x in p['records'] if x['record_id'] == rid)
+                mention = note['mentions'][int(i)]
+                day = (r['truth_day'], r['truth_day'] + m.LAST_MINUTE)
+                self.assertTrue(m.contains(r['new'], day), name)
+                self.assertTrue(m.contains(m.d30_range(p, note), r['new']), name)
+                e0, why = m.e0_reading(p, note, mention)
+                if mention.get('time_expression'):
+                    self.assertTrue(m.contains(r['new'], e0), (name, e0, why))
+                else:
+                    self.assertEqual(why, 'no_expression', name)
+                    self.assertEqual(list(m.d30_range(p, note)), r['new'], name)
+                for plant, got in r['planted'].items():
+                    self.assertIn(('crafted', name), m.PLANTS[plant][3], (name, plant))
+                    self.assertFalse(m.contains(got, r['new']), (name, plant))
+                    self.assertTrue(name == 'K11' or not m.contains(got, day), (name, plant))
+
+    @needs_page
+    def test_the_old_page_reads_the_reading_cases_as_derived(self):
+        pats = sorted(c['patient'] for c in self.manifest['cases'].values() if c['readings'])
+        with tempfile.TemporaryDirectory(prefix='w18-test-') as tmp:
+            path = Path(tmp) / 'crafted.json'
+            path.write_text(json.dumps(self.cohort))
+            views = m.harness(NODE, 'old', path, 'views', tmp, patients=pats, timeout=600)
+        for name, case in self.manifest['cases'].items():
+            for r in case['readings']:
+                it = next(x for x in views[case['patient']]['items'] if r['mention'] in x['mentions'])
+                self.assertEqual(it['recs'], [], name)
+                self.assertAlmostEqual(it['e'], r['old'][0], places=3, msg=name)
+                self.assertAlmostEqual(it['l'], r['old'][1], places=3, msg=name)
 
     @needs_page
     def test_the_truth_store_answers_the_hand_truths(self):
@@ -479,21 +601,28 @@ class CraftTests(unittest.TestCase):
                     ts.close()
                 for d in defs:
                     if d['setting'] == setting:
-                        self.assertEqual(got[d['name']][d['patient']]['status'], want[d['name']], d['name'])
+                        self.assertEqual(m.truth_claims(got[d['name']][d['patient']]) == 'no anchor' and 'no anchor'
+                                         or got[d['name']][d['patient']]['status'], want[d['name']], d['name'])
 
     @needs_page
     def test_the_new_and_planted_pages_answer_as_derived(self):
         with tempfile.TemporaryDirectory(prefix='w18-test-') as tmp:
             if not m.page_is_w18(NODE, tmp):
                 self.skipTest('the page has no W18 switches yet')
-        got = self.answers('new')
+        got, wrong, planted = self.answers('new'), [], {}
         for d in m.crafted_definitions(self.manifest):
             case = next(c for c in self.manifest['cases'].values() if c['patient'] == d['patient'])
             spec = next(x for x in case['definitions'] if x['name'] == d['name'])
-            self.assertEqual(got[d['name']]['rows'][d['patient']]['status'], spec['new'], d['name'])
+            status = got[d['name']]['rows'][d['patient']]['status']
+            if status != spec['new']:
+                wrong.append((d['name'], 'new', status, spec['new']))
             for plant, want in spec['planted'].items():
-                planted = self.answers('new', plant)
-                self.assertEqual(planted[d['name']]['rows'][d['patient']]['status'], want, (d['name'], plant))
+                if plant not in planted:
+                    planted[plant] = self.answers('new', plant)
+                status = planted[plant][d['name']]['rows'][d['patient']]['status']
+                if status != want:
+                    wrong.append((d['name'], plant, status, want))
+        self.assertEqual(wrong, [])
 
 
 class ScopeTests(unittest.TestCase):
@@ -689,6 +818,41 @@ class RerunTests(unittest.TestCase):
     def test_regenerate_needs_the_ruled_flag(self):
         with self.assertRaises(SystemExit):
             m.regenerate(argparse.Namespace(ruled=False, group='A'))
+
+
+class MirrorInterfaceTests(unittest.TestCase):
+    def test_the_harness_period_rules_are_d46s_twelve(self):
+        """R5's PAGE.json names D46's twelve period rules (d46_windows.cjs), the same names; the first is the page's default."""
+        out = subprocess.run([NODE, '-e', 'console.log(JSON.stringify(require(process.argv[1]).PERIOD_RULES))',
+                              str(ROOT / m.HARNESS)], capture_output=True, text=True, timeout=60, check=True)
+        rules = json.loads(out.stdout)
+        self.assertEqual(len(rules), 12)
+        d46 = (ROOT / 'demos/mockups/d46_windows.cjs').read_text()
+
+        def js(x):          # the rule as d46 writes it: bare keys, single-quoted strings
+            if isinstance(x, dict):
+                return '{' + ', '.join(f'{k}: {js(v)}' for k, v in x.items()) + '}'
+            return f"'{x}'" if isinstance(x, str) else json.dumps(x)
+        for name, w in rules.items():
+            literal = "'" + name.replace("'", "\\\\'") + "': " + ('defaultDef().window' if w == 'default' else js(w))
+            self.assertIn(literal, d46, name)
+        self.assertEqual(next(iter(rules.values())), 'default')
+
+
+class RulesEntryTests(unittest.TestCase):
+    def test_rules_runs_every_rule_and_fails_when_one_does(self):
+        """`w18_measure rules` (the plan's name; lesson 10): each rule once, with no plant, and its exit 1 on any failure."""
+        seen = []
+        fake = {n: (lambda a, n=n: seen.append((n, a.plant, a.output)) or {'failure_total': int(n == 'order')})
+                for n in m.ALL_RULES}
+        with tempfile.TemporaryDirectory(prefix='w18-test-') as tmp, mock.patch.dict(m.COMMANDS, fake):
+            code = m.main(['rules', '--output', tmp, '--plant', 'link_wrong'])
+        self.assertEqual(code, 1)
+        self.assertEqual([x[0] for x in seen], list(m.ALL_RULES))
+        self.assertTrue(all(x[1] is None for x in seen))
+        self.assertEqual(len({x[2] for x in seen}), len(m.ALL_RULES))
+        self.assertIn('scope', m.ALL_RULES)
+        self.assertLessEqual({'readings', 'joins', 'soundness', 'order', 'views', 'unresolved', 'speed', 'parity'}, set(m.ALL_RULES))
 
 
 class HarnessTests(unittest.TestCase):

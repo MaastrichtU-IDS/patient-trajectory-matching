@@ -248,24 +248,34 @@ PLANTS = {
     'noexpr_120': ('core', 'a mention with no time expression read as the 120 days before its letter', ('readings', 'soundness', 'views'),
                    ((5201, 'C003'), ('crafted', 'K2'))),
     'clamp_early': ('core', 'the clamp to the letter\'s earliest minute', ('readings', 'views'), (('any', 'this week'), ('crafted', 'K11'))),
-    'order_certain': ('app', 'an uncertain pick treated as sure', ('order', 'soundness'), (('page', 'C029'), ('crafted', 'K3'))),
+    'order_certain': ('app', 'an uncertain pick treated as sure', ('order', 'soundness'), (('crafted', 'K3'),)),     # T6
     'envelope_unsafe': ('app', 'the envelope used although another step can bind a possible target', ('order',), (('crafted', 'K7'),)),
     'nth_items': ('app', 'the Nth certain side counts items, not clusters', ('soundness',), (('crafted', 'K9'),)),
-    'nth_env_items': ('app', 'the Nth envelope\'s high end is the Nth least l over items, not over clusters', ('soundness',),
+    'nth_env_items': ('core', 'the Nth envelope\'s high end is the Nth least l over items, not over clusters', ('soundness',),
                       (('crafted', 'K9b'),)),
     'window_point': ('core', 'eventRange gives hi = lo (anchors as points again)', ('soundness', 'views'),
                      (('crafted', 'K6'), ('crafted', 'K10'))),
-    'link_wrong': ('app', 'START and END of one anchor linked by the start offset alone', ('soundness',), (('crafted', 'K10b'),)),
-    'cut_early': ('app', 'END cut at the last contact less 30 days', ('soundness',), (('crafted', 'K15'),)),
+    'link_wrong': ('core', 'START and END of one anchor linked by the start offset alone', ('soundness',), (('crafted', 'K10b'),)),
+    'cut_early': ('core', 'END cut at the last contact less 30 days', ('soundness',), (('crafted', 'K15'),)),
     'pool_partial': ('app', 'an item partly in the index period counted as certainly in it', ('soundness',), (('crafted', 'K14'),)),
     'merge_nearest': ('core', 'D47\'s nearest join again, for records and mentions', ('joins', 'soundness', 'views'),
                       (('page', 'C038'), (5202, 'C002'), (5202, 'C039'))),
     'merge_single': ('core', 'a mention joins the single happening it meets', ('joins', 'soundness', 'views'), (('crafted', 'K13'),)),
-    'dup_sure': ('app', 'possibly-same pairs ignored by the cap', ('soundness',), ((5203, 'C013'), ('crafted', 'K4'))),
+    'dup_sure': ('app', 'possibly-same pairs ignored by the cap', ('soundness',), (('page', 'C001'), ('crafted', 'K4'))),  # T6, T14
     'count_favourable': ('app', 'a run sure when only its closest gap fits', ('soundness',), (('crafted', 'K8'),)),
     'run_time_last': ('app', 'a run timed by its last item alone', ('soundness',), (('crafted', 'K8b'),)),
     'abs_tol_off': ('app', 'W17\'s T29 lines reverted', ('order',), (('crafted', 'K12'),)),
+    # T7: the Nth anchor's fallback range (fewer than N clusters) keeps sure: false through windowRanges; the plant drops it.
+    'nth_anchor_sure': ('core', 'the Nth anchor\'s fallback range treated as sure (fewer than N clusters)', ('soundness',),
+                        (('crafted', 'K16'),)),
 }
+# The craft table's ruled-pair column where a plant's rules rest on different hand cases (team-lead's ruling, 2027-01-01): the
+# rule -> the case whose planted answer it catches. window_point: R3 on K10 (the old page answers none, the planted exact is
+# truth-contradicted), R5 on K6 (the old page anchors on the point too, so R3 cannot catch K6). envelope_unsafe: R4 on K7 alone (the
+# truth is exact). K7b is a coverage case (T9): no plant; its checks are the new page's hand answer and R4's agreement.
+RULED_PAIRS = {'window_point': {'soundness': ('crafted', 'K10'), 'views': ('crafted', 'K6')},
+               'envelope_unsafe': {'order': ('crafted', 'K7')}}
+COVERAGE_CASES = {'K7b': 'T9: withEnvelope\'s shared test counts sameAs partners (an "or" step, a D53 coded concept)'}
 RULES = ('readings', 'joins', 'soundness', 'order', 'views', 'unresolved', 'speed', 'parity')
 
 
@@ -427,6 +437,15 @@ def read_mentions(patient):
     return out
 
 
+def judged_day(event, mention, note, patient):
+    """The true day a mention is judged against (R1 (a)): the truth event's day; plan row T4: a hedged mention of an event
+    with a `provisional_day`, in a letter written before the confirmation day, is judged against the provisional day."""
+    if mention.get('assertion') == 'possible' and event.get('provisional_day') is not None \
+            and days(patient, note['occurred']['earliest']) < event['day']:
+        return event['provisional_day']
+    return event['day']
+
+
 def reading_failures(patient, view, truth_days=None):
     """R1's exceptions on one patient: for each present or hedged mention, the page's own item for it (the new page: one item per
     mention, no records), checked (a) the true day inside the page's range (where a truth day is known), (b) the page's range
@@ -450,7 +469,7 @@ def reading_failures(patient, view, truth_days=None):
         d30 = d30_range(patient, note)
         day = (truth_days or {}).get(key)
         if day is None and m.get('truth_event_id') in events:
-            day = events[m['truth_event_id']]['day']
+            day = judged_day(events[m['truth_event_id']], m, note, patient)
         if day is not None:
             tally['(a) judged'] += 1
             if not contains(page, (day, day + LAST_MINUTE)):
@@ -666,9 +685,10 @@ NEGATIVE_CLASSES = ('no relevant variant', 'benign', 'likely benign')
 TRUTH_SOURCE = 'w18_truth'
 
 
-def evidence_of(patient, concepts):
+def evidence_of(patient, concepts, hedged_days=None):
     """{true event id: {'coded', 'present', 'possible'}}: the evidence the patient's records hold for each true event (a coded
-    record the converter reads; a present or hedged mention about the patient in a note)."""
+    record the converter reads; a present or hedged mention about the patient in a note). `hedged_days`, if given, collects each
+    event's hedged mentions' letter days (plan row T12)."""
     si = code('patterns.synthetic_ingest')
     out = defaultdict(set)
     for r in patient['records']:
@@ -678,6 +698,8 @@ def evidence_of(patient, concepts):
             for m in r.get('mentions') or ():
                 if m.get('experiencer') == 'patient' and m.get('truth_event_id') and m.get('assertion') in ('present', 'possible'):
                     out[m['truth_event_id']].add(m['assertion'])
+                    if m['assertion'] == 'possible' and hedged_days is not None:
+                        hedged_days[m['truth_event_id']].append(days(patient, r['occurred']['earliest']))
         elif r.get('truth_event_id') and concepts.of(r.get('coding')):
             out[r['truth_event_id']].add('coded')
     return out
@@ -695,9 +717,10 @@ def _coding(concepts, cid):
 
 
 def _day_record(patient, rid, kind, day, coding, status=None, tid=None, **extra):
+    last, precision = extra.pop('last_day', day), extra.pop('precision', 'day')
     r = {'record_id': rid, 'source': extra.pop('source', 'ehr'), 'kind': kind, 'truth_event_id': tid, 'coding': coding,
          'label_as_recorded': (coding or {}).get('display', kind),
-         'occurred': {'earliest': iso_of(patient, day), 'latest': iso_of(patient, day, '23:59'), 'precision': 'day',
+         'occurred': {'earliest': iso_of(patient, day), 'latest': iso_of(patient, last, '23:59'), 'precision': precision,
                       'as_written': iso_of(patient, day)[:10]},
          'recorded_at': iso_of(patient, day, '12:00'), 'available_at': iso_of(patient, day, '12:00')}
     if status is not None:
@@ -715,7 +738,8 @@ def truth_patient(patient, concepts, setting):
     note (no mentions) at each end (coverage is the record span, and D30's
     floor the earliest record), so coverage and floors are the real cohort's. Returns (patient, counts)."""
     si = code('patterns.synthetic_ingest')
-    ev = evidence_of(patient, concepts)
+    hedged = defaultdict(list)
+    ev = evidence_of(patient, concepts, hedged)
     counts = Counter()
     pid = patient['patient_id']
     records = []
@@ -731,7 +755,12 @@ def truth_patient(patient, concepts, setting):
         coding = _coding(concepts, e['concept'])
         if e['kind'] in CODED_KINDS and coding:
             kind, status = CODED_KINDS[e['kind']]
-            records.append(_day_record(patient, rid(), kind, e['day'], coding, status, e['event_id'], source=TRUTH_SOURCE))
+            day = e['day']
+            # T12 (with T4): evidenced only by hedged mentions, all written before the confirmation: the provisional day.
+            if kinds == {'possible'} and e.get('provisional_day') is not None and all(d < e['day'] for d in hedged[e['event_id']]):
+                day = e['provisional_day']
+                counts['provisional day (T12)'] += 1
+            records.append(_day_record(patient, rid(), kind, day, coding, status, e['event_id'], source=TRUTH_SOURCE))
             counts[f"{e['kind']}"] += 1
         elif e['kind'] == 'medication' and coding:
             records.append(_day_record(patient, rid(), 'medication_order', e['day'], coding, 'active', e['event_id'], source=TRUTH_SOURCE))
@@ -872,12 +901,51 @@ def weaker(old, new):
 
 def truth_claims(result):
     """A truth-store result as claims; None where the truth gives no answer (unresolved, not comparable), 'excluded' where it
-    excludes the patient (2.1: not judged, counted as truth-excluded)."""
+    excludes the patient (2.1: not judged, counted as truth-excluded), and 'no anchor' where it excludes the patient because the
+    window's anchor does not exist in the truth (T7/T16: then a page exact or relaxed exact is contradicted)."""
     if result is None:
         return None
     if result.get('status') == 'excluded':
-        return 'excluded'
+        return 'no anchor' if result.get('w18_no_anchor') else 'excluded'
     return claims(result)
+
+
+NO_MATCH = (INF, None, None)      # T7/T16: no anchor in the truth: no match at any cost, judged only against a claimed match
+
+
+def judge_no_anchor(old, new):
+    """T7/T16: with no anchor in the truth, a page exact or relaxed exact (a claimed match) is contradicted; every other answer is
+    truth-excluded (None). Returns (verdict, newly) where `newly` says whether the old answer did not claim the same match."""
+    if new is None or new[1] is None:
+        return None, False
+    return 'contradicted', old is None or old[1] != new[1]
+
+
+def anchor_missing(truth_patient, d, concepts):
+    """Plan rows T7/T16: whether the truth lacks the window's anchor (an event bound asking the Nth event of a concept with fewer
+    than N evidenced true events in the truth cohort). A page exact or relaxed exact over such a window is contradicted, not
+    truth-excluded. Counted over the truth cohort's own records (one per evidenced true event)."""
+    w = d['def'].get('window') or {}
+    for b in (w.get('start') or {}, w.get('end') or {}):
+        if b.get('kind') != 'event' or str(b.get('event', '')).startswith(('@', 'gene:')):
+            continue
+        need = max(1, int(b.get('n') or 1)) if b.get('which') in ('nth', 'nth_last') else 1
+        kind = concepts.concepts.get(b['event'], {}).get('kind')
+        ids = set()
+        for r in truth_patient['records']:
+            c = concepts.of(r.get('coding'))
+            if not r.get('truth_event_id') or c is None or r['source'] != TRUTH_SOURCE:
+                continue
+            if kind in ('medication', 'drug_class'):
+                ok = r['kind'] == 'medication_order' and r.get('status') == 'active' and (
+                    c == b['event'] or b['event'] in (concepts.concepts.get(c, {}).get('classes') or ()))
+            else:
+                ok = r['kind'] == 'condition' and concepts.is_a(c, b['event'])
+            if ok:
+                ids.add(r['truth_event_id'])
+        if len(ids) < need:
+            return True
+    return False
 
 
 class TruthStore:
@@ -889,6 +957,8 @@ class TruthStore:
         self.name, self.setting = name, setting
         self.tmp = Path(tmp)
         tc, self.counts = truth_cohort(cohort_json, setting)
+        self.patients = {p['patient_id']: p for p in tc['patients']}
+        self.concepts = Concepts(tc)
         self.path = self.tmp / f'truth-{name}-{setting}.json'
         self.path.write_text(json.dumps(tc))
         self.node = node
@@ -909,7 +979,11 @@ class TruthStore:
             if refusal:
                 out[d['name']] = {'refused': refusal}
                 continue
-            out[d['name']] = {r['patient_id']: r for r in answer['results']}
+            rows = {r['patient_id']: r for r in answer['results']}
+            for pid, r in rows.items():
+                if r.get('status') == 'excluded' and anchor_missing(self.patients[pid], d, self.concepts):
+                    r['w18_no_anchor'] = True
+            out[d['name']] = rows
         return out
 
     def close(self):
@@ -1043,12 +1117,13 @@ CRAFT_CONCEPTS = ('ataxia', 'hypotonia')      # the hand cases' own concepts: no
 CRAFT_SOURCE_NOTE = 'letters'
 
 
-def craft_base(cohort):
-    """The page-cohort patient the hand cases are added to, chosen by rule (deterministic): the first by id whose records and
-    mentions hold neither crafted concept (nor an ancestor or descendant of one), whose earliest record is not before birth (so
-    D30's floor is 0 and the hand readings exact), and who is followed for at least 1,500 days."""
+def craft_base(cohort, families=CRAFT_CONCEPTS):
+    """The page-cohort patient a hand case is added to, chosen by rule (deterministic): the first by id whose records, mentions
+    and true events hold no concept compatible with any of the case's `families` (so nothing of the base joins, marks or anchors
+    with the case's items), whose earliest record is not before birth (so D30's floor is 0 and the hand readings exact), and who
+    is followed for at least 1,500 days."""
     concepts = Concepts(cohort)
-    bad = lambda c: any(concepts.compatible(c, k) for k in CRAFT_CONCEPTS)
+    bad = lambda c: any(concepts.compatible(c, k) for k in families)
     for p in sorted(cohort['patients'], key=lambda p: p['patient_id']):
         cs = [concepts.of(r.get('coding')) for r in p['records']] + \
              [m['concept'] for r in p['records'] for m in r.get('mentions') or ()] + [e['concept'] for e in p['truth']['events']]
@@ -1059,7 +1134,7 @@ def craft_base(cohort):
         if days(p, p['follow_up']['last_contact']) < 1500:
             continue
         return p
-    raise SystemExit('craft: no page-cohort patient can carry the hand cases')
+    raise SystemExit(f'craft: no page-cohort patient can carry a hand case over {families}')
 
 
 def _letter_text(phrases):
@@ -1225,8 +1300,259 @@ def _k15(p, concepts, pid, lc):
                                  'the hypotonia: possible. cut_early: END <= LC - 30, START <= LC - 395.25: none.'}]
 
 
-CRAFTED = {'K9': _k9, 'K9b': _k9b, 'K10b': _k10b, 'K13': _k13, 'K14': _k14, 'K15': _k15}
+def _reading_case(p, concepts, pid, letter_day, phrase, words, expression, true_day, old, planted, source=CRAFT_SOURCE_NOTE,
+                  text=None):
+    """A reading case (R1): one letter mention of ataxia, alone (no record of a compatible concept), with its hand truth and its
+    hand-derived readings: the old page's, the new page's (E0's form hulled and clamped to D30, as 2.2 and T1 say) and each
+    plant's. `new` is computed from the oracle's own pieces here (E0's calendar range, 2.2's fixed hull, D30)."""
+    t = f'{pid}-T01'
+    note = _crafted_note(p, f'{pid}-R01', letter_day, [('ataxia', phrase, words, expression, t)])
+    note['source'] = source
+    if text:
+        note['text'], note['mentions'][0]['span'] = text, [text.index(phrase[0].upper() + phrase[1:]),
+                                                            text.index(phrase[0].upper() + phrase[1:]) + len(phrase)]
+        note['language'] = 'fr'
+    truth = [{'event_id': t, 'concept': 'ataxia', 'kind': 'phenotype', 'day': true_day}]
+    return note, truth, {'mention': f'{pid}-R01#m0', 'truth_day': true_day, 'old': old, 'planted': planted}
+
+
+def _k1(p, concepts, pid):
+    """K1 (years_naive): "at around 3 years" in a letter of day 1480, truth day 365 x 3 + 350. Old: 3 x 365.25 +/- 45, rounded:
+    [1051, 1141]. New: the whole year of age (2.2 (1)): the hull of [1095, 1459] and the calendar year from the 3rd birthday,
+    whole days. years_naive: the old form again, whole days under the clamp (T1)."""
+    note, truth, reading = _reading_case(p, concepts, pid, 1480, 'ataxia', 'began at around 3 years', 'at around 3 years',
+                                         365 * 3 + 350, [1051, 1141], {'years_naive': [1051, 1141 + LAST_MINUTE]})
+    e0, _ = e0_reading(p, note, note['mentions'][0])
+    reading['new'] = [min(365 * 3, e0[0]), max(365 * 3 + 364 + LAST_MINUTE, e0[1])]
+    return [note], truth, [], [reading]
+
+
+def _k2(p, concepts, pid):
+    """K2 (noexpr_120): a French discharge letter of day 400, "Enfant de 12 mois. Ataxie constatee.": the mention has no time
+    expression (the age is the child's, in another sentence); truth day 100. Old: the 120 days before the letter [280, 400]. New:
+    D30 [0, 400 23:59]. noexpr_120: [280, 400 23:59]."""
+    text = 'Enfant de 12 mois. Ataxie constatée.'
+    note, truth, reading = _reading_case(p, concepts, pid, 400, 'ataxie', None, None, 100, [280, 400],
+                                         {'noexpr_120': [280, 400 + LAST_MINUTE]}, text=text)
+    note['mentions'][0]['text'] = 'Ataxie'
+    reading['new'] = [0.0, 400 + LAST_MINUTE]
+    return [note], truth, [], [reading]
+
+
+def _k11(p, concepts, pid):
+    """K11 (clamp_early): "this week" in a letter of day 600, truth day 600 (the letter's own day). Old: [593, 600 00:00]. New:
+    [593, 600 23:59] (T1). clamp_early: clamped to the letter's earliest minute, [593, 600 00:00]."""
+    note, truth, reading = _reading_case(p, concepts, pid, 600, 'ataxia', 'was seen this week', 'this week', 600, [593, 600],
+                                         {'clamp_early': [593, 600]})
+    reading['new'] = [593, 600 + LAST_MINUTE]
+    return [note], truth, [], [reading]
+
+
+def _k3(p, concepts, pid):
+    """K3 (order_certain; C029's mechanism): a letter of day 900 mentions ataxia with no time expression (truth day 300), and ataxia
+    is coded on day 500 (a second event). The mention reads D30 [0, 900 23:59]: least e and greatest l, both first and last."""
+    c = lambda cid: _coding(concepts, cid)
+    t = lambda k: f'{pid}-T{k:02d}'
+    recs = [_crafted_note(p, f'{pid}-R01', 900, [('ataxia', 'ataxia', None, None, t(1))]),
+            _day_record(p, f'{pid}-R02', 'condition', 500, c('ataxia'), 'active', t(2))]
+    truth = [{'event_id': t(1), 'concept': 'ataxia', 'kind': 'phenotype', 'day': 300},
+             {'event_id': t(2), 'concept': 'ataxia', 'kind': 'phenotype', 'day': 500}]
+    d = {'nodes': [{'id': 'A', 'concept': 'ataxia', 'occ': 'first'}, {'id': 'B', 'concept': 'ataxia', 'occ': 'last'}],
+         'edges': [{'from': 'A', 'to': 'B', 'rel': 'after', 'min': 150, 'unit': 'day'}], 'scope': 'any', 'window': None}
+    return recs, truth, [{'name': 'K3 last ataxia at least 150 days after the first', 'setting': 'present', 'def': d,
+                          'truth': 'exact', 'old': 'exact', 'new': 'possible', 'planted': {'order_certain': 'none'},
+                          'why': 'truth: first 300, last 500: 200 >= 150, exact. Old: the mention reads [780, 900]; first is R2 '
+                                 '(500), last the mention (greatest l): 780 - 501 >= 150, exact. New: both items are possible '
+                                 'targets for first and for last (no envelope: the steps share them); each binding is possible. '
+                                 'order_certain: the mention is a sure first and a sure last, one item, gap 0: none.'}]
+
+
+def _k8(p, concepts, pid):
+    """K8 (count_favourable): ataxia coded with a month's range [300, 330] (truth 300); a letter of day 900 says ataxia "at around 1
+    year" (truth 600; new reading about [365, 730), which does not meet the record; old reading [320, 410], which does)."""
+    c = lambda cid: _coding(concepts, cid)
+    t = lambda k: f'{pid}-T{k:02d}'
+    recs = [_day_record(p, f'{pid}-R01', 'condition', 300, c('ataxia'), 'active', t(1), last_day=330, precision='month'),
+            _crafted_note(p, f'{pid}-R02', 900, [('ataxia', 'ataxia', 'began again at around 1 year', 'at around 1 year', t(2))])]
+    truth = [{'event_id': t(1), 'concept': 'ataxia', 'kind': 'phenotype', 'day': 300},
+             {'event_id': t(2), 'concept': 'ataxia', 'kind': 'phenotype', 'day': 600}]
+    d = {'nodes': [{'id': 'A', 'concept': 'ataxia', 'occ': 'count', 'n': 2, 'within': {'amount': 6, 'unit': 'month'}}],
+         'edges': [], 'scope': 'any', 'window': None}
+    return recs, truth, [{'name': 'K8 two ataxia within 6 months', 'setting': 'present', 'def': d,
+                          'truth': 'relaxed', 'old': 'relaxed', 'new': 'possible', 'planted': {'count_favourable': 'exact'},
+                          'why': 'truth: 300 and 600, 300 days apart: no run of two within 183 days; one at cost 0.5. Old: the '
+                                 'mention [320, 410] joins the record (nearest), one item: relaxed. New: two items, not marked '
+                                 '(no meeting); the closest gap (365 - 331) fits, the widest (730 - 300) does not: possible. '
+                                 'count_favourable: sure on the closest gap: exact.'}]
+
+
+def _k8b(p, concepts, pid):
+    """K8b (run_time_last): a letter of day 900 mentions CDKL5 disorder with no time expression (truth 850; D30 [0, 900 23:59]);
+    PCDH19 disorder is coded on day 400; hypotonia on day 420. Both disorders are DEEs, not compatible with each other (no mark).
+    Sorted by e the run is [mention, record]: its latest item by e is the record, but the mention has the greatest l."""
+    c = lambda cid: _coding(concepts, cid)
+    t = lambda k: f'{pid}-T{k:02d}'
+    recs = [_crafted_note(p, f'{pid}-R01', 900, [('cdkl5', 'CDKL5 deficiency disorder', None, None, t(1))]),
+            _day_record(p, f'{pid}-R02', 'condition', 400, c('pcdh19'), 'active', t(2)),
+            _day_record(p, f'{pid}-R03', 'condition', 420, c('hypotonia'), 'active', t(3))]
+    truth = [{'event_id': t(1), 'concept': 'cdkl5', 'kind': 'diagnosis', 'day': 850},
+             {'event_id': t(2), 'concept': 'pcdh19', 'kind': 'diagnosis', 'day': 400},
+             {'event_id': t(3), 'concept': 'hypotonia', 'kind': 'phenotype', 'day': 420}]
+    d = {'nodes': [{'id': 'A', 'concept': 'dee', 'occ': 'count', 'n': 2, 'within': {'amount': 3, 'unit': 'year'}},
+                   {'id': 'B', 'concept': 'hypotonia', 'occ': 'any'}],
+         'edges': [{'from': 'A', 'to': 'B', 'rel': 'after', 'min': 0, 'max': 30, 'unit': 'day'}], 'scope': 'any', 'window': None}
+    return recs, truth, [{'name': 'K8b two DEE diagnoses within 3 years, then hypotonia within 30 days', 'setting': 'present',
+                          'def': d, 'truth': 'relaxed', 'old': 'relaxed', 'new': 'possible', 'planted': {'run_time_last': 'exact'},
+                          'why': 'truth: the second DEE is 850, after the hypotonia (420); with one DEE (400, cost 0.5) it fits: '
+                                 'relaxed. Old: the mention reads [780, 900], the run [400, mention] is timed by the mention: no '
+                                 'match at 0; relaxed to one DEE: relaxed. New: the run [mention, 400] is sure (widest 901 <= '
+                                 '1096, no mark) and timed [400, 900 23:59] (the greatest e and l): 420 possibly after: '
+                                 'possible. run_time_last: timed by the record alone [400, 400 23:59]: exact.'}]
+
+
+def _k10(p, concepts, pid):
+    """K10 (window_point): ataxia coded on day 200 (T2); a letter of day 900 mentions ataxia with no time expression (truth 850,
+    T1). The window runs 12 months from the last ataxia; hypotonia coded on day 300."""
+    c = lambda cid: _coding(concepts, cid)
+    t = lambda k: f'{pid}-T{k:02d}'
+    recs = [_day_record(p, f'{pid}-R01', 'condition', 200, c('ataxia'), 'active', t(2)),
+            _crafted_note(p, f'{pid}-R02', 900, [('ataxia', 'ataxia', None, None, t(1))]),
+            _day_record(p, f'{pid}-R03', 'condition', 300, c('hypotonia'), 'active', t(3))]
+    truth = [{'event_id': t(1), 'concept': 'ataxia', 'kind': 'phenotype', 'day': 850},
+             {'event_id': t(2), 'concept': 'ataxia', 'kind': 'phenotype', 'day': 200},
+             {'event_id': t(3), 'concept': 'hypotonia', 'kind': 'phenotype', 'day': 300}]
+    d = {'window': {'start': {'kind': 'event', 'event': 'ataxia', 'which': 'last', 'n': 1, 'offset': 0, 'unit': 'month'},
+                    'end': {'kind': 'span', 'amount': 12, 'unit': 'month'}},
+         'scope': 'within', 'nodes': [{'id': 'A', 'concept': 'hypotonia', 'occ': 'any'}], 'edges': []}
+    return recs, truth, [{'name': 'K10 hypotonia in the 12 months from the last ataxia', 'setting': 'present', 'def': d,
+                          'truth': 'none', 'old': 'none', 'new': 'possible', 'planted': {'window_point': 'exact'},
+                          'why': 'truth: the last ataxia is 850, window [850, 1215]: the hypotonia (300) is outside: none. Old: '
+                                 'the mention reads [780, 900]; the last is 780, window [780, 1145]: none. New: the last ataxia\'s '
+                                 'range is [200, 900 23:59] (the greatest e and l); START ranges over it: possible. window_point: '
+                                 'START = 200, window [200, 565]: exact.'}]
+
+
+def _k6(p, concepts, pid):
+    """K6 (window_point): ataxia is coded with a two-day range [400, 401 23:59] (its true day 401); hypotonia is coded on day 400
+    (true day 400: inside the anchor's range, before the true anchor). The window runs 12 months from the first ataxia."""
+    c = lambda cid: _coding(concepts, cid)
+    t = lambda k: f'{pid}-T{k:02d}'
+    recs = [_day_record(p, f'{pid}-R01', 'condition', 400, c('ataxia'), 'active', t(1), last_day=401),
+            _day_record(p, f'{pid}-R02', 'condition', 400, c('hypotonia'), 'active', t(2))]
+    truth = [{'event_id': t(1), 'concept': 'ataxia', 'kind': 'phenotype', 'day': 401},
+             {'event_id': t(2), 'concept': 'hypotonia', 'kind': 'phenotype', 'day': 400}]
+    d = {'window': {'start': {'kind': 'event', 'event': 'ataxia', 'which': 'first', 'n': 1, 'offset': 0, 'unit': 'month'},
+                    'end': {'kind': 'span', 'amount': 12, 'unit': 'month'}},
+         'scope': 'within', 'nodes': [{'id': 'A', 'concept': 'hypotonia', 'occ': 'any'}], 'edges': []}
+    return recs, truth, [{'name': 'K6 hypotonia in the 12 months from the first ataxia (a two-day anchor)', 'setting': 'present',
+                          'def': d, 'truth': 'none', 'old': 'exact', 'new': 'possible', 'planted': {'window_point': 'exact'},
+                          'rules': ('views',),
+                          'why': 'truth: the anchor is day 401, the hypotonia (400) is before the window: none. Old: the anchor is '
+                                 'a point (its least time, 400): the hypotonia [400, 400+] is in [400, 765]: exact (the old page '
+                                 'makes the planted claim too, so R3 cannot catch K6: its pair is R5, the mirror\'s event range '
+                                 '[400, 401+] against the planted point). New: START ranges over [400, 401+]: possible. '
+                                 'window_point: START = 400: exact.'}]
+
+
+def _k7(p, concepts, pid):
+    """K7 (envelope_unsafe; R4): ataxia is coded with a month's range [400, 430] (true day 425) and a letter of day 423 says ataxia
+    "this week" ([416, 423], true day 418): they meet, so they are marked, and which is first is uncertain. Step A is the first
+    ataxia, step B any ataxia 1 to 30 days after it: B's candidates hold A's possible targets."""
+    c = lambda cid: _coding(concepts, cid)
+    t = lambda k: f'{pid}-T{k:02d}'
+    recs = [_day_record(p, f'{pid}-R01', 'condition', 400, c('ataxia'), 'active', t(1), last_day=430, precision='month'),
+            _crafted_note(p, f'{pid}-R02', 423, [('ataxia', 'ataxia', 'was seen again this week', 'this week', t(2))])]
+    truth = [{'event_id': t(1), 'concept': 'ataxia', 'kind': 'phenotype', 'day': 425},
+             {'event_id': t(2), 'concept': 'ataxia', 'kind': 'phenotype', 'day': 418}]
+    d = {'nodes': [{'id': 'A', 'concept': 'ataxia', 'occ': 'first'}, {'id': 'B', 'concept': 'ataxia', 'occ': 'any'}],
+         'edges': [{'from': 'A', 'to': 'B', 'rel': 'after', 'min': 1, 'max': 30, 'unit': 'day'}], 'scope': 'any', 'window': None}
+    return recs, truth, [{'name': 'K7 first ataxia then ataxia 1 to 30 days later', 'setting': 'present', 'def': d,
+                          'truth': 'exact', 'old': 'none', 'new': 'possible', 'planted': {'envelope_unsafe': 'exact'},
+                          'rules': ('order',),
+                          'why': 'truth: 418 then 425: exact. New: both items are possible first targets, B shares them, so no '
+                                 'envelope; each binding holds an unsure target or a marked pair: possible (R4: the engine, with '
+                                 'the two ranged events, says possible too). envelope_unsafe: A is the envelope point [400, 423] '
+                                 'with a variable of its own, B binds the record (or the mention), the network is consistent, '
+                                 'nothing capped: exact, stronger than the engine\'s possible (R4 catches it). R3 cannot (the truth '
+                                 'is exact). Old: the mention joins the record (nearest): one ataxia item, which cannot be both steps 1 '
+                                 'day apart: none (read from 905ef31 and derived).'}]
+
+
+def _k16(p, concepts, pid):
+    """K16 (nth_anchor_sure, plan row T7): ataxia T1 on day 400 is coded (R1) and restated by a letter's date mention (the twins,
+    one true event, one cluster); hypotonia coded on day 450. The window runs a year from the second ataxia, which does not exist."""
+    c = lambda cid: _coding(concepts, cid)
+    t = lambda k: f'{pid}-T{k:02d}'
+    recs = [_day_record(p, f'{pid}-R01', 'condition', 400, c('ataxia'), 'active', t(1)),
+            _day_record(p, f'{pid}-R02', 'condition', 450, c('hypotonia'), 'active', t(2)),
+            _crafted_note(p, f'{pid}-R03', 410, [('ataxia', 'ataxia', f'was noted on {_dmy(p, 400)}', _dmy(p, 400), t(1))])]
+    truth = [{'event_id': t(1), 'concept': 'ataxia', 'kind': 'phenotype', 'day': 400},
+             {'event_id': t(2), 'concept': 'hypotonia', 'kind': 'phenotype', 'day': 450}]
+    d = {'window': {'start': {'kind': 'event', 'event': 'ataxia', 'which': 'nth', 'n': 2, 'offset': 0, 'unit': 'day'},
+                    'end': {'kind': 'span', 'amount': 1, 'unit': 'year'}},
+         'scope': 'within', 'nodes': [{'id': 'A', 'concept': 'hypotonia', 'occ': 'any'}], 'edges': []}
+    return recs, truth, [{'name': 'K16 hypotonia in the year from the second ataxia', 'setting': 'present', 'def': d,
+                          'truth': 'no anchor', 'old': 'excluded', 'new': 'possible', 'planted': {'nth_anchor_sure': 'exact'},
+                          'why': 'truth: one ataxia, so no second: no anchor (T7: a claimed match is contradicted). Old: the date '
+                                 'mention joins R1, one ataxia item: excluded. New: two items, one cluster; fewer than 2 clusters, '
+                                 'so the anchor\'s fallback range is not sure and an exact is capped: possible. nth_anchor_sure: the '
+                                 'range [400, 400+] (the second least e and l over items) taken as sure; 450 lies in every placement: '
+                                 'exact.'}]
+
+
+CRAFTED = {'K1': _k1, 'K2': _k2, 'K3': _k3, 'K6': _k6, 'K7': _k7, 'K8': _k8, 'K8b': _k8b, 'K10': _k10, 'K11': _k11, 'K9': _k9, 'K9b': _k9b, 'K10b': _k10b, 'K13': _k13, 'K14': _k14, 'K15': _k15, 'K16': _k16}
 CRAFTED_NEEDS_LC = ('K10b', 'K15')
+# Each case's concept families (the base patient holds nothing compatible with any of them); the default is CRAFT_CONCEPTS.
+CASE_FAMILIES = {'K8b': ('cdkl5', 'pcdh19', 'dee', 'hypotonia')}
+
+
+# Copied cases: a dev-seed patient carried whole into the crafted pass (generated at craft time: deterministic), with its definitions.
+# K12 (abs_tol_off, W17 T29): 5201's C020, "no seizure after febrile_seizure (first) to the end" from W6's absence sweep
+# (absence_sweep.js (c), on its point window, birth to 2 years). The seizure cluster at day 615 lies inside (382.8, 730.5).
+K12_DEF = {'window': {'start': {'kind': 'birth'}, 'end': {'kind': 'age', 'amount': 2, 'unit': 'year'}}, 'scope': 'any',
+           'nodes': [{'id': 'A', 'concept': 'febrile_seizure', 'occ': 'first'}],
+           'edges': [{'from': 'A', 'to': 'END', 'rel': 'absent', 'concept': 'seizure'}]}
+CRAFTED_COPIES = {'K12': (5201, 'C020', [{
+    'name': 'K12 no seizure after febrile_seizure (first) to the end', 'setting': 'present', 'def': K12_DEF,
+    'truth': 'none', 'old': 'none', 'new': 'none', 'planted': {'abs_tol_off': 'relaxed'}, 'rules': ('order',),
+    'why': 'truth: the first febrile seizure is day 382, a seizure cluster (a seizure) is recorded on day 615, before 730.5: none. '
+           'Old (905ef31 holds W17\'s ABS_TOL fix) and new: none. abs_tol_off (the two ABS_TOL lines reverted): rounding creep '
+           'in distances/feasibleWith hides the in-period seizure: relaxed exact, where the engine says none (R4 catches it; '
+           'read from the planted page, W17 T29\'s measured cell).'}])}
+_SEED_CACHE = {}
+
+
+def _seed_cohort(seed):
+    """A dev seed's cohort, generated once per process (e0_measure.generate, deterministic)."""
+    if seed not in DEV_SEEDS:
+        raise SystemExit(f'craft: seed {seed} is not a dev seed')
+    if seed not in _SEED_CACHE:
+        with tempfile.TemporaryDirectory(prefix='w18-craft-') as tmp:
+            path = Path(tmp) / f'cohort-{seed}.json'
+            code('e0_measure').generate(seed, path)
+            _SEED_CACHE[seed] = path.read_text()
+    return json.loads(_SEED_CACHE[seed])
+
+
+def _carried(base, pid):
+    """A copy of `base` as patient `pid`, every record, event and quality id prefixed with `pid`."""
+    p = copy.deepcopy(base)
+    p['patient_id'] = pid
+    for r in p['records']:
+        r['record_id'] = f"{pid}-{r['record_id']}"
+        if r.get('supersedes'):
+            r['supersedes'] = f"{pid}-{r['supersedes']}"
+    for e in p['truth']['events']:
+        e['event_id'] = f"{pid}-{e['event_id']}"
+    for r in p['records']:
+        if r.get('truth_event_id'):
+            r['truth_event_id'] = f"{pid}-{r['truth_event_id']}"
+        for m in r.get('mentions') or ():
+            if m.get('truth_event_id'):
+                m['truth_event_id'] = f"{pid}-{m['truth_event_id']}"
+    for q in p.get('quality') or ():
+        q['record_ids'] = [f'{pid}-{x}' for x in q.get('record_ids', ())]
+    return p
 
 
 def crafted_cohort(page):
@@ -1235,34 +1561,32 @@ def crafted_cohort(page):
     events. Returns (cohort, manifest). Deterministic: no draw."""
     cohort = copy.deepcopy(page)
     concepts = Concepts(cohort)
-    base = craft_base(cohort)
-    lc = days(base, base['follow_up']['last_contact'])
-    manifest = {'base': base['patient_id'], 'last_contact_day': lc, 'cases': {}}
+    manifest = {'cases': {}}
     for name, make in CRAFTED.items():
+        base = craft_base(page, CASE_FAMILIES.get(name, CRAFT_CONCEPTS))
+        lc = days(base, base['follow_up']['last_contact'])
         pid = f"{base['patient_id']}-{name}"
-        p = copy.deepcopy(base)
-        p['patient_id'] = pid
-        for r in p['records']:
-            r['record_id'] = f"{pid}-{r['record_id']}"
-            if r.get('supersedes'):
-                r['supersedes'] = f"{pid}-{r['supersedes']}"
-        for e in p['truth']['events']:
-            e['event_id'] = f"{pid}-{e['event_id']}"
-        for r in p['records']:
-            if r.get('truth_event_id'):
-                r['truth_event_id'] = f"{pid}-{r['truth_event_id']}"
-            for m in r.get('mentions') or ():
-                if m.get('truth_event_id'):
-                    m['truth_event_id'] = f"{pid}-{m['truth_event_id']}"
-        for q in p.get('quality') or ():
-            q['record_ids'] = [f'{pid}-{x}' for x in q.get('record_ids', ())]
+        p = _carried(base, pid)
         args = (p, concepts, pid, lc) if name in CRAFTED_NEEDS_LC else (p, concepts, pid)
-        recs, truth, defs = make(*args)
+        got = make(*args)
+        recs, truth, defs = got[:3]
+        readings = got[3] if len(got) > 3 else []
         p['records'] += recs
         p['truth']['events'] += truth
         cohort['patients'].append(p)
-        manifest['cases'][name] = {'patient': pid, 'definitions': defs, 'records': [r['record_id'] for r in recs],
-                                   'truth': truth, 'doc': (make.__doc__ or '').strip()}
+        manifest['cases'][name] = {'patient': pid, 'base': base['patient_id'], 'last_contact_day': lc, 'definitions': defs,
+                                   'readings': readings, 'records': [r['record_id'] for r in recs], 'truth': truth,
+                                   'doc': (make.__doc__ or '').strip()}
+    for name, (seed, source_pid, defs) in CRAFTED_COPIES.items():
+        src = _seed_cohort(seed)
+        if src['concepts'] != cohort['concepts']:
+            raise SystemExit(f'craft: seed {seed}\'s concept table differs from the page cohort\'s; {name} cannot be carried')
+        base = next(x for x in src['patients'] if x['patient_id'] == source_pid)
+        pid = f'{seed}-{source_pid}-{name}'
+        cohort['patients'].append(_carried(base, pid))
+        manifest['cases'][name] = {'patient': pid, 'base': f'{seed}:{source_pid}',
+                                   'last_contact_day': days(base, base['follow_up']['last_contact']), 'definitions': defs,
+                                   'readings': [], 'records': [], 'truth': [], 'doc': f'{seed} {source_pid} carried whole'}
     return cohort, manifest
 
 
@@ -1281,7 +1605,7 @@ def craft(args):
     Path(args.output).write_text(json.dumps(cohort))
     if args.manifest:
         Path(args.manifest).write_text(json.dumps(manifest, indent=1, sort_keys=True))
-    print(f"craft: {len(manifest['cases'])} hand cases on {manifest['base']}", file=sys.stderr)
+    print(f"craft: {len(manifest['cases'])} hand cases on {sorted({c['base'] for c in manifest['cases'].values()})}", file=sys.stderr)
     return 0
 
 
@@ -1411,6 +1735,18 @@ def soundness(args):
                     if tc == 'excluded':
                         t['truth-excluded'] += 1
                         continue
+                    if tc == 'no anchor':
+                        verdict, newly = judge_no_anchor(o, n)
+                        if verdict is None:
+                            t['truth-excluded (no anchor)'] += 1
+                            continue
+                        t['no anchor: page claims a match'] += 1
+                        if changed and newly:
+                            fails['(a) newly contradicted'] += 1
+                            examples.append([str(name), dn, pid, 'old', orr, 'new', nr, 'truth', 'no anchor'])
+                        elif not changed:
+                            t['residual'] += 1
+                        continue
                     if tc is None:
                         t['no truth answer'] += 1
                         continue
@@ -1511,7 +1847,7 @@ def views(args):
     plant = check_plant(args, 'views')
     names = check_cohorts(cohorts_of(args.cohorts), args.ruled)
     node = node_of(args)
-    fails, examples, per = Counter(), [], {}
+    fails, examples, per, tally_refused_none = Counter(), [], {}, []
     py = os.environ.get('PYTHON') or sys.executable
     with tempfile.TemporaryDirectory(prefix='w18-views-') as tmp:
         require_w18_page(node, tmp, 'views')
@@ -1520,7 +1856,7 @@ def views(args):
             raise SystemExit('views: index_reference.py has no `compare-w18` yet (the mirror\'s W18 comparison, plan 4.2)')
         for name in names:
             path = cohort_file(name, tmp)
-            v = harness(node, 'new', path, 'views', tmp, plant=plant)
+            v = harness(node, 'new', path, 'mirror', tmp, plant=plant)       # the compare-w18 interface (PAGE.json)
             vpath = Path(tmp) / f'w18-views-{name}.json'
             vpath.write_text(json.dumps(v))
             run = subprocess.run([py, str(ROOT / MIRROR), 'compare-w18', str(path), str(vpath)], cwd=ROOT, capture_output=True,
@@ -1535,8 +1871,11 @@ def views(args):
                 fails['mirror error'] += 1
             else:
                 fails['mismatch'] += m if isinstance(m, int) else len(m)
-                examples += (out.get('examples') or [])[:10]
+                examples += (out.get('first_mismatches') or [])[:10]
+                if not (out.get('by_outcome') or {}).get('refused'):
+                    tally_refused_none.append(str(name))
     report = {'cohorts': [str(n) for n in names], 'per_cohort': per, 'failures': dict(fails), 'examples': examples[:200],
+              'cohorts_with_no_refusal': tally_refused_none,      # T10: stated, so a comparison that never met a refusal shows
               'failure_total': sum(fails.values())}
     return finish(args, 'views', report, started)
 
@@ -1644,11 +1983,13 @@ ALLOWED_W18 = (
     'tools/test_e3d_measure.py',
     '.github/workflows/execution-store.yml', '.github/workflows/mockups.yml', '.github/workflows/mockups-image.yml',
     'docs/decisions/engine-increment-log.md', 'docs/status.md', 'docs/api-changelog.md', 'demos/mockups/README.md',
-    'docs/query-surface.md', 'verification/closure-bindings.json')
+    'docs/query-surface.md', 'verification/closure-bindings.json',
+    # plan rows T2 and T5: two page tests W18's behaviour moves, and the D46/D47 tools' re-pointed defect texts (T13)
+    'demos/mockups/test_query_surface.cjs', 'demos/mockups/test_workspace_page.cjs', 'demos/mockups/d46_windows.cjs',
+    'demos/mockups/d47_page.cjs')
 UNTOUCHED_W18 = (
     'demos/mockups/trajectory/store_request.js', 'demos/mockups/store_trajectory.py', 'demos/mockups/index_hull.py',
-    'demos/mockups/index_simplify.py', 'demos/mockups/patient-first/app.js', 'demos/mockups/d46_windows.cjs',
-    'demos/mockups/d47_page.cjs', 'tools/w17_measure.py')
+    'demos/mockups/index_simplify.py', 'demos/mockups/patient-first/app.js', 'tools/w17_measure.py')
 UNTOUCHED_PREFIXES_W18 = ('patterns/', 'schemas/', 'demos/mockups/synthetic/', 'data/local-mimic/')
 SERVED_CHANGES_W18 = ('demos/mockups/shared/core.js', 'demos/mockups/trajectory/app.js')
 FROZEN_W18 = ('w17-speed', 'w17-defects', 'w17-regeneration', 'w17-scope')          # 7.2
@@ -1713,6 +2054,33 @@ def reduced_args(args, rule, label, names):
                               _reduced=True, label=label, cohorts=','.join(map(str, cohorts)), repeats=1)
 
 
+REPOINTED = {'demos/mockups/d46_windows.cjs': ('truth',), 'demos/mockups/d47_page.cjs': ('truth', 'mention_truth')}   # T5, T13
+
+
+def repointed_defects(node, tmp):
+    """Plan rows T5 and T13: D46's and D47's re-pointed defect texts, each caught on W18's page. Each tool's own `reference`
+    (its own development cohorts, written outside verification/), every ruled defect caught, the re-pointed ones named."""
+    out, failures = {}, 0
+    for tool, names in REPOINTED.items():
+        path = Path(tmp) / f'{Path(tool).stem}-reference.json'
+        try:
+            run = subprocess.run([node, str(ROOT / tool), 'reference', '--output', str(path)], cwd=ROOT, capture_output=True,
+                                 text=True, stdin=subprocess.DEVNULL, timeout=CHILD_TIMEOUT_S,
+                                 env={**os.environ, 'PYTHON': os.environ.get('PYTHON') or sys.executable})
+            rep_ = json.loads(path.read_text()) if path.is_file() else {}
+        except subprocess.TimeoutExpired:
+            run, rep_ = None, {}
+        found = rep_.get('defects') or {}
+        ruled = rep_.get('ruled_defects') or [k for k, v in found.items() if v.get('ruled', True)]
+        missed = [k for k in ruled if not (found.get(k) or {}).get('caught')]
+        named = {k: bool((found.get(k) or {}).get('caught')) for k in names}
+        ok = bool(found) and not missed and all(named.values())
+        failures += 0 if ok else 1
+        out[tool] = {'exit_code': None if run is None else run.returncode, 'repointed_caught': named, 'ruled_missed': missed,
+                     'caught_all': ok}
+    return out, failures
+
+
 def defects(args):
     """Every planted miss (`PLANTS`, or `--only`) under each rule that must catch it: each rule once unplanted on its reduced input,
     then each plant planted on the same input. A rule catches a plant iff it passes unplanted and fails planted."""
@@ -1749,11 +2117,15 @@ def defects(args):
             print(f'defects: {plant} under {rule}: caught {table[plant][rule]["caught"]} ({items})', file=sys.stderr, flush=True)
         if not all(table[plant][r]['caught'] for r in PLANTS[plant][2]):
             missed.append([plant, [r for r in PLANTS[plant][2] if not table[plant][r]['caught']]])
-    report = {'label': label, 'cohorts': [str(n) for n in names], 'min_items': MIN_ITEMS,
+    repointed, rfail = ({}, 0)
+    if not args.only:
+        with tempfile.TemporaryDirectory(prefix='w18-repointed-') as tmp:
+            repointed, rfail = repointed_defects(node_of(args), tmp)
+    report = {'label': label, 'cohorts': [str(n) for n in names], 'min_items': MIN_ITEMS, 'repointed': repointed,
               'plants': {p: {'file': PLANTS[p][0], 'what': PLANTS[p][1], 'must_catch': list(PLANTS[p][2]),
                              'triggers': [list(map(str, t)) for t in PLANTS[p][3]]} for p in only},
               'pairs': sum(len(PLANTS[p][2]) for p in only), 'unplanted': plain, 'table': table, 'missed': missed,
-              'failure_total': len(missed)}
+              'failure_total': len(missed) + rfail}
     return finish(args, 'defects', report, started)
 
 
@@ -1922,7 +2294,31 @@ def regenerate(args):
 
 # --- command line ------------------------------------------------------------------------------------------------------------------
 
-COMMANDS = {'craft': craft, 'readings': readings, 'joins': joins, 'soundness': soundness, 'order': order, 'views': views,
+ALL_RULES = (*RULES, 'scope')         # `rules`: R1-R8 and the scope rule G
+
+
+def rules(args):
+    """Every rule (R1-R8 and the scope rule G) in one call, the plan's `w18_measure rules`: each rule as its own command would run it,
+    writing its own report (ruled: its path under verification/; otherwise `--output DIR`/<rule>.json). The defects (D), floors and
+    regeneration (H) jobs stay their own commands. Returns {rule: met} and the failure total; a rule that raises counts as failed."""
+    started, out = time.perf_counter(), {}
+    if args.output and not args.ruled:
+        Path(args.output).mkdir(parents=True, exist_ok=True)
+    for name in ALL_RULES:
+        sub = argparse.Namespace(**{**vars(args), 'command': name, 'plant': None, 'any_rule': False,
+                                     'output': str(Path(args.output) / f'{name}.json') if args.output and not args.ruled else None})
+        try:
+            got = COMMANDS[name](sub)
+            out[name] = exit_code(got) == 0
+        except SystemExit as e:
+            out[name] = False
+            print(f'rules: {name} stopped: {e}', file=sys.stderr)
+    failed = sorted(k for k, v in out.items() if not v)
+    print(json.dumps({'rules': out, 'failed': failed, 'seconds': round(time.perf_counter() - started)}), file=sys.stderr)
+    return 1 if failed else 0
+
+
+COMMANDS = {'rules': rules, 'craft': craft, 'readings': readings, 'joins': joins, 'soundness': soundness, 'order': order, 'views': views,
             'unresolved': unresolved, 'speed': speed, 'parity': parity, 'defects': defects, 'scope': scope, 'floors': floors,
             'regenerate': regenerate}
 
@@ -1951,6 +2347,9 @@ def parser():
     for name in ('readings', 'joins', 'soundness', 'order', 'views', 'unresolved'):
         c = common(sub.add_parser(name))
         c.add_argument('--cohorts', default=DEV_COHORTS)
+    c = common(sub.add_parser('rules'))
+    c.add_argument('--cohorts', default=DEV_COHORTS)
+    c.add_argument('--repeats', type=int, default=3)
     c = common(sub.add_parser('speed'))
     c.add_argument('--repeats', type=int, default=3)
     common(sub.add_parser('parity'))

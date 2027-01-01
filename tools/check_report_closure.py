@@ -279,9 +279,9 @@ EXEMPT = [
     {'producer': 'tools/e0c_measure.py', 'from': 'tools/e0c_measure.py', 'to': 'tools/check_report_provenance.py',
      'from_blob': 'feff596f639c6b391c9ce717e051ad2a34e6fe59', 'kind': 'run', 'reason': _E0C_TREE_STATE},
     {'producer': 'tools/d61_measure.py', 'from': 'tools/d61_measure.py', 'to': 'tools/check_report_provenance.py',
-     'from_blob': 'e411b162c59486634495b6211063fcd1a8dcf03a', 'kind': 'function', 'reason': _D61_TREE_STATE},
+     'from_blob': 'e802efe0db14022e51380cec0410b62e1b75e745', 'kind': 'function', 'reason': _D61_TREE_STATE},
     {'producer': 'tools/w4_measure.py', 'from': 'tools/d61_measure.py', 'to': 'tools/check_report_provenance.py',
-     'from_blob': 'e411b162c59486634495b6211063fcd1a8dcf03a', 'kind': 'function', 'reason': _W4_D61_GATE},
+     'from_blob': 'e802efe0db14022e51380cec0410b62e1b75e745', 'kind': 'function', 'reason': _W4_D61_GATE},
 ]
 EXEMPT_EXACTLY = frozenset({
     ('tools/e1_evaluate.py', 'tools/e0_measure.py', 'demos/mockups/e0_requests.cjs'),

@@ -2,7 +2,7 @@
 /* W18: the node harness for `tools/w18_measure.py` (plan v2.1, 4.3). It loads a trajectory page into its own `node:vm` context and
    returns its views and its answers:
 
-     node demos/mockups/w18_page.cjs --page old|new --cohort FILE --set views|answers|specs [--defs FILE] [--off S1,S2] [--plant NAME]
+     node demos/mockups/w18_page.cjs --page old|new --cohort FILE --set views|answers|specs|mirror [--defs FILE] [--off S1,S2] [--plant NAME]
                                      [--patients P1,P2] --output FILE
 
    - `old` is the page at W18's base (905ef31): `shared/core.js`, `trajectory/app.js` and `trajectory/store_request.js` read from git
@@ -138,9 +138,9 @@ const ANSWERS = `(() => {
         fe: c.fe, fl: c.fl, sure: c.sure === undefined ? null : !!c.sure};
       rows[pid] = {status: r.status, certainty: r.certainty || null, cost: r.cost == null ? null : r.cost, relaxations: r.relaxations || [], truncated: !!r.truncated,
                    reason: r.reason || null, bound,
-                   cap: typeof capped === 'function' && r.best && r.best.bind ? capped(r.best.bind) : null,
+                   cap: typeof capped === 'function' && r.best && r.best.bind ? capped(r.best.bind, r.win || {}) : null, ownSearch: !!r.ownSearch,
                    win: r.win && !r.win.reason ? {start: r.win.start, end: r.win.end, startLo: r.win.startLo ?? null, startHi: r.win.startHi ?? null,
-                                                  endLo: r.win.endLo ?? null, endHi: r.win.endHi ?? null, link: r.win.link ?? null} : null};
+                                                  endLo: r.win.endLo ?? null, endHi: r.win.endHi ?? null, link: r.win.link ?? null, sure: r.win.sure !== false} : null};
     }
     out[d.name] = {rows};
   }
@@ -170,6 +170,76 @@ const SPECS = `(() => {
   return out;
 })()`;
 
+// R5's page side (plan 4.2, T10): the new page's views in `index_reference.py compare-w18`'s interface, per setting: items keyed by
+// their records and mention keys, joins as the view shows them (joined: the record's item holds another member; alone: it is the
+// only one), marked pairs and clusters (2+), and the ranges of every event and window D46's twelve period rules name. Grid minutes.
+const MIRROR = `(() => {
+  const g = d => d == null || !isFinite(d) ? null : Math.round(d * 1440);
+  const rules = {};
+  for (const [k, w] of Object.entries(__rules)) rules[k] = w === 'default' ? clone(defaultDef().window) : w;
+  const mention = x => x.note ? x.note.record_id + '#m' + x.note.mentions.indexOf(x.m) : null;
+  const patients = {}, events = {}, windows = {};
+  for (const name of Object.keys(rules)) windows[name] = {};
+  for (const setting of __settings) {
+    state.freeText = setting; state.evidence = new Map(); if (state.indexViews) state.indexViews = new Map();
+    events[setting] = {};
+    for (const pid of __pids) {
+      const v = evidenceFor(pid);
+      const members = i => [...(i.recs || []).map(r => r.record_id), ...(i.mentions || []).map(mention)];
+      const keyOf = new Map(v.items.map(i => [i.id, members(i).sort().join('|')]));
+      // The items this setting reads: the page's own filter (usable), over all time, not by the index view.
+      const read = new Set(usable(v, {freeText: setting, knownByIndex: false}, {start: -Infinity, end: Infinity}).map(i => i.id));
+      const shown = v.items.filter(i => read.has(i.id));
+      const items = shown.map(i => {
+        const best = i.time && i.time.best ? [g(i.time.best.e), g(i.time.best.l)] : null;
+        const start = i.med && i.med.start ? [g(i.med.start.e), g(i.med.start.l)] : null;
+        const r = itemRange(i, v.lastContact), range = r ? [g(r.e), g(r.l)] : null;      // the range the marks read
+        return {key: keyOf.get(i.id), records: (i.recs || []).map(r => r.record_id).sort(), mentions: (i.mentions || []).map(mention).sort(),
+                kind: i.kind, concept: i.concept, free_text_only: !!i.freeTextOnly, possible_only: !!i.possibleOnly, range, best, start,
+                history: null};
+      });
+      const joins = {};
+      for (const i of shown) for (const r of i.recs || []) joins[r.record_id] = {outcome: members(i).length > 1 ? 'joined' : 'alone', item: keyOf.get(i.id)};
+      const pairs = [], groups = new Map();
+      for (const i of shown) for (const j of i.sameAs || []) if (i.id < j && read.has(j)) pairs.push([keyOf.get(i.id), keyOf.get(j)].sort());
+      for (const i of shown) if (i.cluster != null) groups.set(i.cluster, [...(groups.get(i.cluster) || []), keyOf.get(i.id)]);
+      (patients[pid] = patients[pid] || {})[setting] = {items, joins, pairs: pairs.sort(),
+        clusters: [...groups.values()].filter(c => c.length > 1).map(c => c.sort())};
+      const ev = events[setting][pid] = {};
+      for (const [name, w] of Object.entries(rules)) {
+        const q = {freeText: setting, knownByIndex: false, window: w};
+        for (const b of [w.start, w.end]) if (b.kind === 'event') {
+          const which = b.which || 'first', n = +b.n || 1, key = b.event + '|' + which + '|' + n;
+          if (key in ev) continue;
+          const view = indexViewFor(pid), r = eventRange(view, q, b.event, which, n);
+          ev[key] = r ? {lo: g(r.e), hi: g(r.l), sure: r.sure !== false} : null;
+        }
+        const x = windowRanges(v, q);
+        (windows[name][setting] = windows[name][setting] || {})[pid] = x.reason ? {reason: x.reason}
+          : {start: g(x.start), end: g(x.end), startLo: g(x.startLo), startHi: g(x.startHi), endLo: g(x.endLo), endHi: g(x.endHi),
+             link: x.link == null ? null : g(x.link), sure: x.sure !== false};
+      }
+    }
+  }
+  return {rules, settings: __settings, patients, events, windows};
+})()`;
+
+// D46's twelve index-period rules (d46_windows.cjs), the first as the page's default window ('default').
+const PERIOD_RULES = {
+  'the first seizure for 24 months (the page\'s default)': 'default',
+  'birth to 6 years': {start: {kind: 'birth'}, end: {kind: 'age', amount: 6, unit: 'year'}},
+  'from 2020-01-01 for 3 years': {start: {kind: 'date', date: '2020-01-01'}, end: {kind: 'span', amount: 3, unit: 'year'}},
+  '12 months up to the last seizure': {start: {kind: 'span', amount: 12, unit: 'month'}, end: {kind: 'event', event: 'seizure', which: 'last', n: 1, offset: 0, unit: 'month'}},
+  'a month before the 2nd-to-last febrile seizure to 10 years': {start: {kind: 'event', event: 'febrile_seizure', which: 'nth_last', n: 2, offset: -1, unit: 'month'}, end: {kind: 'age', amount: 10, unit: 'year'}},
+  'the first diagnosis for 2 years': {start: {kind: 'event', event: '@any_diagnosis', which: 'first', n: 1, offset: 0, unit: 'month'}, end: {kind: 'span', amount: 2, unit: 'year'}},
+  'the first genetic result for 2 years': {start: {kind: 'event', event: '@any_genetic', which: 'first', n: 1, offset: 0, unit: 'month'}, end: {kind: 'span', amount: 2, unit: 'year'}},
+  'the 2nd antiseizure start for 12 months': {start: {kind: 'event', event: 'antiseizure', which: 'nth', n: 2, offset: 0, unit: 'month'}, end: {kind: 'span', amount: 12, unit: 'month'}},
+  'the last valproate start, 6 months before it to it': {start: {kind: 'event', event: 'valproate', which: 'last', n: 1, offset: -6, unit: 'month'}, end: {kind: 'span', amount: 6, unit: 'month'}},
+  'the 3rd-from-last antiseizure start for 6 months': {start: {kind: 'event', event: 'antiseizure', which: 'nth_last', n: 3, offset: 0, unit: 'month'}, end: {kind: 'span', amount: 6, unit: 'month'}},
+  'the first SCN1A result for 1 year': {start: {kind: 'event', event: 'gene:SCN1A', which: 'first', n: 1, offset: 0, unit: 'month'}, end: {kind: 'span', amount: 1, unit: 'year'}},
+  'the 3rd seizure for 12 months': {start: {kind: 'event', event: 'seizure', which: 'nth', n: 3, offset: 0, unit: 'month'}, end: {kind: 'span', amount: 12, unit: 'month'}},
+};
+
 function args(argv) {
   const out = {};
   for (let i = 0; i < argv.length; i += 2) {
@@ -197,11 +267,14 @@ function main(argv) {
     if (a.page !== 'old') throw new Error('--set specs runs on the old page only (the truth oracle shares no new page code, V7)');
     if (!a.defs) throw new Error('--defs FILE is required for specs');
     result = inPage(ctx, SPECS, {__defs: a.defs === 'builtin' ? definitions() : JSON.parse(fs.readFileSync(a.defs, 'utf8')), __pids: pids});
-  } else throw new Error(`--set views|answers|specs, not ${a.set}`);
+  } else if (a.set === 'mirror') {
+    if (a.page !== 'new' || !inPage(ctx, 'typeof windowRanges === "function"')) throw new Error('--set mirror needs the W18 page (R5, plan 4.2)');
+    result = inPage(ctx, MIRROR, {__rules: PERIOD_RULES, __settings: SETTINGS, __pids: pids});
+  } else throw new Error(`--set views|answers|specs|mirror, not ${a.set}`);
   fs.writeFileSync(a.output, JSON.stringify({page: a.page, base: a.page === 'old' ? BASE : null, off, plant: a.plant || null, result}));
 }
 
-module.exports = {load, inPage, BASE, source, definitions, SHAPES, PAIRS};
+module.exports = {load, inPage, BASE, source, definitions, SHAPES, PAIRS, PERIOD_RULES};
 if (require.main === module) {
   try { main(process.argv.slice(2)); } catch (e) { process.stderr.write(`w18_page: ${e.message}\n`); process.exit(2); }
 }

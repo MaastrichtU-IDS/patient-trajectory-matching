@@ -3178,13 +3178,15 @@ ALLOWED_W18 = (
     'docs/decisions/engine-increment-log.md', 'docs/status.md', 'docs/api-changelog.md', 'demos/mockups/README.md',
     'docs/query-surface.md',
     # the D62 ledger (regenerated with the ruled job)
-    'verification/closure-bindings.json')
+    'verification/closure-bindings.json',
+    # plan rows T2 and T5: two page tests W18's behaviour moves, and the D46/D47 tools' re-pointed defect texts (T13)
+    'demos/mockups/test_query_surface.cjs', 'demos/mockups/test_workspace_page.cjs', 'demos/mockups/d46_windows.cjs',
+    'demos/mockups/d47_page.cjs')
 # Section 5: untouched. `patterns/` and `schemas/` whole (W18 edits no engine, store or API file and adds no `patterns/` test), the
 # generator by prefix, and the named files.
 UNTOUCHED_W18 = (
     'demos/mockups/trajectory/store_request.js', 'demos/mockups/store_trajectory.py', 'demos/mockups/index_hull.py',
-    'demos/mockups/index_simplify.py', 'demos/mockups/patient-first/app.js', 'demos/mockups/d46_windows.cjs',
-    'demos/mockups/d47_page.cjs', 'tools/w17_measure.py')
+    'demos/mockups/index_simplify.py', 'demos/mockups/patient-first/app.js', 'tools/w17_measure.py')
 UNTOUCHED_PREFIXES_W18 = ('patterns/', 'schemas/', 'demos/mockups/synthetic/', 'data/local-mimic/')
 SERVED_CHANGES_W18 = ('demos/mockups/shared/core.js', 'demos/mockups/trajectory/app.js')     # not vacuous: the page changed
 # The 67 reports W18 stales (plan 7.1, `bindings-plan.txt`): W17's 69 less the 13 that bind only engine or store files, plus W17's
