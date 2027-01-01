@@ -813,8 +813,8 @@ class Patient:
         """The page's window under W18 (§2.5): `start` and `end` at the ranges' low ends, tested as before W18, plus
         `startHi` and `endHi`, in grid minutes, and `sure` (T7).
         AMBIGUITY: the reasons are tested on the low ends only, as the old code placed them ("windowFor keeps start and
-        end at the range's low end"); `startHi` is clamped at birth as `start` is; `endHi` is not cut at last contact
-        (§2.5 cuts END at last contact in the page's search, not in windowFor)."""
+        end at the range's low end"); `startHi` is clamped at birth as `start` is (T17 (3)). `endHi` is the search's END
+        high end, cut at last contact as §2.5 does (D52's semantics; ruled with T18); `link` stays the exact difference."""
         got = self.window_ranges(items, free_text, w)
         if 'reason' in got:
             return got
@@ -825,7 +825,7 @@ class Patient:
             return {'reason': 'the window ends before it starts'}
         if e[0] > self.last_contact:
             return {'reason': 'not followed to the end of the window'}
-        return {'start': to_grid(max(0, s[0])), 'end': to_grid(e[0]), 'startHi': to_grid(max(0, s[1])), 'endHi': to_grid(e[1]),
+        return {'start': to_grid(max(0, s[0])), 'end': to_grid(e[0]), 'startHi': to_grid(max(0, s[1])), 'endHi': to_grid(min(e[1], self.last_contact)),
                 'sure': got['sure'], 'link': None if got['link'] is None else to_grid(got['link'])}
 
 
