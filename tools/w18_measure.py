@@ -1465,20 +1465,23 @@ def _k6(p, concepts, pid):
 def _k7(p, concepts, pid):
     """K7 (envelope_unsafe; R4 trigger, team-lead's ruling on w8-planner's layout): ataxia coded on day 420 (R1) and day 432 (R2),
     day precision, two true events; a letter of day 440 says ataxia began "about 2 weeks ago" (the old form kept, 2.2: 14 +/- 7
-    days, [419, 433 23:59]; true day 420, R1's event). Step A is the first ataxia, step B any ataxia 1 to 30 days after it."""
+    days, [419, 433 23:59]; E0 reads [422, 430 23:59]; true day 426, a third event). Step A is the first ataxia, step B any ataxia
+    1 to 30 days after it."""
     c = lambda cid: _coding(concepts, cid)
     t = lambda k: f'{pid}-T{k:02d}'
     recs = [_day_record(p, f'{pid}-R01', 'condition', 420, c('ataxia'), 'active', t(1)),
             _day_record(p, f'{pid}-R02', 'condition', 432, c('ataxia'), 'active', t(2)),
-            _crafted_note(p, f'{pid}-R03', 440, [('ataxia', 'ataxia', 'began about 2 weeks ago', 'about 2 weeks ago', t(1))])]
+            _crafted_note(p, f'{pid}-R03', 440, [('ataxia', 'ataxia', 'began about 2 weeks ago', 'about 2 weeks ago', t(3))])]
     truth = [{'event_id': t(1), 'concept': 'ataxia', 'kind': 'phenotype', 'day': 420},
-             {'event_id': t(2), 'concept': 'ataxia', 'kind': 'phenotype', 'day': 432}]
+             {'event_id': t(2), 'concept': 'ataxia', 'kind': 'phenotype', 'day': 432},
+             {'event_id': t(3), 'concept': 'ataxia', 'kind': 'phenotype', 'day': 426}]
     d = {'nodes': [{'id': 'A', 'concept': 'ataxia', 'occ': 'first'}, {'id': 'B', 'concept': 'ataxia', 'occ': 'any'}],
          'edges': [{'from': 'A', 'to': 'B', 'rel': 'after', 'min': 1, 'max': 30, 'unit': 'day'}], 'scope': 'any', 'window': None}
     return recs, truth, [{'name': 'K7 first ataxia then ataxia 1 to 30 days later', 'setting': 'present', 'def': d,
-                          'truth': 'exact', 'old': None, 'new': 'possible', 'planted': {'envelope_unsafe': 'exact'},
+                          'truth': 'exact', 'old': 'exact', 'new': 'possible', 'planted': {'envelope_unsafe': 'exact'},
                           'rules': ('order',),
-                          'why': 'truth: 420 then 432, 12 days: exact. New (2.3, 2.4): the mention M [419, 434) meets R1 and R2 '
+                          'why': 'truth: 420 then 426 (or 432): exact. Old (905ef31): the mention joins a record, the first '
+                                 'ataxia is R1 (420), R2 12 days later: exact. New (2.3, 2.4): the mention M [419, 434) meets R1 and R2 '
                                  '(two happenings: it joins neither) and is marked with both: one cluster. First ataxia: R1 '
                                  '(nothing certainly before it) and M (e 419 <= least l of the others) are possible targets; R2 '
                                  'is not (R1 certainly before). B\'s candidates (R1, R2, M) hold the targets, so no envelope: '
@@ -1491,21 +1494,23 @@ def _k7(p, concepts, pid):
 
 def _k7b(p, concepts, pid):
     """K7b (T9 coverage, no plant): PCDH19 disorder coded on day 400 (X); a letter of day 410 says a developmental and epileptic
-    encephalopathy began "about 2 weeks ago" (M, [389, 403 23:59], true day 403); CDKL5 disorder coded on day 403 (Q, its twin).
+    encephalopathy began "about 2 weeks ago" (M, [389, 403 23:59]; E0 [392, 400 23:59]; it restates X's event, true day 400);
+    CDKL5 disorder coded on day 403 (Q).
     Step A is the first DEE, step B "hypotonia or CDKL5 disorder" (an "or" step) 1 to 30 days after A."""
     c = lambda cid: _coding(concepts, cid)
     t = lambda k: f'{pid}-T{k:02d}'
     recs = [_day_record(p, f'{pid}-R01', 'condition', 400, c('pcdh19'), 'active', t(1)),
             _crafted_note(p, f'{pid}-R02', 410, [('dee', 'developmental and epileptic encephalopathy', 'began about 2 weeks ago',
-                                                  'about 2 weeks ago', t(2))]),
+                                                  'about 2 weeks ago', t(1))]),
             _day_record(p, f'{pid}-R03', 'condition', 403, c('cdkl5'), 'active', t(2))]
     truth = [{'event_id': t(1), 'concept': 'pcdh19', 'kind': 'diagnosis', 'day': 400},
              {'event_id': t(2), 'concept': 'cdkl5', 'kind': 'diagnosis', 'day': 403}]
     d = {'nodes': [{'id': 'A', 'concept': 'dee', 'occ': 'first'}, {'id': 'B', 'concept': 'hypotonia', 'or': ['cdkl5'], 'occ': 'any'}],
          'edges': [{'from': 'A', 'to': 'B', 'rel': 'after', 'min': 1, 'max': 30, 'unit': 'day'}], 'scope': 'any', 'window': None}
     return recs, truth, [{'name': 'K7b first DEE then hypotonia or CDKL5 disorder 1 to 30 days later', 'setting': 'present',
-                          'def': d, 'truth': 'exact', 'old': None, 'new': 'possible', 'planted': {}, 'rules': ('order',),
-                          'why': 'truth: 400 then 403: exact. New: M meets Q (compatible: CDKL5 disorder is a DEE) and is marked '
+                          'def': d, 'truth': 'exact', 'old': 'exact', 'new': 'possible', 'planted': {}, 'rules': ('order',),
+                          'why': 'truth: 400 then 403: exact. Old (905ef31): no marks, the first DEE is X (400), Q 3 days later: '
+                                 'exact. New: M meets Q (compatible: CDKL5 disorder is a DEE) and is marked '
                                  'with it; X is alone. First DEE: X and M are possible targets (M.e 389 <= X.l), Q is not (X '
                                  'certainly before). B\'s candidates are Q alone: no target by id, but Q is M\'s marked partner, '
                                  'so under T9 the step is shared: no envelope, A unsure: possible. Without T9 the envelope '
@@ -1514,9 +1519,10 @@ def _k7b(p, concepts, pid):
 
 
 def _k7c(p, concepts, pid):
-    """K7c (T9's D53 part, T26; coverage, no plant): under "coded records only". A DEE record coded with a month's range [400, 430]
+    """K7c (T9's D53 part, T26; coverage, no plant): under "coded records only". An epilepsy record coded with a month's range [400, 430]
     (R, true day 405: PCDH19's event restated) meets two happenings, PCDH19 disorder coded on day 405 (H1) and CDKL5 disorder
-    coded on day 425 (H2): its join is refused, and it is marked possibly the same as both. Step A is the first DEE, step B
+    coded on day 425 (H2): its join is refused, and it is marked possibly the same as both. Step A is the first epilepsy (both
+    disorders are epilepsies; the DEE grouping has no coding, so the refused record is coded epilepsy), step B
     "hypotonia or CDKL5 disorder" (the "or" step) 1 to 30 days after A."""
     c = lambda cid: _coding(concepts, cid)
     t = lambda k: f'{pid}-T{k:02d}'
@@ -1525,12 +1531,14 @@ def _k7c(p, concepts, pid):
             _day_record(p, f'{pid}-R03', 'condition', 400, c(K7C_REFUSED), 'active', t(1), last_day=430, precision='month')]
     truth = [{'event_id': t(1), 'concept': 'pcdh19', 'kind': 'diagnosis', 'day': 405},
              {'event_id': t(2), 'concept': 'cdkl5', 'kind': 'diagnosis', 'day': 425}]
-    d = {'nodes': [{'id': 'A', 'concept': 'dee', 'occ': 'first'}, {'id': 'B', 'concept': 'hypotonia', 'or': ['cdkl5'], 'occ': 'any'}],
+    d = {'nodes': [{'id': 'A', 'concept': 'epilepsy', 'occ': 'first'},
+                   {'id': 'B', 'concept': 'hypotonia', 'or': ['cdkl5'], 'occ': 'any'}],
          'edges': [{'from': 'A', 'to': 'B', 'rel': 'after', 'min': 1, 'max': 30, 'unit': 'day'}], 'scope': 'any', 'window': None}
-    return recs, truth, [{'name': 'K7c first DEE then hypotonia or CDKL5 disorder 1 to 30 days later (coded only)', 'setting': 'off',
-                          'def': d, 'truth': 'exact', 'old': None, 'new': 'possible', 'planted': {}, 'rules': ('order',),
-                          'why': 'truth: 405 then 425: exact. New (2.4, D53): R meets H1 and H2, so its join is refused; R stays its '
-                                 'own item, marked with both: one cluster. First DEE: R (nothing certainly before it) and H1 (e 405 '
+    return recs, truth, [{'name': 'K7c first epilepsy then hypotonia or CDKL5 disorder 1 to 30 days later (coded only)',
+                          'setting': 'off', 'def': d, 'truth': 'exact', 'old': 'exact', 'new': 'possible', 'planted': {}, 'rules': ('order',),
+                          'why': 'truth: 405 then 425: exact. Old (905ef31): no marks, the first epilepsy is R (its least time, 400), H2 25 days later: exact. New (2.4, D53): R '
+                                 'meets H1 and H2, so its join is refused; R stays its '
+                                 'own item, marked with both: one cluster. First epilepsy: R (nothing certainly before it) and H1 (e 405 '
                                  '<= least l of the others) are possible targets; H2 is not (H1 certainly before). B\'s candidates '
                                  'are H2 alone: no target by id, but H2 is R\'s marked partner, so under T9 the step is shared: no '
                                  'envelope, A unsure: possible. Without T9: the envelope [400, 406) and H2 [425, 426) give B - A '
@@ -1563,8 +1571,8 @@ CRAFTED = {'K1': _k1, 'K2': _k2, 'K3': _k3, 'K6': _k6, 'K7': _k7, 'K7b': _k7b, '
 CRAFTED_NEEDS_LC = ('K10b', 'K15')
 # Each case's concept families (the base patient holds nothing compatible with any of them); the default is CRAFT_CONCEPTS.
 CASE_FAMILIES = {'K8b': ('cdkl5', 'pcdh19', 'dee', 'hypotonia'), 'K7b': ('cdkl5', 'pcdh19', 'dee', 'hypotonia'),
-                 'K7c': ('cdkl5', 'pcdh19', 'dee', 'hypotonia')}
-K7C_REFUSED = 'dee'       # K7c's refused record's concept: an ancestor of both PCDH19 and CDKL5 disorders with a coding
+                 'K7c': ('epilepsy', 'hypotonia')}
+K7C_REFUSED = 'epilepsy'  # K7c's refused record's concept: an ancestor of both PCDH19 and CDKL5 disorders with a coding
 
 
 # Copied cases: a dev-seed patient carried whole into the crafted pass (generated at craft time: deterministic), with its definitions.
