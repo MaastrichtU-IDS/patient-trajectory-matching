@@ -70,6 +70,59 @@ function definitions() {
   return out;
 }
 
+/* The sweep families (plan 6, T22): the definitions R3, R4, R6 and R7 run on the real cohorts, each with its family, R7's class.
+   The option, endpoint, absence (W6's census) and alternatives sweeps as committed at BASE, evaluated in the old page's context (so
+   both pages are asked one list, fixed by BASE's `analyse`); and W17's negative census: the cohort's negated concepts and
+   febrile_seizure and valproate by W17's templates (test_negatives_page.cjs, untouched), under stated findings and coded only. */
+const SWEEP_FILES = ['option_sweep.js', 'endpoint_sweep.js', 'absence_sweep.js', 'alternatives_sweep.js'];
+const SWEEP = `(() => {
+  const out = [];
+  const all = (family, list) => { for (const {name, def} of list) for (const s of __settings) out.push({family, name: family + ' / ' + name + ' / ' + s, setting: s, def}); };
+  for (const {name, def, freeText} of optionSweepDefinitions()) out.push({family: 'option', name: 'option / ' + name, setting: freeText, def});
+  all('endpoint', endpointSweepDefinitions());
+  all('absence', absenceSweepDefinitions());
+  all('alternatives', [...alternativesSweepDefinitions(), ...alternativesSiblingDefinitions()]);
+  const negated = new Set();
+  for (const pid of state.patients.keys()) for (const x of evidenceFor(pid).negatives || []) negated.add(x.concept);
+  return {defs: out, negated: [...negated].sort()};
+})()`;
+const W17_EXTRA = ['febrile_seizure', 'valproate'];
+const W17_SETTINGS = ['present', 'off'];
+function sweepDefinitions(cohortPath) {
+  const ctx = load('old', cohortPath, {});
+  for (const f of SWEEP_FILES) vm.runInContext(source('old', f), ctx, {filename: f});
+  const got = inPage(ctx, SWEEP, {__settings: SETTINGS});
+  const P = require('./test_negatives_page.cjs');
+  const concepts = [...got.negated.filter(c => !W17_EXTRA.includes(c)), ...W17_EXTRA];
+  for (const x of concepts) for (const [template, make] of Object.entries(P.TEMPLATES)) for (const s of W17_SETTINGS) {
+    const t = make(x);
+    got.defs.push({family: 'w17 negative', name: `w17 negative / ${template} / ${x} / ${s}`, setting: s,
+                   def: {scope: 'any', window: t.window || OWN, nodes: t.nodes, edges: t.edges}});
+  }
+  const names = new Set();
+  for (const d of got.defs) { if (names.has(d.name)) throw new Error(`sweep: two definitions named ${d.name}`); names.add(d.name); }
+  return got.defs;
+}
+
+// R7 (T22, T25): each definition's own search over every patient, timed: its first run in this process (cold: the patient views
+// rebuilt, as the answers set does per definition) and `warm` repeat runs with the views kept. Milliseconds.
+const TIMING = `(() => {
+  const out = {};
+  for (const d of __defs) {
+    state.freeText = d.setting; state.evidence = new Map(); if (state.indexViews) state.indexViews = new Map();
+    const run = () => {
+      const t0 = __now();
+      const a = analyse(withWindow(d.def, __pids[0]));
+      if (!a.errors.length) for (const pid of __pids) { try { matchPatient(pid, withWindow(d.def, pid), a); } catch (e) { /* timed as run */ } }
+      return Number(__now() - t0) / 1e6;
+    };
+    const cold = run(), warm = [];
+    for (let k = 0; k < __warm; k++) warm.push(run());
+    out[d.name] = {family: d.family || null, cold, warm};
+  }
+  return out;
+})()`;
+
 function source(which, rel) {
   if (which === 'old') return execFileSync('git', ['show', `${BASE}:demos/mockups/${rel}`], {cwd: root, encoding: 'utf8', maxBuffer: 1 << 26});
   if (which === 'new') return fs.readFileSync(path.join(here, rel), 'utf8');
@@ -255,26 +308,33 @@ function main(argv) {
   const off = a.off ? a.off.split(',').filter(Boolean) : [];
   const ctx = load(a.page, a.cohort, {off, plant: a.plant || null});
   const pids = a.patients ? a.patients.split(',') : inPage(ctx, '[...state.patients.keys()]');
+  const defsOf = () => {
+    if (!a.defs) throw new Error(`--defs FILE|builtin|sweep is required for ${a.set}`);
+    const defs = a.defs === 'builtin' ? definitions() : a.defs === 'sweep' ? sweepDefinitions(a.cohort) : JSON.parse(fs.readFileSync(a.defs, 'utf8'));
+    for (const d of defs) if (!SETTINGS.includes(d.setting)) throw new Error(`setting ${d.setting} is not one of ${SETTINGS}`);
+    return defs;
+  };
   let result;
   if (a.set === 'views') result = inPage(ctx, VIEWS, {__pids: pids});
   else if (a.set === 'answers') {
-    if (!a.defs) throw new Error('--defs FILE is required for answers');
-    const defs = a.defs === 'builtin' ? definitions() : JSON.parse(fs.readFileSync(a.defs, 'utf8'));
-    for (const d of defs) if (!SETTINGS.includes(d.setting)) throw new Error(`setting ${d.setting} is not one of ${SETTINGS}`);
     inPage(ctx, WITH_WINDOW);
-    result = inPage(ctx, ANSWERS, {__defs: defs, __pids: pids});
+    result = inPage(ctx, ANSWERS, {__defs: defsOf(), __pids: pids});
   } else if (a.set === 'specs') {
     if (a.page !== 'old') throw new Error('--set specs runs on the old page only (the truth oracle shares no new page code, V7)');
-    if (!a.defs) throw new Error('--defs FILE is required for specs');
-    result = inPage(ctx, SPECS, {__defs: a.defs === 'builtin' ? definitions() : JSON.parse(fs.readFileSync(a.defs, 'utf8')), __pids: pids});
+    result = inPage(ctx, SPECS, {__defs: defsOf(), __pids: pids});
   } else if (a.set === 'mirror') {
     if (a.page !== 'new' || !inPage(ctx, 'typeof windowRanges === "function"')) throw new Error('--set mirror needs the W18 page (R5, plan 4.2)');
     result = inPage(ctx, MIRROR, {__rules: PERIOD_RULES, __settings: SETTINGS, __pids: pids});
-  } else throw new Error(`--set views|answers|specs|mirror, not ${a.set}`);
+  } else if (a.set === 'timing') {
+    inPage(ctx, WITH_WINDOW);
+    result = inPage(ctx, TIMING, {__defs: defsOf(), __pids: pids, __warm: +(a.warm || 0), __now: () => process.hrtime.bigint()});
+  } else if (a.set === 'definitions') {
+    result = defsOf();
+  } else throw new Error(`--set views|answers|specs|mirror|timing|definitions, not ${a.set}`);
   fs.writeFileSync(a.output, JSON.stringify({page: a.page, base: a.page === 'old' ? BASE : null, off, plant: a.plant || null, result}));
 }
 
-module.exports = {load, inPage, BASE, source, definitions, SHAPES, PAIRS, PERIOD_RULES};
+module.exports = {load, inPage, BASE, source, definitions, sweepDefinitions, SWEEP_FILES, SHAPES, PAIRS, PERIOD_RULES};
 if (require.main === module) {
   try { main(process.argv.slice(2)); } catch (e) { process.stderr.write(`w18_page: ${e.message}\n`); process.exit(2); }
 }

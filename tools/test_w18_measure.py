@@ -9,6 +9,7 @@ repository or a temporary directory it makes (sweep 10 (c))."""
 import argparse
 import ast
 import copy
+from collections import Counter
 import json
 import os
 from pathlib import Path
@@ -127,7 +128,8 @@ class PlantTests(unittest.TestCase):
 
     def test_each_crafted_trigger_is_a_hand_case_once_built(self):
         named = {t[1] for v in m.PLANTS.values() for t in v[3] if t[0] == 'crafted'}
-        self.assertLessEqual(set(m.CRAFTED), named)
+        self.assertLessEqual(set(m.CRAFTED) - set(m.COVERAGE_CASES), named)
+        self.assertFalse(set(m.COVERAGE_CASES) & named)          # a coverage case has no plant (K7b, T9)
         # every named trigger is built, but K4 (dup_sure: its shape is still being sought, T6/T14; until then C001 carries it)
         self.assertEqual(named - set(m.CRAFTED) - set(m.CRAFTED_COPIES), {'K4'})
 
@@ -837,6 +839,39 @@ class MirrorInterfaceTests(unittest.TestCase):
             literal = "'" + name.replace("'", "\\\\'") + "': " + ('defaultDef().window' if w == 'default' else js(w))
             self.assertIn(literal, d46, name)
         self.assertEqual(next(iter(rules.values())), 'default')
+
+
+class SweepTests(unittest.TestCase):
+    @needs_page
+    def test_the_sweep_families_are_t22s_and_one_list_for_both_pages(self):
+        with tempfile.TemporaryDirectory(prefix='w18-test-') as tmp:
+            defs = m.harness(NODE, 'old', COHORT, 'definitions', tmp, defs='sweep', timeout=900)
+        fams = Counter(d['family'] for d in defs)
+        self.assertEqual(set(fams), {'option', 'endpoint', 'absence', 'alternatives', 'w17 negative'})
+        self.assertTrue(all(n > 0 for n in fams.values()), fams)
+        self.assertEqual(len({d['name'] for d in defs}), len(defs))
+        self.assertLessEqual({d['setting'] for d in defs}, set(m.SETTINGS))
+        self.assertIn('absence / no seizure after febrile_seizure (first) to the end / present', {d['name'] for d in defs})
+
+    def test_r7_is_per_family_in_both_modes_and_a_miss_fails(self):
+        """T22/T25: per family, cold and warm, the median and p95 of per-definition ratios; no floor."""
+        calls = []
+
+        def fake(node, page, cohort, which, tmp, defs=None, plant=None, timeout=None, warm=None, **kw):
+            calls.append((page, which, defs, warm))
+            slow = 3.0 if page == 'new' else 1.0
+            return {'a1': {'family': 'option', 'cold': 10.0, 'warm': [5.0, 5.0, 5.0]},
+                    'b1': {'family': 'absence', 'cold': 2.0 * slow, 'warm': [1.0, 1.0, 1.0]}}
+        with tempfile.TemporaryDirectory(prefix='w18-test-') as tmp, \
+                mock.patch.object(m, 'harness', fake), mock.patch.object(m, 'require_w18_page', lambda *a: None):
+            got = m.speed(argparse.Namespace(plant=None, any_rule=False, node=NODE, repeats=1, output=str(Path(tmp) / 's.json'),
+                                             ruled=False))
+        self.assertEqual([c[0] for c in calls], ['old', 'new', 'new', 'old'])
+        self.assertTrue(all(c[1:] == ('timing', 'sweep', m.R7_WARM) for c in calls))
+        self.assertTrue(got['families']['option']['cold']['met'] and got['families']['option']['warm']['met'])
+        self.assertFalse(got['families']['absence']['cold']['met'])
+        self.assertTrue(got['families']['absence']['warm']['met'])
+        self.assertEqual(got['failures'], {'absence cold': 1})
 
 
 class RulesEntryTests(unittest.TestCase):

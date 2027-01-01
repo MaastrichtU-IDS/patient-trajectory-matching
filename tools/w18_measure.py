@@ -275,7 +275,12 @@ PLANTS = {
 # truth is exact). K7b is a coverage case (T9): no plant; its checks are the new page's hand answer and R4's agreement.
 RULED_PAIRS = {'window_point': {'soundness': ('crafted', 'K10'), 'views': ('crafted', 'K6')},
                'envelope_unsafe': {'order': ('crafted', 'K7')}}
-COVERAGE_CASES = {'K7b': 'T9: withEnvelope\'s shared test counts sameAs partners (an "or" step, a D53 coded concept)'}
+# Disclosures for the log (team-lead, 2027-01-01).
+RULED_PAIR_NOTES = {'envelope_unsafe': 'R4 trigger; no layout found where the plant gives a truth-contradicted exact (w8-planner\'s '
+                                       'argument: the first event is never later than the envelope\'s high end)'}
+COVERAGE_CASES = {'K7b': 'T9: withEnvelope\'s shared test counts sameAs partners (an "or" step; a mention\'s mark)',
+                  'K7c': 'T9, T26: the D53 part: under coded records only, a refused coded record\'s mark reaches a happening '
+                         'only the "or" step binds'}
 RULES = ('readings', 'joins', 'soundness', 'order', 'views', 'unresolved', 'speed', 'parity')
 
 
@@ -297,16 +302,17 @@ def node_of(args):
     return getattr(args, 'node', None) or os.environ.get('NODE') or w4.NODE_DEFAULT
 
 
-def harness(node, page, cohort, which, tmp, defs=None, off=(), plant=None, patients=None, timeout=PAGE_TIMEOUT_S):
-    """`w18_page.cjs` on one cohort file: the page's `views`, `answers` (to `defs`, a list or 'builtin') or `specs` (old page
-    only). Files in and out (W17's lesson); a timeout on the child."""
+def harness(node, page, cohort, which, tmp, defs=None, off=(), plant=None, patients=None, timeout=PAGE_TIMEOUT_S, warm=None):
+    """`w18_page.cjs` on one cohort file: the page's `views`, `answers` (to `defs`: a list, 'builtin' (the development set) or
+    'sweep' (the sweep families, plan 6 and T22)), `specs` (old page only), `mirror`, `timing` or `definitions`. Files in and out
+    (W17's lesson); a timeout on the child."""
     tmp = Path(tmp)
     tag = hashlib.sha256(json.dumps([page, str(cohort), which, defs, off, plant, patients], default=str).encode()).hexdigest()[:12]
     out = tmp / f'harness-{which}-{page}-{tag}.json'
     argv = [node, str(ROOT / HARNESS), '--page', page, '--cohort', str(cohort), '--set', which, '--output', str(out)]
     if defs is not None:
-        if defs == 'builtin':
-            argv += ['--defs', 'builtin']
+        if defs in ('builtin', 'sweep'):
+            argv += ['--defs', defs]
         else:
             dpath = tmp / f'defs-{tag}.json'
             dpath.write_text(json.dumps(defs))
@@ -317,6 +323,8 @@ def harness(node, page, cohort, which, tmp, defs=None, off=(), plant=None, patie
         argv += ['--plant', plant]
     if patients:
         argv += ['--patients', ','.join(patients)]
+    if warm is not None:
+        argv += ['--warm', str(int(warm))]
     try:
         run = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=timeout)
     except subprocess.TimeoutExpired as error:
@@ -1455,27 +1463,78 @@ def _k6(p, concepts, pid):
 
 
 def _k7(p, concepts, pid):
-    """K7 (envelope_unsafe; R4): ataxia is coded with a month's range [400, 430] (true day 425) and a letter of day 423 says ataxia
-    "this week" ([416, 423], true day 418): they meet, so they are marked, and which is first is uncertain. Step A is the first
-    ataxia, step B any ataxia 1 to 30 days after it: B's candidates hold A's possible targets."""
+    """K7 (envelope_unsafe; R4 trigger, team-lead's ruling on w8-planner's layout): ataxia coded on day 420 (R1) and day 432 (R2),
+    day precision, two true events; a letter of day 440 says ataxia began "about 2 weeks ago" (the old form kept, 2.2: 14 +/- 7
+    days, [419, 433 23:59]; true day 420, R1's event). Step A is the first ataxia, step B any ataxia 1 to 30 days after it."""
     c = lambda cid: _coding(concepts, cid)
     t = lambda k: f'{pid}-T{k:02d}'
-    recs = [_day_record(p, f'{pid}-R01', 'condition', 400, c('ataxia'), 'active', t(1), last_day=430, precision='month'),
-            _crafted_note(p, f'{pid}-R02', 423, [('ataxia', 'ataxia', 'was seen again this week', 'this week', t(2))])]
-    truth = [{'event_id': t(1), 'concept': 'ataxia', 'kind': 'phenotype', 'day': 425},
-             {'event_id': t(2), 'concept': 'ataxia', 'kind': 'phenotype', 'day': 418}]
+    recs = [_day_record(p, f'{pid}-R01', 'condition', 420, c('ataxia'), 'active', t(1)),
+            _day_record(p, f'{pid}-R02', 'condition', 432, c('ataxia'), 'active', t(2)),
+            _crafted_note(p, f'{pid}-R03', 440, [('ataxia', 'ataxia', 'began about 2 weeks ago', 'about 2 weeks ago', t(1))])]
+    truth = [{'event_id': t(1), 'concept': 'ataxia', 'kind': 'phenotype', 'day': 420},
+             {'event_id': t(2), 'concept': 'ataxia', 'kind': 'phenotype', 'day': 432}]
     d = {'nodes': [{'id': 'A', 'concept': 'ataxia', 'occ': 'first'}, {'id': 'B', 'concept': 'ataxia', 'occ': 'any'}],
          'edges': [{'from': 'A', 'to': 'B', 'rel': 'after', 'min': 1, 'max': 30, 'unit': 'day'}], 'scope': 'any', 'window': None}
     return recs, truth, [{'name': 'K7 first ataxia then ataxia 1 to 30 days later', 'setting': 'present', 'def': d,
-                          'truth': 'exact', 'old': 'none', 'new': 'possible', 'planted': {'envelope_unsafe': 'exact'},
+                          'truth': 'exact', 'old': None, 'new': 'possible', 'planted': {'envelope_unsafe': 'exact'},
                           'rules': ('order',),
-                          'why': 'truth: 418 then 425: exact. New: both items are possible first targets, B shares them, so no '
-                                 'envelope; each binding holds an unsure target or a marked pair: possible (R4: the engine, with '
-                                 'the two ranged events, says possible too). envelope_unsafe: A is the envelope point [400, 423] '
-                                 'with a variable of its own, B binds the record (or the mention), the network is consistent, '
-                                 'nothing capped: exact, stronger than the engine\'s possible (R4 catches it). R3 cannot (the truth '
-                                 'is exact). Old: the mention joins the record (nearest): one ataxia item, which cannot be both steps 1 '
-                                 'day apart: none (read from 905ef31 and derived).'}]
+                          'why': 'truth: 420 then 432, 12 days: exact. New (2.3, 2.4): the mention M [419, 434) meets R1 and R2 '
+                                 '(two happenings: it joins neither) and is marked with both: one cluster. First ataxia: R1 '
+                                 '(nothing certainly before it) and M (e 419 <= least l of the others) are possible targets; R2 '
+                                 'is not (R1 certainly before). B\'s candidates (R1, R2, M) hold the targets, so no envelope: '
+                                 'each binding has an unsure A: possible. envelope_unsafe: A is the envelope point [least e, '
+                                 'least l over clusters] = [419, 421) with its own variable; B = R2 [432, 433): B - A in (11, 14] '
+                                 'inside [1, 30], no marked pair bound (the envelope item has none): exact, stronger than the '
+                                 'engine\'s possible (R4). Not a soundness witness: the true first is never later than the '
+                                 'envelope\'s high end, so the planted exact is true here (w8-planner).'}]
+
+
+def _k7b(p, concepts, pid):
+    """K7b (T9 coverage, no plant): PCDH19 disorder coded on day 400 (X); a letter of day 410 says a developmental and epileptic
+    encephalopathy began "about 2 weeks ago" (M, [389, 403 23:59], true day 403); CDKL5 disorder coded on day 403 (Q, its twin).
+    Step A is the first DEE, step B "hypotonia or CDKL5 disorder" (an "or" step) 1 to 30 days after A."""
+    c = lambda cid: _coding(concepts, cid)
+    t = lambda k: f'{pid}-T{k:02d}'
+    recs = [_day_record(p, f'{pid}-R01', 'condition', 400, c('pcdh19'), 'active', t(1)),
+            _crafted_note(p, f'{pid}-R02', 410, [('dee', 'developmental and epileptic encephalopathy', 'began about 2 weeks ago',
+                                                  'about 2 weeks ago', t(2))]),
+            _day_record(p, f'{pid}-R03', 'condition', 403, c('cdkl5'), 'active', t(2))]
+    truth = [{'event_id': t(1), 'concept': 'pcdh19', 'kind': 'diagnosis', 'day': 400},
+             {'event_id': t(2), 'concept': 'cdkl5', 'kind': 'diagnosis', 'day': 403}]
+    d = {'nodes': [{'id': 'A', 'concept': 'dee', 'occ': 'first'}, {'id': 'B', 'concept': 'hypotonia', 'or': ['cdkl5'], 'occ': 'any'}],
+         'edges': [{'from': 'A', 'to': 'B', 'rel': 'after', 'min': 1, 'max': 30, 'unit': 'day'}], 'scope': 'any', 'window': None}
+    return recs, truth, [{'name': 'K7b first DEE then hypotonia or CDKL5 disorder 1 to 30 days later', 'setting': 'present',
+                          'def': d, 'truth': 'exact', 'old': None, 'new': 'possible', 'planted': {}, 'rules': ('order',),
+                          'why': 'truth: 400 then 403: exact. New: M meets Q (compatible: CDKL5 disorder is a DEE) and is marked '
+                                 'with it; X is alone. First DEE: X and M are possible targets (M.e 389 <= X.l), Q is not (X '
+                                 'certainly before). B\'s candidates are Q alone: no target by id, but Q is M\'s marked partner, '
+                                 'so under T9 the step is shared: no envelope, A unsure: possible. Without T9 the envelope '
+                                 '[389, 401) and Q 403 would give exact (true here, as K7\'s). R4: the page is not stronger '
+                                 'than the engine.'}]
+
+
+def _k7c(p, concepts, pid):
+    """K7c (T9's D53 part, T26; coverage, no plant): under "coded records only". A DEE record coded with a month's range [400, 430]
+    (R, true day 405: PCDH19's event restated) meets two happenings, PCDH19 disorder coded on day 405 (H1) and CDKL5 disorder
+    coded on day 425 (H2): its join is refused, and it is marked possibly the same as both. Step A is the first DEE, step B
+    "hypotonia or CDKL5 disorder" (the "or" step) 1 to 30 days after A."""
+    c = lambda cid: _coding(concepts, cid)
+    t = lambda k: f'{pid}-T{k:02d}'
+    recs = [_day_record(p, f'{pid}-R01', 'condition', 405, c('pcdh19'), 'active', t(1)),
+            _day_record(p, f'{pid}-R02', 'condition', 425, c('cdkl5'), 'active', t(2)),
+            _day_record(p, f'{pid}-R03', 'condition', 400, c(K7C_REFUSED), 'active', t(1), last_day=430, precision='month')]
+    truth = [{'event_id': t(1), 'concept': 'pcdh19', 'kind': 'diagnosis', 'day': 405},
+             {'event_id': t(2), 'concept': 'cdkl5', 'kind': 'diagnosis', 'day': 425}]
+    d = {'nodes': [{'id': 'A', 'concept': 'dee', 'occ': 'first'}, {'id': 'B', 'concept': 'hypotonia', 'or': ['cdkl5'], 'occ': 'any'}],
+         'edges': [{'from': 'A', 'to': 'B', 'rel': 'after', 'min': 1, 'max': 30, 'unit': 'day'}], 'scope': 'any', 'window': None}
+    return recs, truth, [{'name': 'K7c first DEE then hypotonia or CDKL5 disorder 1 to 30 days later (coded only)', 'setting': 'off',
+                          'def': d, 'truth': 'exact', 'old': None, 'new': 'possible', 'planted': {}, 'rules': ('order',),
+                          'why': 'truth: 405 then 425: exact. New (2.4, D53): R meets H1 and H2, so its join is refused; R stays its '
+                                 'own item, marked with both: one cluster. First DEE: R (nothing certainly before it) and H1 (e 405 '
+                                 '<= least l of the others) are possible targets; H2 is not (H1 certainly before). B\'s candidates '
+                                 'are H2 alone: no target by id, but H2 is R\'s marked partner, so under T9 the step is shared: no '
+                                 'envelope, A unsure: possible. Without T9: the envelope [400, 406) and H2 [425, 426) give B - A '
+                                 'in (19, 26]: exact (true here). R4: the page is not stronger than the engine.'}]
 
 
 def _k16(p, concepts, pid):
@@ -1500,10 +1559,12 @@ def _k16(p, concepts, pid):
                                  'exact.'}]
 
 
-CRAFTED = {'K1': _k1, 'K2': _k2, 'K3': _k3, 'K6': _k6, 'K7': _k7, 'K8': _k8, 'K8b': _k8b, 'K10': _k10, 'K11': _k11, 'K9': _k9, 'K9b': _k9b, 'K10b': _k10b, 'K13': _k13, 'K14': _k14, 'K15': _k15, 'K16': _k16}
+CRAFTED = {'K1': _k1, 'K2': _k2, 'K3': _k3, 'K6': _k6, 'K7': _k7, 'K7b': _k7b, 'K7c': _k7c, 'K8': _k8, 'K8b': _k8b, 'K10': _k10, 'K11': _k11, 'K9': _k9, 'K9b': _k9b, 'K10b': _k10b, 'K13': _k13, 'K14': _k14, 'K15': _k15, 'K16': _k16}
 CRAFTED_NEEDS_LC = ('K10b', 'K15')
 # Each case's concept families (the base patient holds nothing compatible with any of them); the default is CRAFT_CONCEPTS.
-CASE_FAMILIES = {'K8b': ('cdkl5', 'pcdh19', 'dee', 'hypotonia')}
+CASE_FAMILIES = {'K8b': ('cdkl5', 'pcdh19', 'dee', 'hypotonia'), 'K7b': ('cdkl5', 'pcdh19', 'dee', 'hypotonia'),
+                 'K7c': ('cdkl5', 'pcdh19', 'dee', 'hypotonia')}
+K7C_REFUSED = 'dee'       # K7c's refused record's concept: an ancestor of both PCDH19 and CDKL5 disorders with a coding
 
 
 # Copied cases: a dev-seed patient carried whole into the crafted pass (generated at craft time: deterministic), with its definitions.
@@ -1676,16 +1737,11 @@ def _answers(node, page, path, tmp, defs, off=(), plant=None):
 
 
 def _all_defs(node, tmp, name, manifest):
-    """The definitions (with names and settings) this cohort is asked: the harness's builtin list, read through node once."""
-    probe = Path(tmp) / 'defs.cjs'
-    probe.write_text("process.stdout.write(JSON.stringify(require(process.argv[2]).definitions()));\n")
-    run = subprocess.run([node, str(probe), str(ROOT / HARNESS)], cwd=ROOT, capture_output=True, text=True,
-                         stdin=subprocess.DEVNULL, timeout=600)
-    if run.returncode:
-        raise RuntimeError(f'the harness\'s definitions: {run.stderr[-400:]}')
-    defs = json.loads(run.stdout)
+    """The definitions (with names, settings and families) this cohort is asked: the sweep families (plan 6, T22), listed by the
+    harness on the cohort (W17's negative census reads its negated concepts), plus the hand cases' on the crafted pass."""
+    defs = harness(node, 'old', cohort_file(name, tmp), 'definitions', tmp, defs='sweep', timeout=CHILD_TIMEOUT_S)
     if name == 'crafted' and manifest:
-        defs += [{k: d[k] for k in ('name', 'setting', 'def')} for d in crafted_definitions(manifest)]
+        defs += [{**{k: d[k] for k in ('name', 'setting', 'def')}, 'family': 'crafted'} for d in crafted_definitions(manifest)]
     return defs
 
 
@@ -1921,32 +1977,55 @@ def unresolved(args):
 R7_MEDIAN, R7_P95 = 1.5, 2.0
 
 
+R7_WARM = 3          # warm runs per definition in each process
+
+
+def _quantile(xs, q):
+    xs = sorted(xs)
+    return xs[min(len(xs) - 1, int(round(q * (len(xs) - 1))))] if xs else None
+
+
 def speed(args):
-    """R7 (the bench, under the lock): the page's own search on the page cohort, new against old, the same node, alternating
-    old/new/new/old per repeat; per definition class (shape) the median and p95 of the per-definition ratio."""
+    """R7 (the bench, under the lock; T22, T25): the page's own search on the page cohort, new against old, the same node, in
+    fresh processes alternating old/new/new/old per repeat. Each definition is timed cold (its first run in the process, views
+    rebuilt) and warm (R7_WARM repeat runs, views kept). Per definition the ratio of the new page's median time to the old
+    page's, per mode; per sweep family (T22: fixed before measuring) the median and p95 of those ratios; both bars apply to every
+    family in both modes (T25: no absolute floor). A miss is a miss."""
     started = time.perf_counter()
     plant = check_plant(args, 'speed')
     node = node_of(args)
-    runs = []
+    times = defaultdict(lambda: {'old': {'cold': [], 'warm': []}, 'new': {'cold': [], 'warm': []}})
+    family, runs = {}, []
     with tempfile.TemporaryDirectory(prefix='w18-speed-') as tmp:
         require_w18_page(node, tmp, 'speed')
         for k in range(args.repeats):
             for page in ('old', 'new', 'new', 'old'):
                 t0 = time.perf_counter()
-                _answers(node, page, page_cohort(), tmp, 'builtin', plant=plant if page == 'new' else None)
-                runs.append({'repeat': k, 'page': page, 'seconds': time.perf_counter() - t0})
-    old = [r['seconds'] for r in runs if r['page'] == 'old']
-    new = [r['seconds'] for r in runs if r['page'] == 'new']
-    ratios = sorted(n / o for n, o in zip(new, old)) if old and new else []
-    med = statistics.median(ratios) if ratios else None
-    p95 = ratios[min(len(ratios) - 1, int(round(0.95 * (len(ratios) - 1))))] if ratios else None
-    fails = Counter()
-    if med is None or med > R7_MEDIAN:
-        fails['median'] += 1
-    if p95 is None or p95 > R7_P95:
-        fails['p95'] += 1
-    report = {'runs': runs, 'median_ratio': med, 'p95_ratio': p95, 'bars': {'median': R7_MEDIAN, 'p95': R7_P95},
-              'note': 'whole-run timing per page (development scaffold); per-class timing lands with the page (plan 6 R7)',
+                got = harness(node, page, page_cohort(), 'timing', tmp, defs='sweep', warm=R7_WARM,
+                              plant=plant if page == 'new' else None, timeout=CHILD_TIMEOUT_S)
+                runs.append({'repeat': k, 'page': page, 'seconds': round(time.perf_counter() - t0, 1)})
+                for name, t in got.items():
+                    family[name] = t['family']
+                    times[name][page]['cold'].append(t['cold'])
+                    times[name][page]['warm'].append(statistics.median(t['warm']) if t['warm'] else t['cold'])
+    ratios = defaultdict(lambda: {'cold': [], 'warm': []})
+    for name, t in times.items():
+        for mode in ('cold', 'warm'):
+            o, n = statistics.median(t['old'][mode]), statistics.median(t['new'][mode])
+            ratios[family[name]][mode].append(n / o if o > 0 else (1.0 if n <= 0 else float('inf')))
+    fails, table = Counter(), {}
+    for fam in sorted(ratios, key=str):
+        row = table[str(fam)] = {}
+        for mode in ('cold', 'warm'):
+            rs = ratios[fam][mode]
+            med, p95 = (statistics.median(rs) if rs else None), _quantile(rs, 0.95)
+            row[mode] = {'definitions': len(rs), 'median_ratio': med, 'p95_ratio': p95,
+                         'met': med is not None and med <= R7_MEDIAN and p95 <= R7_P95}
+            if not row[mode]['met']:
+                fails[f'{fam} {mode}'] += 1
+    report = {'families': table, 'runs': runs, 'bars': {'median': R7_MEDIAN, 'p95': R7_P95}, 'warm_runs': R7_WARM,
+              'repeats': args.repeats, 'definitions': len(times),
+              'classes': 'the sweep families (T22): option, endpoint, absence, alternatives, w17 negative',
               'failures': dict(fails), 'failure_total': sum(fails.values())}
     return finish(args, 'speed', report, started)
 
