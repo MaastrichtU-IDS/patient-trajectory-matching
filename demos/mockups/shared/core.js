@@ -109,22 +109,64 @@ function span(r, day) {
           as: r.occurred.as_written, source: r.source};
 }
 
+/* W18 (plan v2.1, §3): one switch per mechanism, all on. They exist for the W18 harness's attribution (a switch turned
+   off brings back the page as it was for that mechanism) and its plants; the page never changes them. */
+const TIME_FIX = {years: true, noexpr: true, clamp: true, order: true, window: true, merge: true, dup: true, count: true};
+const TIME_PLANT = {name: null};  // harness only: the name of one planted defect (W18 plan §6.1), never set by the page
+const LAST_MINUTE = 1439 / 1440;  // a day's last minute: a range that covers day d whole ends at d + 1439/1440
+
+/* D30's range for a letter mention, the one the store gives a mention with no time expression: from birth, or the start of
+   an earlier record (a prenatal scan), to the letter's latest time (patterns/synthetic_ingest.py, `earliest`). */
+const FLOORS = new WeakMap();
+function earliestDay(p) {
+  if (!FLOORS.has(p)) FLOORS.set(p, Math.min(0, ...p.records.filter(r => r.occurred).map(r => dayOf(p, r.occurred.earliest))));
+  return FLOORS.get(p);
+}
+// The calendar date `months` months after `iso` (YYYY-MM-DD), its day of the month clamped to the month's last
+// (mention_time.add_months), as days of age.
+function monthsAfter(p, months) {
+  const [y0, m0, d0] = p.birth_date.slice(0, 10).split('-').map(Number);
+  const k = m0 - 1 + months, y = y0 + Math.floor(k / 12), m = ((k % 12) + 12) % 12;
+  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return (Date.UTC(y, m, Math.min(d0, last)) - Date.parse(p.birth_date.slice(0, 10) + 'T00:00:00Z')) / DAY_MS;
+}
+
+/* A letter mention's time, read from the generator's time expression (D47). W18 (plan §2.2):
+   - a bare "N years" (no months) is the whole year of age, as E0 reads it (patterns/mention_time.py, `at [around] N
+     years`): the hull of days 365N to 365N + 364 and of the calendar years N to N + 1 less a day. The old reading, N years
+     plus or minus 45 days, missed the generator's "N years" printed up to 365N + 364 (switch `years`);
+   - a mention with no expression has D30's range, as in the store (switch `noexpr`; before, the 120 days before the letter);
+   - every range covers whole days (its last day to 23:59, as records and E0 write them), "about a week ago" is E0's
+     [letter - 11, letter - 3], and the range is clamped to D30's range, falling back to D30's range when it does not meet
+     it, as the store's normaliser does (switch `clamp`). Every other form keeps its reading, which contains E0's. */
 function textSpan(x, day) {
   const nd = day(x.note.occurred.earliest), t = x.m.time_expression || '';
   const out = (e, l) => ({e, l, precision: 'approximate', as: t || `before the letter of ${dateOf(x.note.occurred.earliest)}`,
                           source: x.note.source});
+  const p = x.note.p, fix = TIME_FIX.clamp;
+  const top = TIME_PLANT.name === 'clamp_early' ? nd : day(x.note.occurred.latest), floor = earliestDay(p);
+  const d30 = () => out(floor, top);
+  // Whole days, clamped to D30's range (a range that misses it is D30's range).
+  const fit = (e, l, extra = {}) => {
+    if (!fix) return {...out(e, l), ...extra};
+    const a = Math.max(e, floor), b = Math.min(l + LAST_MINUTE, top);
+    return a <= b ? {...out(a, b), ...extra} : d30();
+  };
   let m;
-  if (/this week/.test(t)) return out(nd - 7, nd);
-  if (/a week ago/.test(t)) return out(nd - 10, nd - 4);
-  if ((m = t.match(/about (\d+) weeks ago/))) return out(nd - (+m[1] + 1) * 7, nd - Math.max(0, +m[1] - 1) * 7);
-  if ((m = t.match(/(\d{2})-(\d{2})-(\d{4})/))) { const d = dayOf(x.note.p, `${m[3]}-${m[2]}-${m[1]}`); return {...out(d, d), precision: 'day'}; }
+  if (/this week/.test(t)) return fit(nd - 7, nd);
+  if (/a week ago/.test(t)) return fix ? fit(nd - 11, Math.floor(day(x.note.occurred.latest)) - 3) : fit(nd - 10, nd - 4);
+  if ((m = t.match(/about (\d+) weeks ago/))) return fit(nd - (+m[1] + 1) * 7, nd - Math.max(0, +m[1] - 1) * 7);
+  if ((m = t.match(/(\d{2})-(\d{2})-(\d{4})/))) { const d = dayOf(p, `${m[3]}-${m[2]}-${m[1]}`); return fit(d, d, {precision: 'day'}); }
   if ((m = t.match(/(\d+) (days?|months?|years?)(?: (\d+) months?)?/))) {
     const n = +m[1], unit = m[2][0];
+    if (unit === 'y' && m[3] === undefined && TIME_FIX.years && TIME_PLANT.name !== 'years_naive')
+      return fit(Math.min(365 * n, monthsAfter(p, 12 * n)), Math.max(365 * n + 364, monthsAfter(p, 12 * (n + 1)) - 1));
     const d = unit === 'd' ? n : unit === 'm' ? n * MONTH : n * 365.25 + (+m[3] || 0) * MONTH;
     const spread = unit === 'y' ? 45 : 30;
-    return out(Math.round(d - spread), Math.round(d + spread));
+    return fit(Math.round(d - spread), Math.round(d + spread));
   }
-  return out(nd - 120, nd);
+  if (TIME_FIX.noexpr && TIME_PLANT.name !== 'noexpr_120') return d30();
+  return fit(nd - 120, nd);
 }
 
 function evidenceFor(pid) {
