@@ -141,8 +141,30 @@ class PlantTests(unittest.TestCase):
         named = {t[1] for v in m.PLANTS.values() for t in v[3] if t[0] == 'crafted'}
         self.assertLessEqual(set(m.CRAFTED) - set(m.COVERAGE_CASES), named)
         self.assertFalse(set(m.COVERAGE_CASES) & named)          # a coverage case has no plant (K7b, T9)
-        # every named trigger is built, but K4 (dup_sure: its shape is still being sought, T6/T14; until then C001 carries it)
-        self.assertEqual(named - set(m.CRAFTED) - set(m.CRAFTED_COPIES), {'K4'})
+        # every named trigger is built (K4 withdrawn, T29: dup_sure rests on its unit tests)
+        self.assertEqual(named - set(m.CRAFTED) - set(m.CRAFTED_COPIES), set())
+        for (plant, rule), (path, export, want) in m.UNIT_PAIRS.items():
+            self.assertIn(rule, m.PLANTS[plant][2])
+            self.assertTrue((ROOT / path).exists(), path)
+            self.assertIn(plant, (ROOT / path).read_text(), path)      # the test file exercises the plant by name
+            self.assertTrue(want)
+
+    def test_a_unit_pair_is_caught_only_when_its_named_checks_flip(self):
+        """T29, team-lead: a missing export, a missing check or a check that does not flip reads "not caught"."""
+        with tempfile.TemporaryDirectory(prefix='w18-test-') as tmp:
+            good, bad, none = (Path(tmp) / n for n in ('good.cjs', 'bad.cjs', 'none.cjs'))
+            good.write_text("module.exports.c = () => ({a: {clean: true, planted: false}, b: {clean: 'possible', planted: 'exact'}});")
+            bad.write_text("module.exports.c = () => ({a: {clean: true, planted: true}});")
+            none.write_text("module.exports = {};")
+            want = {'a': {'clean': True, 'planted': False}, 'b': {'clean': 'possible', 'planted': 'exact'}}
+            with mock.patch.object(m, 'ROOT', Path(tmp)):
+                self.assertTrue(m.unit_pair(NODE, 'good.cjs', 'c', want)['caught'])
+                got = m.unit_pair(NODE, 'bad.cjs', 'c', want)
+                self.assertFalse(got['caught'])
+                self.assertEqual({k: v['flips'] for k, v in got['checks'].items()}, {'a': False, 'b': False})
+                got = m.unit_pair(NODE, 'none.cjs', 'c', want)
+                self.assertFalse(got['caught'])
+                self.assertIn('no export', got['error'])
 
     def test_a_plant_runs_only_under_a_rule_that_must_catch_it(self):
         with self.assertRaises(SystemExit):
@@ -519,6 +541,9 @@ class CraftTests(unittest.TestCase):
             for rule, (kind, case) in pairs.items():
                 self.assertIn(rule, m.PLANTS[plant][2], (plant, rule))
                 self.assertIn((kind, case), m.PLANTS[plant][3], (plant, case))
+                if kind == 'unit':
+                    self.assertIn((plant, rule), m.UNIT_PAIRS)
+                    continue
                 defs = self.manifest['cases'][case]['definitions']
                 self.assertTrue(any(plant in d['planted'] and rule in d.get('rules', ('soundness',)) for d in defs),
                                 (plant, rule, case))

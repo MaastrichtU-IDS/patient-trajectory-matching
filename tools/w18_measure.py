@@ -261,7 +261,10 @@ PLANTS = {
     'merge_nearest': ('core', 'D47\'s nearest join again, for records and mentions', ('joins', 'soundness', 'views'),
                       (('page', 'C038'), (5202, 'C002'), (5202, 'C039'))),
     'merge_single': ('core', 'a mention joins the single happening it meets', ('joins', 'soundness', 'views'), (('crafted', 'K13'),)),
-    'dup_sure': ('app', 'possibly-same pairs ignored by the cap', ('soundness',), (('page', 'C001'), ('crafted', 'K4'))),  # T6, T14
+    # T29 (provisional): no page cell depends on the cap alone (w8-planner: the 561 option-sweep definitions on every page patient
+    # moved none; C001 came from switch dup off, not the plant), so K4 is withdrawn and the pair rests on the unit tests.
+    'dup_sure': ('app', 'possibly-same pairs ignored by the cap', ('soundness',),
+                 (('unit', 'demos/mockups/test_page_time.cjs: Part F; patient X'),)),
     'count_favourable': ('app', 'a run sure when only its closest gap fits', ('soundness',), (('crafted', 'K8'),)),
     'run_time_last': ('app', 'a run timed by its last item alone', ('soundness',), (('crafted', 'K8b'),)),
     'abs_tol_off': ('app', 'W17\'s T29 lines reverted', ('order',), (('crafted', 'K12'),)),
@@ -278,9 +281,18 @@ PLANTS = {
 # truth is exact). K7b is a coverage case (T9): no plant; its checks are the new page's hand answer and R4's agreement.
 RULED_PAIRS = {'window_point': {'soundness': ('crafted', 'K10'), 'views': ('crafted', 'K6')},
                'envelope_unsafe': {'order': ('crafted', 'K7')},
-               'coded_marks_lost': {'soundness': ('crafted', 'K17'), 'views': ('crafted', 'K17')}}     # T27
+               'coded_marks_lost': {'soundness': ('crafted', 'K17'), 'views': ('crafted', 'K17')},     # T27
+               'dup_sure': {'soundness': ('unit', 'demos/mockups/test_page_time.cjs: Part F; patient X')}}  # T29
+# Ruled pairs that rest on a unit test, not a rule's run (T29). The defects run requires the test file (it runs nothing when
+# required), calls its named export and counts the pair caught only when each named check observes the plant's flip: the file
+# passing is not enough (team-lead), and a page edit that removed the checks reads "not caught".
+UNIT_PAIRS = {('dup_sure', 'soundness'): ('demos/mockups/test_page_time.cjs', 'dupSureChecks',
+                                          {'partF': {'clean': True, 'planted': False},
+                                           'patientX': {'clean': 'possible', 'planted': 'exact'}})}
 # Disclosures for the log (team-lead, 2027-01-01).
-RULED_PAIR_NOTES = {'envelope_unsafe': 'R4 trigger; no layout found where the plant gives a truth-contradicted exact (w8-planner\'s '
+RULED_PAIR_NOTES = {'dup_sure': 'T29 (provisional): a trigger, not a soundness witness; no page cell depends on the cap alone; '
+                                'the unit tests (test_page_time.cjs Part F, patient X) carry the pair',
+                    'envelope_unsafe': 'R4 trigger; no layout found where the plant gives a truth-contradicted exact (w8-planner\'s '
                                        'argument: the first event is never later than the envelope\'s high end)'}
 COVERAGE_CASES = {'K7b': 'T9: withEnvelope\'s shared test counts sameAs partners (an "or" step; a mention\'s mark)',
                   'K7c': 'T9, T26: the D53 part: under coded records only, a refused coded record\'s mark reaches a happening '
@@ -2197,6 +2209,25 @@ def repointed_defects(node, tmp):
     return out, failures
 
 
+def unit_pair(node, path, export, want):
+    """A unit-test ruled pair (T29): require `path`, call its export `export` (each check's clean and planted observations), and
+    compare with `want`. Caught only when every wanted check is there and flips as wanted."""
+    t0 = time.perf_counter()
+    js = ("const m = require(process.argv[1]); const f = m[process.argv[2]];"
+          "process.stdout.write(JSON.stringify(typeof f === 'function' ? f() : null));")
+    try:
+        got = subprocess.run([node, '-e', js, str(ROOT / path), export], cwd=ROOT, capture_output=True, text=True,
+                             stdin=subprocess.DEVNULL, timeout=CHILD_TIMEOUT_S)
+        seen = json.loads(got.stdout) if got.returncode == 0 and got.stdout.strip() else None
+        err = None if got.returncode == 0 else got.stderr[-400:]
+    except (subprocess.TimeoutExpired, ValueError) as error:
+        seen, err = None, f'{type(error).__name__}'
+    checks = {k: {'want': w, 'seen': (seen or {}).get(k), 'flips': (seen or {}).get(k) == w} for k, w in want.items()}
+    return {'caught': seen is not None and all(c['flips'] for c in checks.values()), 'unit_test': path, 'export': export,
+            'checks': checks, 'error': err if seen is not None or err else f'{path} has no export {export}',
+            'seconds': round(time.perf_counter() - t0)}
+
+
 def defects(args):
     """Every planted miss (`PLANTS`, or `--only`) under each rule that must catch it: each rule once unplanted on its reduced input,
     then each plant planted on the same input. A rule catches a plant iff it passes unplanted and fails planted."""
@@ -2218,13 +2249,20 @@ def defects(args):
             return COMMANDS[rule](sub), round(time.perf_counter() - t0)
         except (Exception, SystemExit) as error:
             return {'error': f'{type(error).__name__}: {str(error)[:200]}'}, round(time.perf_counter() - t0)
-    for rule in dict.fromkeys(r for p in only for r in PLANTS[p][2]):
+    def unit(spec):
+        return unit_pair(node_of(args), *spec)
+    for rule in dict.fromkeys(r for p in only for r in PLANTS[p][2] if (p, r) not in UNIT_PAIRS):
         report, seconds = run(rule, None)
         plain[rule] = {'failure_total': report.get('failure_total'), 'error': report.get('error'), 'seconds': seconds}
         print(f'defects: {rule} unplanted: {report.get("failure_total")} {report.get("error") or ""}', file=sys.stderr, flush=True)
     for plant in only:
         table[plant] = {}
         for rule in PLANTS[plant][2]:
+            if (plant, rule) in UNIT_PAIRS:            # T29: the pair rests on its unit test's named checks
+                got = unit(UNIT_PAIRS[(plant, rule)])
+                table[plant][rule] = {**got, 'declared': RULED_PAIR_NOTES[plant]}
+                print(f'defects: {plant} under {rule}: unit checks caught {got["caught"]}', file=sys.stderr, flush=True)
+                continue
             report, seconds = run(rule, plant)
             passes = plain[rule]['error'] is None and plain[rule]['failure_total'] == 0
             items = (report.get('failure_total') or 0) if report.get('error') is None else 0
