@@ -8823,3 +8823,40 @@ The coordinator put four open questions to the owner with recommendations; the o
 - **After the implementation review** (one commit): a 503 is transient on the page (above); `Object.hasOwn` for the concept lookup; a gene mentioned only in a letter is listed as "mentioned in a letter, no test result recorded"; node-dependent Python tests fail when `CI` is set and node is missing, and otherwise skip with the reason; a client that disconnects mid-answer gets no second (500) answer; the image check retries a 503 for a few seconds.
 - **About a second of `INDEX_BUILDING` after readiness.** `server.py` is unchanged, so `/api/ready` turns 200 when the store is ready, and the concept index is built after that (about a second on the synthetic cohort). A search in that window answers 503 `INDEX_BUILDING`; the page shows its local results and asks the server again on the next search.
 - **The fake services** in `HttpFakeTests` hold the served store's closure and postings rows; T-H1 to T-H3, T-H6 to T-H8 and T-H10 to T-H12 run against the real served store through `workspace_server.serve(..., hosted=True)`.
+
+## W17 "documented negatives": a step that matches only an explicitly recorded negative finding, on the page, the served store and the engine, under rules fixed before measuring
+
+*Status:* **met under rules fixed before measuring on every rule (ruled job at 7b4c5cb, 2026-12-31). Reruns done, 5 W6 reports frozen, 73 bound.** Plan `~/ptm-local/w17/plan.md` (v2.3 with correction rows T26-T42; reviews in `~/ptm-local/w17/review.md`). Owner's decisions: documented negatives approved at plan v2.2 scope (2026-12-29); the freeze and the ruled run after STOP 3 (2026-12-31).
+
+*Change (repository code).*
+- **The query form.** A step `{concept, polarity: "absent"}` matches only an explicit negative record of the concept ("X documented as absent"), never the lack of a positive record. API 1.4.0. A request without one is answered as before.
+- **The served store:** explicit negatives (coded negative findings, negated letter statements, negative gene results) load into a sidecar `<snapshot>.negatives/` beside the snapshot, with their own coverage and exclusions. A negative step's `none` is `not_comparable` when no source recording the concept as absent covers the window.
+- **The page** builds negative steps, reads negatives from the cohort file it holds, and names the refusal for forms it cannot answer.
+
+*Rules and results (ruled job 09:04-16:43 on 12-31; page cohort, seeds 8501-8530 and the crafted pass; labels w17-rule, w17-defects-rule; no extension seeds needed).*
+- S1 reference: 30,000 cases, 0 failures. S4 worlds: 5,000, 0. S2 served: 55,758 decided negative-step patient-results (bar 20,000), gene-negative 3,993 (bar 300), group K 648 (bar 291), 0 differences. S3 coverage: 118,439 judged (bar 2,000), 0. S5 metamorphic: (i) 0 requests without a negative step changed against 2c7f61b; (ii) 21,154, (iii) 83,424, (iv) 9,448, 0 failures. U1: 152,544 windowed patient-results, 0 over bar. C census: 0 UNEXPLAINED, every translator refusal predicted. G scope: met.
+- Speed: L1 0.9969 / 1.0004 (bar 1.05); L2 every class within its frozen K_G, no request over 190 ms; L3 medians sidecar build 0.096 s (bar 0.140), child peak 146.8 MiB (hosted limit 600).
+- Defects: 30 pairs, none missed. Counted pairs at least 345 items; `search_budget_one` unit-like (its unit test); census plants judged per cell, 0 missed; `page_negative_counted_as_x` 1 cell caught and 2 equivalent (no patient has a later negative of X inside the period), 1,361 independent items.
+- The first ruled job at 1830489 passed every rule too; it is kept as a record and superseded (T39). The rerun's judged figures equal it; metamorphic (i)'s merge-base DEADLINE exclusions vary by timing (about 0.4%, base side only, 0 branch-side stops).
+
+*Corrections before the freeze, disclosed.*
+- The census was made stricter after seeing development results (ledger #100, #103, #104): plants judged per cell; a body check that every negative step carries polarity "absent"; `causes()` counts a page answer against a store not_comparable for coverage, and a positive item bound to a negative step, as UNEXPLAINED; a check that the page binds a negative item. The real page passed unchanged. Equivalent cells are allowed only for answer-level plants, shown by whole-answer comparison, judged afresh in each run, with a data reason.
+- A page date fix (bare "N years" mentions) was withdrawn after it produced a false exact on 5203 C013 (T36).
+- K_G is 1.5 x the largest development ratio per class over both quiet development fits (T37).
+
+*Misses, disclosed.*
+- **Planned pieces not built before the freeze**, found after the first ruled job: `d61_measure ruled_w17` (group B); fixed in d61_measure.py, then a re-freeze and a full ruled rerun (T39, ledger #105, about 7.6 h). A sweep then found `D61_FILES` missing `store_negatives.py`, G's stale union read from a local file, and the ship files missing from the allowed list; fixed in the re-freeze (T40).
+- **Two more found at ship**, both things W6 did in its tool commit (295d40e): no `report_closure.DYNAMIC` entry for `tools/w17_measure.py:98`, and no CI step for `tools.test_w17_measure`. Both are fixed here. **A ruled G deviation (T41, ledger #106):** `tools/report_closure.py` and `.github/workflows/execution-store.yml` are outside W17's allowed list; both are non-judged, bind no report, and W6 changed both; they are allowed by ruling rather than by a third freeze. G's committed report is the ruled run's (0 failures); G on the final tree shows exactly these two files.
+- **w6-stress** (group X rerun) differs only in `/cells/*/ms_per_patient`, a timing key W6 marks volatile for stress reports but W17's volatile list omits for w6-stress; ruled met (T42, ledger #107). Plan 7.4's stated-before reading (d61-census failure_total 1) was wrong: it is 0, because `ruled_w17` applies W17's own scope.
+- Bench-lock lapses: agents twice ran untimed work under another agent's hold; no timing was affected. One development run hung 15 h (a node stdin deadlock); fixed with file input and timeouts.
+
+*Reruns, freezes and binds.* `regen-job.sh` (16:44 on 12-31 to 12:32 on 01-01, bench lock). Group B by `ruled_w17`; groups A, C, D, E, G, H, W, V, X by `w17_measure regenerate`. 58 of 59 reruns equal their committed results, w6-stress as ruled above; the frozen reports are unchanged.
+- Freezes: w6-speed, w6-defects, w6-census, w6-regeneration and w6-exclusions are `HISTORICAL` with their reasons, out of `PRODUCERS`, and out of the ledger.
+- Commits: P = 4a934a1 (code as at 7b4c5cb; the ruled and rerun reports, the freezes, T41's two files, audited count 111); 0fde8cc: 73 reports bound `rerun:4a934a1`.
+- Result: the gate 113 reports, 9,662 bindings, 0 stale; the closure check 111 reports, 0 problems; test counts consistent.
+
+*Disclosed.*
+- W17 has no hosted check (no hosted measurement, unlike W6's M1).
+- Four pre-existing page timing limits stay on the hosted demo, to be fixed together in a future "page time uncertainty" increment: the naive reading of a bare "N years" mention (C014), the 120-day default for a mention without a time, first/last certainty when one wide item is bound as both, and the D47 nearest-meeting merge with duplicate events.
+- Bench time: two ruled jobs of about 7.6 h each (the second for T39) and regeneration of about 19 h, plus the development runs.
+- Follow-ups: a development-seed page-against-engine absence parity check with fractional times; remove the unused d61-census entry from W17's volatile list at the next freeze.
