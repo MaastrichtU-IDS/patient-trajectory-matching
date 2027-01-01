@@ -73,9 +73,18 @@ const codeText = c => c.code.startsWith(`${c.system}:`) ? c.code : `${c.system} 
 
 /* Days of age, fractional: a record written at 14:32 is 0.6 of a day after midnight, so
    hours and minutes keep their meaning when a window or gap is set in those units. */
+// W18 performance: remembered per patient and text (the same value, computed once).
+const DAYS = new WeakMap();
 function dayOf(p, iso) {
-  const at = iso.length > 10 ? Date.parse(iso.slice(0, 16) + 'Z') : Date.parse(iso.slice(0, 10) + 'T00:00:00Z');
-  return (at - Date.parse(p.birth_date + 'T00:00:00Z')) / DAY_MS;
+  let memo = DAYS.get(p);
+  if (!memo || memo.birth !== p.birth_date) { DAYS.set(p, memo = new Map()); memo.birth = p.birth_date; }
+  let v = memo.get(iso);
+  if (v === undefined) {
+    const at = iso.length > 10 ? Date.parse(iso.slice(0, 16) + 'Z') : Date.parse(iso.slice(0, 10) + 'T00:00:00Z');
+    v = (at - Date.parse(p.birth_date + 'T00:00:00Z')) / DAY_MS;
+    memo.set(iso, v);
+  }
+  return v;
 }
 
 const UNITS = {second: [1 / 86400, 's'], minute: [1 / 1440, 'min'], hour: [1 / 24, 'h'], day: [1, 'd'], week: [7, 'wk'], month: [MONTH, 'mo'], year: [365.25, 'y']};
@@ -236,7 +245,15 @@ function itemRange(i, lastContact) {
 function markSame(items, happenings, lastContact) {
   for (const i of items) { i.sameAs = []; i.cluster = i.id; }
   if (!TIME_FIX.dup) return;
-  const compatible = (a, b) => !!a && !!b && (isA(a, b) || isA(b, a));
+  // W18 performance: each concept pair's compatibility is decided once per view (the same value; reset with every view).
+  const memo = new Map();
+  const compatible = (a, b) => {
+    let row = memo.get(a);
+    if (!row) memo.set(a, row = new Map());
+    let v = row.get(b);
+    if (v === undefined) row.set(b, v = !!a && !!b && (isA(a, b) || isA(b, a)));
+    return v;
+  };
   const pair = (a, b) => { if (a && b && a !== b && !a.sameAs.includes(b.id)) { a.sameAs.push(b.id); b.sameAs.push(a.id); } };
   for (const k of happenings) for (const h of k.refused || []) pair(k.item, h.item);
   const ranges = new Map(items.map(i => [i, itemRange(i, lastContact)]));
@@ -772,7 +789,19 @@ function windowFor(view, q) {
    the exact difference END - START when both ends are placed by one time (a span, or one event's two offsets), else null.
    END is cut at the last contact: the answer holds over the periods that end by then (D52's semantics). A patient is
    excluded only when no placement is possible. Switch `window` off: windowFor's one placement. */
+// W18 performance: a patient's window ranges are placed once per index view, window, setting, switch state and concept table
+// (the same object each time; nothing changes a window after it is placed).
+const WINDOW_MEMO = new WeakMap();
 function windowRanges(view, q) {
+  const iv = indexViewFor(view.p.patient_id);
+  let memo = WINDOW_MEMO.get(iv);
+  if (!memo || memo.concepts !== state.concepts) { WINDOW_MEMO.set(iv, memo = new Map()); memo.concepts = state.concepts; }
+  const key = JSON.stringify([q.window, q.freeText, !!q.knownByIndex, view.lastContact, TIME_FIX, TIME_PLANT.name]);
+  let w = memo.get(key);
+  if (w === undefined) memo.set(key, w = placeWindowRanges(view, q));
+  return w;
+}
+function placeWindowRanges(view, q) {
   const one = windowFor(view, q);
   const point = () => one.reason ? one : {...one, startLo: one.start, startHi: one.start, endLo: one.end, endHi: one.end, link: null};
   // Only an event places an end over a range; a window by birth, ages, dates and spans is windowFor's one placement.

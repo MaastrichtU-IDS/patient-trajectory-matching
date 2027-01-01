@@ -12,6 +12,8 @@
    - D, windows (§2.5): an event-placed end as a range, the link between the ends, the cut at the last contact.
    - E, count runs (§2.6): sure only when within the span, distinct and inside the period; the run's latest time.
    - F, the cap (§2.3): exact only when every bound candidate is sure and no two bound items may be one happening.
+   - G, the performance memos (T15): dayOf, windowRanges and candidates give what they would without a memo when the
+     patient's birth date, the concept table, the free-text setting, a switch or a plant changes.
    Every plant (`TIME_PLANT`) is also set once and must change an answer here, except abs_tol_off (test_negatives_page T29).
 
      node demos/mockups/test_page_time.cjs
@@ -315,6 +317,48 @@ CODES.dravet = ['ICD-10', 'G40.84'];
   assert.equal(statusOf(run, 'O', def), 'possible', 'O: capped');
   assert.equal(withPlant(run, 'order_certain', () => statusOf(run, 'O', def)), 'exact', 'plant order_certain: the old exact');
   console.log('F the cap: ok');
+}
+
+/* Part G: the performance memos (T15). Each memo must give what a fresh computation gives. */
+{
+  const B = '2019-01-01';
+  const run = pageOver(cohortOf([
+    patient('G', B, [record(B, 'R1', 'febrile_seizure', 100, {to: 130, precision: 'month'}), letter(B, 'L1', 400, [['seizure', ddmmyyyy(B, 110)]])]),
+  ]));
+  // dayOf: a changed birth date is read again.
+  assert.equal(run(`(() => { const p = state.patients.get('G'); const a = dayOf(p, '2019-01-11'); p.birth_date = '2019-01-02';
+    const b = dayOf(p, '2019-01-11'); p.birth_date = '2019-01-01'; return [a, b, dayOf(p, '2019-01-11')].join(','); })()`), '10,9,10', 'dayOf after a birth date change');
+  const at = {kind: 'event', event: 'seizure', which: 'first', n: 1, offset: 0, unit: 'month'};
+  const W = {start: at, end: {kind: 'span', amount: 12, unit: 'month'}};
+  const win = () => run(`(() => { const v = evidenceFor('G'); return windowRanges(v, {freeText: state.freeText, knownByIndex: false, window: ${JSON.stringify(W)}}); })()`);
+  const first = {id: 'A', concept: 'seizure', occ: 'first'};
+  const fresh = (what) => run(`(() => { const v = evidenceFor('G'); const w = windowRanges(v, {freeText: state.freeText, knownByIndex: false, window: ${JSON.stringify(W10)}});
+    return JSON.stringify([${what === 'cands' ? `candidates(v, ${JSON.stringify(first)}, new Set(), w).map(c => [c.e, c.l, c.sure])` : 'null'}, buildCandidates(v, ${JSON.stringify(first)}, new Set(), w).map(c => [c.e, c.l, c.sure])]); })()`);
+  run('state.evidence.clear(); state.indexViews.clear()');
+  const w0 = win();
+  // a switch or a plant changed without rebuilding the views: the memo follows it
+  run('TIME_FIX.window = false'); const wOff = win(); run('TIME_FIX.window = true');
+  assert.equal(wOff.startHi - wOff.startLo, 0, 'windowRanges memo: window off is one time');
+  run("TIME_PLANT.name = 'window_point'"); const wPlant = win(); run('TIME_PLANT.name = null');
+  assert.equal(wPlant.startHi - wPlant.startLo, 0, 'windowRanges memo: the plant applies');
+  near([win().startLo, win().startHi], [w0.startLo, w0.startHi], 'windowRanges memo: back to the switch on');
+  // the concept table replaced: the window is placed again (febrile seizure no longer a seizure: no first seizure at all)
+  run(`(() => { state.__saved = state.concepts; state.concepts = JSON.parse(JSON.stringify(state.concepts)); state.concepts.febrile_seizure.parents = []; state.ancestry.clear(); })()`);
+  const wNew = win();
+  run('state.concepts = state.__saved; state.ancestry.clear()');
+  assert.ok(wNew.startLo !== w0.startLo || wNew.reason, 'windowRanges memo: a new concept table places the window again');
+  // candidates: memo against a fresh build, under each setting and with the order switch off
+  for (const ft of ['present', 'possible', 'off']) {
+    run(`state.freeText = ${JSON.stringify(ft)}`);
+    const [memo, built] = JSON.parse(fresh('cands'));
+    assert.deepEqual(memo, built, `candidates memo under ${ft}`);
+    run('TIME_FIX.order = false');
+    const [memo2, built2] = JSON.parse(fresh('cands'));
+    run('TIME_FIX.order = true');
+    assert.deepEqual(memo2, built2, `candidates memo under ${ft}, order off`);
+  }
+  run("state.freeText = 'present'");
+  console.log('G memos: ok');
 }
 
 console.log('test_page_time: ok');

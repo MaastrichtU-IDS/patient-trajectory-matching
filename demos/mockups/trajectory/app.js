@@ -322,7 +322,19 @@ function reading(def, a) {
 const point = (e, l, what, item, sure = true) => ({e, l, fe: e, fl: l, what, item, point: true, sure});
 const relaxedParam = n => relative(n.cond) ? Math.max(1.1, Math.round(n.param * 7.5) / 10) : +(n.param * (n.cond === 'above' ? 0.9 : 1.1)).toFixed(2);
 
+// W18 performance: a step's candidates are built once per view, step, relaxation of that step, window, setting, switch state
+// and concept table, and shared (the search and its callers only read them).
+const CANDIDATE_MEMO = new WeakMap();
 function candidates(view, n, relax, win) {
+  let memo = CANDIDATE_MEMO.get(view);
+  if (!memo || memo.concepts !== state.concepts) { CANDIDATE_MEMO.set(view, memo = new Map()); memo.concepts = state.concepts; }
+  const key = JSON.stringify([n, relax.has(`node:${n.id}`), relax.has(`count:${n.id}`), win.start, win.end, win.startLo, win.startHi, win.endLo,
+                              win.endHi, state.freeText, TIME_FIX, TIME_PLANT.name]);
+  let out = memo.get(key);
+  if (out === undefined) memo.set(key, out = buildCandidates(view, n, relax, win));
+  return out;
+}
+function buildCandidates(view, n, relax, win) {
   if (isNegative(n)) return negativeCandidates(view, n);
   const q = {freeText: state.freeText};
   // Under "Coded records only" each item as its coded records alone make it (D53, core.js's searchable).
@@ -408,17 +420,21 @@ function ordered(out, which, n) {
   out.forEach((x, ix) => {
     const certain = new Set(), items = TIME_PLANT.name === 'nth_items';
     let possible = 0;
-    out.forEach((y, iy) => {
-      if (iy === ix) return;
-      if (before(iy, ix)) certain.add(items ? iy : clusterOf(y));
+    // (W18 performance: once more than N - 1 events are certainly before X, X is no target; stop counting.)
+    for (let iy = 0; iy < out.length && certain.size <= k - 1; iy++) {
+      if (iy === ix) continue;
+      if (before(iy, ix)) certain.add(items ? iy : clusterOf(out[iy]));
       if (!before(ix, iy)) possible += 1;
-    });
+    }
     if (certain.size <= k - 1 && k - 1 <= possible)
       targets.push({...x, sure: certain.size === k - 1 && possible === k - 1 && clusters >= k && x.sure !== false});
   });
   const sure = targets.find(t => t.sure);
   const result = sure ? [sure] : targets.map(t => ({...t, ordering: {which, n: k, of: targets.length}}));
-  result.order = {which, n: k, sure: !!sure, envelope: orderEnvelope(out.map(c => ({e: c.e, l: c.l, cluster: clusterOf(c)})), which, k)};
+  // (W18 performance: the envelope is placed when first read.)
+  let envelope;
+  result.order = {which, n: k, sure: !!sure,
+                  get envelope() { return envelope === undefined ? (envelope = orderEnvelope(out.map(c => ({e: c.e, l: c.l, cluster: clusterOf(c)})), which, k)) : envelope; }};
   return result;
 }
 
@@ -548,14 +564,46 @@ function distances(vars, cons) {
   return d;
 }
 
-const consistent = ({vars, cons}) => distances(vars, cons).every((row, k) => row[k] >= -1e-9);
+/* W18 performance: `distances` again, in one flat Float64Array (row-major, n x n), with the same operations in the same order,
+   so every value is bit-identical to it. With `stop`, it returns null as soon as a diagonal entry falls below -1e-9: entries
+   only ever decrease, so the closed network's diagonal would fall below it too (`consistent` would be false). The search
+   reuses one buffer for that check; `certainCon`'s facts get their own. */
+let CLOSURE_BUFFER = new Float64Array(64);
+function closure(vars, cons, stop) {
+  const n = vars.length + 1, nn = n * n;
+  if (stop && CLOSURE_BUFFER.length < nn) CLOSURE_BUFFER = new Float64Array(nn);
+  const d = stop ? CLOSURE_BUFFER : new Float64Array(nn);
+  d.fill(Infinity, 0, nn);
+  for (let i = 0; i < n; i++) d[i * n + i] = 0;
+  for (let k = 0; k < vars.length; k++) {
+    const v = vars[k], a = k + 1, b = (k + 1) * n;
+    d[a] = Math.min(d[a], v.hi); d[b] = Math.min(d[b], -v.lo);
+  }
+  for (const c of cons) {
+    const a = (c.i + 1) * n + c.j + 1, b = (c.j + 1) * n + c.i + 1;
+    d[a] = Math.min(d[a], c.hi); d[b] = Math.min(d[b], -c.lo);
+  }
+  const t = tol();
+  for (let k = 0; k < n; k++) {
+    const kn = k * n;
+    for (let i = 0; i < n; i++) {
+      const row = i * n;
+      if (d[row + k] === Infinity) continue;
+      for (let j = 0; j < n; j++) if (d[row + k] + d[kn + j] < d[row + j] - t) d[row + j] = d[row + k] + d[kn + j];
+      if (stop && d[row + i] < -1e-9) return null;
+    }
+  }
+  return {n, d};
+}
+const consistent = ({vars, cons}) => closure(vars, cons, true) !== null;
 
 // A constraint is certain when every choice of times holds it: the recorded ranges, each
 // event ending at or after it starts, alone bound x_j − x_i inside [lo, hi]. Two terms on
 // one variable differ by exactly zero.
 function certainCon(net, c) {
-  net.facts ||= distances(net.vars, net.cons.filter(x => x.tag === 'self'));
-  return -net.facts[c.j + 1][c.i + 1] >= c.lo && net.facts[c.i + 1][c.j + 1] <= c.hi;
+  net.facts ||= closure(net.vars, net.cons.filter(x => x.tag === 'self'), false);
+  const {n, d} = net.facts;
+  return -d[(c.j + 1) * n + c.i + 1] >= c.lo && d[(c.i + 1) * n + c.j + 1] <= c.hi;
 }
 const certainAll = net => net.cons.filter(c => c.tag !== 'self').every(c => certainCon(net, c));
 
@@ -708,11 +756,11 @@ function search(view, def, a, win, relax) {
   const bind = new Map(), blind = [];
   let best = null, calls = 0;
   const spend = () => { calls += 1; return calls <= SEARCH_BUDGET; };
-  const walk = k => {
+  const walk = (k, last) => {
     if (best?.status === 'exact' || calls > SEARCH_BUDGET) return;
     if (k === order.length) {
-      const net = compile(def, win, bind, relax);
-      let exact = certainAll(net) && !capped(bind);
+      const net = last || compile(def, win, bind, relax);   // the network the last step was just checked on
+      let exact = !capped(bind) && certainAll(net);   // the cap first: a capped binding needs no closure of its facts
       if (absences.length) {
         // An absence only removes bindings: a binding whose absences cannot hold in any world is no binding.
         const d = absenceDecision(net, bind, absences, spend);
@@ -731,10 +779,20 @@ function search(view, def, a, win, relax) {
         if (!measureObservable(view.series[byId[id].concept] || [], byId[id].cond, p, within)) { blind.push({id, after: e.from, p}); return; }
       }
     }
+    // W18 performance: at the last step, once an answer is held and with no absence to decide, a capped binding could only
+    // reach a leaf that changes nothing (it cannot be exact, and a possible one is already held), so its network is not built.
+    // The same budget is spent, so `truncated` and every answer stay as they were.
+    const quiet = k === order.length - 1 && !absences.length;
+    // ... and when the earlier steps already cap the binding, every candidate here would: spend their calls at once, as the
+    // loop would (it stops once the budget is passed).
+    if (quiet && best && capped(bind)) { calls = calls + cands[k].length <= SEARCH_BUDGET ? calls + cands[k].length : SEARCH_BUDGET + 1; return; }
     for (const c of cands[k]) {
       bind.set(id, c);
       calls += 1;
-      if (consistent(compile(def, win, bind, relax))) walk(k + 1);
+      if (!(quiet && best && capped(bind))) {
+        const net = compile(def, win, bind, relax);
+        if (consistent(net)) walk(k + 1, net);
+      }
       bind.delete(id);
       if (best?.status === 'exact' || calls > SEARCH_BUDGET) return;
     }
