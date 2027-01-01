@@ -230,8 +230,19 @@ def patient(records):
     return ir.Patient(ir.Cohort(data), data['patients'][0])
 
 
-def w18(records, rules=None, settings=('off', 'present', 'possible')):
-    return ir.w18_patient(patient(records), rules or {'r': SECOND_SEIZURE}, list(settings))
+def w18(records, settings=('off', 'present', 'possible')):
+    """The W18 view of one hand-made patient: items and pairs under "possible" (every item read), clusters and the page-
+    side joins per setting, and this reference's own join log (rule, met, three-valued outcome, item)."""
+    pat = patient(records)
+    per = {f: ir.w18_setting(pat, f) for f in settings}
+    log = {}
+    for j in pat.joins:
+        into = j['joined'] if j['joined'] is not None else j['own']
+        log[j['record']['record_id']] = {'rule': j['rule'], 'met': sorted(ir.happening_key(h) for h in j['met']),
+                                         'outcome': 'joined' if j['joined'] is not None else 'refused' if len(j['met']) > 1 else 'none',
+                                         'item': None if into is None else ir.happening_key(into)}
+    return {'items': per['possible']['items'], 'pairs': per['possible']['pairs'], 'joins': log,
+            'clusters': {f: per[f]['clusters'] for f in settings}, 'view_joins': {f: per[f]['joins'] for f in settings}}
 
 
 def reading(records, note_id, pos=0):
@@ -291,6 +302,7 @@ class W18JoinTests(unittest.TestCase):
         self.assertEqual([i['key'] for i in v['items']], ['R1|R2'])
         self.assertEqual(v['joins']['R2'], {'rule': 1, 'met': ['R1|R2'], 'outcome': 'joined', 'item': 'R1|R2'})
         self.assertEqual(v['joins']['R1'], {'rule': 1, 'met': [], 'outcome': 'none', 'item': 'R1|R2'})
+        self.assertEqual(v['view_joins']['present'], {'R1': {'outcome': 'joined', 'item': 'R1|R2'}, 'R2': {'outcome': 'joined', 'item': 'R1|R2'}})
         self.assertEqual(v['pairs'], [])
 
     def test_a_record_met_by_two_happenings_stays_apart_marked_with_each(self):
@@ -302,6 +314,7 @@ class W18JoinTests(unittest.TestCase):
         self.assertEqual(v['joins']['R3'], {'rule': 1, 'met': ['R1', 'R2'], 'outcome': 'refused', 'item': 'R3'})
         self.assertEqual(v['pairs'], [['R1', 'R3'], ['R2', 'R3']])
         self.assertEqual(v['clusters']['off'], [['R1', 'R2', 'R3']])
+        self.assertEqual(v['view_joins']['off']['R3'], {'outcome': 'alone', 'item': 'R3'})  # refused: alone, plus its pairs
 
     def test_a_refused_record_is_a_head_later_records_can_join(self):
         # R5 (approximate, sorted after R3) meets R3's head alone, so it joins the refused record's happening.
@@ -343,12 +356,14 @@ class W18JoinTests(unittest.TestCase):
         letter = note('N1', '2019-11-01', [mention('febrile_seizure', 'about 2 weeks ago'), mention('seizure', 'this week'),
                                            mention('dravet', 'this week'), mention('seizure', 'this week', 'absent')])
         v = w18([coded, letter])
-        self.assertEqual([i['key'] for i in v['items']], ['N1#0', 'N1#1', 'N1#2', 'R1'])
+        self.assertEqual([i['key'] for i in v['items']], ['N1#m0', 'N1#m1', 'N1#m2', 'R1'])
         # N1#0 ([nd - 21, nd - 7 23:59]) meets R1; N1#1 ("this week", [nd - 7, nd 23:59]) is after R1 but meets N1#0 on
         # day nd - 7; N1#2 (a diagnosis) is compatible with nothing; the negated mention is no item.
-        self.assertEqual(v['pairs'], [['N1#0', 'N1#1'], ['N1#0', 'R1']])
-        self.assertEqual(v['clusters']['present'], [['N1#0', 'N1#1', 'R1']])
+        self.assertEqual(v['pairs'], [['N1#m0', 'N1#m1'], ['N1#m0', 'R1']])
+        self.assertEqual(v['clusters']['present'], [['N1#m0', 'N1#m1', 'R1']])
         self.assertEqual(v['clusters']['off'], [])  # mention items are not read under "Coded records only"
+        self.assertEqual(v['view_joins']['present']['R1'], {'outcome': 'alone', 'item': 'R1'})  # mentions never join
+        self.assertEqual(patient([coded, letter]).view()['items'][0]['mentions'], ['N1#0'])  # D47's view keeps its key form
         self.assertEqual(patient([coded, letter]).view()['items'][0]['provisional'], False)
 
     def test_a_hedged_mention_links_only_under_possible(self):
@@ -356,9 +371,9 @@ class W18JoinTests(unittest.TestCase):
         b = record('R2', 'condition', 'seizure', '2019-10-25T00:00', '2019-10-25T23:59', 'day')
         letter = note('N1', '2019-11-01', [mention('seizure', 'about 2 weeks ago', 'possible')])
         v = w18([a, b, letter])
-        self.assertEqual(v['pairs'], [['N1#0', 'R1'], ['N1#0', 'R2']])
+        self.assertEqual(v['pairs'], [['N1#m0', 'R1'], ['N1#m0', 'R2']])
         self.assertEqual(v['clusters']['present'], [])
-        self.assertEqual(v['clusters']['possible'], [['N1#0', 'R1', 'R2']])
+        self.assertEqual(v['clusters']['possible'], [['N1#m0', 'R1', 'R2']])
 
 
 def event(which, n=1, concept='seizure', offset=0):
@@ -433,36 +448,54 @@ class W18RangeTests(unittest.TestCase):
 class W18CompareTests(unittest.TestCase):
     def test_compare_w18_reports_each_part_that_moves(self):
         import json
+        import subprocess
         import tempfile
         recs = [record('R1', 'condition', 'seizure', '2019-10-19T00:00', '2019-10-19T23:59', 'day'),
                 record('R2', 'condition', 'seizure', '2019-10-21T00:00', '2019-10-21T23:59', 'day'),
                 record('R3', 'condition', 'seizure', '2019-10-18T00:00', '2019-10-22T23:59', 'approximate'),
                 note('N1', '2019-11-01', [mention('seizure', 'about 2 weeks ago')])]
-        settings = ['off', 'present', 'possible']
+        settings, rules = ['off', 'present', 'possible'], {'r': SECOND_SEIZURE}
         data = cohort(recs)
         data['patients'][0]['truth'] = {'events': []}
-        want = ir.w18_views(ir.strip(data), {'r': SECOND_SEIZURE}, settings)
+        want = ir.w18_cohort(ir.strip(data), rules, settings)
+        page = {'rules': rules, 'settings': settings, 'events': want['events'], 'windows': want['windows'],
+                'patients': {pid: {f: {k: v for k, v in per.items() if k != '_detail'} for f, per in by.items()}
+                             for pid, by in want['patients'].items()}}
+        self.assertEqual(want['by_outcome'], {'joined': 0, 'refused': 1, 'none': 2})
         with tempfile.TemporaryDirectory() as d:
             c, w = pathlib.Path(d, 'c.json'), pathlib.Path(d, 'p.json')
             c.write_text(json.dumps(data))
 
             def run(view):
-                w.write_text(json.dumps({'rules': {'r': SECOND_SEIZURE}, 'settings': settings, 'patients': {'P1': view}}))
+                w.write_text(json.dumps(view))
                 return ir.compare_w18(c, w)
-            self.assertEqual(run(want['P1'])['mismatches'], 0)
-            for part, change in (('pairs', lambda v: v['pairs'].pop()), ('joins', lambda v: v['joins']['R3'].update(outcome='joined')),
-                                 ('items', lambda v: v['items'][0]['range'].__setitem__(0, 1)),
-                                 ('clusters', lambda v: v['clusters']['off'].clear()),
-                                 ('events', lambda v: v['events']['present']['seizure|nth|2'].update(sure=True)),
-                                 ('windows', lambda v: v['windows']['r']['present'].update(endHi=1))):
-                view = copy.deepcopy(want['P1'])
+            got = run(page)
+            self.assertEqual((got['mismatches'], got['by_outcome']['refused'], got['history_skipped']), (0, 1, 0))
+            for part, change in (('pairs', lambda v: v['patients']['P1']['present']['pairs'].pop()),
+                                 ('joins', lambda v: v['patients']['P1']['off']['joins']['R3'].update(outcome='joined')),
+                                 ('items', lambda v: v['patients']['P1']['present']['items'][0]['range'].__setitem__(0, 1)),
+                                 ('clusters', lambda v: v['patients']['P1']['off']['clusters'].clear()),
+                                 ('events', lambda v: v['events']['present']['P1']['seizure|nth|2'].update(sure=True)),
+                                 ('windows', lambda v: v['windows']['r']['present']['P1'].update(endHi=1))):
+                view = copy.deepcopy(page)
                 change(view)
                 got = run(view)
                 self.assertEqual((got['mismatches'], got['by_part'][part]), (1, 1), part)
-            view = copy.deepcopy(want['P1'])
-            view['windows']['r']['off'] = {'reason': 'some other words'}
-            placed = want['P1']['windows']['r']['off']
-            self.assertEqual(run(view)['mismatches'], 0 if 'reason' in placed else 1)
+                self.assertEqual(set(got['first_mismatches'][0]), {'patient', 'part', 'key', 'mirror', 'page'})
+            view = copy.deepcopy(page)
+            del view['patients']['P1']['off']['joins']['R3']  # a record on one side only
+            got = run(view)
+            self.assertEqual(got['by_part']['joins'], 1)
+            self.assertEqual(got['first_mismatches'][0]['mirror']['outcome'], 'refused')  # the mirror's own outcome, shown
+            view = copy.deepcopy(page)
+            for x in view['patients']['P1']['present']['items']:
+                x['history'] = [1] if x['kind'] == 'genetic' else None
+            self.assertEqual(run(view)['mismatches'], 0)  # history compared only where both sides give one
+            script = pathlib.Path(ir.__file__)
+            w.write_text('{not json')
+            self.assertEqual(subprocess.run([sys.executable, str(script), 'compare-w18', str(c), str(w)], capture_output=True, timeout=60).returncode, 2)
+            w.write_text(json.dumps(page))
+            self.assertEqual(subprocess.run([sys.executable, str(script), 'compare-w18', str(c), str(w)], capture_output=True, timeout=60).returncode, 0)
 
 
 if __name__ == '__main__':

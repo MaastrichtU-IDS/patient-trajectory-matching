@@ -32,6 +32,11 @@ from the plan's text by an author who had not seen W18's page code:
 
     python demos/mockups/index_reference.py compare-w18 COHORT.json PAGE.json   # R5: items, joins, pairs, clusters, events, windows
 
+PAGE.json (agreed with R5's caller, tools/w18_measure.py): {"rules", "settings", "patients": {pid: {setting: {"items",
+"joins", "pairs", "clusters"}}}, "events": {setting: {pid: {"concept|which|n": {lo, hi, sure} | null}}}, "windows": {rule:
+{setting: {pid: {start, end, startLo, startHi, endLo, endHi, sure} | {reason}}}}}; keys and shapes as `w18_setting` and
+`w18_cohort` write them, times in grid minutes (null for an open end). Exit 0 with no mismatch, 1 with any, 2 on bad input.
+
 Points the plan's text leaves open are marked `AMBIGUITY` where they are decided.
 """
 from __future__ import annotations
@@ -807,114 +812,180 @@ def windows(data, rules, settings, w18=True):
     return out
 
 
+def mention_key(n, m):
+    """A letter mention's name in W18's output: `<note record_id>#m<i>`, i its index in the note's `mentions`."""
+    return n['record_id'] + '#m' + str(next(i for i, y in enumerate(n['mentions']) if y is m))
+
+
 def happening_key(h):
-    """An item's (or a happening's) name in W18's output: its record ids and letter mentions (letter#position), sorted,
-    joined by '|' (D47's canonical signature, as one string)."""
-    ms = [n['record_id'] + '#' + str(next(i for i, y in enumerate(n['mentions']) if y is m)) for n, m in h['ms']]
-    return '|'.join(sorted([r['record_id'] for r in h['recs']] + ms))
+    """An item's (or a happening's) name in W18's output: its record ids and mention keys, sorted, joined by '|'."""
+    return '|'.join(sorted([r['record_id'] for r in h['recs']] + [mention_key(n, m) for n, m in h['ms']]))
 
 
 def anchor_key(b):
-    """An event bound's name in W18's output: `event|which|n` (n is 1 for first and last)."""
+    """An event bound's name in W18's output: `concept|which|n` (n is 1 for first and last)."""
     which = b.get('which', 'first')
     n = max(1, int(b.get('n') or 1)) if which in ('nth', 'nth_last') else 1
     return f"{b['event']}|{which}|{n}"
 
 
-def w18_patient(pat, rules, settings):
-    """One patient's W18 view (R5, §6 and T10), canonical and in grid minutes:
-    - items: each item's key, records, mentions, kind, concept, flags, its happening's range (the one marks read), its
-      best span, course start and gene history;
-    - joins: per record of rules 1, 2 and 4, the happenings that met it (keys), its outcome (`joined`, `refused` or
-      `none`) and the item it is in (none for a refused diary entry, which stands alone);
-    - pairs: the possibly-same pairs (sorted key pairs); clusters: per setting, the clusters of two or more items;
-    - events: per setting and event bound of `rules`, `event_range` ({lo, hi, sure} or null);
-    - windows: per rule and setting, `window_w18`."""
-    g = lambda d: to_grid(d)  # noqa: E731
+def grid_or_null(d):
+    return None if d is None or not math.isfinite(d) else to_grid(d)
+
+
+def w18_setting(pat, f):
+    """One patient's W18 view under one free-text setting (R5, §6 and T10), canonical and in grid minutes:
+    - items: each item the setting reads (under "Coded records only" as its coded records make it): key, records,
+      mentions, kind, concept, flags, its happening's range (the one marks read), best span, course start, gene history;
+    - joins: every record in one of those items: `joined` when its item holds another record or a mention, else `alone`,
+      and the item's key; `mirror` adds, for records of rules 1, 2 and 4, the rule, the happenings that met it and the
+      three-valued outcome (`joined`, `refused`, `none`), for diagnosis only;
+    - pairs: the possibly-same pairs among those items (sorted key pairs); clusters: those of two or more items."""
+    g = grid_or_null
     items = pat.items()
-    key = {id(i): happening_key(i['_h']) for i in items if i['_h'] is not None}
-    out_items = []
-    for i in items:
-        h = i['_h']
-        out_items.append({'key': key[id(i)], 'records': sorted(r['record_id'] for r in i['records']),
-                          'mentions': sorted(happening_key({'recs': [], 'ms': [x]}) for x in i['mentions']),
-                          'kind': i['kind'], 'concept': i['concept'], 'free_text_only': i['free_text_only'],
-                          'possible_only': i['possible_only'],
+    read = pat.searchable(items, f)
+    key = {id(i): happening_key(i['_h']) for i, _ in read}
+    log = {j['record']['record_id']: j for j in pat.joins}
+    out_items, joins, detail = [], {}, {}
+    for i, x in read:
+        h, k = i['_h'], key[id(i)]
+        out_items.append({'key': k, 'records': sorted(r['record_id'] for r in i['records']),
+                          'mentions': sorted(mention_key(n, m) for n, m in x['mentions']) if x is i else [],
+                          'kind': x['kind'], 'concept': x['concept'], 'free_text_only': x['free_text_only'],
+                          'possible_only': x['possible_only'],
                           'range': [g(h['range'][0]), g(h['range'][1])] if h.get('range') else None,
-                          'best': [g(i['best']['e']), g(i['best']['l'])] if i.get('best') and i['kind'] not in ('genetic', 'medication') else None,
-                          'start': [g(i['start']['e']), g(i['start']['l'])] if i['kind'] == 'medication' and i.get('start') else None,
-                          'history': [g(x) for x in i['history']] if i['kind'] == 'genetic' else None})
-    joins = {}
-    for j in pat.joins:
-        outcome = 'joined' if j['joined'] is not None else 'refused' if len(j['met']) > 1 else 'none'
-        into = j['joined'] if j['joined'] is not None else j['own']
-        joins[j['record']['record_id']] = {'rule': j['rule'], 'met': sorted(happening_key(h) for h in j['met']), 'outcome': outcome,
-                                           'item': happening_key(into) if into is not None else None}
-    # a happening's key is its final records: the keys of `met` are read after every record is placed
-    pairs = sorted(sorted([key[id(a)], key[id(b)]]) for a, b in pat.marks())
-    clusters, events = {}, {}
-    anchors = {anchor_key(b): b for w in rules.values() for b in (w['start'], w['end']) if b['kind'] == 'event'}
-    for f in settings:
-        cl = pat.clusters(f)
-        groups = {}
-        for i in items:
-            if id(i) in cl:
-                groups.setdefault(cl[id(i)], []).append(key[id(i)])
-        clusters[f] = sorted(sorted(x) for x in groups.values() if len(x) > 1)
-        events[f] = {}
-        for k, b in sorted(anchors.items()):
-            r = pat.event_range(items, f, b['event'], b.get('which', 'first'), b.get('n'))
-            events[f][k] = None if r is None else {'lo': g(r['lo']), 'hi': g(r['hi']), 'sure': r['sure']}
-    wins = {name: {f: pat.window(items, f, w) for f in settings} for name, w in rules.items()}
-    return {'items': sorted(out_items, key=lambda x: x['key']), 'joins': joins, 'pairs': pairs, 'clusters': clusters,
-            'events': events, 'windows': wins}
+                          'best': [g(x['best']['e']), g(x['best']['l'])] if x.get('best') and x['kind'] not in ('genetic', 'medication') else None,
+                          'start': [g(x['start']['e']), g(x['start']['l'])] if x['kind'] == 'medication' and x.get('start') else None,
+                          'history': [g(t) for t in x['history']] if x['kind'] == 'genetic' else None})
+        members = len(i['records']) + (len(i['mentions']) if x is i else 0)
+        for r in i['records']:
+            rid = r['record_id']
+            joins[rid] = {'outcome': 'joined' if members > 1 else 'alone', 'item': k}
+            j = log.get(rid)
+            if j is not None:
+                detail[rid] = {'rule': j['rule'], 'met': sorted(happening_key(m) for m in j['met']),
+                               'outcome': 'joined' if j['joined'] is not None else 'refused' if len(j['met']) > 1 else 'none'}
+    ids = set(key)
+    pairs = sorted(sorted([key[id(a)], key[id(b)]]) for a, b in pat.marks() if id(a) in ids and id(b) in ids)
+    cl, groups = pat.clusters(f), {}
+    for i, _ in read:
+        groups.setdefault(cl[id(i)], []).append(key[id(i)])
+    return {'items': sorted(out_items, key=lambda y: y['key']), 'joins': joins, 'pairs': pairs,
+            'clusters': sorted(sorted(y) for y in groups.values() if len(y) > 1), '_detail': detail}
 
 
-def w18_views(data, rules, settings):
-    """{patient_id: w18_patient} for a cohort already stripped of its truth."""
+def w18_window(pat, items, f, w):
+    """`window_w18` in the agreed output: start, end, startLo, startHi, endLo, endHi, sure; or {reason}.
+    AMBIGUITY: §2.5 names `start`, `end`, `startHi` and `endHi` only; `startLo` and `endLo` (asked for by R5's caller) are
+    the ranges' low ends, equal to `start` and `end` (start clamped at birth)."""
+    got = pat.window(items, f, w)
+    if 'reason' in got:
+        return got
+    return {**got, 'startLo': got['start'], 'endLo': got['end']}
+
+
+def w18_cohort(data, rules, settings):
+    """R5's view of a cohort already stripped of its truth, in PAGE.json's shape: {"patients": {pid: {setting: P}},
+    "events": {setting: {pid: {concept|which|n: {lo, hi, sure} | null}}}, "windows": {rule: {setting: {pid: window}}}},
+    plus `by_outcome` (this reference's three-valued join outcomes, over every patient)."""
     cohort = Cohort(data)
-    return {p['patient_id']: w18_patient(Patient(cohort, p), rules, settings) for p in data['patients']}
+    anchors = {anchor_key(b): b for w in rules.values() for b in (w['start'], w['end']) if b['kind'] == 'event'}
+    out = {'patients': {}, 'events': {f: {} for f in settings}, 'windows': {r: {f: {} for f in settings} for r in rules},
+           'by_outcome': {'joined': 0, 'refused': 0, 'none': 0}}
+    for p in data['patients']:
+        pid, pat = p['patient_id'], Patient(cohort, p)
+        items = pat.items()
+        out['patients'][pid] = {f: w18_setting(pat, f) for f in settings}
+        for j in pat.joins:
+            out['by_outcome']['joined' if j['joined'] is not None else 'refused' if len(j['met']) > 1 else 'none'] += 1
+        for f in settings:
+            ev = {}
+            for k, b in sorted(anchors.items()):
+                r = pat.event_range(items, f, b['event'], b.get('which', 'first'), b.get('n'))
+                ev[k] = None if r is None else {'lo': grid_or_null(r['lo']), 'hi': grid_or_null(r['hi']), 'sure': r['sure']}
+            out['events'][f][pid] = ev
+            for name, w in rules.items():
+                out['windows'][name][f][pid] = w18_window(pat, items, f, w)
+    return out
 
 
 W18_PARTS = ('items', 'joins', 'pairs', 'clusters', 'events', 'windows')
+WINDOW_FIELDS = ('start', 'end', 'startLo', 'startHi', 'endLo', 'endHi', 'sure')
 
 
-def same_window(got, want):
-    if ('reason' in got) != ('reason' in want):
-        return False
-    return 'reason' in got or all(got.get(k) == want.get(k) for k in ('start', 'end', 'startHi', 'endHi', 'sure'))
+class BadInput(ValueError):
+    pass
 
 
 def compare_w18(cohort_path, page_path):
-    """R5 (W18 §6, T10): the page's W18 view (PAGE.json: {"rules", "settings", "patients": {pid: view}}, each view in
-    `w18_patient`'s shape) against this reference's, patient by patient and part by part. A window's reason is compared by
-    presence only, as `compare` does."""
-    with open(cohort_path) as f:
-        data = strip(json.load(f))
-    with open(page_path) as f:
-        page = json.load(f)
-    rules, settings = page['rules'], page['settings']
-    want_all = w18_views(data, rules, settings)
-    compared, items, mismatches, by_part = 0, 0, [], {k: 0 for k in W18_PARTS}
-    for pid, want in want_all.items():
-        got = page['patients'].get(pid)
-        items += len(want['items'])
-        for part in W18_PARTS:
-            compared += 1
-            g = None if got is None else got.get(part)
-            if part == 'items' and g is not None:
-                g = sorted(g, key=lambda x: x['key'])
-            if part == 'windows' and g is not None:
-                ok = set(g) == set(want[part]) and all(set(g[r]) == set(want[part][r]) and all(same_window(g[r][f], want[part][r][f])
-                                                                                        for f in want[part][r]) for r in want[part])
-            else:
-                ok = json.dumps(g, sort_keys=True) == json.dumps(want[part], sort_keys=True)
-            if not ok:
-                by_part[part] += 1
-                mismatches.append({'patient_id': pid, 'part': part, 'page': g, 'reference': want[part]})
-    extra = sorted(set(page['patients']) - set(want_all))
-    return {'compared': compared, 'patients': len(want_all), 'items': items, 'mismatches': len(mismatches) + len(extra),
-            'by_part': by_part, 'page_only_patients': extra[:20], 'first_mismatches': mismatches[:20]}
+    """R5 (W18 §6, T10): the page's W18 view (PAGE.json, `w18_cohort`'s shape without `by_outcome`) against this
+    reference's, element by element: an item by its key (history compared only where both sides give one, the rest
+    counted in `history_skipped`), a record's join by its id (outcome and item), a pair, a cluster, an event range by
+    setting, patient and anchor, a window by rule, setting and patient (a reason by presence only, as `compare`)."""
+    try:
+        with open(cohort_path) as f:
+            data = strip(json.load(f))
+        with open(page_path) as f:
+            page = json.load(f)
+        rules, settings = page['rules'], page['settings']
+        page_patients, page_events, page_windows = page['patients'], page['events'], page['windows']
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        raise BadInput(f'{type(e).__name__}: {e}') from e
+    mine = w18_cohort(data, rules, settings)
+    by_part = {k: 0 for k in W18_PARTS}
+    mismatches, history_skipped, items = [], 0, 0
+
+    def miss(pid, part, key, mirror, got):
+        by_part[part] += 1
+        mismatches.append({'patient': pid, 'part': part, 'key': key, 'mirror': mirror, 'page': got})
+    for pid in sorted(set(mine['patients']) | set(page_patients)):
+        for f in settings:
+            want = mine['patients'].get(pid, {}).get(f)
+            got = (page_patients.get(pid) or {}).get(f)
+            if want is None or got is None:
+                miss(pid, 'items', f'{f}:patient', want is not None, got is not None)
+                continue
+            items += len(want['items'])
+            w_items, g_items = {x['key']: x for x in want['items']}, {x['key']: x for x in got.get('items') or []}
+            for k in sorted(set(w_items) | set(g_items)):
+                a, b = w_items.get(k), g_items.get(k)
+                if a is not None and b is not None:
+                    a, b = dict(a), dict(b)
+                    if a.get('history') is None or b.get('history') is None:
+                        history_skipped += a.get('history') is not None or b.get('history') is not None
+                        a.pop('history', None)
+                        b.pop('history', None)
+                if json.dumps(a, sort_keys=True) != json.dumps(b, sort_keys=True):
+                    miss(pid, 'items', f'{f}:{k}', a, b)
+            w_joins, g_joins = want['joins'], got.get('joins') or {}
+            for rid in sorted(set(w_joins) | set(g_joins)):
+                a, b = w_joins.get(rid), g_joins.get(rid)
+                same = a is not None and b is not None and (a['outcome'], a['item']) == (b.get('outcome'), b.get('item'))
+                if not same:
+                    miss(pid, 'joins', f'{f}:{rid}', None if a is None else {**a, **want['_detail'].get(rid, {}), 'page_outcome': a['outcome']}, b)
+            for part in ('pairs', 'clusters'):
+                w_set = {json.dumps(x) for x in want[part]}
+                g_set = {json.dumps(sorted(x)) for x in got.get(part) or []}
+                for x in sorted(w_set ^ g_set):
+                    miss(pid, part, f'{f}:{x}', x in w_set, x in g_set)
+    for f in settings:
+        for pid in sorted(set(mine['events'][f]) | set((page_events.get(f) or {}))):
+            a, b = mine['events'][f].get(pid), (page_events.get(f) or {}).get(pid)
+            for k in sorted(set(a or {}) | set(b or {})):
+                x, y = (a or {}).get(k, 'missing'), (b or {}).get(k, 'missing')
+                if json.dumps(x, sort_keys=True) != json.dumps(y, sort_keys=True):
+                    miss(pid, 'events', f'{f}:{k}', x, y)
+    for name in rules:
+        for f in settings:
+            a_all, b_all = mine['windows'][name][f], ((page_windows.get(name) or {}).get(f) or {})
+            for pid in sorted(set(a_all) | set(b_all)):
+                a, b = a_all.get(pid), b_all.get(pid)
+                if a is None or b is None or ('reason' in a) != ('reason' in b) or \
+                        ('reason' not in a and any(a.get(k) != b.get(k) for k in WINDOW_FIELDS)):
+                    miss(pid, 'windows', f'{name}:{f}', a, b)
+    return {'compared': True, 'patients': len(mine['patients']), 'items': items, 'mismatches': len(mismatches),
+            'by_part': by_part, 'by_outcome': mine['by_outcome'], 'history_skipped': history_skipped,
+            'first_mismatches': mismatches[:20]}
 
 
 def compare_view(cohort_path, view_path):
@@ -965,7 +1036,12 @@ COMMANDS = {'compare': compare, 'compare-view': compare_view, 'compare-w18': com
 
 if __name__ == '__main__':
     if len(sys.argv) != 4 or sys.argv[1] not in COMMANDS:
-        sys.exit('usage: python demos/mockups/index_reference.py compare|compare-view|compare-w18 COHORT.json WINDOWS.json|VIEW.json|PAGE.json')
-    summary = COMMANDS[sys.argv[1]](sys.argv[2], sys.argv[3])
+        print('usage: python demos/mockups/index_reference.py compare|compare-view|compare-w18 COHORT.json WINDOWS.json|VIEW.json|PAGE.json', file=sys.stderr)
+        sys.exit(2)
+    try:
+        summary = COMMANDS[sys.argv[1]](sys.argv[2], sys.argv[3])
+    except BadInput as e:  # compare-w18's bad input (exit 2, as a usage error)
+        print(f'bad input: {e}', file=sys.stderr)
+        sys.exit(2)
     print(json.dumps(summary))
     sys.exit(1 if summary['mismatches'] else 0)
