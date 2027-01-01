@@ -482,6 +482,16 @@ function timeNotes(r) {
   return out;
 }
 
+// W18 (T20): for the drawer, each bound letter mention shown beside the one recorded happening it may be the same as.
+// Display only: matching never reads it.
+function hintNotes(view, r) {
+  if (!r.best) return [];
+  return [...r.best.bind].filter(([, c]) => c.item && view.byId.has(c.item.id)).flatMap(([id, c]) => {
+    const j = sameHint(view, view.byId.get(c.item.id));
+    return j ? [`${id}: ${c.item.display}, from a letter, may be the same as ${j.display}${hintAt(j) != null ? ` recorded at ${ageText(hintAt(j))}` : ''}.`] : [];
+  });
+}
+
 // The cap (W18, plan §2.3): a binding is exact only if every bound candidate is sure and no two bound items are marked
 // possibly the same happening (§2.4).
 function capped(bind, win) {
@@ -1947,6 +1957,7 @@ function renderDetail() {
   }
   if (r.best && r.backend !== 'store') for (const note of stopNotes(def, r.best.bind, false)) out.push(`<p class="hint">${esc(note)}</p>`);
   if (r.backend !== 'store') for (const note of timeNotes(r)) out.push(`<p class="hint">${esc(note)}</p>`);
+  if (r.backend !== 'store') for (const note of hintNotes(view, r)) out.push(`<p class="hint">${esc(note)}</p>`);
   out.push(`<div class="actions"><a class="btn" href="../patient-first/">Open the record view</a></div>`);
   $('#detail-body').innerHTML = out.join('');
 }

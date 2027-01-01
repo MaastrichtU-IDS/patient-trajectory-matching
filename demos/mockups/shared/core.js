@@ -155,10 +155,10 @@ function textSpan(x, day) {
   const p = x.note.p, fix = TIME_FIX.clamp;
   const top = TIME_PLANT.name === 'clamp_early' ? nd : day(x.note.occurred.latest), floor = earliestDay(p);
   const d30 = () => out(floor, top);
-  // Whole days, clamped to D30's range (a range that misses it is D30's range).
+  // Whole days (its first day from 00:00, its last to 23:59), clamped to D30's range (a range that misses it is D30's range).
   const fit = (e, l, extra = {}) => {
     if (!fix) return {...out(e, l), ...extra};
-    const a = Math.max(e, floor), b = Math.min(l + LAST_MINUTE, top);
+    const a = Math.max(Math.floor(e), floor), b = Math.min(l + LAST_MINUTE, top);  // T17 (1): whole days at both ends
     return a <= b ? {...out(a, b), ...extra} : d30();
   };
   let m;
@@ -203,9 +203,16 @@ function evidenceFor(pid) {
       if (provisional) { provisional.provisional = true; items.push(provisional); }
     }
     const item = makeItem(p, id, recs, ms.filter(x => !early.includes(x)), casesOf(recs), day, lastContact);
-    if (item) { items.push(item); k.item = item; }
+    if (item) {
+      // W18 (T18): the happening's range as rule 5 reads it, which the possibly-same marks hull with the item's own range.
+      item.happeningRange = k.range || null;
+      if (item.coded) item.coded.happeningRange = item.happeningRange;
+      items.push(item); k.item = item;
+    }
   });
-  markSame(items, happenings, lastContact);
+  // W18 (§2.4): each record whose join was refused, with each happening that met it (by item id).
+  const refusedPairs = happenings.flatMap(k => k.item ? (k.refused || []).filter(h => h.item).map(h => [k.item.id, h.item.id]) : []);
+  markSame(items, refusedPairs, lastContact);
   for (const r of measured) {
     const cid = conceptOf(r.coding);
     if (series[cid] && r.occurred) {
@@ -224,7 +231,7 @@ function evidenceFor(pid) {
   const attached = new Set([...items.flatMap(i => i.cases), ...Object.values(series).flat().flatMap(s => s.cases),
                             ...letters.flatMap(l => l.cases), ...unplaced.flatMap(u => u.cases)].map(q => q.case_id));
   Object.values(series).forEach(s => s.sort((a, b) => a.day - b.day));
-  const view = {p, items, series, letters, unplaced, lastContact, snapshot: day(p.follow_up.snapshot), rule: 'reconcile_v2',
+  const view = {p, items, series, letters, unplaced, lastContact, snapshot: day(p.follow_up.snapshot), rule: 'reconcile_v2', refusedPairs,
                 unattached: p.quality.filter(q => !attached.has(q.case_id)), byId: new Map(items.map(i => [i.id, i])),
                 negatives: negativeItems(p, day)};
   state.evidence.set(pid, view);
@@ -237,12 +244,20 @@ function evidenceFor(pid) {
      (`reconcile`), and the other is one of those.
    Any other two items are distinct (D47 rule 1's trust in coded records). `sameAs` lists an item's marked partners, and
    `cluster` names its connected group (the first item of the group, in the view's order): a group may be fewer
-   happenings than items, never more. The search caps what depends on two marked items being distinct (app.js). */
+   happenings than items, never more. The search caps what depends on two marked items being distinct (app.js).
+   T17 (3): marks and clusters are formed per free-text setting, over the items that setting reads (`markedFor`); the
+   view's own items carry those of "Stated or hedged", which reads every item. T18: an item's range for the marks is the
+   hull of its range in the search (a course from its start's low end to its end's high end, or to the later of the last
+   contact and its start's high end when ongoing) and its happening's range as rule 5 reads it (`reconcile`). */
 function itemRange(i, lastContact) {
-  if (i.kind === 'medication') return i.med.start ? {e: i.med.start.e, l: i.med.end ? i.med.end.l : Math.max(lastContact, i.med.start.l)} : null;
-  return i.time?.env || null;
+  const own = i.kind === 'medication' ? (i.med.start ? {e: i.med.start.e, l: i.med.end ? i.med.end.l : Math.max(lastContact, i.med.start.l)} : null)
+    : i.time?.env || null;
+  const h = i.happeningRange;
+  if (!h) return own;
+  if (!own) return {e: h.e, l: h.l};
+  return {e: Math.min(own.e, h.e), l: Math.max(own.l, h.l)};
 }
-function markSame(items, happenings, lastContact) {
+function markSame(items, refused, lastContact) {
   for (const i of items) { i.sameAs = []; i.cluster = i.id; }
   if (!TIME_FIX.dup) return;
   // W18 performance: each concept pair's compatibility is decided once per view (the same value; reset with every view).
@@ -255,7 +270,8 @@ function markSame(items, happenings, lastContact) {
     return v;
   };
   const pair = (a, b) => { if (a && b && a !== b && !a.sameAs.includes(b.id)) { a.sameAs.push(b.id); b.sameAs.push(a.id); } };
-  for (const k of happenings) for (const h of k.refused || []) pair(k.item, h.item);
+  const byId = new Map(items.map(i => [i.id, i]));
+  for (const [a, b] of refused) pair(byId.get(a), byId.get(b));
   const ranges = new Map(items.map(i => [i, itemRange(i, lastContact)]));
   const meets = (a, b) => !!a && !!b && a.e <= b.l && a.l >= b.e;
   for (const m of items.filter(i => !i.recs.length && i.mentions.length))
@@ -339,7 +355,24 @@ function makeItem(p, id, recs, ms, cases, day, lastContact) {
 // it holds no mention.
 const codedOf = item => item.freeTextOnly ? null : item.mentions.length ? item.coded : item;
 // The items a search reads under a free-text setting (D53): under "Coded records only" each as its coded records make it.
-const searchable = (view, q) => q.freeText === 'off' ? view.items.map(codedOf).filter(Boolean) : view.items.filter(i => admissible(i, q));
+// W18 (T17 (3)): under "Coded records only" and "Stated", copies of those items carrying the setting's own possibly-same
+// marks and clusters, formed over the items it reads (placed once per view, setting, switch state and concept table);
+// "Stated or hedged" reads every item, with the view's marks.
+const MARKED = new WeakMap();
+function markedFor(view, setting) {
+  let memo = MARKED.get(view);
+  if (!memo || memo.concepts !== state.concepts) { MARKED.set(view, memo = new Map()); memo.concepts = state.concepts; }
+  const key = JSON.stringify([setting, TIME_FIX, TIME_PLANT.name]);
+  let out = memo.get(key);
+  if (!out) {
+    const read = setting === 'off' ? view.items.map(codedOf).filter(Boolean) : view.items.filter(i => admissible(i, {freeText: setting}));
+    out = read.map(i => ({...i}));
+    markSame(out, view.refusedPairs || [], view.lastContact);
+    memo.set(key, out);
+  }
+  return out;
+}
+const searchable = (view, q) => q.freeText === 'possible' ? view.items : markedFor(view, q.freeText === 'off' ? 'off' : 'present');
 
 function buildItem(p, id, recs, ms, cases, day, lastContact) {
   const kinds = new Set(recs.map(r => r.kind));
@@ -743,7 +776,9 @@ function eventSpans(view, q, id) {
 // With fewer than N clusters the Nth event may not exist; if it does, it starts no earlier than the Nth least e (from the
 // end: no later than the Nth greatest l) and within the items' hull. Switch `window` off (or the plant `window_point`):
 // one time, as eventDay gives it.
+const occurrenceRead = which => Object.hasOwn(OCCURRENCES, which) ? which : 'first';  // T17 (3): any other reads as first, as eventDay does
 function eventRange(view, q, id, which = 'first', n = 1) {
+  which = occurrenceRead(which);
   const spans = eventSpans(view, q, id), k = rankOf(which, n);
   if (spans.length < k) return null;
   if (!TIME_FIX.window || TIME_PLANT.name === 'window_point') { const d = eventDay(view, q, id, which, n); return {e: d, l: d}; }
@@ -831,7 +866,7 @@ function placeWindowRanges(view, q) {
   let link = null;
   if (s.kind === 'span') { const w = toDays(s.amount, s.unit); start = {lo: end.lo - w, hi: end.hi - w}; link = w; }
   if (e.kind === 'span') { const w = toDays(e.amount, e.unit); end = {lo: start.lo + w, hi: start.hi + w}; link = w; }
-  if (s.kind === 'event' && e.kind === 'event' && s.event === e.event && (s.which || 'first') === (e.which || 'first') && (+s.n || 1) === (+e.n || 1))
+  if (s.kind === 'event' && e.kind === 'event' && s.event === e.event && occurrenceRead(s.which) === occurrenceRead(e.which) && (+s.n || 1) === (+e.n || 1))
     link = toDays(e.offset, e.unit) - toDays(s.offset, s.unit);
   if (TIME_PLANT.name === 'link_wrong' && link != null && s.kind === 'event') link = toDays(s.offset, s.unit);
   if (end.hi < 0) return {reason: 'born after the window ends'};
@@ -992,6 +1027,7 @@ function timelineSVG(pid, opts) {
     }
   }
   // marks
+  const placed = new Map();  // item id -> where its mark was drawn (T20's hints join a mention to its happening)
   for (const lane of ['phenotype', 'diagnosis', 'tests', 'medication']) {
     const t = tops[lane];
     for (const {it, row} of lanes[lane].marks) {
@@ -1018,8 +1054,8 @@ function timelineSVG(pid, opts) {
       const dot = cat ? `<circle cx="{DX}" cy="${cy - 6}" r="3.3" fill="${cat === 'incorrect' ? '#B42318' : '#C27C0E'}" stroke="#fff" stroke-width="1"/>` : '';
       const fill = it.freeTextOnly ? '#fff' : color;
       const dash = it.possibleOnly ? 'stroke-dasharray="2 2"' : '';
-      const tip = `${it.display} · ${timeTip(it)}${it.cases.length ? ` · ${it.cases.length} data-quality case${it.cases.length > 1 ? 's' : ''}` : ''}`;
-      const aria = `${it.display}, ${timeTip(it)}`;
+      const tip = `${it.display} · ${timeTip(it, view)}${it.cases.length ? ` · ${it.cases.length} data-quality case${it.cases.length > 1 ? 's' : ''}` : ''}`;
+      const aria = `${it.display}, ${timeTip(it, view)}`;
       const g = [`<g class="ev${selected ? ' selected' : ''}" data-id="${esc(it.id)}" data-pid="${pid}" tabindex="${opts.selectable ? 0 : -1}" role="button" aria-label="${esc(aria)}" data-tip="${esc(tip)}">`];
       if (lane === 'medication') {
         const m = it.med, s0 = x(m.start.e), s1 = x(m.start.l);
@@ -1033,6 +1069,7 @@ function timelineSVG(pid, opts) {
         if (endE - s1 > name.length * 5.6 + 6) g.push(`<text x="${s1 + 4}" y="${cy + 3.5}" font-size="9.5" fill="#fff">${esc(name)}</text>`);
         else g.push(`<text x="${Math.max(endE, endL) + 8}" y="${cy + 3.5}" font-size="9.5" fill="${color}">${esc(name)}</text>`);
         g.push(dot.replace('{DX}', s1 + 2));
+        placed.set(it.id, {px: s1, cy});
       } else {
         const px = x(markDay(it));
         if (wide(it)) {
@@ -1043,6 +1080,7 @@ function timelineSVG(pid, opts) {
         g.push(glyphShape(it.kind, px, cy, 5, `class="glyph" fill="${fill}" stroke="${color}" stroke-width="1.6" ${dash}`));
         g.push(`<circle class="focus-ring" cx="${px}" cy="${cy}" r="9"/>`);
         g.push(dot.replace('{DX}', px + 6));
+        placed.set(it.id, {px, cy});
       }
       const tag = opts.highlight?.get(it.id);
       if (tag) {
@@ -1053,6 +1091,11 @@ function timelineSVG(pid, opts) {
       g.push('</g>');
       out.push(g.join(''));
     }
+  }
+  // T20: a dotted line from a mention's mark to the one happening it may be the same as (display only).
+  if (!truth) for (const it of items) {
+    const j = sameHint(view, it), a = placed.get(it.id), b = j && placed.get(j.id);
+    if (a && b) out.push(`<line class="same-hint" x1="${a.px}" y1="${a.cy}" x2="${b.px}" y2="${b.cy}" stroke="#8592A0" stroke-width="1" stroke-dasharray="1 2" pointer-events="none"><title>${esc(`may be the same as ${j.display}`)}</title></line>`);
   }
   // seizure frequency
   const f = tops.frequency, fs = view.series.seizure_frequency;
@@ -1108,14 +1151,26 @@ function timelineSVG(pid, opts) {
   return out.join('');
 }
 
-function timeTip(it) {
+/* W18 (T20, owner ruling on D-3): a letter mention's item whose marks hold exactly one recorded happening is shown beside
+   it, worded "may be the same as" (the marks' words). Display only: no search, index period or count reads it. */
+const SAME_HINT = {on: true};
+function sameHint(view, it) {
+  if (!SAME_HINT.on || !view || it.recs.length || !it.mentions.length) return null;
+  const held = (it.sameAs || []).map(id => view.byId.get(id)).filter(j => j && j.recs.length);
+  return held.length === 1 ? held[0] : null;
+}
+const hintAt = j => j.kind === 'medication' ? j.med.start?.e : j.time.best?.e;
+
+function timeTip(it, view) {
+  const same = (it.sameAs || []).length, hint = sameHint(view, it);
+  const sameText = hint ? ` · may be the same as ${hint.display}${hintAt(hint) != null ? ` (${ageText(hintAt(hint))})` : ''}`
+    : same ? ` · may be the same as ${same === 1 ? 'one other item' : `${same} other items`}` : '';
   if (it.kind === 'medication') {
     const m = it.med;
-    return `started ${ageText(m.start.e)}${m.start.l - m.start.e > 2 ? '–' + ageText(m.start.l) : ''}${m.end ? `, stopped ~${ageText(m.end.e)}` : ', ongoing'}`;
+    return `started ${ageText(m.start.e)}${m.start.l - m.start.e > 2 ? '–' + ageText(m.start.l) : ''}${m.end ? `, stopped ~${ageText(m.end.e)}` : ', ongoing'}${sameText}`;
   }
   const b = it.time.best;
-  const same = (it.sameAs || []).length;
-  return `${ageText(b.e)}${b.l - b.e > 2 ? '–' + ageText(b.l) : ''}${it.time.conflicting ? ' (sources disagree)' : ''}${same ? ` · may be the same as ${same === 1 ? 'one other item' : `${same} other items`}` : ''}`;
+  return `${ageText(b.e)}${b.l - b.e > 2 ? '–' + ageText(b.l) : ''}${it.time.conflicting ? ' (sources disagree)' : ''}${sameText}`;
 }
 
 function freshBound(kind, which) {

@@ -14,6 +14,8 @@
    - F, the cap (§2.3): exact only when every bound candidate is sure and no two bound items may be one happening.
    - H, T7-T9 (plan §13): a window whose Nth anchor may not exist caps; a capped engine answer falls back to the page's
      own search; withEnvelope counts possibly-same partners as shared.
+   - I, T16-T18 and T20 (plan §13): a relaxed exact over an unsure anchor caps; readings floored to whole days; any
+     other occurrence reads as first; marks and clusters per free-text setting; a course's mark range; the display hint.
    - G, the performance memos (T15): dayOf, windowRanges and candidates give what they would without a memo when the
      patient's birth date, the concept table, the free-text setting, a switch or a plant changes.
    Every plant (`TIME_PLANT`) is also set once and must change an answer here, except abs_tol_off (test_negatives_page T29).
@@ -353,6 +355,77 @@ CODES.dravet = ['ICD-10', 'G40.84'];
     return [withEnvelope([a, b], ['A', 'B'])[0].length, withEnvelope([a, [{e: 5, l: 5, point: true, item: {id: 'w', sameAs: []}}]], ['A', 'B'])[0].length]; })()`);
   assert.deepEqual(shared, [2, 1], 'T9: a partner through sameAs keeps the targets; an unrelated item does not');
   console.log('H T7-T9: ok');
+}
+
+/* Part I: T16-T18, T20 (plan §13). */
+{
+  const B = '2019-01-01';
+  const possibleLetter = (id, day, concept) => { const l = letter(B, id, day, [[concept]]); l.mentions[0].assertion = 'possible'; return l; };
+  const order = (id, day) => ({...record(B, id, 'valproate', day, {kind: 'medication_order'}), status: 'active'});
+  const run = pageOver(cohortOf([
+    // K16: a seizure record and its twin mention (one cluster), Dravet syndrome on day 150.
+    patient('T', B, [record(B, 'R1', 'seizure', 100), letter(B, 'L1', 400, [['seizure', ddmmyyyy(B, 100)]]), record(B, 'D1', 'dravet', 150)]),
+    // Two distinct seizure records and a hedged mention with no time meeting both: one cluster under "Stated or hedged",
+    // two under "Stated" (the mention is not read, so it links nothing).
+    patient('S', B, [record(B, 'R1', 'seizure', 100), record(B, 'R2', 'seizure', 200), possibleLetter('L1', 400, 'seizure')]),
+    // A month-wide seizure record both day records meet: its join is refused, and under "Coded records only" it stays
+    // marked possibly the same as each.
+    patient('F', B, [record(B, 'R1', 'seizure', 100), record(B, 'R2', 'seizure', 300), record(B, 'R3', 'seizure', 90, {to: 310, precision: 'month'})]),
+    // A course opened by a dispensing on day 80 and ordered on day 100 (its search starts at the order); a letter names
+    // valproate on day 85, which only the course's rule-5 range (from the dispensing) meets.
+    patient('M', B, [record(B, 'P1', 'valproate', 80, {kind: 'dispensing', source: 'pharmacy'}), order('O1', 100),
+                     letter(B, 'L1', 400, [['valproate', ddmmyyyy(B, 85)]])]),
+  ]));
+  // T16 / K16: a relaxed exact over a window whose 2nd seizure may not exist is capped as well.
+  const second = {start: {kind: 'event', event: 'seizure', which: 'nth', n: 2, offset: 0, unit: 'month'}, end: {kind: 'span', amount: 12, unit: 'month'}};
+  const relax = {window: second, scope: 'any', nodes: [{id: 'S', concept: 'seizure', occ: 'any'}, {id: 'D', concept: 'dravet', occ: 'any'}],
+                 edges: [{from: 'S', to: 'D', rel: 'after', min: 0, max: 40, unit: 'day'}]};  // 50 days apart: 1.5 x 40 reaches it
+  const relaxed = () => run(`(() => { state.evidence.clear(); const d = ${JSON.stringify(relax)}; const r = matchPatient('T', d, analyse(d));
+    return [r.status, r.certainty || null]; })()`);
+  assert.deepEqual(relaxed(), ['relaxed', 'possible'], 'T16: a relaxed exact over an unsure Nth anchor is possible');
+  assert.deepEqual(withPlant(run, 'nth_anchor_sure', relaxed), ['relaxed', 'exact'], 'T16: plant nth_anchor_sure gives the old relaxed exact');
+  // T17 (1): a letter written at 10:30 saying "this week": the reading starts at 00:00 of its first day.
+  const p = run(`(() => { const p = state.patients.get('T'), n = {...p.records.find(r => r.kind === 'note'), p};
+    n.occurred = {...n.occurred, earliest: n.occurred.earliest.slice(0, 11) + '10:30'};
+    const t = textSpan({note: n, m: {concept: 'seizure', time_expression: 'this week'}}, d => dayOf(p, d)); return [t.e, t.l]; })()`);
+  near(p, [393, 400 + LAST], 'T17 (1): whole days at both ends');
+  assert.ok(withSwitch(run, 'clamp', false, () => run(`(() => { const p = state.patients.get('T'), n = {...p.records.find(r => r.kind === 'note'), p};
+    n.occurred = {...n.occurred, earliest: n.occurred.earliest.slice(0, 11) + '10:30'};
+    return textSpan({note: n, m: {concept: 'seizure', time_expression: 'this week'}}, d => dayOf(p, d)).e; })()`)) % 1 > 0, 'switch clamp off: the old unfloored start');
+  // T17 (3): an occurrence other than first, last, nth and nth_last reads as first.
+  const rangeOf = which => run(`(() => { state.evidence.clear(); const v = indexViewFor('F');
+    return eventRange(v, {freeText: 'present', knownByIndex: false}, 'seizure', ${JSON.stringify(which)}, 3); })()`);
+  assert.deepEqual(rangeOf('any'), rangeOf('first'), 'T17 (3): any other occurrence is the first');
+  // T17 (3): clusters per free-text setting.
+  const clusters = ft => run(`(() => { state.evidence.clear(); const v = evidenceFor('S');
+    return searchable(v, {freeText: ${JSON.stringify(ft)}}).filter(i => i.recs.length).map(i => i.cluster); })()`);
+  assert.equal(new Set(clusters('possible')).size, 1, 'T17 (3): linked through the hedged mention under "Stated or hedged"');
+  assert.equal(new Set(clusters('present')).size, 2, 'T17 (3): distinct under "Stated", which does not read the mention');
+  const nth2 = {window: W10, scope: 'any', nodes: [{id: 'A', concept: 'seizure', occ: 'nth', n: 2}], edges: []};
+  const status2 = ft => run(`(() => { state.evidence.clear(); state.freeText = ${JSON.stringify(ft)}; const d = ${JSON.stringify(nth2)};
+    const s = matchPatient('S', d, analyse(d)).status; state.freeText = 'present'; return s; })()`);
+  assert.deepEqual([status2('present'), status2('possible')], ['exact', 'possible'], 'T17 (3): the 2nd seizure is sure under "Stated" only');
+  const refusedOff = run(`(() => { state.evidence.clear(); const v = evidenceFor('F');
+    return searchable(v, {freeText: 'off'}).find(i => i.recs.some(r => r.record_id === 'R3')).sameAs.length; })()`);
+  assert.equal(refusedOff, 2, 'T17 (3): a refused join keeps its marks under "Coded records only"');
+  // T18: a course's mark range reaches back to its first dispensing.
+  const marksM = () => run(`(() => { state.evidence.clear(); const v = evidenceFor('M');
+    return v.items.filter(i => !i.recs.length).map(i => i.sameAs.length); })()`);
+  assert.deepEqual(marksM(), [1], 'T18: the mention on day 85 may be the same as the course');
+  // T20: the hint shows that one happening; matching never reads it.
+  const hint = on => run(`(() => { SAME_HINT.on = ${on}; state.evidence.clear(); const v = evidenceFor('M'); const m = v.items.find(i => !i.recs.length);
+    const j = sameHint(v, m), svg = timelineSVG('M', {width: 600, minDay: 0, maxDay: 500}), tip = timeTip(m, v); SAME_HINT.on = true;
+    return [j ? j.display : null, svg.includes('same-hint'), tip.includes('may be the same as Valproate')]; })()`);
+  assert.deepEqual(hint(true), ['Valproate', true, true], 'T20: the hint is shown');
+  assert.deepEqual(hint(false), [null, false, false], 'T20: hint off shows none');
+  const answers = on => run(`(() => { SAME_HINT.on = ${on}; const out = [];
+    for (const pid of ['T', 'S', 'F', 'M']) for (const ft of ['off', 'present', 'possible']) for (const d of ${JSON.stringify([relax, nth2,
+      {window: W10, scope: 'any', nodes: [{id: 'V', concept: 'valproate', occ: 'first'}, {id: 'A', concept: 'seizure', occ: 'any'}], edges: []}])}) {
+      state.evidence.clear(); state.freeText = ft; const r = matchPatient(pid, d, analyse(d));
+      out.push([r.status, r.certainty || null, r.best ? [...r.best.bind].map(([k, c]) => [k, c.item?.id, c.e, c.l]) : null]); }
+    SAME_HINT.on = true; state.freeText = 'present'; return JSON.stringify(out); })()`);
+  assert.equal(answers(false), answers(true), 'T20: answers identical with the hint on and off');
+  console.log('I T16-T18, T20: ok');
 }
 
 /* Part G: the performance memos (T15). Each memo must give what a fresh computation gives. */
