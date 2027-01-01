@@ -477,6 +477,15 @@ class W18RangeTests(unittest.TestCase):
         w = window([wide], early, w18=True)
         self.assertEqual((w['start'], w['startHi']), (0, 0))  # both clamped at birth
 
+    def test_end_hi_is_cut_at_last_contact(self):
+        # The first seizure's range [2023-10-01, 2024-06-30]: END over 24 months reaches past last contact (2026-01-01);
+        # the low end is placed and the high end is cut there, as the page's search cuts END.
+        wide = record('R1', 'condition', 'seizure', '2023-10-01T00:00', '2024-06-30T23:59', 'approximate')
+        rule = {'start': event('first'), 'end': {'kind': 'span', 'amount': 24, 'unit': 'month'}}
+        w = window([wide], rule, w18=True)
+        self.assertEqual((w['end'], w['endHi']), (ir.to_grid(day_of('2023-10-01T00:00') + 730.56), ir.to_grid(day_of('2026-01-01T00:00'))))
+        self.assertEqual(w['link'], ir.to_grid(730.56))
+
     def test_a_mention_with_no_expression_moves_an_anchor_to_birth(self):
         coded = record('R1', 'condition', 'seizure', '2019-10-19T00:00', '2019-10-19T23:59', 'day')
         letter = note('N1', '2019-11-01', [mention('seizure')])
