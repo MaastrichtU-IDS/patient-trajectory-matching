@@ -4937,7 +4937,7 @@
  "all_met": true,
  "artifacts": {
   "demos/mockups/d60_stop_grouping.cjs": "5192a823307411fcc23257abf3611c796b62bbbfd79646ab8d65099f1a76e37a",
-  "demos/mockups/shared/core.js": "fdb71a31b6dfd43282ee607587d583a418b45042f0310d27d513430308b809cc",
+  "demos/mockups/shared/core.js": "abe65c5ca148a97cd9f23da8fc0a2273e30f13bd80be0af11bf0cea4ccecd665",
   "demos/mockups/index_reference.py": "c87ff18eeba4b2456c4aaaa20e96796d8130441cde957b04328dbde24df0072e",
   "demos/mockups/d53_coded_start.cjs": "9d8aac06707b94cde1b26baaefea58b1f4ba99099423bfc8bbf08f01b8fbfbb0",
   "demos/mockups/d47_page.cjs": "3e6a0733b531b95301145f118cab37eb1d1eaac5fef775bb2c6bb424038a2686"

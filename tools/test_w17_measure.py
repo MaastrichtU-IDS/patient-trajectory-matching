@@ -344,8 +344,14 @@ class ScopeTests(unittest.TestCase):
         paths = d61.changed_paths(base)
         if 'tools/w17_measure.py' not in paths:
             self.skipTest('no W17 change against the merge base')
-        self.assertEqual(m.scope_of(paths)['failure_total'], 0, m.scope_of(paths))
-        self.assertEqual(d61.scope_w17_of(paths), m.scope_of(paths))
+        g = m.scope_of(paths)
+        # T41 (ledger #106): a ruled G deviation, two non-judged files W6 also changed, committed with the reruns (commit C):
+        # report_closure.DYNAMIC for w17_measure's `code(name)`, and the tool's tests in CI. Nothing else may fall outside G.
+        t41 = {'tools/report_closure.py', '.github/workflows/execution-store.yml'}
+        self.assertLessEqual(set(g['not_allowed']), t41, g)
+        self.assertEqual((g['untouched_changed'], g['served_changes_missing']), ([], []), g)
+        self.assertEqual(g['failure_total'], len(g['not_allowed']), g)
+        self.assertEqual(d61.scope_w17_of(paths), g)
 
 
 class D61GroupBTests(unittest.TestCase):

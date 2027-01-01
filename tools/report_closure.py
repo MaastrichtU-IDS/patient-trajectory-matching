@@ -88,6 +88,13 @@ DYNAMIC = {
                                 'patterns/store_conditions_relative.py', 'patterns/store_partial.py', 'patterns/test_trajectory_graph.py',
                                 'patterns/trajectory_graph.py', 'patterns/trajectory_graph_reference.py',
                                 'patterns/trajectory_graph_worlds.py'],
+    # W17's rule tool loads the code under test by name at run time (`code(name)`, every call with a literal name; T41, ledger
+    # #106: a ruled G deviation, this file being outside 4.5's list).
+    'tools/w17_measure.py:98': ['demos/mockups/store_trajectory.py', 'patterns/api.py', 'patterns/store_conditions.py',
+                                'patterns/store_negatives.py', 'patterns/store_partial.py', 'patterns/synthetic_ingest.py',
+                                'patterns/test_trajectory_graph.py', 'patterns/trajectory_graph.py',
+                                'patterns/trajectory_graph_reference.py', 'patterns/trajectory_graph_worlds.py',
+                                'tools/e0_measure.py'],
     # The trajectory-graph test loads its pre-kernel fixture by its path.
     'patterns/test_trajectory_graph.py:908': ['patterns/fixtures/trajectory_graph_before_kernel.py'],
 }

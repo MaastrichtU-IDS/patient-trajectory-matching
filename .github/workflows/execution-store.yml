@@ -66,6 +66,9 @@ jobs:
       # W6: "No X recorded between A and B" (absences), and the tool that measures them; its cohort-reading tests read the
       # generated cohort above.
       - run: python -m unittest -v tools.test_w6_measure
+      # W17: "X documented absent" (negatives), and the tool that measures them; its cohort-reading tests read the generated
+      # cohort above (T41, ledger #106: a ruled G deviation, as W6's 295d40e).
+      - run: python -m unittest -v tools.test_w17_measure
       # W9: estimated capture by two-source agreement on the open MIMIC-IV demo (evidence only); synthetic fixtures, and the
       # committed report's binding.
       - run: python -m unittest -v tools.test_w9_capture
