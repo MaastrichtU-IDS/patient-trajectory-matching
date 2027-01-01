@@ -207,8 +207,9 @@ class Patient:
 
         def whole(l):  # T1: a mention's last day runs to 23:59
             return math.floor(l) + LAST_MINUTE
-        # AMBIGUITY: T1 says "every mention range covers whole days" but only names the last day; the first end is kept as
-        # each form computes it (whole days on generator letters, whose dates start at 00:00), not floored.
+        # T1, T17 (1): a reading covers whole days at both ends, its first day from 00:00 (floored) and its last to 23:59.
+        # AMBIGUITY: the days are widened before the clamp, so a clamped reading stays inside D30's range (R1 (c)) and the
+        # fallback is exactly D30's range (R1 (d)), even when D30's floor is an earlier record's minute time.
         rng = None
         g = None
         if 'this week' in t:
@@ -234,7 +235,7 @@ class Patient:
         if rng is None:
             return {'e': lo30, 'l': hi30, 'precision': 'approximate'}
         # §2.2 (3): clamped to D30's range as the store clamps it; a reading that does not meet it falls back to it
-        e, l = max(lo30, rng[0]), min(hi30, rng[1])
+        e, l = max(lo30, math.floor(rng[0])), min(hi30, rng[1])
         if e > l:
             return {'e': lo30, 'l': hi30, 'precision': 'approximate'}
         return {'e': e, 'l': l, 'precision': precision}
@@ -676,13 +677,12 @@ class Patient:
         - Nth, with N or more possibly-same clusters among the matching items: [the Nth least e over items, the Nth least
           over clusters of each cluster's least l]; Nth from last is its mirror image: [the Nth greatest over clusters of
           each cluster's greatest e, the Nth greatest l over items];
-        - Nth with fewer than N clusters (T7): not sure.
-        AMBIGUITY: the range T7's not-sure fallback carries is not stated. Here it is the order-statistic range over
-        items alone (each item taken as an event of its own, D52's item-level bound): Nth [the Nth least e, the Nth least
-        l]; Nth from last [the Nth greatest e, the Nth greatest l]; it needs N matching items.
-        AMBIGUITY: a cluster here is the setting's cluster (see `clusters`) restricted to the matching items: matching
+        - Nth with fewer than N clusters (T7): not sure, over [the Nth least e over items, the greatest l over items];
+          Nth from last over [the least e over items, the Nth greatest l over items] (T17 (2); the N items with least l may
+          be fewer than N events, so the Nth least l is no sound high end). It needs N matching items.
+        (T17 (3) confirmed the next two readings.) A cluster here is the setting's cluster (see `clusters`) restricted to the matching items: matching
         items in one cluster count once, even when they are linked only through an item the step does not match.
-        AMBIGUITY: an occurrence other than first, last, nth or nth_last (such as "any") is read as first, as the
+        An occurrence other than first, last, nth or nth_last (such as "any") is read as first, as the
         page's eventDay took the first of pickOccurrence's list."""
         got = self.event_items(items, free_text, eid)
         n = max(1, int(n or 1))
@@ -700,11 +700,11 @@ class Patient:
         if which == 'nth':
             if len(groups) >= n:
                 return {'lo': es[n - 1], 'hi': sorted(min(r[1] for r in g) for g in groups.values())[n - 1], 'sure': True}
-            return {'lo': es[n - 1], 'hi': ls[n - 1], 'sure': False}
+            return {'lo': es[n - 1], 'hi': ls[-1], 'sure': False}
         if len(groups) >= n:
             return {'lo': sorted((max(r[0] for r in g) for g in groups.values()), reverse=True)[n - 1],
                     'hi': ls[len(ls) - n], 'sure': True}
-        return {'lo': es[len(es) - n], 'hi': ls[len(ls) - n], 'sure': False}
+        return {'lo': es[0], 'hi': ls[len(ls) - n], 'sure': False}
 
     def event_day(self, items, free_text, eid, which, n):
         times = self.event_times(items, free_text, eid)
@@ -778,7 +778,12 @@ class Patient:
         if e == 'span':
             a = to_days(w['end']['amount'], w['end']['unit'])
             e = (s[0] + a, s[1] + a, s[2])
-        return {'s': s, 'e': e, 'sure': s[2] and e[2]}
+        # §2.5: START and END are linked by their exact difference when both bounds come from the same event, or the
+        # window is a span. AMBIGUITY: "the same event" is the same event id, occurrence and N (offsets may differ); two
+        # fixed bounds (birth, age, date) carry no link, as they are points.
+        same = w['start']['kind'] == 'event' and w['end']['kind'] == 'event' and anchor_key(w['start']) == anchor_key(w['end'])
+        span = 'span' in (w['start']['kind'], w['end']['kind'])
+        return {'s': s, 'e': e, 'sure': s[2] and e[2], 'link': e[0] - s[0] if same or span else None}
 
     def window_w18(self, items, free_text, w):
         """The page's window under W18 (§2.5): `start` and `end` at the ranges' low ends, tested as before W18, plus
@@ -797,7 +802,7 @@ class Patient:
         if e[0] > self.last_contact:
             return {'reason': 'not followed to the end of the window'}
         return {'start': to_grid(max(0, s[0])), 'end': to_grid(e[0]), 'startHi': to_grid(max(0, s[1])), 'endHi': to_grid(e[1]),
-                'sure': got['sure']}
+                'sure': got['sure'], 'link': None if got['link'] is None else to_grid(got['link'])}
 
 
 def windows(data, rules, settings, w18=True):
@@ -823,10 +828,9 @@ def happening_key(h):
 
 
 def anchor_key(b):
-    """An event bound's name in W18's output: `concept|which|n` (n is 1 for first and last)."""
-    which = b.get('which', 'first')
-    n = max(1, int(b.get('n') or 1)) if which in ('nth', 'nth_last') else 1
-    return f"{b['event']}|{which}|{n}"
+    """An event bound's name in W18's output: `event|which|n`, the event id and occurrence as the rule writes them
+    ("first" when none is written) and n as written (1 when none is)."""
+    return f"{b['event']}|{b.get('which') or 'first'}|{int(b.get('n') or 1)}"
 
 
 def grid_or_null(d):
@@ -910,7 +914,8 @@ def w18_cohort(data, rules, settings):
 
 
 W18_PARTS = ('items', 'joins', 'pairs', 'clusters', 'events', 'windows')
-WINDOW_FIELDS = ('start', 'end', 'startLo', 'startHi', 'endLo', 'endHi', 'sure')
+# The page's window fields (it writes no `sure`: T7's flag is compared on the events; `link` is §2.5's exact END - START)
+WINDOW_FIELDS = ('start', 'end', 'startLo', 'startHi', 'endLo', 'endHi', 'link')
 
 
 class BadInput(ValueError):

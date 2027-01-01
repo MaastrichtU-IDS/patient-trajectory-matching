@@ -285,6 +285,17 @@ class W18ReadingTests(unittest.TestCase):
         d = day_of('2020-02-12T00:00')
         self.assertEqual(reading([letter], 'N1', 3), (d, d + LAST))
 
+    def test_readings_start_at_the_first_days_midnight(self):
+        # T17 (1): a letter timed at 10:30 reads "this week" from 00:00 of its 7th day back, to 23:59 of its own day
+        letter = note('N1', '2020-03-01', [mention('seizure', 'this week')])
+        letter['occurred'] = {'earliest': '2020-03-01T10:30', 'latest': '2020-03-01T23:59', 'precision': 'minute'}
+        nd = day_of('2020-03-01T00:00')
+        self.assertEqual(reading([letter], 'N1'), (nd - 7, nd + LAST))
+        # D30's fallback stays exactly D30's, from an earlier record's minute time
+        scan = record('S1', 'condition', 'seizure', '2018-12-01T10:30', '2018-12-01T23:59', 'minute')
+        bare = note('N2', '2020-03-01', [mention('seizure')])
+        self.assertEqual(reading([scan, bare], 'N2'), (day_of('2018-12-01T10:30'), nd + LAST))
+
     def test_readings_are_clamped_to_d30_and_fall_back_to_it_outside(self):
         nd = day_of('2022-02-01T00:00')  # about 3 years 1 month: the year of age runs past the letter
         letter = note('N1', '2022-02-01', [mention('seizure', 'at around 3 years'), mention('seizure', '12-02-2023')])
@@ -376,6 +387,10 @@ class W18JoinTests(unittest.TestCase):
         self.assertEqual(v['clusters']['possible'], [['N1#m0', 'R1', 'R2']])
 
 
+def w18_window_link(records, rule):
+    return ir.windows(ir.strip(cohort(records)), {'r': rule}, ['present'])['r']['present']['P1'].get('link')
+
+
 def event(which, n=1, concept='seizure', offset=0):
     return {'kind': 'event', 'event': concept, 'which': which, 'n': n, 'offset': offset, 'unit': 'month'}
 
@@ -420,9 +435,14 @@ class W18RangeTests(unittest.TestCase):
         self.assertEqual(self.rng([a, twin], 'nth', 2), (d[10], d[12] + LAST, False))
         self.assertEqual(self.rng([a, twin], 'nth_last', 2), (d[12] - 7, d[10] + LAST, False))
         self.assertIsNone(self.rng([a, twin], 'nth', 2, 'off'))
+        # T17 (2): the high end is the greatest l over items (the Nth from last's low end the least e), not the Nth
+        third = note('N2', '2019-10-13', [mention('seizure', 'this week')])  # [10-06, 10-13 23:59]: one cluster of three
+        self.assertEqual(self.rng([a, twin, third], 'nth', 2), (d[12] - 6, d[12] + 1 + LAST, False))
+        self.assertEqual(self.rng([a, twin, third], 'nth_last', 2), (d[12] - 7, d[12] + LAST, False))
         w = window([a, twin], SECOND_SEIZURE, w18=True)
         self.assertEqual((w['start'], w['startHi'], w['sure']), (ir.to_grid(d[10]), ir.to_grid(d[12] + LAST), False))
         self.assertEqual(w['endHi'] - w['startHi'], w['end'] - w['start'])
+        self.assertEqual(w['link'], ir.to_grid(30.44))  # a span window: END - START is exact
         self.assertIn('reason', window([a, twin], SECOND_SEIZURE, 'off', w18=True))
 
     def test_window_ranges_carry_offsets_spans_and_birth(self):
@@ -431,7 +451,12 @@ class W18RangeTests(unittest.TestCase):
         w = window([wide], rule, w18=True)
         lo, hi = self.d[10] + 30.44, self.d[14] + LAST + 30.44
         self.assertEqual(w, {'start': ir.to_grid(lo - 60.88), 'end': ir.to_grid(lo), 'startHi': ir.to_grid(hi - 60.88),
-                             'endHi': ir.to_grid(hi), 'sure': True})
+                             'endHi': ir.to_grid(hi), 'sure': True, 'link': ir.to_grid(60.88)})
+        self.assertEqual(w18_window_link([wide], {'start': event('first'), 'end': event('first', offset=3)}), ir.to_grid(3 * 30.44))
+        self.assertIsNone(w18_window_link([wide], {'start': event('first'), 'end': event('last', offset=3)}))
+        self.assertIsNone(w18_window_link([wide], {'start': {'kind': 'birth'}, 'end': {'kind': 'age', 'amount': 5, 'unit': 'year'}}))
+        self.assertEqual(ir.anchor_key({'kind': 'event', 'event': '@any_diagnosis'}), '@any_diagnosis|first|1')
+        self.assertEqual(ir.anchor_key(event('nth', 3)), 'seizure|nth|3')
         early = {'start': {'kind': 'span', 'amount': 24, 'unit': 'month'}, 'end': event('first')}
         w = window([wide], early, w18=True)
         self.assertEqual((w['start'], w['startHi']), (0, 0))  # both clamped at birth
@@ -458,7 +483,9 @@ class W18CompareTests(unittest.TestCase):
         data = cohort(recs)
         data['patients'][0]['truth'] = {'events': []}
         want = ir.w18_cohort(ir.strip(data), rules, settings)
-        page = {'rules': rules, 'settings': settings, 'events': want['events'], 'windows': want['windows'],
+        windows = {r: {f: {pid: {k: v for k, v in x.items() if k != 'sure'} for pid, x in by.items()} for f, by in per.items()}
+                   for r, per in want['windows'].items()}  # the page writes no `sure` on a window
+        page = {'rules': rules, 'settings': settings, 'events': want['events'], 'windows': windows,
                 'patients': {pid: {f: {k: v for k, v in per.items() if k != '_detail'} for f, per in by.items()}
                              for pid, by in want['patients'].items()}}
         self.assertEqual(want['by_outcome'], {'joined': 0, 'refused': 1, 'none': 2})
@@ -476,7 +503,7 @@ class W18CompareTests(unittest.TestCase):
                                  ('items', lambda v: v['patients']['P1']['present']['items'][0]['range'].__setitem__(0, 1)),
                                  ('clusters', lambda v: v['patients']['P1']['off']['clusters'].clear()),
                                  ('events', lambda v: v['events']['present']['P1']['seizure|nth|2'].update(sure=True)),
-                                 ('windows', lambda v: v['windows']['r']['present']['P1'].update(endHi=1))):
+                                 ('windows', lambda v: v['windows']['r']['present']['P1'].update(link=1))):
                 view = copy.deepcopy(page)
                 change(view)
                 got = run(view)
