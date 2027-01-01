@@ -239,12 +239,15 @@ const MIRROR = `(() => {
     for (const pid of __pids) {
       const v = evidenceFor(pid);
       const members = i => [...(i.recs || []).map(r => r.record_id), ...(i.mentions || []).map(mention)];
-      const keyOf = new Map(v.items.map(i => [i.id, members(i).sort().join('|')]));
-      // The items this setting reads: the page's own filter (usable), over all time, not by the index view.
-      const read = new Set(usable(v, {freeText: setting, knownByIndex: false}, {start: -Infinity, end: Infinity}).map(i => i.id));
-      const shown = v.items.filter(i => read.has(i.id));
+      // The items this setting reads, as the search reads them (searchable): the setting's copies (T17 (3): under coded only
+      // each as its coded records make it; under stated the admissible items) with the setting's own marks and clusters. Not
+      // usable's time and known-result filters, which are a search's, not the view's.
+      const shown = searchable(v, {freeText: setting, knownByIndex: false});
+      const read = new Set(shown.map(i => i.id));
+      const keyOf = new Map(shown.map(i => [i.id, members(i).sort().join('|')]));
       const items = shown.map(i => {
-        const best = i.time && i.time.best ? [g(i.time.best.e), g(i.time.best.l)] : null;
+        const timed = ['phenotype', 'diagnosis', 'procedure'].includes(i.kind);
+        const best = timed && i.time && i.time.best ? [g(i.time.best.e), g(i.time.best.l)] : null;
         const start = i.med && i.med.start ? [g(i.med.start.e), g(i.med.start.l)] : null;
         const r = itemRange(i, v.lastContact), range = r ? [g(r.e), g(r.l)] : null;      // the range the marks read
         return {key: keyOf.get(i.id), records: (i.recs || []).map(r => r.record_id).sort(), mentions: (i.mentions || []).map(mention).sort(),
