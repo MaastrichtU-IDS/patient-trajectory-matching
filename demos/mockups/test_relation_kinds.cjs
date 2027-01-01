@@ -161,6 +161,7 @@ const PIN = [
   ["test_page_time.cjs", "edges: [{from: 'A', to: 'D', rel: 'after', min: 0, max: null, unit: 'day'}]};", "fixture"],
   ["test_page_time.cjs", "edges: [{from: 'A', to: 'D', rel: 'after', min: 0, max: null, unit: 'day'}]};", "fixture"],
   ["test_page_time.cjs", "edges: [{from: 'S', to: 'D', rel: 'after', min: 0, max: 40, unit: 'day'}]};  // 50 days apart: 1.5 x 40 reaches it", "fixture"],
+  ["test_page_time.cjs", "edges: [{from: 'A', to: 'B', rel: 'after', min: 1, max: 30, unit: 'day'}]};", "fixture"],
   ["test_query_surface.cjs", "const after = (from, to, max, unit = 'month', min = 0) => ({from, to, rel: 'after', min, max: max ?? '', unit});", "fixture"],
   ["test_query_surface.cjs", "'Q4|': {on: def([scb, seizure()], [{from: 'B', to: 'A', rel: 'during', grace: 0, unit: 'day'}]), off: {d: def([scb, seizure()])}},", "fixture"],
   ["test_query_surface.cjs", "'Q25|': {on: def([seizure('first'), {id: 'B', concept: 'status_epilepticus', occ: 'any'}], [after('A', 'B'), {from: 'A', to: 'B', rel: 'absent', concept: 'antiseizure'}]),", "fixture"],

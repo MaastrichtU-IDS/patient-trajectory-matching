@@ -320,6 +320,15 @@ CODES.dravet = ['ICD-10', 'G40.84'];
   const def = {window: W10, scope: 'any', nodes: [{id: 'A', concept: 'seizure', occ: 'first'}, {id: 'B', concept: 'seizure', occ: 'any'}, {id: 'D', concept: 'dravet', occ: 'any'}],
                edges: [{from: 'A', to: 'D', rel: 'after', min: 0, max: null, unit: 'day'}]};
   assert.equal(statusOf(run, 'O', def), 'possible', 'O: capped');
+  // End to end, the marks' condition alone (T28): a day record and a month-wide record of one seizure are one item, timed
+  // by the day record [100, 101) over a hull [90, 131); a letter dates a seizure to day 125, inside the hull only, so the two
+  // items may be one happening. The edge holds for every time (24-26 days), every candidate is sure: only the marks cap it.
+  const runX = pageOver(cohortOf([patient('X', B, [record(B, 'R1', 'seizure', 100), record(B, 'R2', 'seizure', 90, {to: 130, precision: 'month'}),
+                                                   letter(B, 'L1', 400, [['seizure', ddmmyyyy(B, 125)]])])]));
+  const gap = {window: W10, scope: 'any', nodes: [{id: 'A', concept: 'seizure', occ: 'any'}, {id: 'B', concept: 'seizure', occ: 'any'}],
+               edges: [{from: 'A', to: 'B', rel: 'after', min: 1, max: 30, unit: 'day'}]};
+  assert.equal(statusOf(runX, 'X', gap), 'possible', 'X: the marks cap a binding whose times are certain');
+  assert.equal(withPlant(runX, 'dup_sure', () => statusOf(runX, 'X', gap)), 'exact', 'plant dup_sure: the old exact on X');
   assert.equal(withPlant(run, 'order_certain', () => statusOf(run, 'O', def)), 'exact', 'plant order_certain: the old exact');
   console.log('F the cap: ok');
 }
