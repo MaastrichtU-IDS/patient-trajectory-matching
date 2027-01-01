@@ -377,6 +377,22 @@ class W18JoinTests(unittest.TestCase):
         self.assertEqual(patient([coded, letter]).view()['items'][0]['mentions'], ['N1#0'])  # D47's view keeps its key form
         self.assertEqual(patient([coded, letter]).view()['items'][0]['provisional'], False)
 
+    def test_a_course_marks_over_the_hull_of_its_happening_and_matching_ranges(self):
+        # T18: a dispensing's course reaches its supply (30 days) in rule 5's range, but the search binds it to its run out
+        # plus 45 days, so a mention dated on day 71 is marked with it; an order-only course is open (ongoing).
+        disp = record('D1', 'dispensing', 'valproate', '2020-01-01T00:00', '2020-01-01T23:59', 'day', source='pharmacy',
+                      attributes={'supply_days': 30})
+        letter = note('N1', '2020-04-01', [mention('valproate', '12-03-2020')])
+        v = w18([disp, letter])
+        d = day_of('2020-01-01T00:00')
+        course = next(i for i in v['items'] if i['key'] == 'D1')
+        self.assertEqual(course['range'], [ir.to_grid(d), ir.to_grid(d + 75)])
+        self.assertEqual(v['pairs'], [['D1', 'N1#m0']])
+        late = note('N2', '2020-04-01', [mention('valproate', '20-03-2020')])  # day 79: after the hull
+        self.assertEqual(w18([disp, late])['pairs'], [])
+        order = record('O1', 'medication_order', 'valproate', '2020-01-10T00:00', '2020-01-10T23:59', 'day', status='active')
+        self.assertEqual(next(i for i in w18([order])['items'] if i['key'] == 'O1')['range'], [ir.to_grid(day_of('2020-01-10T00:00')), None])
+
     def test_a_hedged_mention_links_only_under_possible(self):
         a = record('R1', 'condition', 'seizure', '2019-10-19T00:00', '2019-10-19T23:59', 'day')
         b = record('R2', 'condition', 'seizure', '2019-10-25T00:00', '2019-10-25T23:59', 'day')

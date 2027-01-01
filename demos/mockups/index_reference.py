@@ -481,9 +481,9 @@ class Patient:
         - one of them is a mention's item, their concepts are compatible, and their ranges meet;
         - one of them is the item of a coded finding or gene record whose join was refused because two or more happenings
           met it, and the other is one of those happenings' items.
-        AMBIGUITY: "concept" and "range" are read as the happening's, as rule 5 read them before W18 (a records'
-        happening's concept is its head record's, its range its records' hull; a course runs to its supply or last
-        contact; a mention's is its reading), not the built item's most specific concept or its best span."""
+        "Concept" and "range" are the happening's, as rule 5 read them before W18 (T17 (3)): a records' happening's
+        concept is its head record's, its range its records' hull; a mention's is its reading; a course's range is the
+        hull of rule 5's and its matching range in the search (T18, `mark_range`)."""
         if not self.w18:
             return []
         items = self.items()
@@ -505,9 +505,22 @@ class Patient:
                 k = x['_h']
                 if k is None or x is m or not k.get('concept') or k.get('range') is None:
                     continue
-                if self.c.compatible(h['concept'], k['concept']) and meets(h['range'], k['range']):
+                if self.c.compatible(h['concept'], k['concept']) and meets(self.mark_range(m), self.mark_range(x)):
                     add(m, x)
         return [(items[a], items[b]) for a, b in sorted(pairs)]
+
+    def mark_range(self, it):
+        """The range an item's possibly-same marks read (T17 (3), T18): the happening's range as rule 5 read it; for a
+        course (a medication item with records), the hull of that and its matching range in the search, from its start's
+        low end to its end's high end (open, inf, when ongoing), so a mark never reads a range narrower than the search
+        binds the item over."""
+        h = it['_h']
+        if h is None or h.get('range') is None:
+            return None
+        lo, hi = h['range']
+        if self.w18 and it['kind'] == 'medication' and it['records'] and it.get('start') is not None:
+            lo, hi = min(lo, it['start']['e']), max(hi, it['end_hi'])
+        return (lo, hi)
 
     def searchable(self, items, free_text):
         """The items a search reads under a free-text setting (D53): under "Coded records only" each as its coded
@@ -613,7 +626,18 @@ class Patient:
             active = next((r for r in recs if r['kind'] == 'medication_order' and r.get('status') == 'active'), None)
             disp = sorted((r for r in recs if r['kind'] == 'dispensing'), key=lambda r: r['occurred']['earliest'])
             start = self.span(active) if active else self.span(disp[0]) if disp else self.text_span(*ms[0]) if ms else None
-            return {**it, 'kind': 'medication', 'concept': cid, 'start': start}
+            # The course's end as the page's item gives it (D60): a stop's [max(e, start e), ...]'s high end; else the last
+            # dispensing's supply run out plus 45 days when that is before last contact; otherwise ongoing (open, inf).
+            stop = next((r for r in recs if r['kind'] == 'medication_order' and r.get('status') == 'stopped'), None)
+            if stop:
+                end = self.span(stop)
+                end_hi = max(end['l'], max(end['e'], start['e'])) if active else end['l']
+            elif disp:
+                run_out = self.day(disp[-1]['occurred']['earliest']) + ((disp[-1].get('attributes') or {}).get('supply_days') or 30)
+                end_hi = run_out + 45 if run_out + 45 < self.last_contact else INF
+            else:
+                end_hi = INF
+            return {**it, 'kind': 'medication', 'concept': cid, 'start': start, 'end_hi': end_hi}
         if 'procedure' in kinds:
             kind = 'procedure'
         elif any(c.kind_of(x) == 'diagnosis' for x in every):
@@ -857,7 +881,7 @@ def w18_setting(pat, f):
                           'mentions': sorted(mention_key(n, m) for n, m in x['mentions']) if x is i else [],
                           'kind': x['kind'], 'concept': x['concept'], 'free_text_only': x['free_text_only'],
                           'possible_only': x['possible_only'],
-                          'range': [g(h['range'][0]), g(h['range'][1])] if h.get('range') else None,
+                          'range': (lambda r: None if r is None else [g(r[0]), g(r[1])])(pat.mark_range(i)),
                           'best': [g(x['best']['e']), g(x['best']['l'])] if x.get('best') and x['kind'] not in ('genetic', 'medication') else None,
                           'start': [g(x['start']['e']), g(x['start']['l'])] if x['kind'] == 'medication' and x.get('start') else None,
                           'history': [g(t) for t in x['history']] if x['kind'] == 'genetic' else None})
