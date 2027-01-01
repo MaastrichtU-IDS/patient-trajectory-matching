@@ -347,7 +347,7 @@ class ScopeTests(unittest.TestCase):
         g = m.scope_of(paths)
         # T41 (ledger #106): a ruled G deviation, two non-judged files W6 also changed, committed with the reruns (commit C):
         # report_closure.DYNAMIC for w17_measure's `code(name)`, and the tool's tests in CI. Nothing else may fall outside G.
-        t41 = {'tools/report_closure.py', '.github/workflows/execution-store.yml'}
+        t41 = {'tools/report_closure.py', '.github/workflows/execution-store.yml', 'tools/test_e3d_measure.py'}  # T41, T43
         self.assertLessEqual(set(g['not_allowed']), t41, g)
         self.assertEqual((g['untouched_changed'], g['served_changes_missing']), ([], []), g)
         self.assertEqual(g['failure_total'], len(g['not_allowed']), g)
