@@ -391,7 +391,17 @@ class W18JoinTests(unittest.TestCase):
         late = note('N2', '2020-04-01', [mention('valproate', '20-03-2020')])  # day 79: after the hull
         self.assertEqual(w18([disp, late])['pairs'], [])
         order = record('O1', 'medication_order', 'valproate', '2020-01-10T00:00', '2020-01-10T23:59', 'day', status='active')
-        self.assertEqual(next(i for i in w18([order])['items'] if i['key'] == 'O1')['range'], [ir.to_grid(day_of('2020-01-10T00:00')), None])
+        lc = ir.to_grid(day_of('2026-01-01T00:00'))
+        self.assertEqual(next(i for i in w18([order])['items'] if i['key'] == 'O1')['range'], [ir.to_grid(day_of('2020-01-10T00:00')), lc])  # T30 (3)
+
+    def test_a_medicine_mention_is_a_medication_item_ongoing_to_last_contact(self):
+        # T30 (2): from its reading's low end, ongoing to max(last contact, its start's high end); it marks over that
+        letter = note('N1', '2020-04-01', [mention('valproate', '12-03-2020')])
+        d, lc = day_of('2020-03-12T00:00'), day_of('2026-01-01T00:00')
+        item = w18([letter])['items'][0]
+        self.assertEqual((item['kind'], item['start'], item['range']), ('medication', [ir.to_grid(d), ir.to_grid(d + LAST)], [ir.to_grid(d), ir.to_grid(lc)]))
+        disp = record('D1', 'dispensing', 'valproate', '2021-01-01T00:00', '2021-01-01T23:59', 'day', source='pharmacy')
+        self.assertEqual(w18([letter, disp])['pairs'], [['D1', 'N1#m0']])  # the course starts after the reading, within its range
 
     def test_a_hedged_mention_links_only_under_possible(self):
         a = record('R1', 'condition', 'seizure', '2019-10-19T00:00', '2019-10-19T23:59', 'day')
@@ -466,8 +476,11 @@ class W18RangeTests(unittest.TestCase):
         rule = {'start': {'kind': 'span', 'amount': 2, 'unit': 'month'}, 'end': event('first', offset=1)}
         w = window([wide], rule, w18=True)
         lo, hi = self.d[10] + 30.44, self.d[14] + LAST + 30.44
-        self.assertEqual(w, {'start': ir.to_grid(lo - 60.88), 'end': ir.to_grid(lo), 'startHi': ir.to_grid(hi - 60.88),
-                             'endHi': ir.to_grid(hi), 'sure': True, 'link': ir.to_grid(60.88)})
+        self.assertEqual(w, {'start': ir.to_grid(lo - 60.88), 'end': ir.to_grid(lo), 'startLo': ir.to_grid(lo - 60.88), 'startHi': ir.to_grid(hi - 60.88),
+                             'endLo': ir.to_grid(lo), 'endHi': ir.to_grid(hi), 'sure': True, 'link': ir.to_grid(60.88)})
+        # T30 (4): a span from a fixed date has nothing uncertain, so no link
+        fixed = window([wide], {'start': {'kind': 'date', 'date': '2020-01-01'}, 'end': {'kind': 'span', 'amount': 3, 'unit': 'year'}}, w18=True)
+        self.assertIsNone(fixed['link'])
         self.assertEqual(w18_window_link([wide], {'start': event('first'), 'end': event('first', offset=3)}), ir.to_grid(3 * 30.44))
         self.assertIsNone(w18_window_link([wide], {'start': event('first'), 'end': event('last', offset=3)}))
         self.assertIsNone(w18_window_link([wide], {'start': {'kind': 'birth'}, 'end': {'kind': 'age', 'amount': 5, 'unit': 'year'}}))
@@ -476,6 +489,18 @@ class W18RangeTests(unittest.TestCase):
         early = {'start': {'kind': 'span', 'amount': 24, 'unit': 'month'}, 'end': event('first')}
         w = window([wide], early, w18=True)
         self.assertEqual((w['start'], w['startHi']), (0, 0))  # both clamped at birth
+
+    def test_start_and_end_are_the_index_points_and_the_ranges_are_apart(self):
+        # T30 (1): counted from the end, the point (the Nth greatest e over items) and the range's low end (the Nth
+        # greatest over clusters of each cluster's greatest e) differ when the last cluster holds two items.
+        a = record('R1', 'condition', 'seizure', '2019-10-10T00:00', '2019-10-10T23:59', 'day')
+        b = record('R2', 'condition', 'seizure', '2019-10-25T00:00', '2019-10-25T23:59', 'day')
+        twin = note('N1', '2019-10-31', [mention('seizure', 'about a week ago')])  # [10-20, 10-28 23:59]: meets R2 only
+        rule = {'start': event('nth_last', 2), 'end': {'kind': 'span', 'amount': 1, 'unit': 'month'}}
+        w = window([a, b, twin], rule, w18=True)
+        p, lo = day_of('2019-10-20T00:00'), day_of('2019-10-10T00:00')
+        self.assertEqual((w['start'], w['startLo'], w['end'], w['endLo']), (ir.to_grid(p), ir.to_grid(lo), ir.to_grid(p + 30.44), ir.to_grid(lo + 30.44)))
+        self.assertEqual(window([a, b, twin], rule, w18=False)['start'], ir.to_grid(day_of('2019-10-10T00:00')))  # D46's own items
 
     def test_end_hi_is_cut_at_last_contact(self):
         # The first seizure's range [2023-10-01, 2024-06-30]: END over 24 months reaches past last contact (2026-01-01);

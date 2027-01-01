@@ -510,15 +510,15 @@ class Patient:
         return [(items[a], items[b]) for a, b in sorted(pairs)]
 
     def mark_range(self, it):
-        """The range an item's possibly-same marks read (T17 (3), T18): the happening's range as rule 5 read it; for a
-        course (a medication item with records), the hull of that and its matching range in the search, from its start's
-        low end to its end's high end (open, inf, when ongoing), so a mark never reads a range narrower than the search
-        binds the item over."""
+        """The range an item's possibly-same marks read (T17 (3), T18, T30): the happening's range as rule 5 read it; for a
+        medication item (a course, or a medicine mention's item), the hull of that and its matching range in the search,
+        from its start's low end to its end's high end (when ongoing, to max(last contact, its start's high end)), so a
+        mark never reads a range narrower than the search binds the item over."""
         h = it['_h']
         if h is None or h.get('range') is None:
             return None
         lo, hi = h['range']
-        if self.w18 and it['kind'] == 'medication' and it['records'] and it.get('start') is not None:
+        if self.w18 and it['kind'] == 'medication' and it.get('start') is not None:
             lo, hi = min(lo, it['start']['e']), max(hi, it['end_hi'])
         return (lo, hi)
 
@@ -634,9 +634,12 @@ class Patient:
                 end_hi = max(end['l'], max(end['e'], start['e'])) if active else end['l']
             elif disp:
                 run_out = self.day(disp[-1]['occurred']['earliest']) + ((disp[-1].get('attributes') or {}).get('supply_days') or 30)
-                end_hi = run_out + 45 if run_out + 45 < self.last_contact else INF
+                end_hi = run_out + 45 if run_out + 45 < self.last_contact else None
             else:
-                end_hi = INF
+                end_hi = None
+            if end_hi is None and start is not None:
+                # ongoing (T30 (2), (3)): to last contact, and never before its start's high end (a mention's reading)
+                end_hi = max(self.last_contact, start['l'])
             return {**it, 'kind': 'medication', 'concept': cid, 'start': start, 'end_hi': end_hi}
         if 'procedure' in kinds:
             kind = 'procedure'
@@ -748,7 +751,22 @@ class Patient:
     def window(self, items, free_text, w):
         if self.w18:
             return self.window_w18(items, free_text, w)
+        got = self.window_points(items, free_text, w)
+        if got is None:
+            return {'reason': 'no anchor'}
+        s, e = got
+        if e < 0:
+            return {'reason': 'born after the window ends'}
+        if e <= s:
+            return {'reason': 'the window ends before it starts'}
+        if e > self.last_contact:
+            return {'reason': 'not followed to the end of the window'}
+        return {'start': to_grid(max(0, s)), 'end': to_grid(e)}
 
+    def window_points(self, items, free_text, w):
+        """The window's bounds as D46 placed them, (start, end) in days, or None with no anchor: an event bound at its
+        occurrence's earliest time in sort order (`event_day`). Under W18 these are the index views' points, which D-8 keeps
+        (T30 (1)), over W18's items."""
         def resolve(b):
             if b['kind'] == 'birth':
                 return 0
@@ -762,18 +780,12 @@ class Patient:
             return 'span'
         s, e = resolve(w['start']), resolve(w['end'])
         if s is None or e is None:
-            return {'reason': 'no anchor'}
+            return None
         if s == 'span':
             s = e - to_days(w['start']['amount'], w['start']['unit'])
         if e == 'span':
             e = s + to_days(w['end']['amount'], w['end']['unit'])
-        if e < 0:
-            return {'reason': 'born after the window ends'}
-        if e <= s:
-            return {'reason': 'the window ends before it starts'}
-        if e > self.last_contact:
-            return {'reason': 'not followed to the end of the window'}
-        return {'start': to_grid(max(0, s)), 'end': to_grid(e)}
+        return s, e
 
     def window_ranges(self, items, free_text, w):
         """W18 §2.5 `windowFor`: each bound as a range [lo, hi] (an event bound over `event_range`, plus its offset; a
@@ -806,7 +818,8 @@ class Patient:
         # window is a span. AMBIGUITY: "the same event" is the same event id, occurrence and N (offsets may differ); two
         # fixed bounds (birth, age, date) carry no link, as they are points.
         same = w['start']['kind'] == 'event' and w['end']['kind'] == 'event' and anchor_key(w['start']) == anchor_key(w['end'])
-        span = 'span' in (w['start']['kind'], w['end']['kind'])
+        # T30 (4): a span links only when it is anchored on an event; with no bound from an event nothing has a range
+        span = 'span' in (w['start']['kind'], w['end']['kind']) and 'event' in (w['start']['kind'], w['end']['kind'])
         return {'s': s, 'e': e, 'sure': s[2] and e[2], 'link': e[0] - s[0] if same or span else None}
 
     def window_w18(self, items, free_text, w):
@@ -835,8 +848,11 @@ class Patient:
             return {'reason': 'not followed to the end of the window'}
         if s[0] < 0:
             link = None
-        return {'start': to_grid(start_lo), 'end': to_grid(end_lo), 'startHi': to_grid(start_hi), 'endHi': to_grid(end_hi),
-                'sure': got['sure'], 'link': None if link is None else to_grid(link)}
+        # T30 (1): `start` and `end` are the index views' points (D46's placement over W18's items, kept by D-8); the
+        # ranges are startLo/startHi/endLo/endHi. They differ for occurrences counted from the end.
+        ps, pe = self.window_points(items, free_text, w)
+        return {'start': to_grid(max(0, ps)), 'end': to_grid(pe), 'startLo': to_grid(start_lo), 'startHi': to_grid(start_hi),
+                'endLo': to_grid(end_lo), 'endHi': to_grid(end_hi), 'sure': got['sure'], 'link': None if link is None else to_grid(link)}
 
 def windows(data, rules, settings, w18=True):
     cohort = Cohort(data)
@@ -912,13 +928,9 @@ def w18_setting(pat, f):
 
 
 def w18_window(pat, items, f, w):
-    """`window_w18` in the agreed output: start, end, startLo, startHi, endLo, endHi, sure; or {reason}.
-    AMBIGUITY: §2.5 names `start`, `end`, `startHi` and `endHi` only; `startLo` and `endLo` (asked for by R5's caller) are
-    the ranges' low ends, equal to `start` and `end` (start clamped at birth)."""
-    got = pat.window(items, f, w)
-    if 'reason' in got:
-        return got
-    return {**got, 'startLo': got['start'], 'endLo': got['end']}
+    """`window_w18` in the agreed output: start and end (the index views' points), startLo, startHi, endLo, endHi (the
+    ranges; startLo clamped at birth), sure and link; or {reason} (T30 (1) amends AMBIGUITY 10)."""
+    return pat.window(items, f, w)
 
 
 def w18_cohort(data, rules, settings):
@@ -1063,7 +1075,7 @@ def compare(cohort_path, windows_path):
                 compared += 1
                 placed += 'start' in want
                 # W18 (§4.2): the page's startHi, endHi and sure are compared too, when its output carries them
-                fields = ['start', 'end'] + [k for k in ('startHi', 'endHi', 'sure') if k in got]
+                fields = ['start', 'end'] + [k for k in ('startLo', 'startHi', 'endLo', 'endHi', 'sure', 'link') if k in got]
                 same = ('reason' in got) == ('reason' in want) and ('reason' in got or all(got[k] == want.get(k) for k in fields))
                 if not same:
                     mismatches.append({'rule': name, 'free_text': f, 'patient_id': pid, 'page': got, 'reference': want})
