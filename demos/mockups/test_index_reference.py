@@ -501,6 +501,10 @@ class W18RangeTests(unittest.TestCase):
         p, lo = day_of('2019-10-20T00:00'), day_of('2019-10-10T00:00')
         self.assertEqual((w['start'], w['startLo'], w['end'], w['endLo']), (ir.to_grid(p), ir.to_grid(lo), ir.to_grid(p + 30.44), ir.to_grid(lo + 30.44)))
         self.assertEqual(window([a, b, twin], rule, w18=False)['start'], ir.to_grid(day_of('2019-10-10T00:00')))  # D46's own items
+        # compare-w18's windows are the search's: start and end are the low ends there
+        data = ir.strip(cohort([a, b, twin]))
+        got = ir.w18_cohort(data, {'r': rule}, ['present'])['windows']['r']['present']['P1']
+        self.assertEqual((got['start'], got['end']), (w['startLo'], w['endLo']))
 
     def test_end_hi_is_cut_at_last_contact(self):
         # The first seizure's range [2023-10-01, 2024-06-30]: END over 24 months reaches past last contact (2026-01-01);

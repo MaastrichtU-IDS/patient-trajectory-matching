@@ -928,9 +928,12 @@ def w18_setting(pat, f):
 
 
 def w18_window(pat, items, f, w):
-    """`window_w18` in the agreed output: start and end (the index views' points), startLo, startHi, endLo, endHi (the
-    ranges; startLo clamped at birth), sure and link; or {reason} (T30 (1) amends AMBIGUITY 10)."""
-    return pat.window(items, f, w)
+    """compare-w18's window, the search's: start = startLo and end = endLo (the ranges' low ends, startLo clamped at
+    birth), startHi, endHi, sure and link; or {reason}. T30 (1)'s points (D-8) are the legacy `compare`'s only."""
+    got = pat.window(items, f, w)
+    if 'reason' in got:
+        return got
+    return {**got, 'start': got['startLo'], 'end': got['endLo']}
 
 
 def w18_cohort(data, rules, settings):
